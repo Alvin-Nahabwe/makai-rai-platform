@@ -109,6 +109,8 @@ export interface FindingDetailView extends FindingView {
   acceptedRisks: AcceptedRiskView[];
   events: FindingEventView[];
   seals: SealRef[];
+  /** The decisions on the finding as a whole, newest first; absent for a finding of open items, where each decision is about an item. */
+  decisions?: ItemDecisionView[];
 }
 export type ItemDecisionKind = RuleDecision['kind'];
 /** `ApiErrorBody.current` of 409 `finding_not_open` (7.4.4). */
@@ -138,10 +140,14 @@ type Decided = { requestId: string; reason: string; decidedBy: Decider };
 /** The body of POST .../item-decisions. */
 export type ItemDecisionRequest =
   | Decided & {
-    kind: 'accepted'; items: ItemSeen[]; bearer: DecisionBearer; lastDay: CalendarDate;
+    kind: 'accepted'; bearer: DecisionBearer; lastDay: CalendarDate;
     /** Of the person in charge, where other people bear the consequence: their role, on whose behalf they decided, and when. */
     inCharge: string | null; onBehalfOf: string | null; decidedOn: CalendarDate | null; reference: string | null; evidenceId: string | null;
-  }
+  } & (
+    | { items: ItemSeen[]; findingId?: undefined }
+    /** A finding from before findings had types, or one raised by hand: it is accepted as a whole. */
+    | { findingId: string; items?: undefined }
+  )
   | Decided & { kind: 'not_examining'; items: ItemSeen[]; goOnWithout: string; bringBack: string; lastDay: CalendarDate | null }
   | Decided & { kind: 'no_longer_applies'; items: ItemSeen[]; code: 'not_done_any_more' | 'recorded_by_mistake' }
   | Decided & { kind: 'cannot_establish'; questionId: string; answerNumber: number | null; leavesOpen: string; lookAgainOn: CalendarDate; goOn: 'gap_stated' | 'replace' | 'retire' | null };
@@ -160,6 +166,8 @@ export interface ItemDecisionView {
 /** `ApiErrorBody.current` of 409 `item_over`: what became of the item. Of 409 `answer_moved`: the question's latest answer. */
 export interface ItemOverConflict { itemId: string; state: ItemStateName }
 export interface AnswerMovedConflict { questionId: string; answerNumber: number }
+/** Of 409 `finding_moved`: the newer finding that each question of the finding stands on. */
+export interface FindingMovedConflict { to: Array<{ questionId: string; findingId: string }> }
 
 export interface FindingEventRequest { requestId: string; reason: string; eventCode: string | null }
 /** One line of an area finding as the person saw it: its question and that question's current decision version (close-by-decision). */

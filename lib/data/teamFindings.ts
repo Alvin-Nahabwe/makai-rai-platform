@@ -1,14 +1,14 @@
 import { parseFindingSource } from '@/lib/findings/source';
 import type { Prisma } from '@prisma/client';
 import { assertCan, type OrgContext, type TenantTx } from '@/lib/data/tenant';
-import { STAGES, type Actor, type CalendarDate, type FieldError, type FindingEventKind, type MitigationStatus, type Stage, type WriteOutcome } from '@/types/record';
+import { STAGES, type Actor, type CalendarDate, type FieldError, type MitigationStatus, type Stage, type WriteOutcome } from '@/types/record';
 import type { FindingView, RaiseTeamFindingRequest } from '@/types/api';
 import { ValidationFailed } from '@/lib/http/errors';
 import { idempotentWrite, isRequestId } from '@/lib/data/idempotency';
 import { assertProjectWritable } from '@/lib/data/projectGuard';
+import { loadRecords } from '@/lib/data/findingRecords';
 import { userRefs } from '@/lib/data/views';
 import { runningContent } from '@/lib/content/loader';
-import { deriveFindingState } from '@/lib/findings/state';
 import { FINDING_MESSAGES, TEXT_MAX, textLength } from '@/lib/findings/validate';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { eatDate, isOverdue } from '@/lib/followup/overdue';
@@ -83,31 +83,12 @@ export function parseRaiseTeamFinding(body: unknown): RaiseTeamFindingRequest {
 
 const day = (d: Date): CalendarDate => d.toISOString().slice(0, 10);
 
-/**
- * The view of one finding of the transaction's organisation, its state derived (5.3 item 11) from exactly the rows it is
- * derived from. For a finding just raised those are none, so it is open with no mitigation; a replay reads the same rows
- * and so answers the finding as it stands.
- */
+/** The view of one finding of the transaction's organisation as it stands: a repeat of the raise answers with what became of it since. */
 async function teamFindingView(tx: TenantTx, findingId: string): Promise<FindingView> {
-  const f = await tx.finding.findUniqueOrThrow({ where: { id: findingId } });
-  const [events, versions, risks, people] = await Promise.all([
-    tx.findingEvent.findMany({ where: { findingId }, select: { kind: true, findingSeq: true } }),
-    tx.mitigationVersion.findMany({ where: { findingId }, select: { mitigationId: true, versionNumber: true, status: true, dueDate: true, findingSeq: true } }),
-    tx.acceptedRisk.findMany({ where: { findingId }, select: { findingSeq: true } }),
-    userRefs(tx, [f.raisedById]),
-  ]);
-  const latest = new Map<string, (typeof versions)[number]>();
-  for (const v of versions) {
-    const seen = latest.get(v.mitigationId);
-    if (seen === undefined || v.versionNumber > seen.versionNumber) latest.set(v.mitigationId, v);
-  }
-  const current = [...latest.values()];
-  const state = deriveFindingState({
-    source: parseFindingSource(f.source),
-    events: events.map((e) => ({ kind: e.kind as FindingEventKind, findingSeq: e.findingSeq })),
-    currentMitigations: current.map((m) => ({ status: m.status as MitigationStatus, findingSeq: m.findingSeq })),
-    acceptedRisks: risks,
-  });
+  const [record] = await loadRecords(tx, { id: findingId });
+  if (record === undefined) throw new Error(`teamFindings: finding ${findingId} was not read back`);
+  const { finding: f, current, state } = record;
+  const people = await userRefs(tx, [f.raisedById]);
   const today = eatDate(new Date());
   const open = current.filter((m) => m.status === 'planned' || m.status === 'in_progress');
   const raisedBy = people.get(f.raisedById);

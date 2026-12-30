@@ -47,6 +47,17 @@ export async function decide(fx: OrgFixture, projectId: string, questionId: stri
   return recordItemDecision(ctx, actor, { ...b, projectId }, requestDigest(b));
 }
 
+/** Accepts a finding from before findings had types, or one raised by hand, as an owner. `more` replaces fields of the request. */
+export async function decideOnFinding(fx: OrgFixture, projectId: string, findingId: string, o: { by?: OrgRole } & Record<string, unknown> = {}) {
+  const { by, ...more } = o;
+  const role = by ?? 'owner';
+  const b = {
+    requestId: randomUUID(), kind: 'accepted', findingId, reason: 'The reason.', decidedBy: { kind: 'member', userId: fx.members[role].userId }, bearer: 'other_people', lastDay: '2099-06-30',
+    inCharge: 'Head of the clinic', onBehalfOf: 'The patients of the clinic', decidedOn: '2026-12-01', reference: null, evidenceId: null, ...more,
+  } as unknown as ItemDecisionRequest;
+  return recordItemDecision(ctxFor(fx, role), actorOf(fx, role), { ...b, projectId }, requestDigest(JSON.parse(JSON.stringify(b))));
+}
+
 /** Ends a decision by hand. */
 export async function end(fx: OrgFixture, projectId: string, decisionId: string, by: OrgRole = 'owner') {
   const b = { requestId: randomUUID(), reason: 'It ends.' };

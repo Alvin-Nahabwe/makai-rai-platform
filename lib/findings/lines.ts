@@ -130,7 +130,7 @@ export function areaFindingName(
  * What decides the controls of an area finding, per live line. `removed`: `content` no longer holds its question. `notSuggested`:
  * the controls the question's own list leaves out (`controlsNotSuggested`).
  */
-export type ShownLine = { status: 'short' | 'in_place' | 'withdrawn'; noControlCovers: boolean; removed: boolean; notSuggested: readonly string[] };
+export type ShownLine = { status: 'short' | 'in_place' | 'withdrawn' | 'moved'; noControlCovers: boolean; removed: boolean; notSuggested: readonly string[] };
 
 /** A live line with what `content` says of its question's controls. */
 export function shownLine(l: { questionId: string; status: ShownLine['status'] }, content: LoadedContent): ShownLine {

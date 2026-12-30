@@ -2,6 +2,7 @@ import { parseFindingSource } from '@/lib/findings/source';
 import type { Prisma } from '@prisma/client';
 import { itemsWithStates, readItemInputs, stateOfItems, type ItemWithState } from '@/lib/data/items';
 import { FindingIntegrityError } from '@/lib/findings/lines';
+import { readOldFacts, type OldFindingFacts } from '@/lib/data/oldFindings';
 import type { TenantTx } from '@/lib/data/tenant';
 import type { FindingEventKind, FindingState, MitigationStatus, StoredDecisionStatus } from '@/types/record';
 import { deriveFindingState } from '@/lib/findings/state';
@@ -43,6 +44,8 @@ export interface FindingRecord {
   risks: RiskRow[];                         // by findingSeq
   /** Of a finding of source `item`: its open items, each with its state. Empty for every other. */
   items: ItemWithState[];
+  /** Of a finding from before findings had types, or raised by hand: its decisions, and where its questions stand now. */
+  old: OldFindingFacts;
   state: FindingState;
 }
 
@@ -62,11 +65,12 @@ export async function loadRecords(
   if (findings.length === 0) return [];
   const ids = findings.map((f) => f.id);
   const held = findings.filter((f) => f.source === 'item').map((f) => f.id);
-  const [events, versions, risks, inputs] = await Promise.all([
+  const [events, versions, risks, inputs, facts] = await Promise.all([
     tx.findingEvent.findMany({ where: { findingId: { in: ids } }, select: EVENT_SELECT, orderBy: { findingSeq: 'asc' } }),
     tx.mitigationVersion.findMany({ where: { findingId: { in: ids } }, select: MITIGATION_SELECT, orderBy: { findingSeq: 'asc' } }),
     tx.acceptedRisk.findMany({ where: { findingId: { in: ids } }, select: RISK_SELECT, orderBy: { findingSeq: 'asc' } }),
     held.length === 0 ? null : readItemInputs(tx, { findingIds: held }),
+    readOldFacts(tx, findings.map((f) => ({ id: f.id, projectId: f.projectId, source: parseFindingSource(f.source) }))),
   ]);
   const itemsOf = Map.groupBy(inputs === null ? [] : itemsWithStates(inputs, new Date(inputs.readAt)), (i) => i.findingId);
   const group = <T extends { findingId: string }>(rows: T[]) => {
@@ -86,19 +90,21 @@ export async function loadRecords(
     const evs = ev.get(finding.id) ?? [];
     const rs = ar.get(finding.id) ?? [];
     const source = parseFindingSource(finding.source);
+    const old = facts.get(finding.id) as OldFindingFacts;
     if (source === 'item') {
       const items = itemsOf.get(finding.id);
       // The save that raises an item inserts its finding with it.
       if (items === undefined) throw new FindingIntegrityError(`findings: finding ${finding.id} holds no open item`);
-      return { finding, events: evs, versions: vs, current, risks: rs, items, state: stateOfItems(items) };
+      return { finding, events: evs, versions: vs, current, risks: rs, items, old, state: stateOfItems(items) };
     }
     const state = deriveFindingState({
       source,
       events: evs.map((e) => ({ kind: e.kind as FindingEventKind, findingSeq: e.findingSeq })),
-      currentMitigations: current.map((m) => ({ status: m.status as MitigationStatus, findingSeq: m.findingSeq })),
+      currentMitigations: current.map((m) => ({ status: m.status as MitigationStatus, findingSeq: m.findingSeq, at: m.receivedAt.toISOString() })),
       acceptedRisks: rs.map((r) => ({ findingSeq: r.findingSeq })),
+      acceptances: old.acceptances, moved: old.moved,
     });
-    return { finding, events: evs, versions: vs, current, risks: rs, items: [], state };
+    return { finding, events: evs, versions: vs, current, risks: rs, items: [], old, state };
   });
 }
 
@@ -111,6 +117,29 @@ export function currentRisk(r: FindingRecord): RiskRow | null {
   return after.length === 0 ? null : after[after.length - 1];
 }
 
+/** The acceptance that a finding is closed by or accepted under now, of either kind: when, and who entered it. */
+export function acceptanceOf(r: FindingRecord): { id: string; at: Date; enteredById: string } | null {
+  if (r.state === 'accepted') {
+    const a = r.old.acceptances.at(-1);
+    return a === undefined ? null : { id: a.id, at: new Date(a.at), enteredById: a.enteredById };
+  }
+  const risk = r.state === 'closed_accepted_risk' ? currentRisk(r) : null;
+  return risk === null ? null : { id: risk.id, at: risk.receivedAt, enteredById: risk.enteredById };
+}
+
+/**
+ * 1 + the largest findingSeq of the finding's events, mitigation versions, accepted risks and decisions; read under `lockFinding`,
+ * checked by the `finding_seq_assign()` trigger.
+ */
+export async function nextFindingSeq(tx: TenantTx, findingId: string): Promise<number> {
+  const [{ n }] = await tx.$queryRaw<{ n: number }[]>`SELECT (coalesce(max(s), 0) + 1)::int AS n FROM (
+    SELECT "findingSeq" AS s FROM "finding_events" WHERE "findingId" = ${findingId}
+    UNION ALL SELECT "findingSeq" FROM "mitigation_versions" WHERE "findingId" = ${findingId}
+    UNION ALL SELECT "findingSeq" FROM "accepted_risks" WHERE "findingId" = ${findingId}
+    UNION ALL SELECT "findingSeq" FROM "item_decisions" WHERE "findingId" = ${findingId}) AS x`;
+  return n;
+}
+
 /** not_yet is worse than partly (FR-FND-01); no other status is ranked against them. */
 const SHORTFALL_RANK: Partial<Record<string, number>> = { partly: 1, not_yet: 2 };
 
@@ -118,13 +147,13 @@ const SHORTFALL_RANK: Partial<Record<string, number>> = { partly: 1, not_yet: 2 
 export async function raisesAfterAcceptance(
   tx: TenantTx, version: { id: string; projectId: string; questionId: string; status: StoredDecisionStatus | null }, latest: FindingRecord,
 ): Promise<boolean> {
-  const risk = currentRisk(latest);
-  // closed_accepted_risk is derived from exactly such a risk (5.3 item 11 rule 2), so none is a state-rule fault.
+  const risk = acceptanceOf(latest);
+  // Both states are derived from exactly such a row (5.3 item 11 rule 2), so none is a state-rule fault.
   if (risk === null) throw new Error(`findings: finding ${latest.finding.id} is closed by an accepted risk it does not hold`);
   const own = await tx.decisionVersion.findUniqueOrThrow({ where: { id: version.id }, select: { versionNumber: true } });
   const at = { projectId: version.projectId, questionId: version.questionId };
   const accepted = await tx.decisionVersion.findFirst({
-    where: { ...at, versionNumber: { lt: own.versionNumber }, receivedAt: { lte: risk.receivedAt } },
+    where: { ...at, versionNumber: { lt: own.versionNumber }, receivedAt: { lte: risk.at } },
     select: { versionNumber: true, status: true }, orderBy: { versionNumber: 'desc' },
   });
   // L was raised by a version of this question below this one, received before A was recorded: none is an integrity fault.

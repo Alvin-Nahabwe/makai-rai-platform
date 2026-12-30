@@ -3,8 +3,10 @@ import type { FindingSource, FindingEventKind, MitigationStatus, FindingState } 
 export function deriveFindingState(i: {
   source: FindingSource;
   events: ReadonlyArray<{ kind: FindingEventKind; findingSeq: number }>;
-  currentMitigations: ReadonlyArray<{ status: MitigationStatus; findingSeq: number }>;
+  currentMitigations: ReadonlyArray<{ status: MitigationStatus; findingSeq: number; at?: string }>;
   acceptedRisks: ReadonlyArray<{ findingSeq: number }>;
+  acceptances?: ReadonlyArray<{ findingSeq: number; endedAt: string | null }>;
+  moved?: boolean;
 }): FindingState;
 
 /** A line's status: the one rule for screens, the seal builder and the seal check. Null for impossible inputs. */

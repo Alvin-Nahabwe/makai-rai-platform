@@ -1,15 +1,14 @@
-import { parseFindingSource, unknownFindingSource } from '@/lib/findings/source';
+import { parseFindingSource } from '@/lib/findings/source';
 import { randomUUID } from 'node:crypto';
 import type { OrgRole, Prisma } from '@prisma/client';
-import type { LoadedContent } from '@/types/content';
 import { assertCan, withOrg, ForbiddenError, NotFoundError, type OrgContext, type TenantTx } from '@/lib/data/tenant';
 import type {
   Actor, CalendarDate, FieldError, FindingEventKind, FindingState, MitigationKind, MitigationStatus, OutsideRole, Stage,
   StoredDecisionStatus, WriteOutcome,
 } from '@/types/record';
 import type {
-  AcceptedRiskView, AcceptRiskRequest, AddMitigationRequest, AreaFindingSummary, AreaLineRef, CloseByDecisionRequest, DeciderView, FindingClosedConflict,
-  FindingDetailView, FindingEventRequest, FindingEventView, FindingView, MitigationVersionView, UpdateMitigationRequest, UserRef,
+  AcceptedRiskView, AcceptRiskRequest, AddMitigationRequest, AreaFindingSummary, AreaLineRef, CloseByDecisionRequest, DeciderView,
+  FindingDetailView, FindingEventRequest, FindingEventView, FindingMovedConflict, FindingView, MitigationVersionView, UpdateMitigationRequest, UserRef,
 } from '@/types/api';
 import { AppError, ConflictError, ValidationFailed } from '@/lib/http/errors';
 import { can } from '@/lib/authz/policy';
@@ -17,19 +16,24 @@ import { derivedRequestId, idempotentWrite } from '@/lib/data/idempotency';
 import { isUniqueViolation, uniqueViolationIndex } from '@/lib/data/pgErrors';
 import { assertProjectWritable } from '@/lib/data/projectGuard';
 import { assertEvidenceAttachable } from '@/lib/data/evidenceGuard';
-import { erasedFields, evidenceViews, userRefs } from '@/lib/data/views';
+import { erasedFields, evidenceViews } from '@/lib/data/views';
 import { sealsIncludingRows } from '@/lib/data/seals';
 import { loadContent, runningContent } from '@/lib/content/loader';
 import { usesAreaFindings } from '@/lib/content/findingFields';
-import { assertNoEarlierFindingOpen, earlierAreasOf, lockAreaOfFinding, openEarlierAreas, raiseAreaLine } from '@/lib/data/areaFindings';
+import { usesTypedFindings } from '@/lib/content/typedFindings';
+import { assertNoEarlierFindingOpen, earlierAreasOf, lockAreaOfFinding, lockAreasOfOldFinding, openEarlierAreas, raiseAreaLine } from '@/lib/data/areaFindings';
+import { closedConflict, people, refuseOnItems } from '@/lib/data/findingConflicts';
 import {
-  EVENT_SELECT, MITIGATION_SELECT, RISK_SELECT, currentRisk, loadRecords, lockFinding, raisesAfterAcceptance, reopenedAt,
-  type EventRow, type FindingRecord, type FindingRow, type MitigationRow, type RiskRow,
+  EVENT_SELECT, MITIGATION_SELECT, RISK_SELECT, currentRisk, loadRecords, lockFinding, nextFindingSeq, raisesAfterAcceptance, reopenedAt,
+  type EventRow, type FindingRecord, type MitigationRow, type RiskRow,
 } from '@/lib/data/findingRecords';
+import { itemDecisionViews, DECISION_SELECT } from '@/lib/data/itemDecisions';
+import { logRaised, raiseFromClosed, type RaisedItem } from '@/lib/data/itemWrites';
+import { currentVersions, gateOf, lineStates, type LineState } from '@/lib/data/oldFindings';
 import { isOver } from '@/lib/findings/itemState';
 import type { ItemWithState } from '@/lib/data/items';
 import { questionOfAnswer } from '@/lib/question/changedSince';
-import { FindingIntegrityError, areaFindingName, controlChoice, controlCoverage, itemLine, lineStatus, placeEarlierFinding, shownLine, type ShownLine } from '@/lib/findings/lines';
+import { FindingIntegrityError, areaFindingName, controlChoice, controlCoverage, itemLine, placeEarlierFinding, shownLine, type ShownLine } from '@/lib/findings/lines';
 import { contentRefById } from '@/lib/data/framework';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { STORED_CANCEL_REASONS } from '@/lib/findings/storedCancelReasons';
@@ -80,17 +84,6 @@ const day = (d: Date): CalendarDate => d.toISOString().slice(0, 10);
 function one<T>(xs: readonly T[], what: string): T {
   if (xs.length !== 1) throw new Error(`findings: expected exactly one ${what}, got ${xs.length}`);
   return xs[0];
-}
-
-/** The `UserRef` of every id, read once; an id with no account row is an integrity fault (accounts are scrubbed, never deleted, FR-EXP-03). */
-async function people(tx: TenantTx, ids: readonly string[]): Promise<(rowId: string, userId: string) => UserRef> {
-  const refs = await userRefs(tx, ids);
-  return (rowId, userId) => {
-    const ref = refs.get(userId);
-    // Ids only in the message (NFR-PRIV-03), so the row can be found.
-    if (ref === undefined) throw new Error(`findings view: row ${rowId} names user ${userId}, which has no account row`);
-    return ref;
-  };
 }
 
 /** Every mitigation version view: names with the former-member mark, evidence with its erased mark, erased fields (FR-REV-08). */
@@ -221,72 +214,6 @@ async function loadFinding(tx: TenantTx, projectId: string, findingId: string): 
   const [record] = await loadRecords(tx, { id: findingId, projectId });
   if (record === undefined) throw new NotFoundError();
   return record;
-}
-
-/** Who did what left nothing open on a finding of items, and when: the answer or the decision that its latest item ended with. */
-async function overBecause(tx: TenantTx, r: FindingRecord): Promise<[by: string, at: Date]> {
-  // The items of a question come by number, so the last one is not an earlier one unless a later stands on another finding.
-  const item = r.items.findLast((i) => i.state.state !== 'earlier') ?? r.items[r.items.length - 1];
-  const { projectId } = r.finding;
-  const by = item.state.by;
-  if (by?.decision !== undefined) {
-    const d = await tx.itemDecision.findUniqueOrThrow({ where: { id: by.decision }, select: { enteredById: true, receivedAt: true } });
-    return [d.enteredById, d.receivedAt];
-  }
-  // The personal data answer, or an answer of the question itself; without a number, its latest.
-  const gate = by?.scope === true ? gateOf(runningContent(), item.questionId) : null;
-  const v = await tx.decisionVersion.findFirstOrThrow({
-    where: { projectId, questionId: gate ?? item.questionId, ...(gate === null && by?.answer !== undefined && { versionNumber: by.answer }) },
-    select: { enteredById: true, receivedAt: true }, orderBy: { versionNumber: 'desc' },
-  });
-  return [v.enteredById, v.receivedAt];
-}
-
-/** A finding of open items is open while one of them is: no person closes it, opens it again, withdraws it or accepts it as a whole. */
-function refuseOnItems(f: Pick<FindingRow, 'source'>): void {
-  if (f.source === 'item') throw new AppError(409, 'finding_follows_items', FINDINGS_COPY.failures.followsItems);
-}
-
-/**
- * Who closed the finding and when (`FindingClosedConflict`, the `current` of 409 `finding_not_open`; 7.4.4,
- * "This finding is no longer open: <who> closed or withdrew it at <time>."): the withdrawal event, the current accepted risk's entry, or the latest
- * done version counted since the last reopen.
- */
-async function closedConflict(tx: TenantTx, r: FindingRecord): Promise<FindingClosedConflict> {
-  let by: string;
-  let at: Date;
-  if (r.state === 'withdrawn') {
-    const e = r.events.findLast((x) => x.kind === 'withdrawn');
-    if (e === undefined) throw new Error(`findings: withdrawn finding ${r.finding.id} has no withdrawal event`);
-    [by, at] = [e.byId, e.at];
-  } else if (r.state === 'closed_accepted_risk') {
-    const a = currentRisk(r);
-    if (a === null) throw new Error(`findings: finding ${r.finding.id} is closed by an accepted risk it does not hold`);
-    [by, at] = [a.enteredById, a.receivedAt];
-  } else if (r.state === 'closed_mitigation') {
-    const done = r.current.filter((m) => m.status === 'done' && m.findingSeq > reopenedAt(r)).sort((x, y) => x.findingSeq - y.findingSeq).at(-1);
-    if (done === undefined) throw new Error(`findings: finding ${r.finding.id} is closed by a mitigation it does not hold`);
-    [by, at] = [done.enteredById, done.receivedAt];
-  } else if (r.items.length > 0 && r.state !== 'open') {
-    [by, at] = await overBecause(tx, r);
-  } else {
-    throw new Error(`findings: closedConflict asked of open finding ${r.finding.id}`);
-  }
-  const person = await people(tx, [by]);
-  return { state: r.state, by: person(r.finding.id, by), at: iso(at) };
-}
-
-/**
- * 1 + the largest findingSeq of the finding's events, mitigation versions, accepted risks and decisions; read under `lockFinding`,
- * checked by the `finding_seq_assign()` trigger.
- */
-async function nextFindingSeq(tx: TenantTx, findingId: string): Promise<number> {
-  const [{ n }] = await tx.$queryRaw<{ n: number }[]>`SELECT (coalesce(max(s), 0) + 1)::int AS n FROM (
-    SELECT "findingSeq" AS s FROM "finding_events" WHERE "findingId" = ${findingId}
-    UNION ALL SELECT "findingSeq" FROM "mitigation_versions" WHERE "findingId" = ${findingId}
-    UNION ALL SELECT "findingSeq" FROM "accepted_risks" WHERE "findingId" = ${findingId}
-    UNION ALL SELECT "findingSeq" FROM "item_decisions" WHERE "findingId" = ${findingId}) AS x`;
-  return n;
 }
 
 /** NFR-OBS-01: FINDING_CLOSED after the transaction committed, never for a replay, ids only (NFR-PRIV-03). */
@@ -430,13 +357,14 @@ type MitigationWrite = {
 async function writeMitigation(ctx: OrgContext, actor: Actor, w: MitigationWrite, digest: string): Promise<WriteOutcome<MitigationVersionView>> {
   const { req } = w;
   let closed = false;
+  let raised: RaisedItem[] = [];
   let outcome: WriteOutcome<MitigationVersionView>;
   try {
     outcome = await idempotentWrite(ctx, {
       table: 'mitigation_versions', requestId: req.requestId, digest, actorUserId: actor.userId, replay: mitigationViewById,
       write: async (tx) => {
         await assertProjectWritable(tx, w.projectId);
-        const areaId = await lockAreaOfFinding(tx, w.projectId, w.findingId, { earlier: false });
+        const areaId = await lockAreasOfOldFinding(tx, w.projectId, w.findingId);
         await lockFinding(tx, w.findingId);
         const record = await loadFinding(tx, w.projectId, w.findingId);
         let current: MitigationRow | null = null;
@@ -445,11 +373,13 @@ async function writeMitigation(ctx: OrgContext, actor: Actor, w: MitigationWrite
           current = record.current.find((m) => m.mitigationId === mitigationId) ?? null;
           if (current === null) throw new NotFoundError();
         }
-        // Work on open items goes on until its owner ends it; no new work starts where nothing is open.
-        const over = record.items.length > 0 ? record.items.every((i) => isOver(i.state.state)) : record.state !== 'open';
+        // Work on open items goes on until its owner ends it; no new work starts where nothing is open. The same holds for an older finding
+        // whose questions have moved, and one that is accepted until a last day may be worked on all the while.
+        const typed = record.items.length > 0 || record.state === 'moved';
+        const over = record.items.length > 0 ? record.items.every((i) => isOver(i.state.state)) : record.state !== 'open' && record.state !== 'accepted';
         const ends = req.status === 'done' || req.status === 'cancelled';
-        if (over && (record.items.length === 0 || current === null || !ends)) {
-          if (record.items.length > 0 && current !== null) throw new ValidationFailed([{ field: 'status', message: FINDING_MESSAGES.nothingOpen }]);
+        if (over && (!typed || current === null || !ends)) {
+          if (typed && current !== null) throw new ValidationFailed([{ field: 'status', message: FINDING_MESSAGES.nothingOpen }]);
           throw new ConflictError('finding_not_open', await closedConflict(tx, record));
         }
         // Only an update has a current version (a new mitigation has none).
@@ -485,10 +415,15 @@ async function writeMitigation(ctx: OrgContext, actor: Actor, w: MitigationWrite
         if (req.evidenceIds.length > 0) {
           await tx.mitigationEvidence.createMany({ data: req.evidenceIds.map((evidenceId) => ({ orgId: ctx.orgId, versionId: created.id, evidenceId })) });
         }
-        closed = (await loadFinding(tx, w.projectId, w.findingId)).state === 'closed_mitigation';
+        closed = record.state === 'open' && (await loadFinding(tx, w.projectId, w.findingId)).state === 'closed_mitigation';
         // A version that closes an area finding (done, or a cancel of its last open work) while an
         // earlier finding in the area is open is refused; the throw rolls this transaction back, so nothing is written.
         if (closed && areaId !== null) await assertNoEarlierFindingOpen(tx, w.projectId, record.finding.stage as Stage, areaId);
+        if (closed) {
+          const f = { ...record.finding, source: parseFindingSource(record.finding.source) };
+          const lines = (await lineStates(tx, w.projectId, [f])).get(f.id) ?? [];
+          raised = await raiseFromClosed(tx, ctx, { projectId: w.projectId, stage: f.stage as Stage }, lines, actor.userId, { requestId: req.requestId, digest }, new Date());
+        }
         return mitigationViewById(tx, created.id);
       },
     });
@@ -501,6 +436,7 @@ async function writeMitigation(ctx: OrgContext, actor: Actor, w: MitigationWrite
     throw e;
   }
   if (!outcome.replayed && closed) logClosed(ctx, actor, w.findingId, 'closed_mitigation');
+  if (!outcome.replayed) logRaised(ctx, actor, w.projectId, raised);
   return outcome;
 }
 
@@ -581,6 +517,9 @@ export async function acceptRisk(
       await lockFinding(tx, a.findingId);
       const record = await loadFinding(tx, a.projectId, a.findingId);
       refuseOnItems(record.finding);
+      // Where findings have types an acceptance names who bears the consequence and its last day (`recordItemDecision`). A form that was
+      // opened before then sends neither.
+      if (usesTypedFindings(runningContent())) throw new AppError(409, 'accept_form_changed', FINDINGS_COPY.failures.acceptFormChanged);
       const wanted: FindingState = req.mode === 'accept' ? 'open' : 'closed_accepted_risk';
       if (record.state !== wanted) {
         if (record.state === 'open') throw new ConflictError('finding_already_open');
@@ -694,6 +633,8 @@ export async function reopenFinding(
     refuseOnItems(r.finding);
     if (r.state === 'withdrawn') throw new ConflictError('finding_withdrawn');
     if (r.state === 'open') throw new ConflictError('finding_already_open');
+    // Nothing would be left to look at here: each question goes on where it stands now.
+    if (r.old.allMoved) throw new AppError(409, 'finding_moved', FINDINGS_COPY.failures.moved, { current: { to: r.old.movedTo } satisfies FindingMovedConflict });
     // FR-FND-01 keeps one open shortfall per question: with another one open, this one stays closed.
     if (r.finding.source === 'shortfall') {
       const others = await loadRecords(tx, {
@@ -868,11 +809,13 @@ export async function findingDetail(
 ): Promise<FindingDetailView> {
   const detail = await withOrg(ctx, async (tx) => {
     const record = await loadFinding(tx, projectId, findingId);
-    const [[view], currents, risks, events] = await Promise.all([
+    const whole = record.finding.source === 'item' ? null : await tx.itemDecision.findMany({ where: { findingId }, select: DECISION_SELECT, orderBy: { findingSeq: 'desc' } });
+    const [[view], currents, risks, events, decisions] = await Promise.all([
       findingViews(tx, [record], eatDate(new Date())),
       mitigationViews(tx, record.current),
       riskViews(tx, [...record.risks].reverse()),
       eventViews(tx, record.events),
+      whole === null ? null : itemDecisionViews(tx, whole),
     ]);
     const count = (mitigationId: string) => record.versions.filter((v) => v.mitigationId === mitigationId).length;
     const active = currentRisk(record);
@@ -881,7 +824,7 @@ export async function findingDetail(
       mitigations: currents.map((current) => ({ mitigationId: current.mitigationId, current, versions: count(current.mitigationId) })),
       acceptedRisk: active === null ? null : one(risks.filter((r) => r.id === active.id), `current accepted risk of finding ${findingId}`),
       acceptedRisks: risks,
-      events,
+      events, ...(decisions !== null && { decisions }),
     };
   });
   const seals = (await sealsIncludingRows(ctx, [findingId])).get(findingId) ?? [];
@@ -907,108 +850,6 @@ export type DecisionClosure = ShortfallClosure | AreaClosure;
 /** A `findingsToCloseByDecision` or `decisionClosureOf` entry for a shortfall (earlier) finding, as opposed to an area finding's line set. */
 export const isShortfallClosure = <T extends DecisionClosure>(c: T): c is Extract<T, ShortfallClosure> => c.reason !== 'area_in_place';
 
-
-/**
- * The current version of each question named: the decision service's rule (lib/data/decisions.ts `currentDecisionRows`: the highest
- * version per question, a withdrawal included, picked over all the project's versions), restated here because importing
- * it would make lib/data/decisions.ts and this file import each other, which defeats decisions-routes.test.ts's
- * vi.mock of this module (it then reaches the real onShortfallSaved). Keep the two in step.
- */
-async function currentVersions(
-  tx: TenantTx, projectId: string, questionIds: readonly string[],
-): Promise<Map<string, { id: string; status: string | null; scopeAnswer: string | null; baseVersionNumber: number | null; contentVersionId: string }>> {
-  const ids = [...new Set(questionIds)];
-  if (ids.length === 0) return new Map();
-  const rows = await tx.decisionVersion.findMany({
-    where: { projectId, questionId: { in: ids } }, distinct: ['questionId'], orderBy: [{ questionId: 'asc' }, { versionNumber: 'desc' }],
-    select: { id: true, questionId: true, status: true, scopeAnswer: true, baseVersionNumber: true, contentVersionId: true },
-  });
-  return new Map(rows.map((r) => [r.questionId, r]));
-}
-
-/** The gate question a question carries a condition on in `content` (FR-CNT-04), or null. */
-function gateOf(content: LoadedContent, questionId: string): string | null {
-  return content.questions.get(questionId)?.condition?.questionId ?? null;
-}
-
-/**
- * One line's live status: an area finding's line, or the one question an earlier (shortfall) finding stands for,
- * with the question's current version. `removed` when running content no longer holds the question; such a line counts as
- * withdrawn and shows under "Question removed". `currentSemver` is the content version the current answer was given under, whose
- * labels and options word it.
- */
-export interface LineState {
-  questionId: string; currentVersionId: string; currentStatus: StoredDecisionStatus | null; currentSemver: string;
-  status: 'short' | 'in_place' | 'withdrawn'; removed: boolean;
-}
-
-type LineSource = Pick<FindingView, 'id' | 'source' | 'questionId' | 'decisionVersionId'>;
-
-/**
- * The live lines of each finding of `findings`, in question id order: an area finding's lines from `finding_lines`,
- * an earlier (shortfall) finding's one question with the version that raised it; a team finding has none (an empty list). Each
- * status is `lineStatus` of the raising version, the question's current version (`currentVersions`, the decision service's rule) and whether the
- * question's gate, in running content (read once per call), now answers "no". A line's question always has a
- * current version and its raising version is readable, both rows of this project (finding_lines_check_refs; a shortfall finding
- * names its raising version): either missing is `FindingIntegrityError`. A `source` this function does not know is
- * `UnknownFindingSourceError` (the same named error as every other reader). A finding of open items has none here.
- */
-async function lineStates(tx: TenantTx, projectId: string, findings: readonly LineSource[]): Promise<Map<string, LineState[]>> {
-  const out = new Map<string, LineState[]>();
-  const pairs: Array<{ findingId: string; questionId: string; raisingId: string }> = [];
-  const areaIds: string[] = [];
-  for (const f of findings) {
-    out.set(f.id, []);
-    switch (f.source) {
-      case 'area': areaIds.push(f.id); break;
-      case 'shortfall':
-        if (f.questionId === null || f.decisionVersionId === null) throw new FindingIntegrityError(`findings: shortfall finding ${f.id} names no question or version`);
-        pairs.push({ findingId: f.id, questionId: f.questionId, raisingId: f.decisionVersionId });
-        break;
-      case 'team': break;
-      // Its open items carry their own states (`FindingRecord.items`).
-      case 'item': break;
-      default: unknownFindingSource(f.source, 'lineStates');
-    }
-  }
-  if (areaIds.length > 0) {
-    const rows = await tx.findingLine.findMany({
-      where: { projectId, areaFindingId: { in: areaIds } }, select: { areaFindingId: true, questionId: true, decisionVersionId: true },
-      orderBy: [{ areaFindingId: 'asc' }, { questionId: 'asc' }],
-    });
-    for (const l of rows) pairs.push({ findingId: l.areaFindingId, questionId: l.questionId, raisingId: l.decisionVersionId });
-  }
-  if (pairs.length === 0) return out;
-  const running = runningContent();
-  const questions = [...new Set(pairs.map((l) => l.questionId))];
-  const current = await currentVersions(tx, projectId, [...questions, ...questions.map((q) => gateOf(running, q)).filter((g): g is string => g !== null)]);
-  const raising = new Map((await tx.decisionVersion.findMany({
-    where: { id: { in: [...new Set(pairs.map((l) => l.raisingId))] } }, select: { id: true, versionNumber: true },
-  })).map((v) => [v.id, v.versionNumber]));
-  const semvers = new Map<string, string>();
-  for (const id of new Set([...current.values()].map((v) => v.contentVersionId))) semvers.set(id, (await contentRefById(tx, id)).semver);
-  for (const l of pairs) {
-    const cur = current.get(l.questionId);
-    const raisedBy = raising.get(l.raisingId);
-    if (cur === undefined || raisedBy === undefined) {
-      throw new FindingIntegrityError(`findings: line of ${l.questionId} on finding ${l.findingId} has no current or raising version`);
-    }
-    const currentStatus = cur.status as StoredDecisionStatus | null;
-    const removed = !running.questions.has(l.questionId);
-    let status: LineState['status'] = 'withdrawn';
-    // A line whose question running content no longer holds counts as withdrawn; it does not block a close.
-    if (!removed) {
-      const gate = gateOf(running, l.questionId);
-      const gateNo = gate !== null && current.get(gate)?.scopeAnswer === 'no';
-      status = lineStatus({ versionNumber: raisedBy }, { status: currentStatus, baseVersionNumber: cur.baseVersionNumber }, gateNo);
-    }
-    (out.get(l.findingId) as LineState[]).push({
-      questionId: l.questionId, currentVersionId: cur.id, currentStatus, currentSemver: semvers.get(cur.contentVersionId) as string, status, removed,
-    });
-  }
-  for (const list of out.values()) list.sort((x, y) => x.questionId.localeCompare(y.questionId));
-  return out;
-}
 
 /** S-14 and S-15's line data: `lineStates` of the findings, read in one tenant transaction. */
 export async function findingLineStates(
@@ -1177,15 +1018,20 @@ export async function decisionClosureOf(ctx: OrgContext, projectId: string, find
 /**
  * S-14's "Accepted risks to look at again" (FR-FND-05, UX-15): findings of the project closed by an accepted risk whose
  * current accepted risk has a look-again date of `today` or earlier. A "keep accepted" with a later date takes the
- * finding off the list until then; a reopen makes the earlier acceptance count no longer (FR-FND-07).
+ * finding off the list until then; a reopen makes the earlier acceptance count no longer (FR-FND-07). Where findings have types every
+ * acceptance has a last day, so one from before without a review date is on the list too, until it is renewed with a last day or the finding
+ * is opened again; not one whose questions have all moved to newer findings, and none in an archived project.
  */
 export async function acceptedRisksToLookAgain(
   ctx: OrgContext, projectId: string, today: CalendarDate,
 ): Promise<FindingView[]> {
   return withOrg(ctx, async (tx) => {
+    const typed = usesTypedFindings(runningContent());
+    if (typed && (await tx.project.findFirst({ where: { id: projectId }, select: { archivedAt: true } }))?.archivedAt != null) return [];
     const due = (await loadRecords(tx, { projectId })).filter((r) => {
       const risk = r.state === 'closed_accepted_risk' ? currentRisk(r) : null;
-      return risk !== null && risk.lookAgainOn !== null && day(risk.lookAgainOn) <= today;
+      if (risk === null || (typed && r.old.allMoved)) return false;
+      return risk.lookAgainOn === null ? typed : day(risk.lookAgainOn) <= today;
     });
     return findingViews(tx, due, today);
   });

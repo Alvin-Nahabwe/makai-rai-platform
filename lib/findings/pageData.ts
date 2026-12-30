@@ -7,9 +7,10 @@ import { questionOfAnswer } from '@/lib/question/changedSince';
 import { can } from '@/lib/authz/policy';
 import { NotFoundError, withOrg, type OrgContext, type TenantTx } from '@/lib/data/tenant';
 import { loadRecords } from '@/lib/data/findingRecords';
+import type { LineState } from '@/lib/data/oldFindings';
 import {
   acceptedRisksToLookAgain, decisionClosureOf, findingDetail, findingLineStates, findingsToCloseByDecision, isShortfallClosure, listFindings,
-  mitigationHistory, mitigationOwnerCandidates, type LineState,
+  mitigationHistory, mitigationOwnerCandidates,
 } from '@/lib/data/findings';
 import { ownerCannotAct } from '@/lib/data/followup';
 import { contentRefById } from '@/lib/data/framework';

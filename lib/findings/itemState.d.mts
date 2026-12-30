@@ -53,6 +53,10 @@ export function raisedType(a: Pick<RuleAnswer, 'status' | 'result' | 'kind'>): I
 export function settles(type: ItemType, a: Pick<RuleAnswer, 'status' | 'result' | 'kind'>): boolean;
 export function duePassed(due: DuePoint | null, facts: { stage: string | null; dataCollectionStarted: boolean | null }): boolean;
 export function itemState(input: ItemStateInput): ItemState;
+export function acceptanceEnd(input: {
+  decision: Pick<RuleDecision, 'id' | 'at' | 'kind' | 'bearer' | 'endsAt' | 'stageFact'>; ends: readonly Pick<RuleDecision, 'id' | 'at' | 'endsDecision'>[];
+  stages: readonly StageFact[]; at: string; archivedAt: string | null;
+}): string | null;
 export function isOver(state: ItemStateName): boolean;
 export function itemRaisedBy(answer: Pick<RuleAnswer, 'status' | 'result' | 'kind'>, before: Partial<Record<ItemType, ItemStateName>>): ItemType | null;
 export function unknownAfterEnding(answers: readonly RuleAnswer[]): boolean;

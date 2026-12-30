@@ -63,6 +63,7 @@ export function findingStateLabel(state: FindingState, accepted: Pick<AcceptedRi
     case 'withdrawn': return FINDINGS_COPY.labels.withdrawn;
     case 'closed_accepted_risk':
       return accepted === null ? FINDINGS_COPY.labels.closedByAcceptedRisk : FINDINGS_COPY.labels.closedByAcceptedRiskBy(accepterLine(accepted));
+    case 'moved': return FINDINGS_COPY.moved.state;
     default: return FINDINGS_COPY.items.state[state];
   }
 }

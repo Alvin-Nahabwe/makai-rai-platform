@@ -54,11 +54,13 @@ export function findingStates(rows: FollowUpSourceRows): Map<string, FindingStat
       if (items === undefined) throw new FindingIntegrityError(`follow-up: finding ${f.id} was read without its open items`);
       return [f.id, stateOfItems(items)];
     }
+    const old = rows.old?.get(f.id);
     return [f.id, deriveFindingState({
       source: f.source,
       events: eventsOf.get(f.id) ?? [],
       currentMitigations: mitigationsOf.get(f.id) ?? [],
       acceptedRisks: risksOf.get(f.id) ?? [],
+      ...(old !== undefined && { acceptances: old.acceptances, moved: old.moved }),
     })];
   }));
 }

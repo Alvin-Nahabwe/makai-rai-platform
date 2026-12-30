@@ -1,23 +1,27 @@
 import { Prisma } from '@prisma/client';
 import { assertCan, NotFoundError, type OrgContext, type TenantTx } from '@/lib/data/tenant';
-import { lockArea } from '@/lib/data/areaFindings';
+import { assertNoEarlierFindingOpen, lockArea, lockAreasOfOldFinding } from '@/lib/data/areaFindings';
 import { assertEvidenceAttachable } from '@/lib/data/evidenceGuard';
-import { lockFinding } from '@/lib/data/findingRecords';
+import { closedConflict, refuseOnItems } from '@/lib/data/findingConflicts';
+import { loadRecords, lockFinding, nextFindingSeq, type FindingRecord } from '@/lib/data/findingRecords';
 import { derivedRequestId, idempotentWrite } from '@/lib/data/idempotency';
 import { itemsWithStates, readItemInputs, type ItemAnswer, type ItemInputs, type ItemWithState } from '@/lib/data/items';
-import { raiseAfterEnding, type RaisedItem } from '@/lib/data/itemWrites';
+import { logRaised, raiseAfterEnding, type RaisedItem } from '@/lib/data/itemWrites';
+import { lineStates } from '@/lib/data/oldFindings';
 import { assertProjectWritable } from '@/lib/data/projectGuard';
 import { erasedMark, erasureDates, evidenceViews, userRefs } from '@/lib/data/views';
 import { questionApplies, runningContent } from '@/lib/content/loader';
 import { DECISION_FIELDS_COPY as M, DECISION_REFUSALS } from '@/lib/findings/decisionCopy';
 import { parseEndDecision, parseException, parseItemDecision } from '@/lib/findings/itemDecisionRules';
+import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { isOver, raisedType, type ItemType } from '@/lib/findings/itemState';
+import { parseFindingSource } from '@/lib/findings/source';
 import { eatDate } from '@/lib/followup/overdue';
-import { AppError, ValidationFailed } from '@/lib/http/errors';
+import { AppError, ConflictError, ValidationFailed } from '@/lib/http/errors';
 import { canonicalJson } from '@/lib/integrity/canonical.mjs';
 import { logSecurityEvent } from '@/lib/security-logger';
 import type {
-  AnswerMovedConflict, DeciderView, EndDecisionRequest, EvidenceItemView, ExceptionBoxes, ExceptionRequest, ItemDecisionKind, ItemDecisionRequest, ItemDecisionView, ItemOverConflict, ItemSeen,
+  AnswerMovedConflict, DeciderView, EndDecisionRequest, EvidenceItemView, ExceptionBoxes, ExceptionRequest, FindingMovedConflict, ItemDecisionKind, ItemDecisionRequest, ItemDecisionView, ItemOverConflict, ItemSeen,
 } from '@/types/api';
 import type { Actor, CalendarDate, Decider, OutsideRole, Stage, WriteOutcome } from '@/types/record';
 
@@ -30,7 +34,7 @@ import type { Actor, CalendarDate, Decider, OutsideRole, Stage, WriteOutcome } f
  * same question and reads its answer, and the save waits for the decision.
  */
 
-const DECISION_SELECT = {
+export const DECISION_SELECT = {
   id: true, projectId: true, stage: true, questionId: true, itemId: true, findingId: true, number: true, kind: true, code: true, endsDecisionId: true, bearer: true, covers: true,
   goOn: true, decidedByUserId: true, decidedByRole: true, deciderRole: true, decidedOn: true, lastDay: true, lookAgainOn: true, texts: true, evidenceId: true,
   enteredById: true, enteredByRole: true, receivedAt: true,
@@ -74,7 +78,7 @@ export const endOfDay = (lastDay: CalendarDate): Date => new Date(`${lastDay}T21
 type Details = Partial<Pick<Prisma.ItemDecisionUncheckedCreateInput, 'code' | 'bearer' | 'covers' | 'goOn' | 'endsDecisionId' | 'evidenceId'>> & {
   kind: ItemDecisionKind; decidedOn?: CalendarDate | null; lastDay?: CalendarDate | null; lookAgainOn?: CalendarDate | null; decidedBy?: Decider; texts: Record<string, string | null>;
 };
-type Target = { projectId: string; stage: string; questionId: string; itemId: string | null; answerVersionId: string | null };
+type Target = { projectId: string; stage: string; questionId: string | null; itemId: string | null; answerVersionId: string | null; finding?: { id: string; seq: number } };
 type Request = { requestId: string; digest: string };
 
 const date = (d: CalendarDate | null | undefined): Date | null => (d == null ? null : new Date(`${d}T00:00:00.000Z`));
@@ -85,6 +89,7 @@ async function insertDecision(tx: TenantTx, ctx: OrgContext, actor: Actor, at: T
   return tx.itemDecision.create({
     data: {
       orgId: ctx.orgId, projectId: at.projectId, stage: at.stage, questionId: at.questionId, itemId: at.itemId, answerVersionId: at.answerVersionId,
+      findingId: at.finding?.id ?? null, findingSeq: at.finding?.seq ?? null,
       // The trigger gives the number and the stage fact.
       number: 1, kind: d.kind, code: d.code ?? null, bearer: d.bearer ?? null, covers: d.covers ?? null, goOn: d.goOn ?? null, endsDecisionId: d.endsDecisionId ?? null,
       decidedByUserId: d.decidedBy?.kind === 'member' ? d.decidedBy.userId : null, decidedByRole: d.decidedBy?.kind === 'outside_role' ? d.decidedBy.role : null, deciderRole,
@@ -184,7 +189,7 @@ async function replayed(tx: TenantTx, requestId: string, items: readonly ItemSee
 }
 
 export function logDecisions(ctx: OrgContext, actor: Actor, decisions: readonly ItemDecisionView[]): void {
-  for (const d of decisions) logSecurityEvent('ITEM_DECIDED', 'info', { userId: actor.userId, details: { orgId: ctx.orgId, projectId: d.projectId, decisionId: d.id, itemId: d.itemId, kind: d.kind } });
+  for (const d of decisions) logSecurityEvent('ITEM_DECIDED', 'info', { userId: actor.userId, details: { orgId: ctx.orgId, projectId: d.projectId, decisionId: d.id, itemId: d.itemId, findingId: d.findingId, kind: d.kind } });
 }
 
 const TYPES: Readonly<Record<'accepted' | 'not_examining', readonly ItemType[]>> = { accepted: ['concern', 'not_in_place', 'general'], not_examining: ['unknown'] };
@@ -199,12 +204,13 @@ export async function recordItemDecision(ctx: OrgContext, actor: Actor, a: ItemD
   let raised: RaisedItem[] = [];
   const out = await idempotentWrite<ItemDecisionView[]>(ctx, {
     table: 'item_decisions', requestId: req.requestId, digest, actorUserId: actor.userId,
-    replay: (tx) => replayed(tx, req.requestId, req.kind === 'cannot_establish' ? [{ itemId: '', answerNumber: 0 }] : req.items),
+    replay: (tx) => replayed(tx, req.requestId, req.kind === 'cannot_establish' || req.items === undefined ? [{ itemId: '', answerNumber: 0 }] : req.items),
     write: async (tx) => {
       raised = [];
       await assertProjectWritable(tx, projectId);
       const today = eatDate(new Date());
       if (req.kind === 'cannot_establish') return [await recordLimit(tx, ctx, actor, projectId, req, today, request)];
+      if (req.items === undefined) return [await acceptFinding(tx, ctx, actor, projectId, req, today, request)];
       const areaOf = (ids: readonly string[]) => (req.kind === 'no_longer_applies' ? ids.flatMap((id) => runningContent().questions.get(id)?.primaryArea ?? []) : []);
       const { inputs, chosen } = await lockItems(tx, projectId, req.items, areaOf);
       if (req.kind !== 'no_longer_applies' && chosen.some((c) => !TYPES[req.kind].includes(c.item.type))) throw new ValidationFailed([{ field: 'kind', message: DECISION_REFUSALS.kindNotForItem }]);
@@ -212,11 +218,8 @@ export async function recordItemDecision(ctx: OrgContext, actor: Actor, a: ItemD
       const { decidedBy } = req;
       switch (req.kind) {
         case 'accepted': {
-          if (req.bearer === 'project' && reliedOn !== null) throw new ValidationFailed([{ field: 'bearer', message: reliedOn === 'in_use' ? M.bearerInUse : M.bearerNoStage }]);
-          checkDays(req, today);
-          await linkable(tx, projectId, req.evidenceId);
-          const { reason, inCharge, onBehalfOf, reference } = req;
-          return insertForEach(tx, ctx, actor, chosen, { kind: 'accepted', bearer: req.bearer, lastDay: req.lastDay, decidedOn: req.decidedOn, evidenceId: req.evidenceId, decidedBy, texts: { reason, inCharge, onBehalfOf, reference } }, request);
+          await checkAcceptance(tx, projectId, req, reliedOn, today);
+          return insertForEach(tx, ctx, actor, chosen, acceptanceDetails(req), request);
         }
         case 'not_examining': {
           if (reliedOn !== null) throw new ValidationFailed([{ field: 'kind', message: reliedOn === 'in_use' ? M.notExaminingInUse : M.notExaminingNoStage }]);
@@ -237,13 +240,50 @@ export async function recordItemDecision(ctx: OrgContext, actor: Actor, a: ItemD
     },
   });
   if (!out.replayed) logDecisions(ctx, actor, out.value);
-  if (!out.replayed) {
-    for (const r of raised) {
-      if (r.createdFinding) logSecurityEvent('FINDING_RAISED', 'info', { userId: actor.userId, details: { orgId: ctx.orgId, projectId, findingId: r.findingId, source: 'item' } });
-      logSecurityEvent('FINDING_LINE_ADDED', 'info', { userId: actor.userId, details: { orgId: ctx.orgId, projectId, findingId: r.findingId, lineId: r.lineId } });
-    }
-  }
+  if (!out.replayed) logRaised(ctx, actor, projectId, raised);
   return out;
+}
+
+type AcceptRequest = Extract<ItemDecisionRequest, { kind: 'accepted' }>;
+/** What an acceptance needs of the project, whether it is of items or of a whole finding. */
+async function checkAcceptance(tx: TenantTx, projectId: string, req: AcceptRequest, reliedOn: ReturnType<typeof relied>, today: CalendarDate): Promise<void> {
+  if (req.bearer === 'project' && reliedOn !== null) throw new ValidationFailed([{ field: 'bearer', message: reliedOn === 'in_use' ? M.bearerInUse : M.bearerNoStage }]);
+  checkDays(req, today);
+  await linkable(tx, projectId, req.evidenceId);
+}
+const acceptanceDetails = ({ bearer, lastDay, decidedOn, evidenceId, decidedBy, reason, inCharge, onBehalfOf, reference }: AcceptRequest): Details =>
+  ({ kind: 'accepted', bearer, lastDay, decidedOn, evidenceId, decidedBy, texts: { reason, inCharge, onBehalfOf, reference } });
+
+/** The finding of the project with what its state rests on, under its locks; the area it names where it is an area finding. */
+async function lockWholeFinding(tx: TenantTx, projectId: string, findingId: string): Promise<{ record: FindingRecord; areaId: string | null }> {
+  const areaId = await lockAreasOfOldFinding(tx, projectId, findingId);
+  await lockFinding(tx, findingId);
+  const [record] = await loadRecords(tx, { id: findingId, projectId });
+  if (record === undefined) throw new NotFoundError();
+  return { record, areaId };
+}
+const wholeTarget = async (tx: TenantTx, { finding: f }: FindingRecord): Promise<Target> =>
+  ({ projectId: f.projectId, stage: f.stage, questionId: null, itemId: null, answerVersionId: null, finding: { id: f.id, seq: await nextFindingSeq(tx, f.id) } });
+
+/**
+ * Accepts a finding from before findings had types, or one raised by hand, as a whole and until a last day: one that is open, and one that is
+ * accepted already, whose acceptance this one replaces. Its actions go on, because the acceptance ends. Not while it holds a question with a rule
+ * behind it that is not settled, however old the finding is.
+ */
+async function acceptFinding(tx: TenantTx, ctx: OrgContext, actor: Actor, projectId: string, req: AcceptRequest & { findingId: string }, today: CalendarDate, request: Request): Promise<ItemDecisionView> {
+  const { record, areaId } = await lockWholeFinding(tx, projectId, req.findingId);
+  const { finding } = record;
+  refuseOnItems(finding);
+  if (record.old.allMoved) throw new AppError(409, 'finding_moved', FINDINGS_COPY.failures.moved, { current: { to: record.old.movedTo } satisfies FindingMovedConflict });
+  if (record.state !== 'open' && record.state !== 'accepted' && record.state !== 'closed_accepted_risk') throw new ConflictError('finding_not_open', await closedConflict(tx, record));
+  if (areaId !== null && record.state === 'open') await assertNoEarlierFindingOpen(tx, projectId, finding.stage as Stage, areaId);
+  const running = runningContent();
+  const lines = (await lineStates(tx, projectId, [{ ...finding, source: parseFindingSource(finding.source) }])).get(finding.id) ?? [];
+  if (lines.some((l) => l.status === 'short' && running.questions.get(l.questionId)?.ruleBehind !== undefined)) throw new ValidationFailed([{ field: 'findingId', message: M.ruleBehind }]);
+  const stage = await tx.projectFact.findFirst({ where: { projectId, fact: 'development_stage' }, select: { value: true }, orderBy: { number: 'desc' } });
+  await checkAcceptance(tx, projectId, req, relied(stage?.value ?? null), today);
+  const row = await insertDecision(tx, ctx, actor, await wholeTarget(tx, record), acceptanceDetails(req), request, await roleOfDecider(tx, req.decidedBy));
+  return (await itemDecisionViews(tx, [row]))[0];
 }
 
 /** A question whose answer cannot be found out: it changes no state and is printed as a limit. */
@@ -306,9 +346,16 @@ export async function endItemDecision(ctx: OrgContext, actor: Actor, a: EndDecis
         where: { id: decisionId, projectId, kind: { notIn: ['ended', 'no_longer_applies'] } },
         select: { itemId: true, findingId: true, stage: true, questionId: true, item: { select: { areaFindingId: true, areaFinding: { select: { riskArea: true } } } } },
       });
-      if (d === null || d.questionId === null || d.findingId !== null) throw new NotFoundError();
+      if (d === null) throw new NotFoundError();
       const details: Details = { kind: 'ended', code: 'by_hand', endsDecisionId: decisionId, texts: { reason: req.reason } };
       const request = { requestId: req.requestId, digest };
+      if (d.findingId !== null) {
+        const { record } = await lockWholeFinding(tx, projectId, d.findingId);
+        if (record.state !== 'accepted' || record.old.acceptances.at(-1)?.id !== decisionId) throw new AppError(409, 'decision_not_standing', DECISION_REFUSALS.notStanding);
+        return viewById(tx, (await insertDecision(tx, ctx, actor, await wholeTarget(tx, record), details, request)).id);
+      }
+      // item_decisions_target_check: what is about neither a finding nor an item names its question, and so does what is about an item.
+      if (d.questionId === null) throw new Error(`item decisions: decision ${decisionId} names no question`);
       if (d.item === null) {
         // What cannot be established has no item and no state: it stands until somebody ends it.
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`decisions:${projectId}:${d.questionId}`}, 0))`;

@@ -149,7 +149,7 @@ export const ROLE_LABEL: Readonly<Record<OutsideRole, string>> = {
 };
 const FINDING_STATE_WORD: Readonly<Record<string, string>> = {
   open: 'Open', closed_mitigation: 'Closed by a mitigation', closed_accepted_risk: 'Closed by an accepted risk', withdrawn: 'Withdrawn',
-  ...FINDINGS_COPY.items.state,
+  moved: FINDINGS_COPY.moved.state, ...FINDINGS_COPY.items.state,
 };
 
 /** A table of words, read by key; a key with no word is a defect, not a blank. */

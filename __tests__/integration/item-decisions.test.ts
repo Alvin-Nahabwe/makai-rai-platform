@@ -3,7 +3,9 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import cases from '@/__tests__/fixtures/findings/item-rule-cases.json';
 import { DECISION_FIELDS_COPY as M, DECISION_REFUSALS } from '@/lib/findings/decisionCopy';
 import { recordItemDecision } from '@/lib/data/itemDecisions';
+import { lockArea } from '@/lib/data/areaFindings';
 import { requestDigest } from '@/lib/data/idempotency';
+import { runningContent } from '@/lib/content/loader';
 import { withOrg } from '@/lib/data/tenant';
 import { ValidationFailed } from '@/lib/http/errors';
 import type { ItemDecisionRequest } from '@/types/api';
@@ -331,6 +333,26 @@ describe('a problem that no longer applies', () => {
     // A new answer finds the item there and raises no second one.
     await answer(fx, p.id, q, { status: 'not_yet' });
     expect((await itemsOf(fx, p.id)).filter((i) => i.type === 'unknown')).toHaveLength(1);
+  });
+});
+
+describe('a decision about a question that a later version has moved', () => {
+  it('waits for a save in the area where the question stands now, because it may raise an item there', async () => {
+    const q = 'Q-PP-20';
+    const p = await open(q, { status: 'partly', result: 'concern' });
+    await publishFixtureContent('0.0.9-fixture');
+    const area = runningContent().questions.get(q)!.primaryArea!;
+    expect(area).not.toBe((await testDb.finding.findFirstOrThrow({ where: { projectId: p.id } })).riskArea);
+    const order: string[] = [];
+    let decided: Promise<unknown> = Promise.resolve();
+    await withOrg(ctxFor(fx, 'owner'), async (tx) => {
+      await lockArea(tx, p.id, 'pre-processing', area);
+      decided = decide(fx, p.id, q, 'no_longer_applies').then(() => order.push('decided'));
+      await new Promise((r) => { setTimeout(r, 400); });
+      order.push('released');
+    });
+    await decided;
+    expect(order).toEqual(['released', 'decided']);
   });
 });
 

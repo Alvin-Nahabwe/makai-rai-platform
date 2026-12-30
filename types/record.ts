@@ -34,7 +34,11 @@ export type EvidenceKind = 'file' | 'link';
 export type FindingSource = 'shortfall' | 'team' | 'area' | 'item';
 /** What a finding of open items is called: open while one of them is, and else by what became of them. Nobody closes one or opens it again. */
 export type ItemFindingState = 'open' | 'accepted' | 'exception' | 'not_examining' | 'later' | 'settled' | 'ended' | 'answer_withdrawn';
-export type FindingState = 'open' | 'closed_mitigation' | 'closed_accepted_risk' | 'withdrawn' | ItemFindingState;
+/**
+ * A finding from before findings had types, or one raised by hand, is `accepted` by a decision with a last day (`closed_accepted_risk` is
+ * the acceptance from before, which has none), and `moved` when its questions stand on newer findings.
+ */
+export type FindingState = 'open' | 'closed_mitigation' | 'closed_accepted_risk' | 'withdrawn' | 'moved' | ItemFindingState;
 export type FindingEventKind = 'reopened' | 'withdrawn';
 export type MitigationStatus = 'planned' | 'in_progress' | 'done' | 'cancelled';
 export type MitigationKind = 'action' | 'decision_changed' | 'decision_withdrawn';

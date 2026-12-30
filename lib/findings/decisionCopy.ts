@@ -4,6 +4,7 @@
  */
 export const DECISION_FIELDS_COPY = Object.freeze({
   items: 'Choose at least one open question of this finding.',
+  ruleBehind: 'This finding holds a question with a rule behind it that is not settled yet. Such a question cannot be accepted as a risk: settle it, or record an exception when you answer it again.',
   itemsOutOfDate: 'Reload the page: the open questions of this finding have changed.',
   kind: 'Choose what was decided.',
   reason: 'Write the reason.',

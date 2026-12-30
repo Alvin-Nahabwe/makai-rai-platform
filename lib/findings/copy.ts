@@ -146,6 +146,9 @@ export const FINDINGS_COPY = Object.freeze({
     stageCountRest: (n: number): string => `: ${n} ${n === 1 ? 'finding' : 'findings'}`,
   }),
 
+  /** A finding from before findings had types whose questions were answered again since. */
+  moved: Object.freeze({ state: 'Moved to newer findings' }),
+
   /** Findings of open items, by the type of the items and by what became of them. */
   items: Object.freeze({
     type: Object.freeze({
@@ -202,6 +205,10 @@ export const FINDINGS_COPY = Object.freeze({
      */
     decisionStale: 'Not closed. This finding, or a decision it depends on, changed after the page loaded. Reload the page to see the change.',
     /** 409 `area_already_open`: only a reopen meets it. */
+    /** 409 `finding_moved`: every question of a finding from before findings had types stands on a newer finding. */
+    moved: 'Not saved. All questions of this finding have been answered again and are on newer findings now. Go on there.',
+    /** 409 `accept_form_changed`: the form was opened before findings had types. */
+    acceptFormChanged: 'Not saved. Accepting a risk now also asks who bears the consequence, and for a last day. Reload this page and fill in the new form.',
     /** 409 `finding_follows_items`: a finding of open items is closed and opened by its answers and decisions alone. */
     followsItems: 'Not saved. This finding follows its answers: it is open while one of its questions is.',
     areaAlreadyOpen: 'Not reopened. This risk area already has an open finding. Use that one instead.',

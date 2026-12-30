@@ -1,12 +1,15 @@
+import { acceptanceStands } from '@/lib/data/areaFindings';
 import { AreaLineRefusedError, classifyAreaWriteRefusal } from '@/lib/data/areaLineRefusal';
 import { derivedRequestId } from '@/lib/data/idempotency';
 import { itemsWithStates, readItemInputs, type ItemAnswer, type ItemInputs, type ItemRow } from '@/lib/data/items';
+import type { LineState } from '@/lib/data/oldFindings';
 import type { OrgContext, TenantTx } from '@/lib/data/tenant';
 import { loadContent, runningContent } from '@/lib/content/loader';
 import { ruleKindOf, usesTypedFindings } from '@/lib/content/typedFindings';
 import { isOver, itemRaisedBy, unknownAfterEnding, type ItemStateName, type ItemType, type RuleKind } from '@/lib/findings/itemState';
+import { logSecurityEvent } from '@/lib/security-logger';
 import type { LoadedContent, LoadedQuestion } from '@/types/content';
-import type { Stage } from '@/types/record';
+import type { Actor, Stage } from '@/types/record';
 
 /** What a saved answer puts on the list of open items (FR-FND-01), under a content version whose findings have types. */
 export type RaisedItem = { findingId: string; lineId: string; type: ItemType; createdFinding: boolean };
@@ -35,7 +38,11 @@ export async function raiseItem(tx: TenantTx, ctx: OrgContext, version: Version,
   const own = inputs.answers.find((a) => a.number === version.versionNumber);
   if (own === undefined) throw new Error(`items: answer ${version.id} was not read back`);
   const type = itemRaisedBy(own, statesBefore(inputs, own.number, at));
-  return type === null ? null : insertItem(tx, ctx, { ...version, type, area: q.primaryArea, kind: ruleKindOf(q), ruleBehind: q.ruleBehind ?? null, due: q.due ?? null }, inputs, own, request);
+  if (type === null) return null;
+  // Until the question has an item, an acceptance from before findings had types stands against an answer that is no worse. A problem that
+  // was found, and a "Yes" that says too little, are news whatever was accepted.
+  if (inputs.items.length === 0 && type !== 'concern' && own.status !== 'done' && await acceptanceStands(tx, { ...version, status: own.status })) return null;
+  return insertItem(tx, ctx, { ...version, type, area: q.primaryArea, kind: ruleKindOf(q), ruleBehind: q.ruleBehind ?? null, due: q.due ?? null }, inputs, own, request);
 }
 
 /**
@@ -57,6 +64,46 @@ export async function raiseAfterEnding(tx: TenantTx, ctx: OrgContext, ended: Pic
   const area = running.questions.get(questionId)?.primaryArea ?? (await tx.finding.findUniqueOrThrow({ where: { id: ended.findingId }, select: { riskArea: true } })).riskArea;
   if (area === null) throw new Error(`items: finding ${ended.findingId} has no area`);
   return insertItem(tx, ctx, { id: last.id, projectId, stage, questionId, versionNumber: last.number, enteredById, type: 'unknown', area, kind: 'examination', ruleBehind: null, due: q?.due ?? null }, inputs, last, request);
+}
+
+/**
+ * After a done action closed a finding from before findings had types: the items that the answers of its short `lines` raise. The action
+ * says that something was done, the answers still say that it is missing, and nothing else would keep that on the list. The kind, the rule and
+ * the due point are those of the question as it runs, unless the answer was given under content with types. The caller holds the keys of
+ * `lockAreasOfOldFinding`. Nothing under running content without types.
+ */
+export async function raiseFromClosed(tx: TenantTx, ctx: OrgContext, finding: { projectId: string; stage: Stage }, lines: readonly LineState[], enteredById: string, request: Request, at: Date): Promise<RaisedItem[]> {
+  const running = runningContent();
+  const short = lines.filter((l) => l.status === 'short').map((l) => l.questionId);
+  if (!usesTypedFindings(running) || short.length === 0) return [];
+  const { projectId, stage } = finding;
+  const all = await readItemInputs(tx, { projectIds: [projectId], questionIds: short });
+  const raised: RaisedItem[] = [];
+  for (const questionId of short) {
+    const of = <T extends { questionId: string }>(rows: readonly T[]) => rows.filter((r) => r.questionId === questionId);
+    const inputs = { ...all, items: of(all.items), answers: of(all.answers), decisions: of(all.decisions) };
+    const last = inputs.answers.at(-1);
+    if (last === undefined) throw new Error(`items: question ${questionId} of a finding has no answer`);
+    const type = itemRaisedBy(last, statesBefore(inputs, last.number + 1, at));
+    if (type === null) continue;
+    const answered = loadContent(last.semver);
+    const now = running.questions.get(questionId);
+    // A question that running content does not have is no short line, and one without an area is the gate, which has none.
+    if (now?.primaryArea === undefined) throw new Error(`items: question ${questionId} has no primary area in content ${running.semver}`);
+    const q = (usesTypedFindings(answered) ? answered.questions.get(questionId) : undefined) ?? now;
+    raised.push(await insertItem(tx, ctx, {
+      id: last.id, projectId, stage, questionId, versionNumber: last.number, enteredById, type, area: now.primaryArea, kind: ruleKindOf(q), ruleBehind: q.ruleBehind ?? null, due: q.due ?? null,
+    }, inputs, last, request));
+  }
+  return raised;
+}
+
+/** NFR-OBS-01: what a write put on the list, after its transaction committed, never for a repeat; ids only. */
+export function logRaised(ctx: OrgContext, actor: Actor, projectId: string, raised: readonly RaisedItem[]): void {
+  for (const r of raised) {
+    if (r.createdFinding) logSecurityEvent('FINDING_RAISED', 'info', { userId: actor.userId, details: { orgId: ctx.orgId, projectId, findingId: r.findingId, source: 'item' } });
+    logSecurityEvent('FINDING_LINE_ADDED', 'info', { userId: actor.userId, details: { orgId: ctx.orgId, projectId, findingId: r.findingId, lineId: r.lineId } });
+  }
 }
 
 /** The item of type `a.type` on the finding of its area and type, which it brings about when there is none. The caller holds the area's key. */

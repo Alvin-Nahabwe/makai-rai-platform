@@ -66,6 +66,11 @@ class Reader {
       || new Set(v.map((i) => i.itemId)).size !== v.length) return this.fault('items', M.items, []);
     return v.map((i) => ({ itemId: i.itemId, answerNumber: i.answerNumber }));
   }
+  /** What is accepted: items, or a whole finding, never both. */
+  accepted(): { items: ItemSeen[] } | { findingId: string } {
+    if (this.b.findingId === undefined) return { items: this.items() };
+    return { findingId: this.b.items === undefined ? this.id('findingId', M.items) : this.fault('items', M.items, '') };
+  }
   exception(): ExceptionBoxes {
     // The person says that it has no last day; an empty box says nothing.
     const noLastDay = this.b.noLastDay === true && this.b.lastDay === null;
@@ -91,7 +96,7 @@ export function parseItemDecision(json: unknown): ItemDecisionRequest {
       const bearer = r.choice('bearer', ['project', 'other_people'] as const, M.bearer);
       const others = bearer === 'other_people';
       return r.done({
-        kind: b.kind, ...decided(), items: r.items(), bearer, lastDay: r.date('lastDay', M.lastDay),
+        kind: b.kind, ...decided(), ...r.accepted(), bearer, lastDay: r.date('lastDay', M.lastDay),
         // Named only where somebody else accepts the consequence for other people.
         inCharge: others ? r.text('inCharge', M.inCharge, SHORT_MAX) : null, onBehalfOf: others ? r.text('onBehalfOf', M.onBehalfOf, SHORT_MAX) : null,
         decidedOn: others ? r.date('decidedOn', M.decidedOn) : r.optionalDate('decidedOn', M.decidedOn),

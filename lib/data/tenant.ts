@@ -5,6 +5,7 @@ import type {
 } from '../../types/record';
 import { isUniqueViolation } from './pgErrors';
 import { readItemInputs, type ItemInputs } from './items';
+import { readOldFacts, type OldFindingFacts } from './oldFindings';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { Pool } from 'pg';
 import { can, type Action } from '../authz/policy';
@@ -252,11 +253,13 @@ export type FollowUpSourceRows = {
   acceptedRisks: Array<{ findingId: string; findingSeq: number }>;
   currentMitigations: Array<{
     versionId: string; mitigationId: string; findingId: string; ownerUserId: string; dueDate: CalendarDate;
-    status: MitigationStatus; findingSeq: number;
+    status: MitigationStatus; findingSeq: number; at?: UtcInstant;
   }>;
   archivedProjectIds: string[];
   /** What the states of the open items depend on; read only where a finding of the rows holds them. */
   items?: ItemInputs;
+  /** The decisions on every other finding, and where its questions stand now, by finding id. */
+  old?: ReadonlyMap<string, OldFindingFacts>;
 };
 export type ReminderLogRow = {
   mitigationId: string; dueDate: CalendarDate; kind: ReminderKind; attempt: number; outcome: ReminderOutcome; at: UtcInstant;
@@ -303,14 +306,16 @@ export async function systemContext<T>(orgId: string, purpose: 'reminders', cb: 
           tx.acceptedRisk.findMany({ select: { findingId: true, findingSeq: true }, orderBy: [{ findingId: 'asc' }, { findingSeq: 'asc' }] }),
           tx.$queryRaw<FollowUpSourceRows['currentMitigations']>`
             SELECT DISTINCT ON ("mitigationId") "id" AS "versionId", "mitigationId", "findingId", "ownerUserId",
-              to_char("dueDate", 'YYYY-MM-DD') AS "dueDate", "status", "findingSeq"
+              to_char("dueDate", 'YYYY-MM-DD') AS "dueDate", "status", "findingSeq",
+              to_char("receivedAt" AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "at"
             FROM "mitigation_versions"
             ORDER BY "mitigationId", "versionNumber" DESC`,
           tx.project.findMany({ where: { archivedAt: { not: null } }, select: { id: true }, orderBy: { id: 'asc' } }),
         ]);
+        const typed = findings.map((f) => ({ id: f.id, projectId: f.projectId, stage: f.stage as Stage, source: parseFindingSource(f.source) }));
         return {
           ...(findings.some((f) => f.source === 'item') && { items: await readItemInputs(tx) }),
-          findings: findings.map((f) => ({ id: f.id, projectId: f.projectId, stage: f.stage as Stage, source: parseFindingSource(f.source) })),
+          old: await readOldFacts(tx, typed), findings: typed,
           events: events.map((e) => ({ findingId: e.findingId, kind: e.kind as FindingEventKind, findingSeq: e.findingSeq })),
           acceptedRisks,
           currentMitigations,

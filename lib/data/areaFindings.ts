@@ -9,7 +9,7 @@ import { usesTypedFindings } from '@/lib/content/typedFindings';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { AppError } from '@/lib/http/errors';
 import type { LoadedContent } from '@/types/content';
-import type { DecisionStatus, Stage } from '@/types/record';
+import type { DecisionStatus, Stage, StoredDecisionStatus } from '@/types/record';
 
 /**
  * Area findings: one open finding per (project, stage, risk area), holding one line per
@@ -178,6 +178,34 @@ export async function lockAreaOfFinding(
   if (place.kind !== 'area') return null;
   await lockArea(tx, projectId, stage, place.areaId);
   return place.areaId;
+}
+
+/**
+ * The keys an action takes that may close a finding from before findings had types, or accept it: what its answers still say is short is
+ * then put on newer findings, each in the area where its question stands today. So beside the finding's own area these are the areas of its
+ * questions in running content, and those where the questions already have items: the same keys, in the same order, as the save of an answer
+ * takes. Returns the area of an area finding, null for any other. Under content without types it is `lockAreaOfFinding` alone.
+ */
+export async function lockAreasOfOldFinding(tx: TenantTx, projectId: string, findingId: string): Promise<string | null> {
+  const content = runningContent();
+  const f = await tx.finding.findFirst({ where: { id: findingId, projectId }, select: { source: true, stage: true, riskArea: true, questionId: true, lines: { select: { questionId: true } } } });
+  if (f === null || !usesTypedFindings(content) || (f.source !== 'area' && f.source !== 'shortfall')) return lockAreaOfFinding(tx, projectId, findingId, { earlier: false });
+  const questions = f.source === 'area' ? f.lines.map((l) => l.questionId) : f.questionId === null ? [] : [f.questionId];
+  const holding = await tx.finding.findMany({ where: { projectId, source: 'item', lines: { some: { questionId: { in: questions } } } }, select: { riskArea: true }, distinct: ['riskArea'] });
+  const areas = new Set([f.source === 'area' ? f.riskArea : null, ...questions.map((q) => content.questions.get(q)?.primaryArea ?? null), ...holding.map((h) => h.riskArea)]);
+  for (const areaId of [...areas].filter((a): a is string => a !== null).sort()) await lockArea(tx, projectId, f.stage as Stage, areaId);
+  return f.source === 'area' ? f.riskArea : null;
+}
+
+/**
+ * Whether the question's latest finding from before findings had types is accepted, and the answer `version` is no reason to raise it again
+ * (`raisesAfterAcceptance`). The save holds the key of the question's area and of every area whose finding holds it.
+ */
+export async function acceptanceStands(tx: TenantTx, version: { id: string; projectId: string; questionId: string; status: StoredDecisionStatus | null }): Promise<boolean> {
+  const { projectId, questionId } = version;
+  const latest = await latestByRaisingVersion(tx, projectId, questionId, await loadRecords(tx, { projectId, questionId, source: 'shortfall' }),
+    await loadRecords(tx, { projectId, source: 'area', lines: { some: { questionId } } }));
+  return latest !== null && (latest.state === 'closed_accepted_risk' || latest.state === 'accepted') && !(await raisesAfterAcceptance(tx, version, latest));
 }
 
 /**

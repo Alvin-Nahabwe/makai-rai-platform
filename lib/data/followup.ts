@@ -1,6 +1,7 @@
 import { parseFindingSource } from '@/lib/findings/source';
 import { withOrg, type OrgContext, type TenantTx, type FollowUpSourceRows } from '@/lib/data/tenant';
 import { readItemInputs } from '@/lib/data/items';
+import { readOldFacts } from '@/lib/data/oldFindings';
 import { identityDb } from '@/lib/data/identity';
 import { userRefs } from '@/lib/data/views';
 import { eatDate } from '@/lib/followup/overdue';
@@ -26,15 +27,17 @@ async function loadFollowUpSourceRows(tx: TenantTx, filter: { projectId?: string
     tx.acceptedRisk.findMany({ where: { findingId: { in: ids } }, select: { findingId: true, findingSeq: true }, orderBy: [{ findingId: 'asc' }, { findingSeq: 'asc' }] }),
     tx.$queryRaw<FollowUpSourceRows['currentMitigations']>`
       SELECT DISTINCT ON ("mitigationId") "id" AS "versionId", "mitigationId", "findingId", "ownerUserId",
-        to_char("dueDate", 'YYYY-MM-DD') AS "dueDate", "status", "findingSeq"
+        to_char("dueDate", 'YYYY-MM-DD') AS "dueDate", "status", "findingSeq",
+        to_char("receivedAt" AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "at"
       FROM "mitigation_versions"
       WHERE "findingId" = ANY (${ids}::text[])
       ORDER BY "mitigationId", "versionNumber" DESC`,
     tx.project.findMany({ where: { archivedAt: { not: null } }, select: { id: true }, orderBy: { id: 'asc' } }),
   ]);
+  const typed = findings.map((f) => ({ id: f.id, projectId: f.projectId, stage: f.stage as Stage, source: parseFindingSource(f.source) }));
   return {
     ...(findings.some((f) => f.source === 'item') && { items: await readItemInputs(tx, filter.projectId === undefined ? {} : { projectIds: [filter.projectId] }) }),
-    findings: findings.map((f) => ({ id: f.id, projectId: f.projectId, stage: f.stage as Stage, source: parseFindingSource(f.source) })),
+    old: await readOldFacts(tx, typed), findings: typed,
     events: events.map((e) => ({ findingId: e.findingId, kind: e.kind as FindingEventKind, findingSeq: e.findingSeq })),
     acceptedRisks,
     currentMitigations,

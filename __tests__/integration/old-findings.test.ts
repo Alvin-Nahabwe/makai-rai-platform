@@ -1,0 +1,577 @@
+import { randomUUID } from 'node:crypto';
+import { beforeEach, describe, expect, it } from 'vitest';
+import type { OrgRole } from '@prisma/client';
+import { requestDigest } from '@/lib/data/idempotency';
+import {
+  acceptRisk, acceptedRisksToLookAgain, addMitigation, closeByDecision, findingDetail, findingLineStates, listFindings, reopenFinding, updateMitigation,
+} from '@/lib/data/findings';
+import { openMitigationsByStage } from '@/lib/data/followup';
+import { raiseTeamFinding } from '@/lib/data/teamFindings';
+import { ForbiddenError, NotFoundError, systemContext } from '@/lib/data/tenant';
+import { DECISION_FIELDS_COPY as M } from '@/lib/findings/decisionCopy';
+import { findingStates } from '@/lib/followup/rules';
+import type { ItemDecisionRequest } from '@/types/api';
+import { resetDb, testDb } from '../helpers/db';
+import { withTriggersDisabled } from '../helpers/triggers';
+import { useFixtureContent as publishFixtureContent } from '../helpers/content';
+import { captureLogs } from '../helpers/logCapture';
+import { answer, decideOnFinding, end, gate, itemsOf, onList, stageIs, type Answer } from '../helpers/itemSave';
+import { addProject, buildOrg, ctxFor, type OrgFixture } from '../helpers/recordFixture';
+
+/**
+ * Findings from before findings had types, and those raised by hand, once the running content raises open items (FR-FND-01, 05, 06, 07).
+ * What a team already has was answered under content without kinds, parts or results, so every case starts under 0.0.3-fixture (or
+ * 0.0.2-fixture, which has no areas) and goes on under 0.0.8-fixture.
+ */
+let fx: OrgFixture;
+beforeEach(async () => { await resetDb(); await publishFixtureContent('0.0.3-fixture'); fx = await buildOrg(); });
+
+const EXAMINATION = 'Q-PP-04';   // PP-03
+const EXAMINATION_2 = 'Q-PP-05'; // PP-03
+const GENERAL = 'Q-PP-06';       // PP-03
+const SAFEGUARD = 'Q-PO-03';     // PO-02
+const RECORD = 'Q-PP-02';        // PP-01
+const RULE = 'Q-PP-21';          // PP-06, where an exception is possible
+const DUTY = 'Q-PP-13';          // PP-06, asked only where personal data is used
+
+const actor = (role: OrgRole) => ({ userId: fx.members[role].userId, role });
+const release = () => publishFixtureContent('0.0.8-fixture');
+const before = async (projectId: string, answers: Record<string, Answer['status']>) => { for (const [q, status] of Object.entries(answers)) await answer(fx, projectId, q, { status }); };
+/** The project's findings from before: an area's or a question's own. */
+const old = (projectId: string) => testDb.finding.findFirstOrThrow({ where: { projectId, source: { in: ['area', 'shortfall'] } }, orderBy: [{ raisedAt: 'desc' }, { id: 'desc' }] });
+const stateOf = async (projectId: string, findingId: string) => (await listFindings(ctxFor(fx, 'viewer'), projectId)).find((f) => f.id === findingId)!.state;
+const linesOf = async (projectId: string, findingId: string) => {
+  const f = (await listFindings(ctxFor(fx, 'viewer'), projectId)).filter((x) => x.id === findingId);
+  return Object.fromEntries((await findingLineStates(ctxFor(fx, 'viewer'), projectId, f)).get(findingId)!.map((l) => [l.questionId, l.status]));
+};
+const types = async (projectId: string) => Object.fromEntries((await itemsOf(fx, projectId)).map((i) => [i.questionId, i.type]));
+const digested = <T extends object>(b: T) => requestDigest(b);
+
+const work = (status: 'planned' | 'done', more: object = {}) => ({
+  requestId: randomUUID(), what: 'Fix it.', ownerUserId: fx.members.owner.userId, dueDate: '2099-01-31', status, followsControl: null,
+  closureNote: status === 'done' ? 'It was done.' : null, cancelReason: null, evidenceIds: [], ...more,
+});
+const act = (projectId: string, findingId: string, status: 'planned' | 'done', by: OrgRole = 'owner') => {
+  const b = work(status);
+  return addMitigation(ctxFor(fx, by), actor(by), { ...b, projectId, findingId }, digested(b));
+};
+const finish = (projectId: string, findingId: string, mitigationId: string, more: object = {}) => {
+  const b = { ...work('done', more), baseVersionNumber: 1, changeNote: null };
+  return updateMitigation(ctxFor(fx, 'owner'), actor('owner'), { ...b, projectId, findingId, mitigationId }, digested(b));
+};
+/** An acceptance as the version before recorded it: no bearer, and a review date or none. */
+const acceptAsBefore = (projectId: string, findingId: string, more: object = {}) => {
+  const b = { requestId: randomUUID(), mode: 'accept' as const, acceptedBy: { kind: 'member' as const, userId: fx.members.owner.userId }, reason: 'Small.', lookAgainOn: null, lookAgainNote: null, ...more };
+  return acceptRisk(ctxFor(fx, 'owner'), actor('owner'), { ...b, projectId, findingId }, digested(b));
+};
+const reopen = (projectId: string, findingId: string, by: OrgRole = 'owner') => {
+  const b = { requestId: randomUUID(), reason: 'It is back.', eventCode: null };
+  return reopenFinding(ctxFor(fx, by), actor(by), { ...b, projectId, findingId }, digested(b));
+};
+const raiseByHand = async (projectId: string, by: OrgRole = 'owner') => {
+  const b = { requestId: randomUUID(), stage: 'pre-processing' as const, title: 'A complaint', description: 'A clinic called.', riskArea: null, questionId: null, decisionVersionId: null };
+  return (await raiseTeamFinding(ctxFor(fx, by), actor(by), { ...b, projectId }, digested(b))).value;
+};
+
+describe('an answer to a question that an older finding is about', () => {
+  it('raises an item on a finding of its own, and the old finding closes when each of its questions has moved or is in place', async () => {
+    const p = await addProject(fx);
+    await before(p.id, { [EXAMINATION]: 'not_yet', [EXAMINATION_2]: 'partly', [GENERAL]: 'not_yet' });
+    const f = await old(p.id);
+    await release();
+    expect([await stateOf(p.id, f.id), await onList(fx, p.id)]).toEqual(['open', {}]);
+
+    await answer(fx, p.id, EXAMINATION, { status: 'not_yet' });
+    expect(await types(p.id)).toEqual({ [EXAMINATION]: 'unknown' });
+    expect(await stateOf(p.id, f.id)).toBe('open');
+    expect(await linesOf(p.id, f.id)).toEqual({ [EXAMINATION]: 'moved', [EXAMINATION_2]: 'short', [GENERAL]: 'short' });
+
+    await answer(fx, p.id, EXAMINATION_2, { status: 'done', result: 'none' });
+    expect(await stateOf(p.id, f.id)).toBe('open');
+    await answer(fx, p.id, GENERAL, { status: 'partly' });
+    expect(await linesOf(p.id, f.id)).toEqual({ [EXAMINATION]: 'moved', [EXAMINATION_2]: 'in_place', [GENERAL]: 'moved' });
+    expect(await stateOf(p.id, f.id)).toBe('moved');
+  });
+
+  it('names the finding that the question moved to, the latest where it moved on', async () => {
+    const p = await addProject(fx);
+    await before(p.id, { [EXAMINATION]: 'not_yet' });
+    const f = await old(p.id);
+    await release();
+    const to = async () => (await findingLineStates(ctxFor(fx, 'viewer'), p.id, [f as never])).get(f.id)![0].movedTo;
+    expect(await to()).toBeUndefined();
+    await answer(fx, p.id, EXAMINATION, { status: 'not_yet' });
+    const unknown = await testDb.finding.findFirstOrThrow({ where: { projectId: p.id, type: 'unknown' } });
+    expect(await to()).toBe(unknown.id);
+    await answer(fx, p.id, EXAMINATION, { status: 'done', result: 'concern' });
+    expect(await to()).toBe((await testDb.finding.findFirstOrThrow({ where: { projectId: p.id, type: 'concern' } })).id);
+  });
+
+  it('does the same for a question that has a finding to itself', async () => {
+    await publishFixtureContent('0.0.2-fixture');
+    const p = await addProject(fx);
+    await before(p.id, { [SAFEGUARD]: 'partly' });
+    const f = await old(p.id);
+    expect(f.source).toBe('shortfall');
+    await release();
+    await answer(fx, p.id, SAFEGUARD, { status: 'partly' });
+    expect([await stateOf(p.id, f.id), await types(p.id), await linesOf(p.id, f.id)]).toEqual(['moved', { [SAFEGUARD]: 'not_in_place' }, { [SAFEGUARD]: 'moved' }]);
+  });
+
+  it('leaves the line where the answer raises nothing: a record, and an answer that puts it in place', async () => {
+    const p = await addProject(fx);
+    await before(p.id, { [RECORD]: 'not_yet' });
+    const f = await old(p.id);
+    await release();
+    await answer(fx, p.id, RECORD, { status: 'partly' });
+    expect([await stateOf(p.id, f.id), await linesOf(p.id, f.id), await types(p.id)]).toEqual(['open', { [RECORD]: 'short' }, {}]);
+    await answer(fx, p.id, RECORD, { status: 'done' });
+    // Nothing moved: a person closes it, as before.
+    expect([await stateOf(p.id, f.id), await linesOf(p.id, f.id)]).toEqual(['open', { [RECORD]: 'in_place' }]);
+  });
+
+  it.each(['open', 'accepted', 'closed'] as const)('records a problem that was found whatever the old finding is: %s', async (state) => {
+    const p = await addProject(fx);
+    await before(p.id, { [EXAMINATION]: 'not_yet' });
+    const f = await old(p.id);
+    if (state === 'accepted') await acceptAsBefore(p.id, f.id);
+    if (state === 'closed') await act(p.id, f.id, 'done');
+    await release();
+    await answer(fx, p.id, EXAMINATION, { status: 'partly', result: 'concern' });
+    expect(await onList(fx, p.id)).toEqual({ concern: 'open' });
+    expect(await stateOf(p.id, f.id)).toBe({ open: 'moved', accepted: 'closed_accepted_risk', closed: 'closed_mitigation' }[state]);
+  });
+
+  /** After an acceptance under the old rule: the answers it follows, the ones after the release, and what is on the list then. */
+  const AFTER: [string, Answer[], Answer[], Record<string, string>][] = [
+    ['the same answer again', [{ status: 'not_yet' }], [{ status: 'not_yet' }], {}],
+    ['a better one', [{ status: 'not_yet' }], [{ status: 'partly' }], {}],
+    ['a worse one', [{ status: 'partly' }], [{ status: 'not_yet' }], { unknown: 'open' }],
+    ['"Yes" and then not', [{ status: 'not_yet' }], [{ status: 'done', result: 'none' }, { status: 'not_yet' }], { unknown: 'open' }],
+    ['"Yes" before the release, and then not', [{ status: 'not_yet' }, { status: 'done' }], [{ status: 'partly' }], { unknown: 'open' }],
+    ['"Yes" with too little to say', [{ status: 'not_yet' }], [{ status: 'done', result: 'too_little' }], { unknown: 'open' }],
+    ['a worse one, and the same again', [{ status: 'partly' }], [{ status: 'not_yet' }, { status: 'not_yet' }], { unknown: 'open' }],
+  ];
+  it.each(AFTER)('after an accepted risk: %s', async (_name, first, then, list) => {
+    const p = await addProject(fx);
+    await answer(fx, p.id, EXAMINATION, first[0]);
+    const f = await old(p.id);
+    await acceptAsBefore(p.id, f.id);
+    for (const a of first.slice(1)) await answer(fx, p.id, EXAMINATION, a);
+    await release();
+    for (const a of then) await answer(fx, p.id, EXAMINATION, a);
+    expect(await onList(fx, p.id)).toEqual(list);
+    expect(await stateOf(p.id, f.id)).toBe('closed_accepted_risk');
+  });
+
+  it('raises an item after a finding that an action closed', async () => {
+    const p = await addProject(fx);
+    await before(p.id, { [SAFEGUARD]: 'not_yet' });
+    const f = await old(p.id);
+    await act(p.id, f.id, 'done');
+    await release();
+    await answer(fx, p.id, SAFEGUARD, { status: 'not_yet' });
+    expect([await types(p.id), await stateOf(p.id, f.id)]).toEqual([{ [SAFEGUARD]: 'not_in_place' }, 'closed_mitigation']);
+  });
+
+  it('touches its own line alone in a project full of old findings, and is told once', async () => {
+    const p = await addProject(fx);
+    const all = [EXAMINATION, EXAMINATION_2, GENERAL, RECORD, 'Q-PP-15', 'Q-IP-14', 'Q-IP-02', SAFEGUARD, 'Q-PO-01', 'Q-PO-22'];
+    await before(p.id, Object.fromEntries(all.map((q) => [q, 'not_yet'])));
+    await release();
+    const { lines } = await captureLogs(() => answer(fx, p.id, 'Q-IP-14', { status: 'not_yet' }));
+    expect(await types(p.id)).toEqual({ 'Q-IP-14': 'unknown' });
+    const states = (await listFindings(ctxFor(fx, 'viewer'), p.id)).filter((x) => x.source === 'area').map((x) => [x.riskArea, x.state]);
+    expect(states.filter(([, s]) => s !== 'open')).toEqual([['IP-02', 'moved']]);
+    expect(JSON.stringify(lines).split('FINDING_RAISED').length - 1).toBe(1);
+  });
+});
+
+describe('an old finding that a done action closes', () => {
+  it('puts on the list what its answers still say is short, typed as the questions are now, in the name of who closed it', async () => {
+    const p = await addProject(fx);
+    await before(p.id, { [EXAMINATION]: 'not_yet', [EXAMINATION_2]: 'not_yet', [GENERAL]: 'partly' });
+    await answer(fx, p.id, EXAMINATION_2, { status: 'done' });
+    const f = await old(p.id);
+    await release();
+    const { lines } = await captureLogs(() => act(p.id, f.id, 'done', 'assessor'));
+    expect(await types(p.id)).toEqual({ [EXAMINATION]: 'unknown', [GENERAL]: 'general' });
+    expect((await itemsOf(fx, p.id)).map((i) => [i.questionId, i.kind, i.due, i.raisedBy, i.state.state])).toEqual([[EXAMINATION, 'examination', 'before_data', 1, 'open'], [GENERAL, 'general', null, 1, 'open']]);
+    const raised = await testDb.finding.findMany({ where: { projectId: p.id, source: 'item' } });
+    expect(raised.map((x) => x.raisedById)).toEqual([fx.members.assessor.userId, fx.members.assessor.userId]);
+    expect([await stateOf(p.id, f.id), await linesOf(p.id, f.id)]).toEqual(['closed_mitigation', { [EXAMINATION]: 'moved', [EXAMINATION_2]: 'in_place', [GENERAL]: 'moved' }]);
+    expect(JSON.stringify(lines).split('FINDING_LINE_ADDED').length - 1).toBe(2);
+  });
+
+  it('takes the kind, the rule and the due point from the questions as they run', async () => {
+    const p = await addProject(fx);
+    await before(p.id, { [RULE]: 'not_yet', 'Q-PP-14': 'partly' });
+    await gate(fx, p.id, 'yes');
+    const f = await old(p.id);
+    await release();
+    await act(p.id, f.id, 'done');
+    expect((await itemsOf(fx, p.id)).map((i) => [i.questionId, i.type, i.kind, i.ruleBehind, i.due])).toEqual([['Q-PP-14', 'required', 'rule', 'exception', 'before_data'], [RULE, 'required', 'rule', 'exception', 'before_data']]);
+  });
+
+  it('does it for a finding of one question, and when the last planned action is cancelled after one was done', async () => {
+    await publishFixtureContent('0.0.2-fixture');
+    const p = await addProject(fx);
+    await before(p.id, { [SAFEGUARD]: 'not_yet' });
+    const f = await old(p.id);
+    await release();
+    const { value: planned } = await act(p.id, f.id, 'planned');
+    await act(p.id, f.id, 'done');
+    expect(await types(p.id)).toEqual({});
+    await finish(p.id, f.id, planned.mitigationId, { status: 'cancelled', closureNote: null, cancelReason: 'Not needed.' });
+    expect([await stateOf(p.id, f.id), await types(p.id)]).toEqual(['closed_mitigation', { [SAFEGUARD]: 'not_in_place' }]);
+  });
+
+  it('raises nothing for a record, a question switched off, one in place or withdrawn, or one that moved before', async () => {
+    const p = await addProject(fx);
+    await before(p.id, { [RECORD]: 'not_yet', 'Q-PP-01': 'not_yet', 'Q-PP-07': 'not_yet' });
+    await answer(fx, p.id, 'Q-PP-07', { status: 'withdrawn' });
+    const f = await old(p.id);
+    await release();
+    await answer(fx, p.id, 'Q-PP-01', { status: 'not_yet' });
+    await act(p.id, f.id, 'done');
+    expect((await itemsOf(fx, p.id)).map((i) => i.questionId)).toEqual(['Q-PP-01']);
+    const g = await addProject(fx);
+    await publishFixtureContent('0.0.3-fixture');
+    await gate(fx, g.id, 'yes');
+    await before(g.id, { [DUTY]: 'not_yet' });
+    await gate(fx, g.id, 'no');
+    const h = await old(g.id);
+    await release();
+    await act(g.id, h.id, 'done');
+    expect([await stateOf(g.id, h.id), await types(g.id)]).toEqual(['closed_mitigation', {}]);
+  });
+
+  it('raises nothing while the running content has no types, and nothing for a finding raised by hand', async () => {
+    const p = await addProject(fx);
+    await before(p.id, { [SAFEGUARD]: 'not_yet' });
+    await act(p.id, (await old(p.id)).id, 'done');
+    await release();
+    await act(p.id, (await raiseByHand(p.id)).id, 'done');
+    expect(await types(p.id)).toEqual({});
+  });
+
+  it('raises one item, and never waits for ever, when somebody answers at the same moment', async () => {
+    for (const semver of ['0.0.2-fixture', '0.0.3-fixture'] as const) {
+      for (let run = 0; run < 5; run++) {
+        await publishFixtureContent(semver);
+        const p = await addProject(fx);
+        await before(p.id, { [SAFEGUARD]: 'not_yet' });
+        const f = await old(p.id);
+        await release();
+        await Promise.all([act(p.id, f.id, 'done').catch((e) => { if ((e as { code?: string }).code !== 'finding_not_open') throw e; }), answer(fx, p.id, SAFEGUARD, { status: 'not_yet' }, { base: 1, by: 'admin' })]);
+        expect((await itemsOf(fx, p.id)).map((i) => i.state.state)).toEqual(['open']);
+        expect(['moved', 'closed_mitigation']).toContain(await stateOf(p.id, f.id));
+      }
+    }
+  });
+});
+
+describe('opening an old finding again', () => {
+  it('is possible while one of its questions has not moved, also after the others have', async () => {
+    const p = await addProject(fx);
+    await before(p.id, { [EXAMINATION]: 'not_yet', [EXAMINATION_2]: 'not_yet' });
+    const f = await old(p.id);
+    await release();
+    await answer(fx, p.id, EXAMINATION, { status: 'not_yet' });
+    await answer(fx, p.id, EXAMINATION_2, { status: 'done', result: 'none' });
+    expect(await stateOf(p.id, f.id)).toBe('moved');
+    await reopen(p.id, f.id, 'assessor');
+    expect(await stateOf(p.id, f.id)).toBe('open');
+    // A person closes it by its answers, as before: the question that moved is no longer its business.
+    const states = (await findingLineStates(ctxFor(fx, 'viewer'), p.id, [f as never])).get(f.id)!;
+    const b = { requestId: randomUUID(), lines: states.map((l) => ({ questionId: l.questionId, decisionVersionId: l.currentVersionId })) };
+    await closeByDecision(ctxFor(fx, 'owner'), actor('owner'), { ...b, projectId: p.id, findingId: f.id }, digested(b));
+    expect(await stateOf(p.id, f.id)).toBe('closed_mitigation');
+  });
+
+  it('closes by itself again when the rest moves too', async () => {
+    const p = await addProject(fx);
+    await before(p.id, { [EXAMINATION]: 'not_yet', [EXAMINATION_2]: 'not_yet' });
+    const f = await old(p.id);
+    await release();
+    await answer(fx, p.id, EXAMINATION, { status: 'not_yet' });
+    await answer(fx, p.id, EXAMINATION_2, { status: 'done', result: 'none' });
+    await reopen(p.id, f.id);
+    await answer(fx, p.id, EXAMINATION_2, { status: 'not_yet' });
+    expect(await stateOf(p.id, f.id)).toBe('moved');
+  });
+
+  it.each(['moved', 'closed by an action', 'accepted'] as const)('is refused when every question has moved, and names where they went: %s', async (how) => {
+    const p = await addProject(fx);
+    await before(p.id, { [SAFEGUARD]: 'partly' });
+    const f = await old(p.id);
+    if (how === 'accepted') await acceptAsBefore(p.id, f.id);
+    await release();
+    if (how === 'closed by an action') await act(p.id, f.id, 'done'); else await answer(fx, p.id, SAFEGUARD, { status: 'not_yet' });
+    const to = await testDb.finding.findFirstOrThrow({ where: { projectId: p.id, source: 'item' } });
+    await expect(reopen(p.id, f.id)).rejects.toMatchObject({ status: 409, code: 'finding_moved', extra: { current: { to: [{ questionId: SAFEGUARD, findingId: to.id }] } } });
+    expect(await testDb.findingEvent.count({ where: { findingId: f.id } })).toBe(0);
+  });
+
+  it('works as before on one that was accepted and has not moved, and an item elsewhere in the area does not stand in the way', async () => {
+    const p = await addProject(fx);
+    await before(p.id, { [EXAMINATION]: 'not_yet' });
+    const f = await old(p.id);
+    await acceptAsBefore(p.id, f.id);
+    await release();
+    await answer(fx, p.id, EXAMINATION_2, { status: 'not_yet' });
+    await reopen(p.id, f.id);
+    expect(await stateOf(p.id, f.id)).toBe('open');
+  });
+});
+
+describe('work on an old finding whose questions have moved', () => {
+  it('takes no new action, lets a planned one end, and stays in the follow-up lists until then', async () => {
+    const p = await addProject(fx);
+    await before(p.id, { [SAFEGUARD]: 'not_yet' });
+    const f = await old(p.id);
+    const { value: m } = await act(p.id, f.id, 'planned');
+    await release();
+    await answer(fx, p.id, SAFEGUARD, { status: 'not_yet' }, { by: 'admin' });
+    expect(await stateOf(p.id, f.id)).toBe('moved');
+    await expect(act(p.id, f.id, 'planned')).rejects.toMatchObject({ status: 409, code: 'finding_not_open', extra: { current: { state: 'moved', by: { userId: fx.members.admin.userId } } } });
+    await expect(finish(p.id, f.id, m.mitigationId, { status: 'in_progress', closureNote: null })).rejects.toMatchObject({ status: 422 });
+    const followed = async () => Object.values(await openMitigationsByStage(ctxFor(fx, 'owner'), p.id, '2026-12-30')).flat().map((x) => x.mitigationId);
+    expect(await followed()).toEqual([m.mitigationId]);
+    await finish(p.id, f.id, m.mitigationId);
+    expect([await followed(), await types(p.id)]).toEqual([[], { [SAFEGUARD]: 'not_in_place' }]);
+  });
+});
+
+describe('accepting an old finding or one raised by hand', () => {
+  /** An old finding with one planned action, after the release. */
+  async function opened(q = GENERAL) {
+    const p = await addProject(fx);
+    await before(p.id, { [q]: 'not_yet' });
+    const f = await old(p.id);
+    const { value: m } = await act(p.id, f.id, 'planned');
+    await release();
+    return { p, f, m };
+  }
+
+  it('records who bears the consequence and a last day among its events, leaves its actions, and writes no row of the old kind', async () => {
+    const { p, f, m } = await opened();
+    const { value: [d] } = await decideOnFinding(fx, p.id, f.id, { lastDay: '2099-06-30' });
+    expect(d).toMatchObject({ kind: 'accepted', findingId: f.id, itemId: null, questionId: null, bearer: 'other_people', lastDay: '2099-06-30', number: 1 });
+    const row = await testDb.itemDecision.findUniqueOrThrow({ where: { id: d.id } });
+    expect([row.findingSeq, row.endsAt?.toISOString(), await testDb.acceptedRisk.count()]).toEqual([2, '2099-06-30T21:00:00.000Z', 0]);
+    expect(await stateOf(p.id, f.id)).toBe('accepted');
+    const detail = await findingDetail(ctxFor(fx, 'viewer'), p.id, f.id);
+    expect(detail.mitigations.map((x) => [x.mitigationId, x.current.status])).toEqual([[m.mitigationId, 'planned']]);
+    expect(detail.decisions?.map((x) => x.id)).toEqual([d.id]);
+  });
+
+  it('does it for a finding raised by hand, and only for an owner or admin', async () => {
+    await release();
+    const p = await addProject(fx);
+    const f = await raiseByHand(p.id, 'reviewer');
+    for (const by of ['assessor', 'reviewer', 'viewer'] as const) await expect(decideOnFinding(fx, p.id, f.id, { by })).rejects.toBeInstanceOf(ForbiddenError);
+    await decideOnFinding(fx, p.id, f.id, { by: 'admin' });
+    expect(await stateOf(p.id, f.id)).toBe('accepted');
+  });
+
+  it('goes on being worked on while accepted, and a done action does not close it', async () => {
+    const { p, f, m } = await opened();
+    const { value: [d] } = await decideOnFinding(fx, p.id, f.id);
+    await act(p.id, f.id, 'planned');
+    await finish(p.id, f.id, m.mitigationId);
+    expect(await stateOf(p.id, f.id)).toBe('accepted');
+    await end(fx, p.id, d.id);
+    const [other] = Object.values(await openMitigationsByStage(ctxFor(fx, 'owner'), p.id, '2026-12-30')).flat();
+    await finish(p.id, f.id, other.mitigationId);
+    // The second action was done after the acceptance had ended.
+    expect(await stateOf(p.id, f.id)).toBe('closed_mitigation');
+    expect(await types(p.id)).toEqual({ [GENERAL]: 'general' });
+  });
+
+  it('does not count what was done before the acceptance ended', async () => {
+    const { p, f, m } = await opened();
+    const { value: [d] } = await decideOnFinding(fx, p.id, f.id);
+    await finish(p.id, f.id, m.mitigationId);
+    await end(fx, p.id, d.id);
+    expect(await stateOf(p.id, f.id)).toBe('open');
+    await expect(end(fx, p.id, d.id)).rejects.toMatchObject({ status: 409, code: 'decision_not_standing' });
+  });
+
+  it('ends after its last day', async () => {
+    const { p, f, m } = await opened();
+    const { value: [d] } = await decideOnFinding(fx, p.id, f.id);
+    await finish(p.id, f.id, m.mitigationId);
+    const past = new Date(Date.now() + 50);
+    await withTriggersDisabled('item_decisions', () => testDb.itemDecision.update({ where: { id: d.id }, data: { endsAt: past } }));
+    expect(await stateOf(p.id, f.id)).toBe('accepted');
+    await new Promise((r) => { setTimeout(r, 80); });
+    expect(await stateOf(p.id, f.id)).toBe('open');
+    await act(p.id, f.id, 'done');
+    expect(await stateOf(p.id, f.id)).toBe('closed_mitigation');
+  });
+
+  it('ends for good at first use where the project bears the consequence, and does not count while no stage is given', async () => {
+    const { p, f } = await opened();
+    await expect(decideOnFinding(fx, p.id, f.id, { bearer: 'project' })).rejects.toMatchObject({ extra: { fields: [{ field: 'bearer', message: M.bearerNoStage }] } });
+    await stageIs(fx, p.id, 'testing');
+    await decideOnFinding(fx, p.id, f.id, { bearer: 'project', inCharge: null, onBehalfOf: null, decidedOn: null });
+    const now = () => stateOf(p.id, f.id);
+    expect(await now()).toBe('accepted');
+    await stageIs(fx, p.id, null);
+    expect(await now()).toBe('open');
+    await stageIs(fx, p.id, 'testing');
+    expect(await now()).toBe('accepted');
+    await stageIs(fx, p.id, 'deployed');
+    await stageIs(fx, p.id, 'testing');
+    expect(await now()).toBe('open');
+  });
+
+  it('stands still in an archived project', async () => {
+    const { p, f } = await opened();
+    const { value: [d] } = await decideOnFinding(fx, p.id, f.id);
+    await testDb.project.update({ where: { id: p.id }, data: { archivedAt: new Date(Date.now() - 60_000) } });
+    await withTriggersDisabled('item_decisions', () => testDb.itemDecision.update({ where: { id: d.id }, data: { endsAt: new Date(Date.now() - 1000) } }));
+    expect(await stateOf(p.id, f.id)).toBe('accepted');
+  });
+
+  it('is replaced by a new one, and a reopening ends it', async () => {
+    const { p, f } = await opened();
+    const { value: [a] } = await decideOnFinding(fx, p.id, f.id);
+    const { value: [b] } = await decideOnFinding(fx, p.id, f.id, { lastDay: '2099-12-31' });
+    expect(b.number).toBe(2);
+    await expect(end(fx, p.id, a.id)).rejects.toMatchObject({ code: 'decision_not_standing' });
+    await reopen(p.id, f.id, 'assessor');
+    expect(await stateOf(p.id, f.id)).toBe('open');
+    await expect(end(fx, p.id, b.id)).rejects.toMatchObject({ code: 'decision_not_standing' });
+  });
+
+  it('renews an acceptance of the old kind, whose end then opens the finding', async () => {
+    const p = await addProject(fx);
+    await before(p.id, { [GENERAL]: 'not_yet' });
+    const f = await old(p.id);
+    await acceptAsBefore(p.id, f.id);
+    await release();
+    const { value: [d] } = await decideOnFinding(fx, p.id, f.id);
+    expect(await stateOf(p.id, f.id)).toBe('accepted');
+    await end(fx, p.id, d.id);
+    expect(await stateOf(p.id, f.id)).toBe('open');
+  });
+
+  it('stands against the same answer given again, as an old one does, and not against a worse one', async () => {
+    for (const [first, then, list] of [['not_yet', 'partly', {}], ['partly', 'not_yet', { general: 'open' }]] as const) {
+      await publishFixtureContent('0.0.3-fixture');
+      const p = await addProject(fx);
+      await before(p.id, { [GENERAL]: first });
+      const f = await old(p.id);
+      await release();
+      await decideOnFinding(fx, p.id, f.id);
+      await answer(fx, p.id, GENERAL, { status: then });
+      expect([await onList(fx, p.id), await stateOf(p.id, f.id)]).toEqual([list, 'accepted']);
+    }
+  });
+
+  it('is refused while a question with a rule behind it is not settled, whatever the age of the finding', async () => {
+    const p = await addProject(fx);
+    await before(p.id, { [RULE]: 'not_yet' });
+    const [f, g] = [await old(p.id), await addProject(fx)];
+    await before(g.id, { [RULE]: 'not_yet' });
+    const accepted = await old(g.id);
+    await acceptAsBefore(g.id, accepted.id);
+    await release();
+    const no = { status: 422, extra: { fields: [{ field: 'findingId', message: M.ruleBehind }] } };
+    await expect(decideOnFinding(fx, p.id, f.id)).rejects.toMatchObject(no);
+    await expect(decideOnFinding(fx, g.id, accepted.id)).rejects.toMatchObject(no);
+    expect(await testDb.itemDecision.count()).toBe(0);
+    await answer(fx, p.id, RULE, { status: 'done' });
+    await decideOnFinding(fx, p.id, f.id);
+    expect(await stateOf(p.id, f.id)).toBe('accepted');
+  });
+
+  it('is refused on a finding that is closed, moved, or follows its items, and on another project’s', async () => {
+    const { p, f } = await opened(SAFEGUARD);
+    await answer(fx, p.id, SAFEGUARD, { status: 'not_yet' });
+    await expect(decideOnFinding(fx, p.id, f.id)).rejects.toMatchObject({ status: 409, code: 'finding_moved' });
+    const item = await testDb.finding.findFirstOrThrow({ where: { projectId: p.id, source: 'item' } });
+    await expect(decideOnFinding(fx, p.id, item.id)).rejects.toMatchObject({ status: 409, code: 'finding_follows_items' });
+    const closed = await raiseByHand(p.id);
+    await act(p.id, closed.id, 'done');
+    await expect(decideOnFinding(fx, p.id, closed.id)).rejects.toMatchObject({ status: 409, code: 'finding_not_open' });
+    await expect(decideOnFinding(fx, (await addProject(fx)).id, closed.id)).rejects.toBeInstanceOf(NotFoundError);
+    const elsewhere = await buildOrg();
+    await expect(decideOnFinding(elsewhere, p.id, closed.id)).rejects.toBeInstanceOf(NotFoundError);
+    expect(await testDb.itemDecision.count()).toBe(0);
+  });
+
+  it('names a finding or items, never both or neither', async () => {
+    const { p, f } = await opened();
+    for (const more of [{ items: [{ itemId: 'x', answerNumber: 1 }] }, { findingId: undefined }] as Partial<ItemDecisionRequest>[]) {
+      await expect(decideOnFinding(fx, p.id, f.id, more)).rejects.toMatchObject({ status: 422, extra: { fields: [{ field: 'items', message: M.items }] } });
+    }
+  });
+
+  it('answers a repeat with the same decision', async () => {
+    const { p, f } = await opened();
+    const requestId = randomUUID();
+    const [a, b] = [await decideOnFinding(fx, p.id, f.id, { requestId }), await decideOnFinding(fx, p.id, f.id, { requestId })];
+    expect([b.replayed, b.value.map((d) => d.id)]).toEqual([true, a.value.map((d) => d.id)]);
+    expect(await testDb.itemDecision.count()).toBe(1);
+  });
+
+  it('takes no acceptance of the old kind any more, and says what to do', async () => {
+    const { p, f } = await opened();
+    await expect(acceptAsBefore(p.id, f.id)).rejects.toMatchObject({ status: 409, code: 'accept_form_changed' });
+    expect(await testDb.acceptedRisk.count()).toBe(0);
+  });
+});
+
+describe('the readers of an old finding’s state', () => {
+  it('agree: the lists, the page, the follow-up lists and the reminder job', async () => {
+    const p = await addProject(fx);
+    await before(p.id, { [EXAMINATION]: 'not_yet', [SAFEGUARD]: 'not_yet', 'Q-IP-14': 'not_yet', 'Q-PP-15': 'not_yet' });
+    const made = new Map((await testDb.finding.findMany({ where: { projectId: p.id } })).map((f) => [f.riskArea!, f.id]));
+    await release();
+    await answer(fx, p.id, EXAMINATION, { status: 'not_yet' });
+    await decideOnFinding(fx, p.id, made.get('PO-02')!);
+    const { value: [d] } = await decideOnFinding(fx, p.id, made.get('IP-02')!);
+    await end(fx, p.id, d.id);
+    const hand = await raiseByHand(p.id);
+    await decideOnFinding(fx, p.id, hand.id);
+    const want = new Map([[made.get('PP-03')!, 'moved'], [made.get('PO-02')!, 'accepted'], [made.get('IP-02')!, 'open'], [made.get('PP-02')!, 'open'], [hand.id, 'accepted']]);
+    const job = findingStates(await systemContext(fx.org.id, 'reminders', (lane) => lane.followUpRows()));
+    for (const [id, state] of want) {
+      expect([await stateOf(p.id, id), (await findingDetail(ctxFor(fx, 'viewer'), p.id, id)).state, job.get(id)]).toEqual([state, state, state]);
+    }
+  });
+
+  it('answers a repeated raise by hand with the finding as it stands', async () => {
+    await release();
+    const p = await addProject(fx);
+    const b = { requestId: randomUUID(), stage: 'pre-processing' as const, title: 'A complaint', description: 'A clinic called.', riskArea: null, questionId: null, decisionVersionId: null };
+    const raise = () => raiseTeamFinding(ctxFor(fx, 'owner'), actor('owner'), { ...b, projectId: p.id }, digested(b));
+    const { value } = await raise();
+    await decideOnFinding(fx, p.id, value.id);
+    expect((await raise()).value.state).toBe('accepted');
+  });
+});
+
+describe('old acceptances to look at again', () => {
+  it('are those whose review date has passed or that have none, until renewed, opened again or moved; an archived project has none', async () => {
+    const p = await addProject(fx);
+    await before(p.id, { [GENERAL]: 'not_yet', [SAFEGUARD]: 'not_yet', 'Q-IP-14': 'not_yet', 'Q-PP-15': 'not_yet', 'Q-PP-12': 'not_yet' });
+    const made = new Map((await testDb.finding.findMany({ where: { projectId: p.id } })).map((f) => [f.riskArea!, f.id]));
+    const DATES: Record<string, string | null> = { 'PP-03': null, 'PO-02': '2026-01-01', 'IP-02': null, 'PP-02': null, 'PP-07': '2099-01-01' };
+    for (const [area, lookAgainOn] of Object.entries(DATES)) await acceptAsBefore(p.id, made.get(area)!, { lookAgainOn });
+    const due = async () => (await acceptedRisksToLookAgain(ctxFor(fx, 'viewer'), p.id, '2026-12-30')).map((f) => f.riskArea).sort();
+    // The rule before: a passed date only.
+    expect(await due()).toEqual(['PO-02']);
+    await release();
+    expect(await due()).toEqual(['IP-02', 'PO-02', 'PP-02', 'PP-03']);
+    await decideOnFinding(fx, p.id, made.get('PP-03')!);
+    await reopen(p.id, made.get('PP-02')!);
+    await answer(fx, p.id, 'Q-IP-14', { status: 'done', result: 'concern' });
+    expect(await due()).toEqual(['PO-02']);
+    await testDb.project.update({ where: { id: p.id }, data: { archivedAt: new Date() } });
+    expect(await due()).toEqual([]);
+  });
+});
