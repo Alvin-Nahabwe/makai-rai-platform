@@ -34,7 +34,6 @@ export async function confirmAction(
     replay: async (tx, id) => viewOfVersion(tx, (await tx.actionConfirmation.findUniqueOrThrow({ where: { id }, select: { versionId: true } })).versionId),
     write: async (tx) => {
       await assertProjectWritable(tx, a.projectId);
-      assertTypedFindings();
       await lockFinding(tx, a.findingId);
       const versions = await tx.mitigationVersion.findMany({
         where: { mitigationId: a.mitigationId, findingId: a.findingId, finding: { projectId: a.projectId } },
@@ -48,6 +47,7 @@ export async function confirmAction(
       if (versions.some((v) => v.ownerUserId === actor.userId || (v.status === 'done' && v.enteredById === actor.userId))) throw new AppError(409, 'own_action', ACTION_REFUSALS.own);
       if (current.confirmations.length > 0) throw new AppError(409, 'already_confirmed', ACTION_REFUSALS.already);
       await assertEvidenceLinkable(tx, a.projectId, req.evidenceId);
+      assertTypedFindings();
       await tx.actionConfirmation.create({ data: {
         orgId: ctx.orgId, versionId: current.id, evidenceId: req.evidenceId, confirmedById: actor.userId, confirmedByRole: actor.role, requestId: req.requestId, requestDigest: digest,
       } });

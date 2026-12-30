@@ -213,43 +213,49 @@ export async function recordItemDecision(ctx: OrgContext, actor: Actor, a: ItemD
     table: 'item_decisions', requestId: req.requestId, digest, actorUserId: actor.userId,
     replay: (tx) => replayed(tx, req.requestId, req.kind === 'cannot_establish' || req.items === undefined ? [{ itemId: '', answerNumber: 0 }] : req.items),
     write: async (tx) => {
-      assertTypedFindings();
       raised = [];
       await assertProjectWritable(tx, projectId);
-      const today = eatDate(new Date());
-      if (req.kind === 'cannot_establish') return [await recordLimit(tx, ctx, actor, projectId, req, today, request)];
-      if (req.items === undefined) return [await acceptFinding(tx, ctx, actor, projectId, req, today, request)];
-      const areaOf = (ids: readonly string[]) => (req.kind === 'no_longer_applies' ? ids.flatMap((id) => runningContent().questions.get(id)?.primaryArea ?? []) : []);
-      const { inputs, chosen } = await lockItems(tx, projectId, req.items, areaOf);
-      if (req.kind !== 'no_longer_applies' && chosen.some((c) => !TYPES[req.kind].includes(c.item.type))) throw new ValidationFailed([{ field: 'kind', message: DECISION_REFUSALS.kindNotForItem }]);
-      const reliedOn = relied(stageNow(inputs, projectId));
-      const { decidedBy } = req;
-      switch (req.kind) {
-        case 'accepted': {
-          await checkAcceptance(tx, projectId, req, reliedOn, today);
-          return insertForEach(tx, ctx, actor, chosen, acceptanceDetails(req), request);
-        }
-        case 'not_examining': {
-          if (reliedOn !== null) throw new ValidationFailed([{ field: 'kind', message: reliedOn === 'in_use' ? M.notExaminingInUse : M.notExaminingNoStage }]);
-          checkDays({ decidedOn: null, lastDay: req.lastDay }, today);
-          const { reason, goOnWithout, bringBack } = req;
-          return insertForEach(tx, ctx, actor, chosen, { kind: 'not_examining', lastDay: req.lastDay, decidedBy, texts: { reason, goOnWithout, bringBack } }, request);
-        }
-        case 'no_longer_applies': {
-          const views = await insertForEach(tx, ctx, actor, chosen, { kind: 'no_longer_applies', code: req.code, decidedBy, texts: { reason: req.reason } }, request);
-          // The problem is gone, and the question was still never examined to the end.
-          for (const c of chosen) {
-            const r = await raiseAfterEnding(tx, ctx, c.item, actor.userId, request, new Date());
-            if (r !== null) raised.push(r);
-          }
-          return views;
-        }
-      }
+      const views = await decided(tx);
+      // Last, so that what is not this project's was refused as such; the transaction takes the rows back.
+      assertTypedFindings();
+      return views;
     },
   });
   if (!out.replayed) logDecisions(ctx, actor, out.value);
   if (!out.replayed) logRaised(ctx, actor, projectId, raised);
   return out;
+
+  async function decided(tx: TenantTx): Promise<ItemDecisionView[]> {
+    const today = eatDate(new Date());
+    if (req.kind === 'cannot_establish') return [await recordLimit(tx, ctx, actor, projectId, req, today, request)];
+    if (req.items === undefined) return [await acceptFinding(tx, ctx, actor, projectId, req, today, request)];
+    const areaOf = (ids: readonly string[]) => (req.kind === 'no_longer_applies' ? ids.flatMap((id) => runningContent().questions.get(id)?.primaryArea ?? []) : []);
+    const { inputs, chosen } = await lockItems(tx, projectId, req.items, areaOf);
+    if (req.kind !== 'no_longer_applies' && chosen.some((c) => !TYPES[req.kind].includes(c.item.type))) throw new ValidationFailed([{ field: 'kind', message: DECISION_REFUSALS.kindNotForItem }]);
+    const reliedOn = relied(stageNow(inputs, projectId));
+    const { decidedBy } = req;
+    switch (req.kind) {
+      case 'accepted': {
+        await checkAcceptance(tx, projectId, req, reliedOn, today);
+        return insertForEach(tx, ctx, actor, chosen, acceptanceDetails(req), request);
+      }
+      case 'not_examining': {
+        if (reliedOn !== null) throw new ValidationFailed([{ field: 'kind', message: reliedOn === 'in_use' ? M.notExaminingInUse : M.notExaminingNoStage }]);
+        checkDays({ decidedOn: null, lastDay: req.lastDay }, today);
+        const { reason, goOnWithout, bringBack } = req;
+        return insertForEach(tx, ctx, actor, chosen, { kind: 'not_examining', lastDay: req.lastDay, decidedBy, texts: { reason, goOnWithout, bringBack } }, request);
+      }
+      case 'no_longer_applies': {
+        const views = await insertForEach(tx, ctx, actor, chosen, { kind: 'no_longer_applies', code: req.code, decidedBy, texts: { reason: req.reason } }, request);
+        // The problem is gone, and the question was still never examined to the end.
+        for (const c of chosen) {
+          const r = await raiseAfterEnding(tx, ctx, c.item, actor.userId, request, new Date());
+          if (r !== null) raised.push(r);
+        }
+        return views;
+      }
+    }
+  }
 }
 
 type AcceptRequest = Extract<ItemDecisionRequest, { kind: 'accepted' }>;

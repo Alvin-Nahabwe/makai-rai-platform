@@ -401,10 +401,10 @@ async function writeMitigation(ctx: OrgContext, actor: Actor, w: MitigationWrite
         if (current !== null && w.update?.changeNote === null && req.dueDate > day(current.dueDate)) {
           errors.push({ field: 'changeNote', message: FINDING_MESSAGES.changeNote });
         }
-        if (req.held != null) assertTypedFindings();
         if (req.held?.askedOn != null && req.held.askedOn > eatDate(new Date())) errors.push({ field: 'askedOn', message: ACTION_FIELDS_COPY.askedOnLater });
         if (errors.length > 0) throw new ValidationFailed(errors);
         await assertEvidenceAttachable(tx, w.projectId, req.evidenceIds);
+        if (req.held != null) assertTypedFindings();
         const created = await tx.mitigationVersion.create({
           data: {
             orgId: ctx.orgId, findingId: w.findingId, mitigationId: w.update?.mitigationId ?? randomUUID(),

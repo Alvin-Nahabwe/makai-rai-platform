@@ -155,8 +155,8 @@ export async function raiseTeamFinding(
     table: 'findings', requestId: req.requestId, digest, actorUserId: actor.userId, replay: teamFindingView,
     write: async (tx) => {
       await assertProjectWritable(tx, a.projectId);
-      if (req.reported != null) assertTypedFindings();
       await checkLinks(tx, a.projectId, req);
+      if (req.reported != null) assertTypedFindings();
       const data: Prisma.FindingUncheckedCreateInput = {
         orgId: ctx.orgId, projectId: a.projectId, stage: req.stage, source: 'team', questionId: req.questionId,
         decisionVersionId: req.decisionVersionId, riskArea: req.riskArea, title: req.title, description: req.description,
