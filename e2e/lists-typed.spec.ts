@@ -6,14 +6,16 @@ import { FINDINGS_COPY } from '../lib/findings/copy';
 import { REPORT_CARD_COPY as R, REPORT_FORM_COPY as O } from '../lib/findings/report/copy';
 import { PROJECT_FORM_COPY } from '../lib/project/form/copy';
 import { CONFIRM_COPY, DUE_COPY } from '../lib/question/confirm/copy';
+import { SCOPE_COPY } from '../lib/question/scope/copy';
 import { expectNoSeriousA11yViolations } from './helpers/a11y';
 import { closeOpenedContexts } from './helpers/contexts';
 import { org } from './helpers/s18';
-import { actAsSeat, newProject, seatRequest, stageOf, stagePath } from './helpers/session';
+import { actAsSeat, newProject, questionPath, seatRequest, stageOf, stagePath, waitForQuestionPage } from './helpers/session';
+import { DOCUMENTS_COPY } from '../lib/documents/copy';
 
 /**
  * What a team is told to do next, under content whose findings have types, in the browser: what is due, what to confirm, what the project form
- * changes, a mitigation that somebody outside has to act on, its confirmation, and a report from outside (FR-FND-02, FR-FND-03, FR-FUP-01,
+ * changes, which questions it keeps, a mitigation that somebody outside has to act on, its confirmation, and a report from outside (FR-FND-02, FR-FND-03, FR-FUP-01,
  * FR-PRJ-01, FR-PRJ-02). The server must run 0.0.8-fixture: run this file alone with `E2E_CONTENT=typed`.
  */
 test.skip(process.env.E2E_CONTENT !== 'typed', 'needs E2E_CONTENT=typed (a server running 0.0.8-fixture); run this file alone with it set');
@@ -81,6 +83,41 @@ test('the project form says what the choice does, and the project, the stage and
   await expect(page.getByRole('heading', { name: CONFIRM_COPY.heading })).toBeVisible();
   await expect(page.getByText(CONFIRM_COPY.why.result)).toBeVisible();
   await sound(page, 'stage-end-confirm');
+});
+
+test('while the project form says that personal data is used, a "No" to the question about it leaves the consent questions asked, sealed and printed', async ({ page, baseURL }) => {
+  test.setTimeout(120_000);
+  const GATE = 'Q-PP-GATE-SENSITIVE', CONSENT = 'Q-PP-13';
+  const project = await newProject(baseURL!, 'Form and answer differ');
+  await api(baseURL!, 'owner', 'patch', `/projects/${project}`, { name: 'Form and answer differ', processesPersonalData: true, dataCollectionStarted: true });
+  await actAsSeat(page, 'owner');
+  await page.goto(questionPath(project, GATE));
+  await waitForQuestionPage(page);
+  await page.getByRole('radio', { name: 'No', exact: true }).check();
+  await expect(page.getByText(SCOPE_COPY.savingNoAgainstForm)).toBeVisible();
+  await sound(page, 'personal-data-no-against-form');
+  await page.locator('[data-region="answer-form"]').getByRole('button', { name: /^Save/ }).first().click();
+  await expect(page).toHaveURL(new RegExp(`/questions/${CONSENT}\\?`), { timeout: 30_000 });
+  await waitForQuestionPage(page);
+  await expect(page.getByText(SCOPE_COPY.askedAllTheSame)).toBeVisible();
+  await expect(page.locator('[data-region="answer-form"]')).toBeVisible();
+  await sound(page, 'consent-question-still-asked');
+
+  await answer(baseURL!, project, CONSENT);
+  await page.goto(base(project));
+  await expect(page.getByText(SCOPE_COPY.stillAsked)).toBeVisible();
+  await sound(page, 'project-still-asked');
+
+  const review = await api<{ id: string }>(baseURL!, 'owner', 'post', `/projects/${project}/reviews`, { stage: 'pre-processing', preparedFor: null });
+  await api(baseURL!, 'owner', 'post', `/projects/${project}/reviews/${review.id}/seals`, {});
+  await page.goto(`${base(project)}/reviews/${review.id}/documents`);
+  await page.getByRole('radio', { name: 'Mitigation plan' }).check();
+  await page.getByRole('button', { name: DOCUMENTS_COPY.form.previewButton }).click();
+  const preview = page.locator('.document-preview');
+  await expect(preview).toContainText(CONSENT);
+  await expect(preview).toContainText('Not settled');
+  await page.goto(`${base(project)}/report`);
+  await expect(page.locator('main')).toContainText(CONSENT);
 });
 
 test('a mitigation that depends on somebody outside is planned, done, and confirmed by a second person', async ({ page, baseURL }) => {
