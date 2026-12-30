@@ -1,9 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { draftSnapshot, issueDocument, readDocumentSnapshot, readDraftRecord } from '@/lib/data/documents';
 import { requestDigest } from '@/lib/data/idempotency';
 import { sealStageReview } from '@/lib/data/seals';
 import { withOrg } from '@/lib/data/tenant';
+import { CONTROLS_AFTER_APPROVAL } from '@/lib/documents/copy';
 import { loadFieldMapOf } from '@/lib/documents/fieldMaps';
 import { resolveFields } from '@/lib/documents/resolve';
 import { stageView, type OpenQuestion } from '@/lib/documents/stageView';
@@ -15,6 +16,12 @@ import { resetDb, testDb } from '../helpers/db';
 import { answer, decide, gate, stageIs } from '../helpers/itemSave';
 import { HISTORIES, Q } from '../helpers/paperHistories';
 import { addEvidence, addFinding, addMitigationVersion, addProject, addStageReview, buildOrg, ctxFor, type OrgFixture } from '../helpers/recordFixture';
+
+const approval = vi.hoisted(() => ({ given: true }));
+vi.mock('@/lib/content/suggestions', async (actual) => {
+  const own = await actual<typeof import('@/lib/content/suggestions')>();
+  return { ...own, controlSuggestionsOn: (c: Parameters<typeof own.controlSuggestionsOn>[0]) => approval.given && own.controlSuggestionsOn(c) };
+});
 
 /** The mitigation plan of a stage whose questions stand on the list one by one (FR-DOC-01, FR-DOC-02): what is open first, then what was decided. */
 let fx: OrgFixture;
@@ -43,7 +50,7 @@ async function sealed(s: { reviewId: string; sealId: string }) {
 const placesOf = (plan: Plan, q: Pick<OpenQuestion, 'sentence' | 'questionId'>): string[] => Object.keys(plan).filter((f) => plan[f].includes(`${q.sentence.replace(/\.$/, '')} (${q.questionId}).`));
 const PLACE = { open: 'MP-03', later: 'MP-11', accepted: 'MP-06', exception: 'MP-12', not_examining: 'MP-16' } as const;
 
-beforeEach(async () => { await resetDb(); await publishFixtureContent('0.0.8-fixture'); fx = await buildOrg(); p = (await addProject(fx)).id; });
+beforeEach(async () => { approval.given = true; await resetDb(); await publishFixtureContent('0.0.8-fixture'); fx = await buildOrg(); p = (await addProject(fx)).id; });
 
 describe('every history has each of its questions and findings in one place', () => {
   it.each(HISTORIES.map((h) => [h.name, h] as const))('%s', async (_name, h) => {
@@ -103,6 +110,37 @@ describe('what is open', () => {
     expect(plan['MP-03']).not.toContain('Not in place');
     expect(plan).not.toHaveProperty('MP-04');
   });
+  it('puts a finding that holds a must-have before one with more questions and none', async () => {
+    await stageIs(fx, p, 'testing');
+    for (const q of ['Q-PP-10', 'Q-PP-18', 'Q-PP-23']) await answer(fx, p, q, { status: 'not_yet' });
+    const text = (await draft('pre-processing')).plan['MP-03'];
+    expect(text.indexOf('(Q-PP-23). Must-have.')).toBeGreaterThan(0);
+    expect(text.indexOf('(Q-PP-23).')).toBeLessThan(text.indexOf('(Q-PP-10).'));
+  });
+  it('names under an open finding the question that a decision holds, and prints its decision once, in its own list', async () => {
+    await stageIs(fx, p, 'testing');
+    for (const q of ['Q-PP-10', 'Q-PP-18']) await answer(fx, p, q, { status: 'not_yet' });
+    await decide(fx, p, 'Q-PP-10', 'not_examining');
+    const { plan } = await draft('pre-processing');
+    expect(plan['MP-03'].split('\n')).toContain('Q-PP-10: not examined for now.');
+    expect(plan['MP-16']).toContain('(Q-PP-10).');
+  });
+  it('suggests controls for what is missing, none for a problem or a check not made, and none before the mapping is approved', async () => {
+    await stageIs(fx, p, 'testing');
+    await answer(fx, p, Q.check, { status: 'done', result: 'concern' });
+    await answer(fx, p, 'Q-PP-10', { status: 'not_yet' });
+    expect((await draft('pre-processing')).plan['MP-03']).not.toContain('Controls: ');
+    await answer(fx, p, Q.general2, { status: 'partly' });
+    const text = (await draft('pre-processing')).plan['MP-03'];
+    expect(text.split('Controls: ')).toHaveLength(2);
+    expect(text.indexOf('Controls: ')).toBeGreaterThan(text.indexOf('Not finished'));
+    // A question that is done, or that a decision holds, needs none.
+    expect(text.slice(text.indexOf('Controls: '))).toContain('C-03 ');
+    approval.given = false;
+    const before = (await draft('pre-processing')).plan['MP-03'];
+    expect(before).not.toContain('Controls: ');
+    expect(before.split('\n').at(-1)).toBe(CONTROLS_AFTER_APPROVAL);
+  });
   it('says plainly that no problem is open, and that some were accepted', async () => {
     expect((await draft('pre-processing')).plan['MP-03']).toBe('No open finding is recorded.');
     await stageIs(fx, p, 'testing');
@@ -148,6 +186,13 @@ describe('the numbers and the facts beneath them', () => {
     expect(lines).toContain('Since version 5.4.0 of the questions, findings are sorted by what is the matter. Do not compare their number with an older plan.');
     expect(lines.at(-1)).toMatch(/^Mitigations planned: 0/);
   });
+  it('does not say that a system came into use after a seal that was taken in use', async () => {
+    await stageIs(fx, p, 'deployed');
+    const s = await seal('pre-processing');
+    await stageIs(fx, p, 'development');
+    await stageIs(fx, p, 'deployed');
+    expect((await sealed(s))['MP-01']).not.toContain('came into use');
+  });
   it('names the stage of the project, and what changed after the seal', async () => {
     await stageIs(fx, p, 'testing');
     await answer(fx, p, Q.check, { status: 'done', result: 'concern' });
@@ -166,6 +211,36 @@ describe('the numbers and the facts beneath them', () => {
 });
 
 describe('what was decided, and what is to confirm', () => {
+  it('tells the work on a finding once, with the first of its questions that a decision holds', async () => {
+    await stageIs(fx, p, 'testing');
+    for (const q of ['Q-PP-10', 'Q-PP-18']) { await answer(fx, p, q, { status: 'not_yet' }); await decide(fx, p, q, 'not_examining'); }
+    const finding = (await testDb.findingLine.findFirstOrThrow({ where: { projectId: p, questionId: 'Q-PP-10' } })).areaFindingId;
+    await addMitigationVersion(fx, finding, { status: 'planned', owner: 'assessor', dueDate: '2099-01-15' });
+    const text = (await draft('pre-processing')).plan['MP-16'];
+    expect(text.split('Mitigation: ')).toHaveLength(2);
+  });
+  it('prints a decision beside a question that is not due yet', async () => {
+    await HISTORIES.find((x) => x.name === 'an exception for a part of what is not due')!.run(fx, p);
+    expect((await draft('pre-processing')).plan['MP-11']).toContain('An exception was recorded, with no last day. The team is not sure that it covers everything.\nGranted by: ');
+  });
+  it('lists an older accepted finding with the accepted risks and nowhere else', async () => {
+    await HISTORIES.find((x) => x.name === 'older, accepted with no day')!.run(fx, p);
+    const { plan } = await draft('pre-processing');
+    expect(plan['MP-06']).toContain('with no last day. Nobody recorded who is affected if it goes wrong.');
+    expect(plan['MP-05']).toBe('None');
+  });
+  it('a closed question points to where its problem stands, accepted or open', async () => {
+    await stageIs(fx, p, 'testing');
+    await answer(fx, p, Q.check, { status: 'not_yet' });
+    await answer(fx, p, Q.check, { status: 'done', result: 'concern' });
+    expect((await draft('pre-processing')).plan['MP-05']).toContain(`The team reported a problem on ${today()}. See MP-03.`);
+    await decide(fx, p, Q.check, 'accepted');
+    expect((await draft('pre-processing')).plan['MP-05']).toContain(`The team reported a problem on ${today()}. See MP-06.`);
+  });
+  it('a finding whose questions were all raised again names the newer one, and says nothing else', async () => {
+    await HISTORIES.find((x) => x.name.startsWith('raised again on another finding'))!.run(fx, p);
+    expect((await draft('pre-processing')).plan['MP-05']).toMatch(new RegExp(`^1\\. .*\\(PP-02\\)\\nRaised again on ${today()}\\. See ".*\\(PO-01\\)"\\.$`));
+  });
   it('names in one line what nobody recorded, and leaves out the fields that would be empty', async () => {
     const { plan } = await draft('pre-processing');
     expect(plan['MP-15']).toBe('No answer is to confirm.\nIn this stage nobody recorded an exception or a waiver, a check that the team decided not to make, or something that cannot be found out.');

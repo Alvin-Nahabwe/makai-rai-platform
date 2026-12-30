@@ -130,6 +130,13 @@ const histories = (Q: Asked): readonly PaperHistory[] => [
     await publishFixtureContent('0.0.9-fixture');
     await answer(fx, p, Q.inUse, NOT_YET);
   }),
+  history('raised again on another finding, because the question moved to another risk area', PRE, async (fx, p) => {
+    await stageIs(fx, p, 'testing');
+    await answer(fx, p, 'Q-PP-20', NOT_YET);
+    await answer(fx, p, 'Q-PP-20', CLEAN);
+    await publishFixtureContent('0.0.9-fixture');
+    await answer(fx, p, 'Q-PP-20', NOT_YET);
+  }),
   // The project's form.
   says('a stage that was set back', Q.beforeUse, [NOT_YET], (fx, p) => stageIs(fx, p, 'development'), 'testing', IN),
   says('an archived project with a last day since', Q.check, [PROBLEM], async (fx, p) => {

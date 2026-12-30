@@ -21,7 +21,7 @@ import { stageView, type StageView } from './stageView';
 import { accepterLine } from '@/lib/findings/labels';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { usesAreaFindings } from '@/lib/content/findingFields';
-import { FindingIntegrityError, areaTier, controlCoverage, controlsLeftOut, placeEarlierFinding, shownLine, type ControlCoverage, type ShownLine } from '@/lib/findings/lines';
+import { FindingIntegrityError, areaTier, controlCoverage, controlsLeftOut, itemLine, placeEarlierFinding, shownLine, type ControlCoverage, type ShownLine } from '@/lib/findings/lines';
 import { unknownFindingSource } from '@/lib/findings/source';
 import { AppError } from '@/lib/http/errors';
 import { isOverdue } from '@/lib/followup/overdue';
@@ -1366,8 +1366,14 @@ function mappedControls(snap: DocumentSnapshot): ResolvedPart {
 /** What the framework suggests for the findings of a stage, by the controls of `c`: whether one covers a finding's open lines, and the two lines that say where from and which. */
 function controlsIn(c: LoadedContent, s: SnapshotStage, snap: DocumentSnapshot): { coverageOf: (f: FindingView) => ControlCoverage; controlsOf: (f: FindingView) => [place: string, controls: string] } {
   const layout = layoutOf(s, snap);
-  /** An area finding's lines as the content the controls come from reads them; none for the other findings. */
+  /** The lines of an area finding, or the open questions of one that holds those, as the content the controls come from reads them; none for the other findings. */
   const linesOf = (finding: SealedFinding['finding']): ShownLine[] => {
+    if (finding.source === 'item') {
+      const f = viewOf(s)?.findings.find((x) => x.id === finding.id);
+      if (f === undefined || f.type === null) throw new FindingIntegrityError(`MP-04: finding ${finding.id} of open questions is not in its stage's record`);
+      const { type } = f;
+      return f.questions.map((q) => itemLine(type, { questionId: q.questionId, state: { state: q.state } }, c));
+    }
     if (finding.source !== 'area') return [];
     const own = s.lines.filter((l) => l.areaFindingId === finding.id);
     // From `/2` on, a sealed manifest holds every line of every sealed area finding, and the raising write inserts the finding with its

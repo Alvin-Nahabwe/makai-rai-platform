@@ -21,6 +21,26 @@ const mapWith = (source: FieldSource): unknown => ({
   fields: [{ fieldId: 'DC-99', label: 'A field', section: 'Section', sources: [source], typedAddition: false }],
 });
 
+describe('the sources that need questions which stand on the list one by one', () => {
+  const [typed, untyped] = [() => loadContent('0.0.8-fixture'), () => loadContent('0.0.7-fixture')];
+  it('a list of a stage: a name it knows, and content whose findings have types', () => {
+    const card = { kind: 'stage', stage: 'pre-processing', show: 'card' } as const;
+    expect(() => parseFieldMap(mapWith(card), typed())).not.toThrow();
+    expect(() => parseFieldMap(mapWith(card), untyped())).toThrow('field map DC-99: a stage source needs questions that stand on the list one by one, and those of content 0.0.7-fixture do not');
+    expect(() => parseFieldMap(mapWith({ ...card, show: 'cards' as 'card' }), typed())).toThrow('field map DC-99: a stage source cannot show "cards"');
+  });
+  it('a list of results: questions that ask for one, each with a field that prints its answer', () => {
+    const source = (questionIds: string[], preface?: string): FieldSource => ({ kind: 'results', questionIds, ...(preface !== undefined && { preface }) });
+    const withAnswer = (s: FieldSource) => { const m = mapWith(s) as FieldMap; return { ...m, fields: [...m.fields, { ...m.fields[0], fieldId: 'DC-98', sources: [{ kind: 'record' as const, questionId: 'Q-PP-09', parts: ['status' as const] }] }] }; };
+    expect(() => parseFieldMap(withAnswer(source(['Q-PP-09'], 'What was found.')), typed())).not.toThrow();
+    expect(() => parseFieldMap(withAnswer(source(['Q-PP-04'])), typed())).toThrow('field map DC-99: question Q-PP-04 is in the results, and no field prints its answer');
+    expect(() => parseFieldMap(withAnswer(source(['Q-PP-06'])), typed())).toThrow('field map DC-99: question Q-PP-06 asks for no result');
+    expect(() => parseFieldMap(withAnswer(source(['Q-PP-99'])), typed())).toThrow('field map DC-99: question Q-PP-99 is not in content 0.0.8-fixture');
+    expect(() => parseFieldMap(withAnswer(source([])), typed())).toThrow('field map DC-99: a results source names no question');
+    expect(() => parseFieldMap(withAnswer(source(['Q-PP-09'], ' ')), typed())).toThrow('field map DC-99: preface must be a non-empty string');
+  });
+});
+
 /** An uncompressed seven-object PDF whose bytes this test controls: the decoding rule is pinned on them, not only on react-pdf's output. */
 function handBuiltPdf(a: { cmap: string; content: string; flate?: boolean }): Buffer {
   const stream = (dict: string, body: string, flate = false) => {
