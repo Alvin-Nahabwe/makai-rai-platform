@@ -14,6 +14,9 @@ import { evidenceDisplayName } from '@/components/evidence/EvidenceItemText';
 import { conflictText } from '@/lib/question/saveOutcome';
 import { declaredDateFromParts } from '@/lib/decision/rules';
 import type { DecisionDraft } from '@/lib/question/draft';
+import type { PanelQuestion } from '@/lib/question/panelQuestion';
+import { partRows } from '@/lib/question/partRows';
+import { PART_ROWS_COPY } from '@/lib/question/parts/copy';
 import type { DecisionVersionView } from '@/types/api';
 import type { ContentQuestion } from '@/types/content';
 import '@/components/question/workspaceStyles';
@@ -23,9 +26,9 @@ const C = DECISION_FORM_COPY.conflict;
 export type ConflictViewProps = {
   current: DecisionVersionView; mine: DecisionDraft; viewerId: string;
   /** The running question, whose labels name "your version" as the form's answer cards do. */
-  question: Pick<ContentQuestion, 'answerLabels'>;
-  /** The question in the content version `current` was saved under (`questionOfVersion`), whose labels name it. */
-  currentQuestion?: Pick<ContentQuestion, 'answerLabels'>;
+  question: Pick<PanelQuestion, 'answerLabels' | 'answerParts'>;
+  /** The question in the content version `current` was saved under (`questionOfVersion`), whose labels name it and its parts. */
+  currentQuestion?: Pick<PanelQuestion, 'answerLabels' | 'answerParts'>;
   onSaveMine: () => void; onEditMine: () => void; onDiscard: () => void;
   /** What changed about the question since the person wrote their version (the form's own line), said before the choice. */
   sinceTyped?: ReactNode;
@@ -49,18 +52,34 @@ function statusWords(v: Pick<DecisionVersionView, 'status' | 'scopeAnswer' | 'wi
   return v.scopeAnswer === null ? C.none : statusText(v);
 }
 
-function Column({ title, rows }: { title: string; rows: Array<[string, string]> }): ReactElement {
+/** One line of a side. `same` is what the two sides are compared by, where their words can differ for the same thing. */
+type Row = { key: string; label: string; value: string; same: string };
+
+/** A row that the other side does not have, or has with something else in it, is marked by a rule at its edge and a word: with many rows a single change is hard to find. */
+function Column({ title, rows, other }: { title: string; rows: readonly Row[]; other: readonly Row[] }): ReactElement {
   return (
     <div>
       <h4>{title}</h4>
       <dl className="conflict-view__list">
-        {rows.map(([k, v]) => (
-          <div key={k}><dt>{`${k}: `}</dt><dd><bdi>{v}</bdi></dd></div>
-        ))}
+        {rows.map((r) => {
+          const differs = other.find((o) => o.key === r.key)?.same !== r.same;
+          return (
+            <div key={r.key} data-differs={differs || undefined}>
+              <dt>{`${r.label}: `}</dt>
+              <dd><bdi>{r.value}</bdi></dd>
+              {/* Its own description: the first one holds the version's words and nothing else. */}
+              {differs ? <>{' '}<dd className="conflict-view__differs">{PART_ROWS_COPY.differs}</dd></> : null}
+            </div>
+          );
+        })}
       </dl>
     </div>
   );
 }
+
+/** The parts of one side, as rows. */
+const rowsOfParts = (v: Parameters<typeof partRows>[0], question: ConflictViewProps['question']): Row[] =>
+  partRows(v, question).map((r) => ({ key: `part:${r.id}`, label: r.label, value: r.value, same: r.value }));
 
 /**
  * W-4 (UX-28, FR-DEC-05, M-10): someone saved a newer version after this person started. Both versions side by
@@ -90,20 +109,28 @@ export function ConflictView(p: ConflictViewProps): ReactElement {
   useEffect(() => { if (confirming) confirmBox.current?.querySelector<HTMLButtonElement>('.ui-confirm__actions button')?.focus(); }, [confirming]);
   const c = p.current;
   const mineDate = declaredDateFromParts(p.mine.date);
-  const theirs: Array<[string, string]> = [
-    [C.status, statusWords(c, p.currentQuestion ?? p.question)],
+  const row = (label: string, value: string, same = value): Row => ({ key: label, label, value, same });
+  /** The person or the role, and the date: "you" on one side is a name on the other. */
+  const decidedAs = (d: { kind: 'member'; userId: string } | { kind: 'outside_role'; role: string } | null, date: string): string => JSON.stringify([d, date]);
+  const theirDecider = c.decidedBy === null ? null : c.decidedBy.kind === 'member' ? { kind: 'member' as const, userId: c.decidedBy.user.userId } : { kind: 'outside_role' as const, role: c.decidedBy.role };
+  const mineDay = 'field' in mineDate ? '' : formatDeclaredDate(mineDate.date);
+  const theirs: Row[] = [
+    row(C.status, statusWords(c, p.currentQuestion ?? p.question), `${c.status}:${c.scopeAnswer}`),
     // An empty reason prints "None" on both sides, so the rows line up; an erased one shows the erased line.
-    [C.reason, c.reasonErased !== null ? C.erased : (c.reason ?? '').trim() === '' ? C.none : (c.reason as string)],
-    [C.decidedBy, c.decidedBy === null ? C.none : `${deciderLabel(c.decidedBy, p.viewerId, 'record')}${c.declaredDate ? `, ${formatDeclaredDate(c.declaredDate)}` : ''}`],
-    [C.evidence, c.evidence.length === 0 ? C.none : c.evidence.map(evidenceDisplayName).join(', ')],
+    row(C.reason, c.reasonErased !== null ? C.erased : (c.reason ?? '').trim() === '' ? C.none : (c.reason as string), c.reasonErased !== null ? C.erased : (c.reason ?? '').trim()),
+    ...rowsOfParts(c, p.currentQuestion ?? p.question),
+    row(C.decidedBy, c.decidedBy === null ? C.none : `${deciderLabel(c.decidedBy, p.viewerId, 'record')}${c.declaredDate ? `, ${formatDeclaredDate(c.declaredDate)}` : ''}`,
+      decidedAs(theirDecider, c.declaredDate ? formatDeclaredDate(c.declaredDate) : '')),
+    row(C.evidence, c.evidence.length === 0 ? C.none : c.evidence.map(evidenceDisplayName).join(', ')),
   ];
-  const mine: Array<[string, string]> = [
-    [C.status, statusWords({ status: p.mine.status, scopeAnswer: p.mine.scopeAnswer, withdrawalCode: null }, p.question)],
-    [C.reason, p.mine.reason.trim() === '' ? C.none : p.mine.reason],
+  const mine: Row[] = [
+    row(C.status, statusWords({ status: p.mine.status, scopeAnswer: p.mine.scopeAnswer, withdrawalCode: null }, p.question), `${p.mine.status}:${p.mine.scopeAnswer}`),
+    row(C.reason, p.mine.reason.trim() === '' ? C.none : p.mine.reason, p.mine.reason.trim()),
+    ...rowsOfParts({ status: p.mine.status, parts: p.mine.parts ?? null, partTextsErased: null }, p.question),
     // A first decision's draft may have no decider yet: say so, never "Decided by: , 14 Nov 2026".
-    [C.decidedBy, `${p.mineDecidedBy || C.notChosen}${'field' in mineDate ? '' : `, ${formatDeclaredDate(mineDate.date)}`}`],
-    [C.evidence, (p.mineEvidence ?? []).length === 0 ? C.none : (p.mineEvidence ?? []).join(', ')],
-    ...((p.mineKeptEvidence ?? 0) > 0 ? [[C.also, keptEvidenceLine(p.mineKeptEvidence ?? 0)] as [string, string]] : []),
+    row(C.decidedBy, `${p.mineDecidedBy || C.notChosen}${mineDay === '' ? '' : `, ${mineDay}`}`, decidedAs(p.mine.decidedBy ?? null, mineDay)),
+    row(C.evidence, (p.mineEvidence ?? []).length === 0 ? C.none : (p.mineEvidence ?? []).join(', ')),
+    ...((p.mineKeptEvidence ?? 0) > 0 ? [row(C.also, keptEvidenceLine(p.mineKeptEvidence ?? 0))] : []),
   ];
   return (
     <section className="conflict-view" data-region="conflict" aria-labelledby="decision-conflict-heading">
@@ -117,8 +144,8 @@ export function ConflictView(p: ConflictViewProps): ReactElement {
       </div>
       {p.sinceTyped}
       <div className="conflict-view__columns">
-        <Column title={C.saved(c.versionNumber)} rows={theirs} />
-        <Column title={C.mine} rows={mine} />
+        <Column title={C.saved(c.versionNumber)} rows={theirs} other={mine} />
+        <Column title={C.mine} rows={mine} other={theirs} />
       </div>
       <div className="conflict-view__actions">
         <Button variant="primary" onClick={p.onSaveMine}>{C.saveMine}</Button>

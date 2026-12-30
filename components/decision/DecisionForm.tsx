@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useLayoutEffect, use
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { EvidenceBlock } from '@/components/evidence/EvidenceBlock';
-import { ConflictView } from '@/components/decision/ConflictView';
+import { ConflictOnDemand } from '@/components/decision/ConflictOnDemand';
 import { DecisionFields, FIELD_LABEL, FIELD_TARGET, fieldTarget, isWhoWhenError, whoWhenUnreadable } from '@/components/decision/DecisionFields';
 import { SaveStatus, unsavedShown } from '@/components/decision/SaveStatus';
 import { HELD_ON_SAVE, SaveHeldContext } from '@/components/decision/SaveHeld';
@@ -1056,7 +1056,7 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
         A control already wholly in view is left where it is (reveal). */}
     <form method="post" noValidate onSubmit={onSubmit} onFocus={(e) => { const t: Element = e.target; reveal(t === summary.current ? t.parentElement ?? t : t); }} data-region-form="answer-form" data-ready={ready ? 'true' : undefined} data-conflict={conflict !== null ? 'true' : undefined} data-card-behind={cardBehind ? 'true' : undefined} data-not-mine={notMine !== null ? 'true' : undefined} aria-labelledby="s12-answer-form">
       {conflict !== null ? (
-        <ConflictView
+        <ConflictOnDemand
           current={conflictShown ?? conflict} mine={value} question={data.runningQuestion} currentQuestion={questionOfVersion(conflictShown ?? conflict, page)} viewerId={data.viewer.userId}
           sinceTyped={sinceTyped(F.outdatedVersion)} mineDecidedBy={deciderName} mineEvidence={evidenceItems.map((i) => i.fileName ?? i.label ?? i.url ?? F.evidenceFallback)}
           mineKeptEvidence={extraEvidenceIds.length} storageUnavailable={storageUnavailable} uploading={uploads.uploading.length}

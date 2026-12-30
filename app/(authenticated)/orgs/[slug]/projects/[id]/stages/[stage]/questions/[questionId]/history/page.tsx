@@ -22,6 +22,7 @@ import type { OrgRole } from '@prisma/client';
 import { DECISION_COPY } from '@/lib/decision/copy';
 import { QUESTION_COPY } from '@/lib/question/copy';
 import { orNotFound } from '@/lib/auth/titleGate';
+import { panelQuestion } from '@/lib/question/panelQuestion';
 import { pageTitle } from '@/lib/ui/title';
 import RememberProject from '@/components/layout/RememberProject';
 
@@ -44,7 +45,7 @@ export function wordingIn(semver: string, questionId: string, load: (semver: str
     throw e;
   }
   const q = content.questions.get(questionId);
-  return q === undefined ? null : { text: q.text, expectedPractice: q.expectedPractice, answerLabels: q.answerLabels ?? null };
+  return q === undefined ? null : { text: q.text, expectedPractice: q.expectedPractice, answerLabels: q.answerLabels ?? null, ...(q.answerParts !== undefined && { answerParts: panelQuestion(q).answerParts }) };
 }
 
 /**

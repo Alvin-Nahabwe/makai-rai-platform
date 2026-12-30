@@ -285,6 +285,12 @@ States the kit draws (from the sheets named): hover and active change colours on
 | `<FieldError>` | inline | A field's error message. |
 | `<ErrorSummary>` | `ErrorSummaryProps` | The errors of a form, each linking to its field; focus moves to its title after a failed submit. |
 
+**The parts of an answer.** The fields (`components/decision/AnswerPartFields.tsx`) stand under the reason, below a 1 px rule, and only for the answers "Yes" and "Partly". They are built from `<RadioCards>` and `<TextArea>`; every part is optional, which one line at the top says once. A choice can be cleared by a text button of 44 px under its cards. A part that the question no longer asks for is shown as text that can be copied, not as a disabled field.
+
+Where an answer is read back, each part has its short label in semibold above its words: in the reader's card (`.answer-rows`) and in the history (`components/decision/DecisionHistoryList.css`), where every label is semibold because a version has ten or more pairs. An empty part reads "Not recorded". Texts that were erased together are one row.
+
+**Two versions in conflict.** The view (`components/decision/ConflictView.tsx`) marks each row that is not the same on both sides twice: a 3 px rule at its edge in `--color-border-control`, to find it by, and the word "Different" in a box, so that nothing rests on the rule or on colour. Rows that are the same keep the rule's room, so all texts stand under each other.
+
 ### Structure and navigation
 
 | Component | Props type | Use it for |

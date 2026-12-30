@@ -9,7 +9,8 @@ import { REASON_MAX } from '@/lib/decision/rules';
 import type { NotApplicablePrints } from '@/lib/documents/notApplicablePrints';
 import type { LostPart } from '@/lib/question/changedSince';
 import type { PanelPart } from '@/lib/question/panelQuestion';
-import type { AnswerParts, FieldError } from '@/types/record';
+import { textErasedLine } from '@/lib/erasure/copy';
+import type { AnswerParts, CalendarDate, FieldError } from '@/types/record';
 import '@/components/question/workspaceStyles';
 
 const C = DECISION_FORM_COPY.parts;
@@ -29,6 +30,8 @@ export type AnswerPartFieldsProps = {
   prints: NotApplicablePrints | undefined;
   /** What the question can no longer hold (`carryParts`): the group of a choice that is gone says so until another is made. */
   lost?: readonly LostPart[];
+  /** The day the texts of the answer that the form opened from were erased. */
+  erasedOn?: CalendarDate;
   onChange: (next: AnswerParts) => void;
 };
 
@@ -37,7 +40,7 @@ export type AnswerPartFieldsProps = {
  * result has the heading; one or two parts alone have only the line. A controlled component: every change goes to `onChange` with
  * all the parts, those that do not show included.
  */
-export function AnswerPartFields({ parts, value, errors, disabled, prints, lost, onChange }: AnswerPartFieldsProps): ReactElement {
+export function AnswerPartFields({ parts, value, errors, disabled, prints, lost, erasedOn, onChange }: AnswerPartFieldsProps): ReactElement {
   const texts: Readonly<Record<string, string | undefined>> = value.texts;
   const codes: Readonly<Record<string, string | undefined>> = value.codes;
   const heading = parts.some((p) => p.id === 'result');
@@ -56,6 +59,7 @@ export function AnswerPartFields({ parts, value, errors, disabled, prints, lost,
     <div className="answer-parts" role="group" aria-labelledby={heading ? 'answer-parts-heading' : 'answer-parts-lead'}>
       {heading ? <h3 id="answer-parts-heading" className="answer-parts__heading">{C.heading}</h3> : null}
       <p id="answer-parts-lead" className="answer-parts__lead">{lead(inDocuments)}</p>
+      {erasedOn === undefined ? null : <p className="answer-parts__lead">{C.erased} {textErasedLine(erasedOn)}</p>}
       {parts.map((p) => (p.type === 'text' ? (
         <TextArea
           key={p.id} id={idOf(p.id)} name={`part-${p.id}`} label={p.label} hint={p.hint} value={texts[p.id] ?? ''} rows={p.id === 'in_place' || p.id === 'groups' ? 4 : 2}
@@ -78,6 +82,7 @@ export function AnswerPartFields({ parts, value, errors, disabled, prints, lost,
           )}
         </div>
       )))}
+      {parts.some((p) => p.type === 'text') ? <p className="answer-parts__lead">{C.erasing}</p> : null}
     </div>
   );
 }

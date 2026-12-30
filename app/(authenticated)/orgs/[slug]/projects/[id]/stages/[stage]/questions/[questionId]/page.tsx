@@ -28,7 +28,7 @@ import { QuestionFindingLink } from '@/components/findings/QuestionFindingLink';
 import { TierWord } from '@/components/findings/TierWord';
 import { noControlCovers, SuggestedControls, suggestionCount } from '@/components/suggestions/SuggestedControls';
 import { isReworded } from '@/lib/question/reworded';
-import { askedOtherwise, optionChanges } from '@/lib/question/changedSince';
+import { askedOtherwise, optionChanges, newPartsSince } from '@/lib/question/changedSince';
 import { changeWords } from '@/lib/question/changeWords';
 import { KeptDraft } from '@/components/decision/KeptDraft';
 import { KEPT_DRAFT_COPY } from '@/lib/question/kept/copy';
@@ -118,6 +118,7 @@ export function QuestionPanelRegions({ data, openWork, route, stage, arrival, di
   const base = `/orgs/${data.orgSlug}/projects/${data.projectId}`;
   const stageHref = `${base}/stages/${data.stage}`;
   const reworded = data.current !== null && data.current.status !== 'withdrawn' && isReworded(question, data.current.content.semver, data.runningQuestion);
+  const newParts = !doesNotApply && newPartsSince(data.current, question, data.runningQuestion);
   const changedTexts = data.current === null ? [] : askedOtherwise(data.runningQuestion, data.current.content.semver, data.current.status);
   const changedSince = changedTexts.length === 0 ? null : changeWords(question, data.runningQuestion, changedTexts, data.current?.status ?? null);
   // What asks for something is for a person who can answer the question now.
@@ -181,6 +182,12 @@ export function QuestionPanelRegions({ data, openWork, route, stage, arrival, di
                   <summary>{Q.reworded.summary}</summary>
                   <p>{question.expectedPractice}</p>
                 </details>
+              </div>
+            ) : null}
+            {newParts ? (
+              <div data-new-parts>
+                <p className="question-frame__changed">{Q.newParts.line}</p>
+                <p>{canAnswer ? Q.newParts.writer : Q.newParts.reader}</p>
               </div>
             ) : null}
             {options.renamed || options.added > 0 ? <div data-options-changed className="question-frame__options-changed"><p>{Q.optionsChanged(options.renamed, options.added)}</p></div> : null}

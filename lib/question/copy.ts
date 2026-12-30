@@ -65,6 +65,12 @@ export const QUESTION_COPY = Object.freeze({
   end: Object.freeze({
     link: CARD.endLink,
   }),
+  /** On a "Yes" or "Partly" from before the question asked for one of its parts. "Not recorded" is what a document prints for an empty one. */
+  newParts: Object.freeze({
+    line: "This question has new parts since your team's answer.",
+    writer: 'The answer stands as it was given. In documents from a new seal, a part left empty prints as “Not recorded”. Save the answer again to clear this note.',
+    reader: 'The answer stands as it was given. In documents from a new seal, the new parts print as “Not recorded”.',
+  }),
   reworded: Object.freeze({
     line: "The description of good practice changed after your team's decision.",
     summary: 'See the earlier description',

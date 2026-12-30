@@ -121,3 +121,14 @@ export function optionChanges(ticked: readonly string[], then: Pick<ContentQuest
     added: options.filter((o) => !namesOf(o).some((name) => (then.options ?? []).includes(name))).length,
   };
 }
+
+/**
+ * Whether a "Yes" or "Partly" was given before its question asked for one of its parts. `then` is the question in the version the
+ * answer was given under. It ends when the team answers again, whatever they fill in: an empty part is then theirs to leave.
+ */
+export function newPartsSince(
+  current: { status: StoredDecisionStatus | null } | null, then: { answerParts?: readonly { id: string }[] }, now: { answerParts?: readonly { id: string }[] },
+): boolean {
+  if (current?.status !== 'done' && current?.status !== 'partly') return false;
+  return (now.answerParts ?? []).some((p) => !(then.answerParts ?? []).some((x) => x.id === p.id));
+}

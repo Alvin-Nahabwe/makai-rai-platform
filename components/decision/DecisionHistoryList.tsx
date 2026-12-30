@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react';
+import { Fragment, type ReactElement } from 'react';
 import { SealMarker } from '@/components/review/SealMarker';
 import { PLATFORM_ZONE } from '@/components/decision/zone';
 import { VersionEvidenceList } from '@/components/evidence/VersionEvidenceList';
@@ -8,10 +8,13 @@ import { textErasedLine } from '@/lib/documents/copy';
 import { formatDay, formatDeclaredDate, formatTime } from '@/lib/format/dates';
 import { answerLabel } from '@/lib/question/answerWords';
 import { QUESTION_COPY } from '@/lib/question/copy';
+import type { PanelPart } from '@/lib/question/panelQuestion';
+import { partRows } from '@/lib/question/partRows';
 import { markKindOf } from '@/lib/ui/marks';
 import type { DecisionVersionView } from '@/types/api';
 import type { AnswerKey } from '@/types/content';
 import type { SealRef } from '@/types/seal';
+import '@/components/decision/DecisionHistoryList.css';
 
 /** East Africa time, the zone "Entered by" is written in (components/decision/zone.ts). */
 const ZONE = PLATFORM_ZONE;
@@ -21,15 +24,15 @@ export type HistoryEntry = {
   /**
    * The question's wording in that version's content version (FR-CNT-07), or null when that version no longer lists it.
    * `answerLabels` are that version's own words for the answers (null before content 5.2.0): each entry names its answer in
-   * the voice of the question printed beside it.
+   * the voice of the question printed beside it. `answerParts` are the parts that version asked for, whose words the answer's own are.
    */
-  wording: { text: string; expectedPractice: string; answerLabels: Readonly<Record<AnswerKey, string>> | null } | null;
+  wording: { text: string; expectedPractice: string; answerLabels: Readonly<Record<AnswerKey, string>> | null; answerParts?: readonly PanelPart[] } | null;
   seals: SealRef[];
 };
 
 /**
  * S-13's list (FR-DEC-04, FR-DEC-08, FR-CNT-07; 7.5.6, 7.5.8): every version newest first, each with its status (or
- * "Withdrawn: <code>"), reason or the erased line, who decided with the declared date at its precision, who entered
+ * "Withdrawn: <code>"), reason or the erased line, the parts of the answer, who decided with the declared date at its precision, who entered
  * it with the received time in East Africa time, its zone named (a `<time>` carrying the exact instant), the question as worded in that version, its
  * evidence and its seals. A server component: every record text is a React child, so it
  * is shown as text and never as markup (NFR-SEC-11). Each entry carries `data-version-number`, and its version line
@@ -60,6 +63,7 @@ export function DecisionHistoryList({ orgSlug, entries, isScopeQuestion = false 
               <dt>{H.reason}</dt>
               <dd>{v.reasonErased !== null ? textErasedLine(v.reasonErased.erasedOn) : v.reason}</dd>
             </>) : null}
+            {partRows(v, wording ?? undefined).map((r) => <Fragment key={r.id}><dt>{r.label}</dt><dd className="decision-history__text">{r.value}</dd></Fragment>)}
             {v.decidedBy !== null ? (<><dt>{H.decidedBy}</dt><dd>{`${deciderLabel(v.decidedBy, '', 'record')}${v.declaredDate === null ? '' : `, ${formatDeclaredDate(v.declaredDate)}`}`}</dd></>) : null}
             <dt>{H.enteredBy}</dt>
             <dd>

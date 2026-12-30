@@ -6,10 +6,11 @@ import { testDb } from '../__tests__/helpers/db';
 import { sealStageReview } from '../lib/data/seals';
 import { DOCUMENTS_COPY } from '../lib/documents/copy';
 import { DECISION_FORM_COPY } from '../lib/decision/form/copy';
+import { QUESTION_COPY } from '../lib/question/copy';
 import { expectNoSeriousA11yViolations } from './helpers/a11y';
 import { closeOpenedContexts } from './helpers/contexts';
 import { org, seat, signIn } from './helpers/s18';
-import { backToQuestion, draftValues, expectMovedOn, fillValid, newProject, openQuestion, seatRequest } from './helpers/session';
+import { actAsSeat, backToQuestion, draftValues, expectMovedOn, fillValid, historyPath, newProject, openQuestion, questionPath, seatRequest, stagePath } from './helpers/session';
 
 /**
  * The parts of an answer on the question page, in the browser (FR-DEC-01). The server must run 0.0.5-fixture: run this file alone with
@@ -238,19 +239,23 @@ async function api<T>(baseURL: string, role: OrgRole, path: string, data: Record
     await ctx.dispose();
   }
 }
-/**
- * A stage review sealed while 0.0.3-fixture ran, whose questions have no parts: the answer and the seal are made here, by the
- * application's own seal function on that version's content, because one server runs one version.
- */
-async function sealedBefore(baseURL: string, projectId: string): Promise<string> {
+/** A "Yes" to Q-IP-04 given while 0.0.3-fixture ran, which asked for no parts. Made here, because one server runs one version. */
+async function answeredBefore(projectId: string): Promise<{ orgId: string; userId: string }> {
   const orgId = (await testDb.organization.findUniqueOrThrow({ where: { slug: org.slug }, select: { id: true } })).id;
-  const owner = seat('owner');
-  const userId = (await testDb.user.findUniqueOrThrow({ where: { email: owner.email }, select: { id: true } })).id;
+  const userId = (await testDb.user.findUniqueOrThrow({ where: { email: seat('owner').email }, select: { id: true } })).id;
   await testDb.decisionVersion.create({ data: {
     orgId, projectId, stage: 'in-processing', questionId: 'Q-IP-04', contentVersionId: 'fv_fixture_0_0_3', versionNumber: 1, baseVersionNumber: null, status: 'done', scopeAnswer: null,
     optionsInPlace: [], reasonCode: null, reason: 'Measured in December.', decidedByUserId: userId, declaredOn: new Date('2026-12-01T00:00:00Z'), declaredPrecision: 'day',
     enteredById: userId, enteredByRole: 'owner', requestId: randomUUID(), requestDigest: 'ab'.repeat(32),
   } });
+  return { orgId, userId };
+}
+/**
+ * A stage review sealed while 0.0.3-fixture ran, whose questions have no parts: the answer and the seal are made here, by the
+ * application's own seal function on that version's content, because one server runs one version.
+ */
+async function sealedBefore(baseURL: string, projectId: string): Promise<string> {
+  const { orgId, userId } = await answeredBefore(projectId);
   const { id } = await api<{ id: string }>(baseURL, 'admin', `/projects/${projectId}/reviews`, { stage: 'in-processing', preparedFor: null });
   const env = { seams: process.env.MAKRAI_TEST_SEAMS, root: process.env.MAKRAI_CONTENT_ROOT };
   process.env.MAKRAI_TEST_SEAMS = '1';
@@ -303,4 +308,116 @@ test('a card made from an answer with parts prints them, and the form changes it
   expect(newer).not.toContain('CC BY 4.0');
   await expectNoSeriousA11yViolations(page, 'the preview of a card with parts');
   await shoot(page, page.locator('.document-preview'), 'card');
+});
+
+const wide = [[1280, 'light'], [375, 'dark']] as const;
+/** One reading place at both widths, one of them in the dark theme: no accessibility fault and nothing to scroll sideways, with its pictures. */
+async function lookAt(page: Page, what: Locator, name: string): Promise<void> {
+  const before = page.viewportSize()!;
+  for (const [width, colorScheme] of wide) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.emulateMedia({ colorScheme });
+    await expect(what).toBeVisible();
+    await expectNoSeriousA11yViolations(page, `${name}, ${colorScheme}, ${width}`);
+    expect(await sideways(page), `${name} at ${width}`).toBeLessThanOrEqual(0);
+  }
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.setViewportSize(before);
+  await shoot(page, what, name);
+}
+const RESULT_LABEL = 'What the comparison showed';
+
+test('an answer from before the parts is marked until it is saved again, and its history adds nothing to it', async ({ page, baseURL }) => {
+  test.setTimeout(150_000);
+  const project = await newProject(baseURL!);
+  await answeredBefore(project);
+  const stage = page.locator('main');
+  const report = `/orgs/${org.slug}/projects/${project}/report`;
+
+  await actAsSeat(page, 'viewer');
+  await page.goto(questionPath(project, 'Q-IP-04'));
+  await expect(page.locator('[data-new-parts]')).toContainText(QUESTION_COPY.newParts.reader);
+  await expect(stage).not.toContainText(RESULT_LABEL);
+
+  await openQuestion(page, 'owner', 'Q-IP-04', baseURL!, project);
+  await expect(page.locator('[data-new-parts]')).toContainText(QUESTION_COPY.newParts.writer);
+  await lookAt(page, page.locator('.question-frame, main').first(), 'old-answer');
+  await page.goto(stagePath(project, 'in-processing'));
+  const row = page.getByRole('listitem').filter({ hasText: 'Q-IP-04' }).first();
+  await expect(row).toContainText('result not recorded');
+  await shoot(page, row, 'stage-row');
+  await page.goto(report);
+  await expect(stage).toContainText(`${RESULT_LABEL}: Not recorded`);
+
+  await page.goto(questionPath(project, 'Q-IP-04'));
+  await pick(page, CONCERN).check();
+  await box(page, THRESHOLD).fill('A gap of 5 percentage points');
+  await saveButton(page).click();
+  await expectMovedOn(page, 'Q-IP-04');
+  await page.goto(questionPath(project, 'Q-IP-04'));
+  await expect(page.locator('[data-new-parts]')).toHaveCount(0);
+  await page.goto(stagePath(project, 'in-processing'));
+  await expect(page.getByRole('listitem').filter({ hasText: 'Q-IP-04' }).first()).not.toContainText('result not recorded');
+
+  await page.goto(historyPath(project, 'Q-IP-04'));
+  const [two, one] = [2, 1].map((n) => page.locator(`[data-version-number="${n}"]`));
+  await expect(two).toContainText('A gap of 5 percentage points');
+  await expect(two).toContainText(CONCERN);
+  await expect(one).toContainText('Measured in December.');
+  for (const s of [RESULT_LABEL, 'Not recorded']) await expect(one).not.toContainText(s);
+  await lookAt(page, stage, 'history');
+
+  await page.goto(report);
+  await expect(stage).toContainText(`${RESULT_LABEL}: The team saw a difference that concerns it.`);
+  await lookAt(page, page.locator('#report-summary'), 'report');
+  const { id } = await api<{ id: string }>(baseURL!, 'admin', `/projects/${project}/reviews`, { stage: 'in-processing', preparedFor: null });
+  await page.goto(`/orgs/${org.slug}/projects/${project}/reviews/${id}/seal`);
+  await expect(stage).toContainText('Answers that report a concern: 1');
+  await expect(stage).toContainText('Results not recorded: 0');
+
+  await actAsSeat(page, 'viewer');
+  await page.goto(questionPath(project, 'Q-IP-04'));
+  const card = page.locator('.answer-rows');
+  await expect(card).toContainText(CONCERN);
+  await expect(card).toContainText('A gap of 5 percentage points');
+  await lookAt(page, page.locator('.reading-decision').first(), 'reading');
+});
+
+/** The assessor's answer with parts, refused because the owner saved first. */
+async function conflict(page: Page, baseURL: string, before?: () => Promise<void>): Promise<string> {
+  const project = await openQuestion(page, 'assessor', 'Q-IP-04', baseURL);
+  await fillValid(page, { reason: 'Compared by sex and age.' });
+  await pick(page, TOO_LITTLE).check();
+  await box(page, MISSING).fill('Only 9 people were over 60.');
+  await api(baseURL, 'owner', `/projects/${project}/decisions`, {
+    stage: 'in-processing', questionId: 'Q-IP-04', baseVersionNumber: null, contentSemver: '0.0.5-fixture', status: 'done', scopeAnswer: null, optionsInPlace: [], reasonCode: null, reason: 'Compared by sex.',
+    decidedBy: { kind: 'outside_role', role: 'supervisor' }, declaredDate: '2026-12-01', evidenceIds: [], parts: { codes: { result: 'concern' }, texts: { threshold: 'A gap of 5 percentage points' } },
+  });
+  await before?.();
+  await saveButton(page).click();
+  await expect(page.getByRole('heading', { name: DECISION_FORM_COPY.conflict.heading })).toBeFocused();
+  return project;
+}
+
+test('a conflict shows the parts of both versions and marks the lines that differ', async ({ page, baseURL }) => {
+  await conflict(page, baseURL!);
+  const view = page.locator('[data-region="conflict"]');
+  for (const s of [CONCERN, 'A gap of 5 percentage points', TOO_LITTLE, 'Only 9 people were over 60.', 'Not recorded']) await expect(view).toContainText(s);
+  await expect(view.locator('[data-differs]').filter({ hasText: RESULT_LABEL })).toHaveCount(2);
+  await expect(view.locator('[data-differs]').filter({ hasText: 'Evidence' })).toHaveCount(0);
+  await lookAt(page, view, 'conflict');
+  await page.getByRole('button', { name: DECISION_FORM_COPY.conflict.saveMine }).click();
+  await expectMovedOn(page, 'Q-IP-04');
+});
+
+test('a conflict whose view cannot be loaded says so, and the person goes on with their answer', async ({ page, baseURL }) => {
+  await conflict(page, baseURL!, async () => { await page.route('**/_next/static/chunks/**', (r) => r.abort()); });
+  const view = page.locator('[data-region="conflict"]');
+  await expect(view).toContainText('could not be shown side by side');
+  await expectNoSeriousA11yViolations(page, 'a conflict without its view');
+  await page.unroute('**/_next/static/chunks/**');
+  await page.getByRole('button', { name: DECISION_FORM_COPY.conflict.editMine }).click();
+  await expect(box(page, MISSING)).toHaveValue('Only 9 people were over 60.');
+  await saveButton(page).click();
+  await expectMovedOn(page, 'Q-IP-04');
 });

@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { PART_MESSAGES } from '@/lib/decision/copy';
+import { DECISION_FORM_COPY } from '@/lib/decision/form/copy';
 import { parseParts } from '@/lib/decision/parts';
 import { panelQuestion } from '@/lib/question/panelQuestion';
 import { buildStageRows } from '@/lib/question/stageList';
@@ -178,6 +179,23 @@ describe('what a save sends', () => {
     expect(draftErrors(long, IP04, new Date())).toEqual([{ field: 'parts.threshold', message: PART_MESSAGES.tooLong('What size of difference would have concerned you?', 4001) }]);
     expect(draftErrors({ ...long, parts: of({}, { threshold: '😀'.repeat(4000) }) }, IP04, new Date())).toEqual([]);
     expect(draftErrors({ ...long, status: 'not_yet', reasonCode: 'ny_planned', reason: 'Later.' }, IP04, new Date()), 'not sent, so not an error').toEqual([]);
+  });
+});
+
+describe('erasing', () => {
+  const E = DECISION_FORM_COPY.parts;
+  it('a form that opens from an answer whose texts were erased says so once, above the empty boxes', () => {
+    const data = panel('Q-IP-04', { current: { ...saved(of({ result: 'concern' })), partTextsErased: { erasedOn: '2027-03-02' } } as unknown as DecisionVersionView });
+    const h = html(data);
+    const line = `${E.erased} Text erased on 2 Mar 2027 at your organisation&#x27;s request.`;
+    expect(h.split(line)).toHaveLength(2);
+    expect(h.indexOf(line)).toBeLessThan(h.indexOf('name="part-result"'));
+    expect(html(IP04, { status: 'done' })).not.toContain(E.erased);
+  });
+  it('the boxes say what erasing takes and what it leaves, where there is a box', () => {
+    expect(html(IP04, { status: 'done' })).toContain(E.erasing.replaceAll("'", '&#x27;'));
+    const basisOnly = { ...IP04, runningQuestion: { ...IP04.runningQuestion, answerParts: IP04.runningQuestion.answerParts!.filter((p) => p.type === 'choice') } };
+    expect(html(basisOnly, { status: 'done' })).not.toContain(E.erasing.slice(0, 30));
   });
 });
 

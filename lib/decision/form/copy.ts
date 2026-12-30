@@ -78,6 +78,10 @@ export const DECISION_FORM_COPY = Object.freeze({
     clear: 'Clear this choice',
     clearOf: (label: string): string => `Clear this choice: ${label}`,
     arrived: (label: string): string => `The box "${label}" is now below.`,
+    /** Before the line that gives the date, above boxes that open empty because their texts were erased. */
+    erased: 'The boxes here open empty.',
+    /** Under the parts, where one of them is a box. */
+    erasing: "If a text here has to be erased later, an owner of your organisation asks MAK-AI in writing. MAK-AI then erases all the texts in these parts, in every version of this answer, and its copies of documents that printed one. The choices and the reason stay.",
   }),
   dateHelp: 'Leave the day empty if you only know the month. Leave both empty if you only know the year.',
   sameAsMyLast: (date: string): string => `Same date as my last decision (${date})`,
@@ -129,6 +133,11 @@ export const DECISION_FORM_COPY = Object.freeze({
     withdrawn: (label: string): string => `Withdrawn: ${label}`,
     /** "Your version" with no decider chosen yet (a first decision's draft): never "Decided by: , date". */
     notChosen: 'not chosen yet',
+    /** In place of the two columns when their code does not load. True with or without a copy kept in the browser. */
+    notShown: (who: string | null, at: string): string =>
+      `${who === null ? 'You saved a newer version' : `${who} saved a newer version`} at ${at}. The two versions could not be shown side by side. The saved one is in this question's history. Select “${EDIT_MINE}” to go on with yours.`,
+    /** While that code is on its way. */
+    loading: 'Another version has been saved for this question. Loading both versions.',
     saveMine: 'Save my version',
     editMine: EDIT_MINE,
     discardMine: 'Discard my version',
