@@ -85,6 +85,17 @@ export const DECISION_FORM_COPY = Object.freeze({
     /** Under the parts, where one of them is a box. */
     erasing: "If a text here has to be erased later, an owner of your organisation asks MAK-AI in writing. MAK-AI then erases all the texts in these parts, in every version of this answer, and its copies of documents that printed one. The choices and the reason stay.",
   }),
+  /** The rows of the part that asks which groups were compared (components/decision/GroupRows.tsx). */
+  groups: Object.freeze({
+    row: (n: number): string => `Group ${n}`,
+    group: 'Group',
+    cases: 'Number of cases',
+    figure: 'Figure',
+    add: 'Add a group',
+    remove: 'Remove this group',
+    removeOf: (group: string): string => `Remove this group: ${group}`,
+    small: 'Small numbers under 10 can identify people. Consider merging this group with another. Documents print “fewer than 10” and leave the figure out.',
+  }),
   dateHelp: 'Leave the day empty if you only know the month. Leave both empty if you only know the year.',
   sameAsMyLast: (date: string): string => `Same date as my last decision (${date})`,
   sameAsCurrent: (date: string): string => `Same date as the current decision (${date})`,

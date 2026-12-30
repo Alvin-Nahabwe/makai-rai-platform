@@ -384,6 +384,38 @@ test('an answer from before the parts is marked until it is saved again, and its
   await lookAt(page, page.locator('.reading-decision').first(), 'reading');
 });
 
+test('the groups are typed in rows, and a document prints neither the number nor the figure of a small one', async ({ page, baseURL }) => {
+  const [Q, C] = ['Q-PP-18', DECISION_FORM_COPY.groups];
+  const project = await openQuestion(page, 'owner', Q, baseURL!);
+  await fillValid(page, { reason: 'Compared by sex and by refugee status.' });
+  const row = (n: number) => page.getByRole('group', { name: C.row(n), exact: true });
+  const fill = async (n: number, group: string, cases: string, figure: string) => {
+    await row(n).getByLabel(C.group, { exact: true }).fill(group);
+    await row(n).getByLabel(C.cases).fill(cases);
+    await row(n).getByLabel(C.figure).fill(figure);
+  };
+  await fill(1, 'Women', 'about 100', 'sensitivity 0.81');
+  await page.getByRole('button', { name: C.add }).press('Enter');
+  await expect(row(2).getByLabel(C.group, { exact: true })).toBeFocused();
+  await fill(2, 'Refugees', '7', 'sensitivity 0.42');
+  await expect(row(2).getByText(C.small)).toBeVisible();
+  await lookAt(page, page.locator('.group-rows'), 'groups');
+  await saveButton(page).click();
+  await expect(page.locator('.group-rows .ui-field__error')).toContainText('about 100');
+  await row(1).getByLabel(C.cases).fill('1,204');
+  await saveButton(page).click();
+  await expectMovedOn(page, Q);
+  await page.goto(questionPath(project, Q));
+  await expect(row(1).getByLabel(C.cases)).toHaveValue('1204');
+  await expect(row(2).getByLabel(C.figure)).toHaveValue('sensitivity 0.42');
+  await page.goto(historyPath(project, Q));
+  await expect(page.locator('[data-version-number="1"]')).toContainText('Refugees (7 cases): sensitivity 0.42');
+  const report = await page.request.get(`/orgs/${org.slug}/projects/${project}/report`).then((r) => r.text());
+  expect(report).toContain('Women (1204 cases): sensitivity 0.81');
+  expect(report).toContain('Refugees (fewer than 10 cases): figure not printed');
+  expect(report).not.toContain('0.42');
+});
+
 test("the ticks of a list are read back in the reader's card and in the history, and two sets of them are told apart", async ({ page, baseURL }) => {
   const Q = 'Q-PP-17';
   const project = await openQuestion(page, 'assessor', Q, baseURL!);

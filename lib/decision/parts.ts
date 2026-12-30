@@ -1,4 +1,5 @@
 import { PART_MESSAGES } from '@/lib/decision/copy';
+import { isCount, readGroups, tidyGroups } from '@/lib/decision/groupRows';
 import { LONE_SURROGATE, REASON_MAX, reasonLength } from '@/lib/decision/rules';
 import type { AnswerPart, PartChoice } from '@/types/content';
 import type { AnswerParts, FieldError, PartCodes, PartTexts, StoredDecisionStatus } from '@/types/record';
@@ -39,7 +40,7 @@ export function missingAfter(q: WithParts): string | null {
 export function partsToSend(typed: AnswerParts | undefined, status: StoredDecisionStatus | null, after: string | null): AnswerParts | undefined {
   if (typed === undefined || (status !== 'done' && status !== 'partly')) return undefined;
   const hidden = after !== null && typed.codes.result !== after;
-  const texts = Object.entries(typed.texts).filter(([id, t]) => t.trim() !== '' && !(id === 'missing' && hidden));
+  const texts = Object.entries(typed.texts).map(([id, t]): [string, string] => [id, id === 'groups' ? tidyGroups(t) : t]).filter(([id, t]) => t.trim() !== '' && !(id === 'missing' && hidden));
   return { codes: { ...typed.codes }, texts: Object.fromEntries(texts) };
 }
 
@@ -66,7 +67,7 @@ export function parseParts(raw: AnswerParts | undefined, q: WithParts, status: S
     else codes[id] = code;
   }
   for (const [id, typed] of Object.entries(raw.texts)) {
-    const text = typed.trim();
+    const text = id === 'groups' ? tidyGroups(typed) : typed.trim();
     if (text === '') continue;
     const part = asked.find((p) => p.id === id && p.type === 'text');
     if (part === undefined) refuse(id, PART_MESSAGES.notAsked(id));
@@ -74,7 +75,11 @@ export function parseParts(raw: AnswerParts | undefined, q: WithParts, status: S
     // Counted as the reason is: as typed, in code points, before NFC joins any of them.
     else if (reasonLength(typed) > REASON_MAX) refuse(id, PART_MESSAGES.tooLong(part.label, reasonLength(typed)));
     else if (text.includes('\u0000') || LONE_SURROGATE.test(text)) refuse(id, PART_MESSAGES.notStorable(part.label));
-    else texts[id] = text.normalize('NFC');
+    else {
+      const wrong = id === 'groups' ? readGroups(text).find((r) => r.cases !== '' && !isCount(r.cases)) : undefined;
+      if (wrong !== undefined) refuse(id, PART_MESSAGES.groupCases(part.label, wrong.cases));
+      else texts[id] = text.normalize('NFC');
+    }
   }
   if (errors.length > 0) {
     // In the form's order, whatever order the request had; a part the answer does not have comes last.

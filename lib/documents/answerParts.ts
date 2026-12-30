@@ -1,3 +1,4 @@
+import { groupWords } from '@/lib/decision/groupWords';
 import type { AnswerPart, LoadedQuestion, PartId } from '@/types/content';
 import type { CalendarDate, DecisionVersionRow } from '@/types/record';
 import { NOT_RECORDED, PART_ASKED_LATER, partTextsErasedLine } from './copy';
@@ -24,7 +25,8 @@ function held(a: PrintedAnswer, texts: ById, id: PartId): string | null {
   const part = a.own.answerParts?.find((p) => p.id === id);
   const value = code === undefined ? text : part?.choices?.find((c) => c.code === code)?.sentence;
   if (part === undefined || value === undefined) throw new Error(`documents: the version ${a.row.id} was saved under does not define its part "${id}"`);
-  return line(part, value);
+  // The groups are a line each under their label, and a small one has no figure here.
+  return id === 'groups' ? `${part.readingLabel}:\n${groupWords(value, true)}` : line(part, value);
 }
 
 const textsOf = (a: PrintedAnswer): ById => (a.row.partTexts === null ? {} : (JSON.parse(a.row.partTexts) as ById));

@@ -79,7 +79,8 @@ describe('the kept answer on a switched-off question', () => {
     const sinceTyped = { outdated: false, lost: [], lostParts: [{ id: 'in_place', text: 'A weekly report.' }, { id: 'before', part: 'Was it done before?', code: 'yes', choice: 'Before' }] };
     const other = html({ ...VALUE, contentSemver: '0.9.0', parts, sinceTyped }, {}, props);
     for (const text of ['Five points.', 'A weekly report.', '<p>Was it done before? Before</p>', '<p>Text typed in a box:</p>', '<p>A choice that this page has no words for</p>']) expect(other, text).toContain(text);
-    expect(html({ ...VALUE, parts: { codes: {}, texts: { threshold: ' ' } } }, {}, props)).not.toContain('blockquote');
+    expect(html({ ...VALUE, parts: { codes: {}, texts: { threshold: ' ', groups: '\t\t' } } }, {}, props)).not.toContain('blockquote');
+    expect(html({ ...VALUE, parts: { codes: {}, texts: { groups: 'Women\t7\t0.8' } } }, {}, props)).toContain('Women (7 cases): 0.8');
   });
 
   it('leaves out what the person did not choose: the form\'s own decider and date, and the current decision\'s evidence', () => {

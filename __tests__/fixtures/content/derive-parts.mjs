@@ -4,8 +4,8 @@
 // A second run leaves `git status` clean.
 //
 //   0.0.4-fixture  an examination, a safeguard: every text part held back, each with the sentence a document prints in its place.
-//   0.0.5-fixture  a question of each kind; Q-IP-04 with three parts; Q-PP-16 with five and a fourth result; twelve examinations in
-//                  pre-processing.
+//   0.0.5-fixture  a question of each kind; Q-IP-04 with three parts; Q-PP-16 with five and a fourth result; Q-PP-18 with the
+//                  groups; twelve examinations in pre-processing.
 //   0.0.6-fixture  what a later version may change: Q-IP-04 also asks for the basis and has one result more, its concern is worded
 //                  otherwise under the same code; Q-PO-02 no longer asks for its text; Q-IP-25 is new.
 //   0.0.7-fixture  the code of Q-IP-04's concern is another one; Q-IP-08, which a document prints, is gone.
@@ -39,6 +39,7 @@ const MISSING = { id: 'missing', type: 'text', label: 'What was missing for a fi
 const THRESHOLD = { id: 'threshold', type: 'text', label: 'What size of difference would have concerned you?', hint: 'Give a figure where you have one.', readingLabel: 'What would have concerned the team' };
 const BEFORE = { id: 'before', type: 'choice', label: 'Did you decide that before you saw the results?', readingLabel: 'Set before the results were seen', choices: [
   { code: 'yes', label: 'Yes', sentence: 'The team set this before it saw the results.' }, { code: 'no', label: 'No', sentence: 'The team set this after it saw the results.' }] };
+const GROUPS = { id: 'groups', type: 'text', label: 'Which groups did you compare?', hint: 'Do not name people.', readingLabel: 'Groups compared' };
 const IN_PLACE = { id: 'in_place', type: 'text', label: 'What is in place, and which role runs it?', hint: 'Do not name people.', readingLabel: 'What is in place' };
 const HELD = {
   missing: 'This version does not ask what was missing.',
@@ -61,6 +62,7 @@ const PARTS_4 = {
 const PARTS_5 = {
   ...Object.fromEntries(EXAMINATIONS.map((id) => [id, examination([result(NONE, CONCERN, TOO_LITTLE), MISSING, BASIS], 'threshold', 'groups')])),
   'Q-PP-16': examination([result(NONE, FIXED, CONCERN, TOO_LITTLE), MISSING, THRESHOLD, BEFORE, BASIS], 'groups'),
+  'Q-PP-18': examination([result(NONE, CONCERN, TOO_LITTLE), MISSING, GROUPS, BASIS], 'threshold'),
   'Q-IP-04': examination([result(NONE, CONCERN, TOO_LITTLE), MISSING, THRESHOLD], 'groups'),
   'Q-PO-01': safeguard([IN_PLACE, BASIS]),
   'Q-PO-02': safeguard([IN_PLACE, BASIS]),

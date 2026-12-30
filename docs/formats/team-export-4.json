@@ -626,6 +626,29 @@
                 "type": "string"
               },
               {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "group",
+                    "cases",
+                    "figure"
+                  ],
+                  "properties": {
+                    "group": {
+                      "type": "string"
+                    },
+                    "cases": {
+                      "type": "string"
+                    },
+                    "figure": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              {
                 "type": "object",
                 "additionalProperties": false,
                 "required": [

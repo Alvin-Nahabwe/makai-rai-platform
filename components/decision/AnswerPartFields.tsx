@@ -1,6 +1,7 @@
 'use client';
 
 import type { ReactElement, ReactNode } from 'react';
+import { GroupRows } from '@/components/decision/GroupRows';
 import { RadioCards } from '@/components/ui/RadioCards';
 import { TextArea } from '@/components/ui/TextArea';
 import { reasonCount } from '@/lib/decision/copy';
@@ -62,9 +63,12 @@ export function AnswerPartFields({ parts, value, errors, disabled, prints, lost,
       {erasedOn === undefined ? null : (
         <p className="answer-parts__lead">{Object.values(texts).every((t) => (t ?? '').trim() === '') ? `${C.erased} ${textErasedLine(erasedOn)}` : `${savedTextsErasedLine(erasedOn)} ${C.notSaved}`}</p>
       )}
-      {parts.map((p) => (p.type === 'text' ? (
+      {parts.map((p) => (p.id === 'groups' ? (
+        <GroupRows key={p.id} id={idOf(p.id)} label={p.label} hint={p.hint} error={err(p.id)} value={texts.groups ?? ''} disabled={disabled}
+          onChange={(next) => onChange({ ...value, texts: { ...value.texts, groups: next } })} />
+      ) : p.type === 'text' ? (
         <TextArea
-          key={p.id} id={idOf(p.id)} name={`part-${p.id}`} label={p.label} hint={p.hint} value={texts[p.id] ?? ''} rows={p.id === 'in_place' || p.id === 'groups' ? 4 : 2}
+          key={p.id} id={idOf(p.id)} name={`part-${p.id}`} label={p.label} hint={p.hint} value={texts[p.id] ?? ''} rows={p.id === 'in_place' ? 4 : 2}
           maxLength={REASON_MAX} count={(n) => reasonCount(n)} disabled={disabled} error={err(p.id)}
           onChange={(e) => onChange({ ...value, texts: { ...value.texts, [p.id]: e.target.value } })}
         />

@@ -1386,6 +1386,13 @@
                   }
                 },
                 {
+                  "id": "groups",
+                  "type": "text",
+                  "label": "Which groups did you compare?",
+                  "hint": "Do not name people.",
+                  "readingLabel": "Groups compared"
+                },
+                {
                   "id": "basis",
                   "type": "choice",
                   "label": "What does this answer rest on?",
@@ -1414,10 +1421,6 @@
                 {
                   "part": "threshold",
                   "sentence": "This version does not ask what would have concerned the team."
-                },
-                {
-                  "part": "groups",
-                  "sentence": "This version does not ask which groups were compared."
                 }
               ]
             },

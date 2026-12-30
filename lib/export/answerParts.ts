@@ -1,9 +1,10 @@
+import { type GroupRow, readGroups } from '@/lib/decision/groupRows';
 import { answerHasParts, partsFor, storedParts } from '@/lib/decision/parts';
 import type { ContentQuestion } from '@/types/content';
 import type { PartCodes, StoredDecisionStatus } from '@/types/record';
 
-/** By part: a chosen code with its label, or a text; null for a part that was asked and left empty. */
-export type ExportedParts = Record<string, { code: string; label: string } | string | null>;
+/** By part: a chosen code with its label, the groups as rows, or a text; null for a part that was asked and left empty. */
+export type ExportedParts = Record<string, { code: string; label: string } | GroupRow[] | string | null>;
 
 /**
  * The team export's `parts` for one decision version, read against the question in the content version the answer was saved under.
@@ -26,7 +27,8 @@ export function exportAnswerParts(
   const out: ExportedParts = {};
   for (const p of partsFor(question, status, codes)) {
     const code = codes[p.id];
-    if (p.type === 'text') out[p.id] = texts[p.id] ?? null;
+    if (p.id === 'groups' && texts.groups !== undefined) out.groups = readGroups(texts.groups);
+    else if (p.type === 'text') out[p.id] = texts[p.id] ?? null;
     else if (code === undefined) out[p.id] = null;
     else {
       const choice = p.choices?.find((c) => c.code === code);

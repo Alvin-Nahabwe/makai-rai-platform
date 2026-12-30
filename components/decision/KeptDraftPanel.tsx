@@ -1,5 +1,6 @@
 import { Fragment, type ReactElement } from 'react';
 import { deciderLabel } from '@/lib/decision/copy';
+import { partText } from '@/lib/decision/groupWords';
 import { declaredDateFromParts, type DateParts } from '@/lib/decision/rules';
 import { formatDay, formatDeclaredDate } from '@/lib/format/dates';
 import { isDraftValue, isLinkOnly, isStamped, keepsStoredDate, type StoredDecisionDraft } from '@/lib/question/draft';
@@ -72,8 +73,8 @@ function partsOf(v: StoredDecisionDraft, labels: KeptDraftProps['labels']): { ch
     ...lost.filter((l) => l.code !== undefined).map((l) => chosen(l.part, l.choice)),
   ];
   const texts = [
-    ...Object.entries(v.parts?.texts ?? {}).map(([id, text]) => ({ label: asked.find((x) => x.id === id)?.label ?? K.textUnknown, text })),
-    ...lost.flatMap((l) => (l.text === undefined ? [] : [{ label: l.part ?? K.textUnknown, text: l.text }])),
+    ...Object.entries(v.parts?.texts ?? {}).map(([id, text]) => ({ label: asked.find((x) => x.id === id)?.label ?? K.textUnknown, text: partText(id, text) })),
+    ...lost.flatMap((l) => (l.text === undefined ? [] : [{ label: l.part ?? K.textUnknown, text: partText(l.id, l.text) }])),
   ];
   return { choices: [...new Set(choices)], texts: texts.filter((t) => t.text.trim() !== '') };
 }
