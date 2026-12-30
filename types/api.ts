@@ -100,8 +100,8 @@ export interface FindingView {
 /** An item of a finding: one question, in the finding's type. `sentence` says what is the matter, in the words of the question. */
 export interface FindingItemView { id: string; questionId: string; sentence: string; state: ItemState; raisedBy: number }
 export interface FindingItems { type: ItemType; list: FindingItemView[] }
-/** An area finding's name and line questions; lines carry no person. */
-export interface AreaFindingSummary { name: string; retired: boolean; questionIds: string[] }
+/** An area finding's name and line questions; lines carry no person. `moved`: those of them that stand on a newer finding now, where any does. */
+export interface AreaFindingSummary { name: string; retired: boolean; questionIds: string[]; moved?: string[] }
 export interface FindingDetailView extends FindingView {
   mitigations: Array<{ mitigationId: string; current: MitigationVersionView; versions: number }>;
   acceptedRisk: AcceptedRiskView | null;

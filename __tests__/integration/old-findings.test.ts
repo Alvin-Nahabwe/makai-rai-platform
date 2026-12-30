@@ -3,14 +3,16 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { OrgRole } from '@prisma/client';
 import { requestDigest } from '@/lib/data/idempotency';
 import {
-  acceptRisk, acceptedRisksToLookAgain, addMitigation, closeByDecision, findingDetail, findingLineStates, listFindings, reopenFinding, updateMitigation,
+  acceptRisk, acceptedRisksToLookAgain, addMitigation, closeByDecision, findingDetail, findingLineStates, listFindings, questionFindingLink, reopenFinding, updateMitigation,
 } from '@/lib/data/findings';
 import { withdrawDecision } from '@/lib/data/decisions';
 import { openMitigationsByStage } from '@/lib/data/followup';
 import { raiseTeamFinding } from '@/lib/data/teamFindings';
-import { ForbiddenError, NotFoundError, systemContext } from '@/lib/data/tenant';
+import { ForbiddenError, NotFoundError, systemContext, withOrg } from '@/lib/data/tenant';
 import { DECISION_FIELDS_COPY as M } from '@/lib/findings/decisionCopy';
 import { findingStates } from '@/lib/followup/rules';
+import { loadQuestionOpenWork } from '@/lib/question/openWork';
+import { loadStagePage } from '@/lib/question/stagePage';
 import type { ItemDecisionRequest } from '@/types/api';
 import { resetDb, testDb } from '../helpers/db';
 import { withTriggersDisabled } from '../helpers/triggers';
@@ -220,6 +222,27 @@ describe('an answer to a question that an older finding is about', () => {
     expect(await to()).toBe(unknown.id);
     await answer(fx, p.id, EXAMINATION, { status: 'done', result: 'concern' });
     expect(await to()).toBe((await testDb.finding.findFirstOrThrow({ where: { projectId: p.id, type: 'concern' } })).id);
+  });
+
+  it('is counted, listed and linked on its new finding alone', async () => {
+    const p = await addProject(fx);
+    await before(p.id, { [EXAMINATION]: 'not_yet', [EXAMINATION_2]: 'not_yet' });
+    const f = await old(p.id);
+    await release();
+    await answer(fx, p.id, EXAMINATION, { status: 'not_yet' });
+    const item = await testDb.finding.findFirstOrThrow({ where: { projectId: p.id, source: 'item' } });
+    const ctx = ctxFor(fx, 'viewer');
+    const rows = (await loadStagePage(ctx, fx.members.viewer.userId, p.id, 'pre-processing'))!.rows;
+    const seen = async (questionId: string) => [
+      rows.find((r) => r.questionId === questionId)!.openFindings,
+      (await loadQuestionOpenWork(ctx, { projectId: p.id, stage: 'pre-processing', questionId, today: '2026-12-30' })).findings.map((x) => x.findingId),
+      (await withOrg(ctx, (tx) => questionFindingLink(tx, p.id, questionId)))?.findingId,
+    ];
+    expect(await seen(EXAMINATION)).toEqual([1, [item.id], item.id]);
+    expect(await seen(EXAMINATION_2)).toEqual([1, [f.id], f.id]);
+    // Nothing is linked once the item is over.
+    await answer(fx, p.id, EXAMINATION, { status: 'done', result: 'none' });
+    expect(await withOrg(ctx, (tx) => questionFindingLink(tx, p.id, EXAMINATION))).toBeNull();
   });
 
   it('does the same for a question that has a finding to itself', async () => {
@@ -551,6 +574,37 @@ describe('accepting an old finding or one raised by hand', () => {
     await stageIs(fx, p.id, 'deployed');
     await stageIs(fx, p.id, 'testing');
     expect(await now()).toBe('open');
+  });
+
+  it('can be ended by hand while no stage is given, and then does not come back with one', async () => {
+    const { p, f } = await opened();
+    await stageIs(fx, p.id, 'testing');
+    const { value: [d] } = await decideOnFinding(fx, p.id, f.id, { bearer: 'project', inCharge: null, onBehalfOf: null, decidedOn: null });
+    await stageIs(fx, p.id, null);
+    await end(fx, p.id, d.id);
+    await expect(end(fx, p.id, d.id)).rejects.toMatchObject({ status: 409, code: 'decision_not_standing' });
+    await stageIs(fx, p.id, 'testing');
+    expect(await stateOf(p.id, f.id)).toBe('open');
+  });
+
+  it('cannot be ended by hand while no stage is given once another one, a reopening or first use has taken its place', async () => {
+    const { p, f } = await opened();
+    const mine = { bearer: 'project', inCharge: null, onBehalfOf: null, decidedOn: null } as const;
+    const refused = async (id: string) => expect(end(fx, p.id, id)).rejects.toMatchObject({ status: 409, code: 'decision_not_standing' });
+    await stageIs(fx, p.id, 'testing');
+    const { value: [a] } = await decideOnFinding(fx, p.id, f.id, mine);
+    const { value: [b] } = await decideOnFinding(fx, p.id, f.id, mine);
+    await stageIs(fx, p.id, null);
+    await refused(a.id);
+    await stageIs(fx, p.id, 'testing');
+    await reopen(p.id, f.id);
+    await stageIs(fx, p.id, null);
+    await refused(b.id);
+    await stageIs(fx, p.id, 'testing');
+    const { value: [c] } = await decideOnFinding(fx, p.id, f.id, mine);
+    await stageIs(fx, p.id, 'deployed');
+    await stageIs(fx, p.id, null);
+    await refused(c.id);
   });
 
   it('stands still in an archived project', async () => {

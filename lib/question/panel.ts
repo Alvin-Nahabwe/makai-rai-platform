@@ -116,10 +116,11 @@ export async function loadQuestionPanel(
   // The link, its closability and the consequence data come from one transaction, so they cannot disagree.
   const [history, link] = await Promise.all([
     decisionHistory(ctx, p.projectId, p.questionId),
-    withOrg(ctx, async (tx): Promise<{ kind: 'area'; findingId: string; areaName: string } | { kind: 'earlier'; findingId: string; closable: boolean } | null> => {
+    withOrg(ctx, async (tx): Promise<{ kind: 'area'; findingId: string; areaName: string } | { kind: 'item'; findingId: string } | { kind: 'earlier'; findingId: string; closable: boolean } | null> => {
       const found = await questionFindingLink(tx, p.projectId, p.questionId);
       if (found === null) return null;
       if (found.kind === 'earlier') return { kind: 'earlier', findingId: found.findingId, closable: await earlierFindingClosable(tx, p.projectId, found.findingId) };
+      if (found.kind === 'item') return { kind: 'item', findingId: found.findingId };
       const name = await areaFindingNameIn(tx, p.projectId, found.findingId);
       // The consequence sentence quotes the area's name alone, retired or not (S-15 says when it is retired).
       return { kind: 'area', findingId: found.findingId, areaName: name.name };

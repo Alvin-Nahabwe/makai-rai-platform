@@ -5,7 +5,7 @@ import { projectFollowUp } from '@/lib/data/followup';
 import { loadContent } from '@/lib/content/loader';
 import { compareFollowUp } from '@/lib/followup/rules';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
-import { areaFindingTitle, areaOf, itemFindingTitle, itemsOf, unknownFindingSource } from '@/lib/findings/labels';
+import { areaFindingTitle, itemFindingTitle, itemsOf, questionsStillOn, unknownFindingSource } from '@/lib/findings/labels';
 import { FindingIntegrityError } from '@/lib/findings/lines';
 import type { CalendarDate, Stage } from '@/types/record';
 import type { DecisionVersionView, FindingView } from '@/types/api';
@@ -46,10 +46,10 @@ function titleOf(f: FindingView, versions: ReadonlyMap<string, DecisionVersionVi
   }
 }
 
-/** Whether the open finding is about this question: its own question, for an area finding a line of it, for one of open items an item of it that is open. */
+/** Whether the open finding is about this question: its own question, for an area finding a line of it that has not moved, for one of open items an item of it that is open. */
 function holdsQuestion(f: FindingView, questionId: string): boolean {
   switch (f.source) {
-    case 'area': return areaOf(f).questionIds.includes(questionId);
+    case 'area': return questionsStillOn(f).includes(questionId);
     case 'item': return itemsOf(f).list.some((i) => i.questionId === questionId && i.state.state === 'open');
     case 'shortfall': case 'team': return f.questionId === questionId;
     default: return unknownFindingSource(f.source, 'openWork holdsQuestion');

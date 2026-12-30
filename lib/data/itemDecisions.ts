@@ -3,7 +3,7 @@ import { assertCan, NotFoundError, type OrgContext, type TenantTx } from '@/lib/
 import { assertNoEarlierFindingOpen, lockArea, lockAreasOfOldFinding } from '@/lib/data/areaFindings';
 import { assertEvidenceAttachable } from '@/lib/data/evidenceGuard';
 import { closedConflict, refuseOnItems } from '@/lib/data/findingConflicts';
-import { loadRecords, lockFinding, nextFindingSeq, type FindingRecord } from '@/lib/data/findingRecords';
+import { loadRecords, lockFinding, nextFindingSeq, reopenedAt, type FindingRecord } from '@/lib/data/findingRecords';
 import { derivedRequestId, idempotentWrite } from '@/lib/data/idempotency';
 import { itemsWithStates, readItemInputs, type ItemAnswer, type ItemInputs, type ItemWithState } from '@/lib/data/items';
 import { logRaised, raiseAfterEnding, type RaisedItem } from '@/lib/data/itemWrites';
@@ -352,7 +352,9 @@ export async function endItemDecision(ctx: OrgContext, actor: Actor, a: EndDecis
       const request = { requestId: req.requestId, digest };
       if (d.findingId !== null) {
         const { record } = await lockWholeFinding(tx, projectId, d.findingId);
-        if (record.state !== 'accepted' || record.old.acceptances.at(-1)?.id !== decisionId) throw new AppError(409, 'decision_not_standing', DECISION_REFUSALS.notStanding);
+        const last = record.old.acceptances.at(-1);
+        const stands = record.state === 'accepted' || (record.state !== 'withdrawn' && last?.waits === true && last.findingSeq > reopenedAt(record));
+        if (!stands || last?.id !== decisionId) throw new AppError(409, 'decision_not_standing', DECISION_REFUSALS.notStanding);
         return viewById(tx, (await insertDecision(tx, ctx, actor, await wholeTarget(tx, record), details, request)).id);
       }
       // item_decisions_target_check: what is about neither a finding nor an item names its question, and so does what is about an item.
@@ -369,7 +371,9 @@ export async function endItemDecision(ctx: OrgContext, actor: Actor, a: EndDecis
       const item = itemsWithStates(inputs, new Date()).find((i) => i.id === d.itemId);
       if (item === undefined) throw new NotFoundError();
       // Only what still counts can be ended: one that was replaced, or that an answer, a day or first use ended, has ended.
-      if (item.state.by?.decision !== decisionId && item.state.beside?.decision !== decisionId) throw new AppError(409, 'decision_not_standing', DECISION_REFUSALS.notStanding);
+      // One that only waits for the project's stage would count again, so it can be ended too.
+      const waits = item.state.after?.how === 'no_stage' ? item.state.after.decision : undefined;
+      if (![item.state.by?.decision, item.state.beside?.decision, waits].includes(decisionId)) throw new AppError(409, 'decision_not_standing', DECISION_REFUSALS.notStanding);
       const answer = lastAnswerOf(inputs, d.questionId);
       if (answer === undefined) throw new Error(`item decisions: item ${item.id} has no answer`);
       const row = await insertDecision(tx, ctx, actor, targetOf({ item, answer }), details, request);

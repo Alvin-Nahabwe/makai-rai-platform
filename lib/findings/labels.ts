@@ -87,6 +87,12 @@ export function areaOf(f: Pick<FindingView, 'area'> & { id?: string }): AreaFind
   return f.area;
 }
 
+/** The questions that an area finding is still about: a question that moved to a newer finding is counted and listed there alone. */
+export function questionsStillOn(f: Pick<FindingView, 'area'> & { id?: string }): string[] {
+  const { questionIds, moved = [] } = areaOf(f);
+  return questionIds.filter((q) => !moved.includes(q));
+}
+
 /** An area finding's name: its area's name, with "(area retired)" when running content no longer holds the area. */
 export function areaFindingTitle(f: Pick<FindingView, 'area'> & { id?: string }): string {
   const a = areaOf(f);

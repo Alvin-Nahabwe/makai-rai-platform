@@ -1,7 +1,7 @@
 import { withOrg, type OrgContext } from '@/lib/data/tenant';
 import { currentDecisions } from '@/lib/data/decisions';
 import { listFindings } from '@/lib/data/findings';
-import { areaOf, itemsOf, unknownFindingSource } from '@/lib/findings/labels';
+import { itemsOf, questionsStillOn, unknownFindingSource } from '@/lib/findings/labels';
 import { changedSinceSeal, listStageReviews } from '@/lib/data/reviews';
 import { stageFollowUpCounts } from '@/lib/data/followup';
 import { eatDate } from '@/lib/followup/overdue';
@@ -59,12 +59,13 @@ export async function loadStagePage(ctx: OrgContext, viewerId: string, projectId
   const changed = newest === null ? null : await changedSinceSeal(ctx, newest.id);
   const open = new Map<string, number>();
   // Each open finding flags the questions it holds: an earlier or team finding its question, an area
-  // finding every question on its lines (a question on lines of two open area findings counts in both).
+  // finding every question on its lines that has not moved (a question on lines of two open area findings counts in both),
+  // one of open items each question whose item is open.
   const bump = (questionId: string) => open.set(questionId, (open.get(questionId) ?? 0) + 1);
   for (const f of findings) {
     if (f.state !== 'open') continue;
     switch (f.source) {
-      case 'area': for (const q of areaOf(f).questionIds) bump(q); break;
+      case 'area': for (const q of questionsStillOn(f)) bump(q); break;
       case 'item': for (const i of itemsOf(f).list) if (i.state.state === 'open') bump(i.questionId); break;
       case 'shortfall': case 'team': if (f.questionId !== null) bump(f.questionId); break;
       default: unknownFindingSource(f.source, 'loadStagePage');

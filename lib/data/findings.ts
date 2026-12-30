@@ -173,7 +173,8 @@ async function areaSummaries(tx: TenantTx, records: readonly FindingRecord[]): P
     if (areaId === null) throw new FindingIntegrityError(`findings: area finding ${r.finding.id} has no risk area`);
     if (mine.length === 0) throw new FindingIntegrityError(`findings: area finding ${r.finding.id} has no line`);
     const firstLine = running.areas.has(areaId) ? null : loadContent((await contentRefById(tx, mine[0].decisionVersion.contentVersionId)).semver as never);
-    out.set(r.finding.id, { ...areaFindingName(areaId, running, firstLine), questionIds: mine.map((l) => l.questionId) });
+    const moved = r.old.movedTo.map((m) => m.questionId);
+    out.set(r.finding.id, { ...areaFindingName(areaId, running, firstLine), questionIds: mine.map((l) => l.questionId), ...(moved.length > 0 && { moved }) });
   }
   return out;
 }
@@ -1058,7 +1059,8 @@ export async function openShortfallForQuestion(
 }
 
 /**
- * The question page's link: the open area finding holding a line of the question, else the
+ * The question page's link: the finding of the question's open item (the latest raised), else the open area finding holding a line of the
+ * question that has not moved, else the
  * question's open earlier (shortfall) finding (the latest raised, should a reopen have left two open), else null. `areaId` is
  * the area finding's own `riskArea`, or the area the earlier finding is placed in by running content (`placeEarlierFinding`;
  * null without area findings or for a question running content no longer holds). Runs in the caller's tenant transaction.
@@ -1068,9 +1070,12 @@ export async function openShortfallForQuestion(
  */
 export async function questionFindingLink(
   tx: TenantTx, projectId: string, questionId: string,
-): Promise<{ kind: 'area' | 'earlier'; findingId: string; areaId: string | null } | null> {
+): Promise<{ kind: 'area' | 'earlier' | 'item'; findingId: string; areaId: string | null } | null> {
   const running = runningContent();
-  const holding = (await loadRecords(tx, { projectId, source: 'area', lines: { some: { questionId } } })).filter((r) => r.state === 'open');
+  const [items, areas] = [await loadRecords(tx, { projectId, source: 'item', lines: { some: { questionId } } }), await loadRecords(tx, { projectId, source: 'area', lines: { some: { questionId } } })];
+  const item = items.filter((r) => r.items.some((i) => i.questionId === questionId && i.state.state === 'open')).at(-1);
+  if (item !== undefined) return { kind: 'item', findingId: item.finding.id, areaId: item.finding.riskArea };
+  const holding = areas.filter((r) => r.state === 'open' && !r.old.movedTo.some((m) => m.questionId === questionId));
   if (holding.length > 0) {
     const primary = running.questions.get(questionId)?.primaryArea;
     const pick = holding.find((r) => r.finding.riskArea === primary) ?? (holding.at(-1) as FindingRecord);

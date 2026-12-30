@@ -298,6 +298,19 @@ describe('the item that a decision is about', () => {
     for (const write of [() => decide(fx, p.id, SAFEGUARD, 'accepted'), () => end(fx, p.id, d.id)]) await expect(write()).rejects.toMatchObject({ status: 409, code: 'project_archived' });
   });
 
+  it.each(['accepted', 'not_examining'] as const)('ends by hand while no stage is given, and then does not come back with one: %s', async (kind) => {
+    const q = kind === 'accepted' ? SAFEGUARD : EXAMINATION;
+    const p = await open(q);
+    await stageIs(fx, p.id, 'testing');
+    const { value: [d] } = await decide(fx, p.id, q, kind, { ...(kind === 'accepted' && { bearer: 'project', inCharge: null, onBehalfOf: null, decidedOn: null }) });
+    await stageIs(fx, p.id, null);
+    expect((await stateOf(p.id)).after).toEqual({ decision: d.id, how: 'no_stage' });
+    await end(fx, p.id, d.id);
+    await expect(end(fx, p.id, d.id)).rejects.toMatchObject({ status: 409, code: 'decision_not_standing' });
+    await stageIs(fx, p.id, 'testing');
+    expect((await stateOf(p.id)).after).toMatchObject({ decision: d.id, how: 'ended' });
+  });
+
   it('puts a new decision in the place of the one before, which cannot be ended any more', async () => {
     const p = await open(SAFEGUARD);
     const { value: [a] } = await decide(fx, p.id, SAFEGUARD, 'accepted');

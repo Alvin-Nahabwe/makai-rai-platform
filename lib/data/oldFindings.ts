@@ -14,8 +14,11 @@ import type { FindingSource, StoredDecisionStatus } from '@/types/record';
  * findings. Every reader of such a finding's state gets both from `readOldFacts`, so that no two of them can disagree.
  */
 
-/** A decision to accept the finding as a whole. `endedAt`: the moment from which it does not count, in ISO 8601, or null while it does. */
-export type Acceptance = { id: string; findingSeq: number; at: string; enteredById: string; endedAt: string | null };
+/**
+ * A decision to accept the finding as a whole. `endedAt`: the moment from which it does not count, in ISO 8601, or null while it does.
+ * `waits`: only the project's empty stage keeps it from counting, so it counts again when a stage is given.
+ */
+export type Acceptance = { id: string; findingSeq: number; at: string; enteredById: string; endedAt: string | null; waits: boolean };
 /** `acceptances` by `findingSeq`. `movedTo`: the newer finding each question stands on now, where it has moved. `allMoved`: every question has. */
 export type OldFindingFacts = { acceptances: Acceptance[]; moved: boolean; allMoved: boolean; movedTo: Array<{ questionId: string; findingId: string }> };
 
@@ -87,13 +90,17 @@ export async function readOldFacts(tx: TenantTx, findings: readonly OldFinding[]
     const gone = ls.filter((l) => l.movedTo !== null);
     const allMoved = ls.length > 0 && gone.length === ls.length;
     out.set(f.id, {
-      acceptances: own.filter((d) => d.kind === 'accepted').map((d): Acceptance => ({
-        id: d.id, findingSeq: d.findingSeq as number, at: d.receivedAt.toISOString(), enteredById: d.enteredById,
-        endedAt: acceptanceEnd({
+      acceptances: own.filter((d) => d.kind === 'accepted').map((d): Acceptance => {
+        const end = (given: StageFact[]) => acceptanceEnd({
           decision: { id: d.id, at: d.receivedAt.toISOString(), kind: 'accepted', bearer: d.bearer as 'project' | 'other_people', endsAt: d.endsAt?.toISOString() ?? null, stageFact: d.stageFact },
-          ends, stages, at, archivedAt: archived.get(f.projectId) ?? null,
-        }),
-      })),
+          ends, stages: given, at, archivedAt: archived.get(f.projectId) ?? null,
+        });
+        const endedAt = end(stages);
+        return {
+          id: d.id, findingSeq: d.findingSeq as number, at: d.receivedAt.toISOString(), enteredById: d.enteredById, endedAt,
+          waits: endedAt !== null && end(stages.filter((s) => s.value !== null)) === null,
+        };
+      }),
       // Somebody who opened it again after a question had moved wants the others looked at: then it takes another one to move.
       moved: allMoved || ((rest.get(f.id) ?? []).every((l) => l.status !== 'short') && gone.some((l) => l.reopenedAt === null || (l.movedAt as Date) > l.reopenedAt)),
       allMoved,
