@@ -1,5 +1,5 @@
 import type { OrgRole } from '@prisma/client';
-import type { CalendarDate, DecisionVersionRow, DocumentType, OutsideRole, ScopeAnswer, Stage, UtcInstant } from '@/types/record';
+import type { CalendarDate, DecisionVersionRow, DocumentType, ScopeAnswer, Stage, UtcInstant } from '@/types/record';
 import { STATUSES } from '@/lib/decision/rules';
 import { layoutSeal } from './fieldMaps';
 import { questionOfAnswer } from '@/lib/question/changedSince';
@@ -13,6 +13,7 @@ import type { ManifestFact, SealManifest, SealRef } from '@/types/seal';
 import { answerLabel } from '@/lib/question/answerWords';
 import { listedContents, loadContent, runningContent } from '@/lib/content/loader';
 import { controlSuggestionsOn, controlsForArea, controlsForQuestion, questionAreaIds, withoutControls, type ControlGroup } from '@/lib/content/suggestions';
+import { outsideRoleSentence, ROLE_LABEL } from './outsideRole';
 import { accepterLine } from '@/lib/findings/labels';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { usesAreaFindings } from '@/lib/content/findingFields';
@@ -31,7 +32,7 @@ import { formatFingerprint } from '@/lib/seal/format';
 import {
   CLOSED_NO_LONGER_APPLIES, CONTROLS_AFTER_APPROVAL, ETHICS_APPROVED, ETHICS_NOT_REQUIRED, ETHICS_SUBMITTED, FILE_NAME_ERASED, FINDING_CLOSED, GATE_DERIVED_NA, assignedToLine, closedByLine,
   noDecisionLine, checkAgainLine, decidedByLine, decidedInLine, decisionSource,
-  doneEvidenceLine, evidenceFileLine, fileErasedLine, findingOnQuestion, findingOnRemovedQuestion, findingStatusLine, formatUtcDay, fromQuestion, lastCheckNoteLine, outsideOtherBodyLine, outsideRoleLine, personalDataAnswerLine,
+  doneEvidenceLine, evidenceFileLine, fileErasedLine, findingOnQuestion, findingOnRemovedQuestion, findingStatusLine, formatUtcDay, fromQuestion, lastCheckNoteLine, personalDataAnswerLine,
   questionSource, reviewLineText, docTextErasedLine, draftReviewLine, utcSecond, wordsThenCode, AREA_FINDING_SOURCE, LINE_STATUS_WORD, TIER_WORD, areaLineText, shortLineText,
 } from './copy';
 import { allPartLines, onePartLine, type PrintedAnswer } from './answerParts';
@@ -42,6 +43,7 @@ import type { ResolvedField } from './render';
  * fixed by the SRS; the document tests import these constants rather than repeat the text.
  */
 
+export { outsideRoleSentence, ROLE_LABEL };
 export {
   STATEMENT, SEALED_NOTE, NOT_RECORDED, NOT_RECORDED_AT_ISSUE, PROJECT_MARK, TYPED_MARK, NO_EVIDENCE, formatUtcDay, utcSecond,
 } from './copy';
@@ -153,7 +155,7 @@ export type SealedSnapshot = DocumentSnapshot & {
 /** The companion text field of each project value that can be "other" (as the project form and the descriptive line show it). */
 export const OTHER_COMPANIONS: Readonly<Record<string, string>> = { aiSystemType: 'aiSystemTypeOther', deploymentSector: 'deploymentSectorOther', datasetType: 'datasetTypeOther' };
 
-type RowRef = { sourceTable: string; sourceId: string; field: string | null };
+export type RowRef = { sourceTable: string; sourceId: string; field: string | null };
 export interface ResolvedPart { text: string | null; provenance: string; sources: RowRef[]; /** The stages it read, by `stageKey`. */ stageKeys: string[]; /** Decision versions whose extract this part printed. */ decisionIds: string[]; /** It says that something is not recorded, so the preview marks its field. */ gap?: true; /** The question its text speaks of, and whether the text begins with it. */ question?: { id: string; text: string; stands: boolean } }
 export type SourceResolver<K extends FieldSource['kind']> = (
   source: Extract<FieldSource, { kind: K }>, snap: DocumentSnapshot, typed: Readonly<Record<string, string>>, entry: FieldMapEntry, seen: Map<string, string>,
@@ -162,11 +164,6 @@ export type SourceResolver<K extends FieldSource['kind']> = (
 const part = (p: Partial<ResolvedPart> = {}): ResolvedPart => ({ text: null, provenance: '', sources: [], stageKeys: [], decisionIds: [], ...p });
 
 const SCOPE_WORD: Readonly<Record<ScopeAnswer, string>> = { yes: 'Yes', no: 'No', not_sure: 'Not sure' };
-/** FR-DEC-01's outside roles, first letter capitalised. */
-export const ROLE_LABEL: Readonly<Record<OutsideRole, string>> = {
-  principal_investigator: 'Principal investigator', supervisor: 'Supervisor', ethics_committee: 'Ethics committee',
-  data_access_committee: 'Data-access committee', institutional_dpo: 'Institutional data-protection officer', funder: 'Funder', other: 'Other',
-};
 const FINDING_STATE_WORD: Readonly<Record<string, string>> = {
   open: 'Open', closed_mitigation: 'Closed by a mitigation', closed_accepted_risk: 'Closed by an accepted risk', withdrawn: 'Withdrawn',
   moved: FINDINGS_COPY.moved.state, ...FINDINGS_COPY.items.state,
@@ -193,9 +190,6 @@ export function textOf(snap: DocumentSnapshot, table: keyof DocumentSnapshot['er
   if (on === null) throw new Error(`documents: ${table} ${id} has no ${field} and no tombstone for it`);
   return docTextErasedLine(on);
 }
-/** FR-DOC-02 / D7: the sentence that stops a team's entry reading as the outside body's own record. */
-export const outsideRoleSentence = (member: string, role: OutsideRole): string =>
-  role === 'other' ? outsideOtherBodyLine(member) : outsideRoleLine(member, ROLE_LABEL[role]);
 
 const runningOf = new WeakMap<DocumentSnapshot, LoadedContent>();
 /** The running content, read once per snapshot. */
@@ -214,7 +208,7 @@ function runningQuestion(snap: DocumentSnapshot, questionId: string): LoadedQues
 
 /** The stage whose version of the questions gives the document its layout and the layout's questions their words. A draft has one version, the running one. */
 export const layoutStage = (snap: DocumentSnapshot): SnapshotStage =>
-  isDraft(snap) ? snap.chosen : layoutSeal(snap.documentType, snap.reviewStage, snap.chosen, (stage) => snap.stages[stage], (s) => s.manifest.content.semver);
+  isDraft(snap) ? snap.chosen : layoutSeal(snap.documentType, snap.reviewStage, snap.chosen, (stage) => snap.stages[stage], (s) => (s.manifest as Partial<SealManifest>).content?.semver);
 
 /**
  * The question as the document's map has it: the map belongs to the content of one of the document's seals (in a draft, the running

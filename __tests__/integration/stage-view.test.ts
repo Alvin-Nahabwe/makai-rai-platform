@@ -107,12 +107,18 @@ describe('a problem that stands', () => {
     ['a problem, then "Yes" with no result', { unchecked: true, unfinished: false, noResult: true, last: 1 }],
     ['a problem, then too little information', { unchecked: false, unfinished: false, noResult: false, last: 1 }],
     ['a problem, found again in a check that is not finished', { unchecked: false, unfinished: true, noResult: false, last: 2 }],
+    ['a problem, then "Partly" with no result', { unchecked: true, unfinished: false, noResult: false, last: 1 }],
     ['a problem, then the answer withdrawn', { unchecked: true, unfinished: false, noResult: false, last: 1 }],
   ])('%s: what was said after it', async (name, { last, ...is }) => {
     const q = one(await run(name), Q.check, 'concern');
     expect(q).toMatchObject({ state: 'open', ...is });
     expect([q.found!.first.number, q.found!.last.number]).toEqual([1, last]);
   });
+});
+
+it('says nothing of a later check under a problem that a clean check closed', async () => {
+  const q = one(await run('a problem, a clean check, then "Not yet"'), Q.check, 'concern');
+  expect(q).toMatchObject({ state: 'settled', unchecked: false, latest: { number: 3 } });
 });
 
 describe('a decision that does not count any more', () => {
@@ -181,6 +187,14 @@ describe('what the project\'s form said', () => {
     await started(false); await started(true);
     expect(one(await fromDraft('pre-processing'), Q.rule)).toMatchObject({ state: 'open', since: null });
   });
+  it('gives no such day while a question is not due, also where it was due before', async () => {
+    await stageIs(fx, p, 'concept');
+    await answer(fx, p, Q.beforeUse, { status: 'not_yet' });
+    await stageIs(fx, p, null); await stageIs(fx, p, 'testing');
+    expect(one(await fromDraft('in-processing'), Q.beforeUse).since).not.toBeNull();
+    await stageIs(fx, p, 'concept');
+    expect(one(await fromDraft('in-processing'), Q.beforeUse)).toMatchObject({ state: 'later', since: null });
+  });
   it('says that the form and the answer about personal data disagree, and only then', async () => {
     expect((await run('consent asked although the answer is "No"')).project.disputedNo).toBe(true);
     p = (await addProject(fx)).id;
@@ -195,6 +209,17 @@ describe('a stage of the first two formats', () => {
     const record = await withOrg(ctxFor(fx, 'owner'), (tx) => readDraftRecord(tx, p, owner()), { isolationLevel: 'RepeatableRead' });
     expect(stageView(draftSnapshot(record, 'mitigation_plan', 'pre-processing').chosen)).toBeNull();
   });
+});
+
+it('sorts the questions with no answer by whether their moment has come, and names those with no set moment apart', async () => {
+  await stageIs(fx, p, 'development');
+  const dues = (qs: StageView['unanswered']['now']) => [...new Set(qs.map((q) => q.due ?? 'none'))].sort();
+  const at = async (stage: Stage) => { const u = (await fromDraft(stage)).unanswered; return [dues(u.now), dues(u.later), dues(u.noMoment)]; };
+  // A must-have with no set moment is asked for from the start of its stage.
+  expect(await at('pre-processing')).toEqual([['before_data', 'none'], [], ['none']]);
+  expect((await fromDraft('pre-processing')).unanswered.now.filter((q) => q.due === undefined).map((q) => q.tier)).not.toContain('good-practice');
+  expect((await at('in-processing')).slice(1)).toEqual([['before_use'], ['none']]);
+  expect((await at('post-processing')).slice(1)).toEqual([['in_use'], ['none']]);
 });
 
 it('orders the open questions by what is the matter, then must-haves first', async () => {

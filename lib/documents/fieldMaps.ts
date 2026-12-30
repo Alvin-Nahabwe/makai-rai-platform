@@ -104,11 +104,13 @@ const ownStageOf = (type: DocumentType, reviewStage: Stage): Stage => (type === 
 /**
  * The seal whose version of the questions gives a document its layout, and the words of the questions that the layout names: that of the
  * document's own stage, so that a card cannot leave out what a newer version records there. The chosen seal's where that stage has none, and
- * between two versions that share the frozen layout. `at` finds the seal of a stage.
+ * between two versions that share the frozen layout. `at` finds the seal of a stage. `semverOf`:
+ * undefined for a snapshot built by hand that names no version, which reads as one that shares the frozen layout.
  */
-export function layoutSeal<T>(type: DocumentType, reviewStage: Stage, chosen: T, at: (stage: Stage) => T | null | undefined, semverOf: (seal: T) => ContentSemver): T {
+export function layoutSeal<T>(type: DocumentType, reviewStage: Stage, chosen: T, at: (stage: Stage) => T | null | undefined, semverOf: (seal: T) => ContentSemver | undefined): T {
   const own = at(ownStageOf(type, reviewStage)) ?? chosen;
-  return ownFieldMaps(semverOf(own)) === null && ownFieldMaps(semverOf(chosen)) === null ? chosen : own;
+  const frozen = (seal: T): boolean => { const v = semverOf(seal); return v === undefined || ownFieldMaps(v) === null; };
+  return frozen(own) && frozen(chosen) ? chosen : own;
 }
 
 /**

@@ -1,0 +1,149 @@
+import type { DuePoint, ItemType } from '@/lib/findings/itemState';
+import type { DecisionBearer, ExceptionCovers } from '@/types/api';
+
+/**
+ * What a document says about an open question, a decision, its end and finished work (FR-DOC-01). In the third person: a document is read by
+ * people outside the team, and what it prints is the team's own statement. The findings pages say the same to the team in their own words
+ * (lib/findings/items/copy.ts). "Settled" stands for a clean result, or a "Yes" where no result is asked, and for nothing else.
+ */
+const until = (day: string | null): string => (day === null ? ', with no last day' : ` until ${day}`);
+
+export const OPEN_COPY = Object.freeze({
+  /** `sentence` ends with its own full stop. `tier`: null where the question is asked in no version at hand. */
+  question: (sentence: string, code: string, tier: string | null): string => `${sentence} (${code}).${tier === null ? '' : ` ${tier}.`}`,
+  reported: (first: string, last: string | null): string => `The team reported this problem on ${first}${last === null ? '' : `, and again on ${last}`}.`,
+  notCheckedSince: 'Not checked again since.',
+  unfinished: 'The check is not finished.',
+  answer: (word: string, day: string): string => `Answer: "${word}", on ${day}.`,
+  noResult: 'Result: not recorded.',
+  withdrawnOpen: (day: string): string => `The answer was withdrawn on ${day}. This stays open until the question is answered again.`,
+  since: (day: string, because: 'stage' | 'no_stage' | 'data', stage: string | null): string => (because === 'no_stage'
+    ? `Counts as open since ${day}, because the project form gives no development stage since then.`
+    : because === 'data' ? `Counts as open since ${day}, when the project form said that data collection has started.`
+      : `Counts as open since ${day}, when the project form gave the stage "${stage}".`),
+  see: (field: string): string => `See ${field}.`,
+
+  // A decision that stands.
+  on: (day: string): string => `, on ${day}`,
+  recordedOn: (day: string): string => `, recorded on ${day}`,
+  accepted: (day: string): string => `Accepted as a risk until ${day}.`,
+  endsInUseSooner: 'It ends sooner if people start to use the system.',
+  bearer: Object.freeze({ project: 'Affected if it goes wrong: the project itself.', other_people: 'Affected if it goes wrong: other people.' } satisfies Record<DecisionBearer, string>),
+  inCharge: (who: string, whom: string, day: string | null): string =>
+    `Accepted for them by: ${who}, for ${whom}${day === null ? '' : `, on ${day}`}. This is the team's own entry. The platform does not record whether that person saw it.`,
+  inChargeErased: (day: string | null): string => `Accepted for other people${day === null ? '' : `, on ${day}`}.`,
+  exception: (day: string | null, waiver: boolean): string => `Under ${waiver ? 'a waiver' : 'an exception'}${until(day)}.`,
+  exceptionPart: (day: string | null, waiver: boolean, covers: Exclude<ExceptionCovers, 'all'>, due: boolean): string => (covers === 'part'
+    ? `${waiver ? 'A waiver' : 'An exception'} covers a part of this${until(day)}. ${due ? 'The rest is open.' : 'The rest is not due yet.'}`
+    : `${waiver ? 'A waiver' : 'An exception'} was recorded${day === null ? until(day) : `. It holds until ${day}`}. The team is not sure that it covers everything.`),
+  grantedBy: (body: string, day: string | null): string => `Granted by: ${body}${day === null ? '' : `, on ${day}`}`,
+  grantedErased: (day: string): string => `Granted on ${day}`,
+  covers: (what: string): string => `It covers: ${what}`,
+  toConfirm: (waiver: boolean): string => `To confirm: no letter is linked. Only the team's word stands for this ${waiver ? 'waiver' : 'exception'}.`,
+  notExamining: (day: string | null): string => `The team decided not to examine this${day === null ? ' for now' : ` until ${day}`}.`,
+  endsInUse: 'It ends when people start to use the system.',
+  until: (what: string): string => `Until then: ${what}`,
+  bringBack: (what: string): string => `To be examined after all if: ${what}`,
+  noLonger: (day: string, who: string): string => `No longer applies, recorded on ${day} by ${who}.`,
+  stopped: 'The project stopped doing what this question is about.',
+  byMistake: (day: string, who: string): string => `Listed by mistake, recorded on ${day} by ${who}.`,
+  limit: (day: string): string => `The team recorded on ${day} that this cannot be found out any more.`,
+  unknown: (what: string): string => `What stays unknown: ${what}`,
+  goOn: Object.freeze({
+    gap_stated: 'What the team does now: it goes on, and says that this is not known.', replace: 'What the team does now: it replaces the system.', retire: 'What the team does now: it stops using the system.',
+  }),
+  checkOn: (day: string): string => `To be checked again on: ${day}`,
+  decidedBy: (who: string): string => `Decided by: ${who}`,
+  recordedBy: (who: string, day: string): string => `Recorded by: ${who}, on ${day}`,
+  reason: (text: string): string => `Reason: ${text}`,
+  reference: (text: string): string => `Reference: ${text}`,
+  record: (item: string): string => `Record: ${item}`,
+  textsErased: (day: string): string => `The texts of this decision were erased on ${day} at the organisation's request.`,
+  passed: 'Its last day passed before this document was made.',
+
+  // A decision that does not count any more: what it was, then how it ended.
+  was: Object.freeze({
+    accepted: (day: string): string => `It was accepted as a risk on ${day}.`,
+    exception: (day: string): string => `An exception was recorded on ${day}.`,
+    waiver: (day: string): string => `A waiver was recorded on ${day}.`,
+    not_examining: (day: string): string => `The team decided on ${day} not to examine it.`,
+  }),
+  ended: Object.freeze({
+    last_day: (day: string): string => `That ended after ${day}, its last day.`,
+    first_use: (day: string): string => `That ended on ${day}, when the project form said that the system is in use.`,
+    no_stage: 'That does not count at the moment, because the project form gives no development stage.',
+    worse: (day: string): string => `That ended on ${day}, because the team said that the problem is, or may be, worse.`,
+    not_all: (day: string): string => `That ended on ${day}, because the team said that it does not, or may not, cover everything still missing.`,
+    person: (day: string): string => `The team ended that on ${day}.`,
+  }),
+  waiverEnded: (day: string): string => `It ended on ${day}.`,
+  waiverLastDay: (day: string): string => `It ended after ${day}, its last day.`,
+  notSettled: 'This question is not settled.',
+  /** An acceptance of a whole finding that the finding outlived. */
+  acceptanceOver: (how: 'reopened' | 'withdrawn', day: string): string => `This acceptance no longer holds. The finding was ${how === 'reopened' ? 'opened again' : 'withdrawn'} on ${day}.`,
+  movedOne: (code: string, day: string): string => `${code} (on a newer finding since ${day})`,
+  coversNothing: (codes: string): string => `This acceptance no longer covers anything: ${codes}.`,
+  coversLess: (codes: string): string => `This acceptance no longer covers ${codes}.`,
+  stillCovers: (codes: string): string => `It still covers ${codes}.`,
+  acceptedNoDay: (day: string): string => `Accepted on ${day} with no last day. Nobody recorded who is affected if it goes wrong.`,
+  dayPassed: 'That day has passed.',
+
+  // A closed question.
+  settled: (word: string, day: string): string => `Settled: the team answered "${word}" on ${day}.`,
+  answered: (word: string, day: string): string => `The team answered "${word}" on ${day}.`,
+  answeredProblem: (word: string, day: string): string => `The team answered "${word}" on ${day} and reported a problem.`,
+  problem: (day: string): string => `The team reported a problem on ${day}.`,
+  hadProblem: (day: string): string => `It had reported a problem on ${day}.`,
+  stillOpen: 'It is still open.',
+  scope: 'Not asked any more: the team answered No to the personal data question.',
+  otherForm: (day: string, version: string): string => `On ${day} it was answered in another form (version ${version}).`,
+  withdrawn: (day: string): string => `The answer was withdrawn on ${day}.`,
+
+  /** Where a question of a finding stands after work on it was finished, after the question's code. */
+  work: Object.freeze({
+    line: (code: string, what: string): string => `${code}: ${what}`,
+    notAnswered: 'not answered again since, so still open.',
+    notChecked: 'no new check since, so the problem is still open.',
+    withdrawnOpen: (day: string): string => `the answer was withdrawn on ${day}, still open.`,
+    stillOpen: (day: string): string => `answered again on ${day}, still open.`,
+    accepted: (day: string): string => `accepted as a risk until ${day}.`,
+    exception: (day: string | null, waiver: boolean): string => `under ${waiver ? 'a waiver' : 'an exception'}${until(day)}.`,
+    notExamining: (day: string | null): string => (day === null ? 'not examined for now.' : `not examined, until ${day}.`),
+    later: 'not due yet.',
+    settled: (day: string): string => `settled on ${day}.`,
+    found: 'a problem was found.',
+    notApplicable: (word: string, day: string): string => `answered "${word}" on ${day}.`,
+    scope: 'not asked any more.',
+    otherForm: (day: string): string => `answered in another form on ${day}.`,
+    withdrawn: (day: string): string => `answer withdrawn on ${day}.`,
+    noLonger: 'no longer applies.',
+    byMistake: 'listed by mistake.',
+  }),
+  mitigation: (what: string, name: string, day: string, status: string): string => `Mitigation: ${what}. Assigned to ${name}, due ${day}, ${status}.`,
+  overdue: 'overdue',
+  dependsOn: (who: string, day: string | null): string => `Depends on: ${who}${day === null ? '' : `, asked on ${day}`}`,
+  confirmed: (who: string, day: string): string => `Confirmed by ${who}, on ${day}, that this work was done.`,
+  notConfirmed: 'Not confirmed by a second person.',
+
+  // The facts of the project's form that the states rest on.
+  stage: (word: string, day: string, name: string): string => `Development stage: ${word}, stated on ${day} by ${name}.`,
+  stageUnsigned: (word: string): string => `Development stage: ${word}, from the project form. Nobody recorded since when.`,
+  noStage: 'The project form gives no development stage, so no question is held back as not due yet.',
+  setBack: (word: string): string => `It was set back from ${word}.`,
+  data: (started: boolean | null): string => `Data collection: ${started === null ? 'not stated' : started ? 'started' : 'not started'}.`,
+  archived: (day: string): string => `Archived on ${day}. Last days are read as of that day.`,
+});
+
+/** The headings of the open findings, in the order of the findings page, each with the sentence under it. */
+export const OPEN_HEADINGS = Object.freeze({
+  concern: { name: 'Problems found', what: 'The team reported each of these after a check, and no clean check stands since. The framework has no control for them yet.' },
+  required: { name: 'Not settled yet', what: 'The team cannot accept these as a risk. An exception, where one is possible, has to come from a body with the authority.' },
+  not_in_place: { name: 'Not in place', what: 'These protections are missing or incomplete.' },
+  unknown: { name: 'Not examined, or no clear result', what: 'The team does not know yet whether something is wrong here. The framework has no control for them yet.' },
+  general: { name: 'Not finished', what: 'Each question asks about several things together, and at least one is missing.' },
+  before: { name: 'Open findings from an earlier version', what: 'Listed before findings were sorted by what is the matter.' },
+  team: { name: 'Raised by the team', what: 'The team wrote these down itself.' },
+} satisfies Record<ItemType | 'before' | 'team', { name: string; what: string }>);
+
+/** The moment at which a question that is not due yet counts as open. */
+export const MOMENT_COPY: Readonly<Record<DuePoint, string>> = { before_data: 'When data collection or development starts', before_use: 'When testing starts', in_use: 'When the system is in use' };

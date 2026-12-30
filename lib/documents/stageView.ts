@@ -39,6 +39,8 @@ export interface EndedOnPaper { decision: ItemDecisionView; how: 'worse' | 'not_
 /** One question in one type, from the answer that raised it. The question's earlier ones of the same type are left out. */
 export interface OpenQuestion {
   id: string; questionId: string; findingId: string; type: ItemType; state: Exclude<ItemStateName, 'earlier'>; ruleBehind: ManifestItem['ruleBehind']; due: ManifestItem['due'];
+  /** The question as the stage's own version asks it; undefined where it does not. */
+  asked: LoadedQuestion | undefined;
   tier: FindingTier | null; sentence: string; raised: PaperAnswer; latest: PaperAnswer;
   /** Of a problem: the answers that first and last reported it. */
   found: { first: PaperAnswer; last: PaperAnswer } | null;
@@ -59,7 +61,7 @@ export interface OpenQuestion {
   /** The last decision, where it does not count any more and the question is on the list. */
   ended: EndedOnPaper | null;
   /** A waiver that has ended, whatever the question's state is. */
-  waiver: { decision: ItemDecisionView; on: UtcInstant } | null;
+  waiver: EndedOnPaper | null;
   /** The record that the question cannot be found out, while it stands. */
   limit: ItemDecisionView | null;
 }
@@ -188,15 +190,15 @@ function openQuestion(i: ManifestItem, own: readonly OwnAnswer[], input: ItemSta
   if (sentence === undefined) throw new Error(`documents: no content words item ${i.id} (${i.type}) of ${i.question}`);
   const last = lastDecision(input);
   const over = isOver(state) ? whyOver(i, own, answer, decision) : null;
-  const waiver = last?.end != null && decision(last.decision.id).waiver === true ? { decision: decision(last.decision.id), on: last.end.at } : null;
+  const waiver = last?.end != null && decision(last.decision.id).waiver === true ? endedOf(last.decision, last.end, decision) : null;
   return {
     id: i.id, questionId: i.question, findingId: i.finding, type: i.type, state: state as OpenQuestion['state'], ruleBehind: i.ruleBehind, due: i.due,
-    tier: (q ?? raised.question)?.tier ?? null, sentence, raised, latest,
+    asked: q, tier: (q ?? raised.question)?.tier ?? null, sentence, raised, latest,
     found: reports.length === 0 ? null : { first: reports[0], last: reports[reports.length - 1] },
     unchecked: i.type === 'concern' && over === null && latest.number > reports[reports.length - 1].number && latest.result === null,
     unfinished: i.type === 'concern' && latest.status === 'partly' && latest.result === 'concern',
     noResult: latest.status === 'done' && latest.kind === 'examination' && latest.result === null,
-    since: over !== null || state === 'later' ? null : sinceOf(i, record, raised.at),
+    since: over !== null ? null : sinceOf(i, record, raised.at),
     over, decision: by?.decision === undefined || over !== null ? null : decision(by.decision), part: beside == null ? null : decision(beside.decision),
     ended: last === null || last.end === null || (state !== 'open' && state !== 'later') ? null : endedOf(last.decision, last.end, decision), waiver, limit,
   };
