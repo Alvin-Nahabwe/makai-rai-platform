@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -245,5 +246,23 @@ describe('what stands beside the answer', () => {
     // Another organisation reads none of them.
     const elsewhere = await buildOrg();
     expect((await exceptionsOfVersions(ctxFor(elsewhere, 'owner'), page.versions.map((v) => v.id))).size).toBe(0);
+  });
+});
+
+describe('a question that a later version made into a rule', () => {
+  it('opens with a problem still open beside an exception, and asks about the exception', async () => {
+    await answer(fx, p, RULE, { status: 'partly' });
+    await decide(fx, p, RULE, 'exception');
+    const line = await testDb.findingLine.findFirstOrThrow({ where: { projectId: p } });
+    const f = await testDb.finding.findUniqueOrThrow({ where: { id: line.areaFindingId } });
+    const problem = await testDb.finding.create({ data: {
+      orgId: f.orgId, projectId: p, stage: f.stage, source: 'item', riskArea: f.riskArea, type: 'concern', questionId: RULE, raisedById: f.raisedById, requestId: randomUUID(), requestDigest: f.requestDigest,
+    } });
+    await testDb.findingLine.create({ data: {
+      orgId: line.orgId, projectId: p, stage: line.stage, areaFindingId: problem.id, questionId: RULE, decisionVersionId: line.decisionVersionId, type: 'concern', kind: 'examination', number: 1,
+    } });
+    const form = (await panel(RULE)).items!;
+    expect(form.standing).toMatchObject({ kind: 'exception' });
+    expect(form.asks).toMatchObject({ partly: 'covers' });
   });
 });

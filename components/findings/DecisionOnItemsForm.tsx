@@ -26,7 +26,7 @@ import './Findings.css';
 
 /**
  * A question that a decision can be about. `standing`: the decision that this one would replace, in the page's words. `comesBack`: once it no longer
- * applies, the question is listed as not examined. `notDue`: its moment has not come.
+ * applies, the question is listed as not examined. `notDue`: its moment has not come; the sentence for one such question is true of the others chosen with it.
  */
 export interface FormQuestion { itemId: string; answerNumber: number; sentence: string; standing: string | null; comesBack: boolean; notDue: boolean; href: string | null }
 export interface DecisionFormProps {
@@ -172,7 +172,7 @@ export function DecisionOnItemsForm(p: DecisionFormProps): ReactElement {
   );
   const projectForm = <a href={`/orgs/${p.orgSlug}/projects/${p.projectId}/edit`}>{C.projectForm}</a>;
   const chosen = questions.filter((q) => value.items.includes(q.itemId));
-  const will = consequence(kind, value, chosen.length > 0 && chosen.every((q) => q.notDue));
+  const will = consequence(kind, value, chosen.some((q) => q.notDue));
   const comesBack = kind === 'no_longer_applies' && chosen.some((q) => q.comesBack);
 
   return (

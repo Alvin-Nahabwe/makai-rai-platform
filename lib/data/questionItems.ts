@@ -107,19 +107,28 @@ export async function itemsOfQuestion(tx: TenantTx, a: { projectId: string; ques
     const never = effects.every(([, e]) => e.how === 'none');
     const asks = Object.fromEntries(effects.flatMap(([key, e]) => (e.asks === undefined ? [] : [[key, e.asks]])));
     const asked = effects.find(([, e]) => e.standing !== undefined)?.[1].standing;
-    const d = onPage?.decision ?? null;
-    if (asked !== undefined && d?.id !== asked) throw new FindingIntegrityError(`question page: the decision ${asked} that an answer to ${q.id} asks about is not the one that stands`);
+    const standing = asked === undefined ? null : await decisionNamed(asked);
     const waived = inputs.answers.at(-1)?.waived === true;
     // One that somebody ended is not filled in: the next save would record it again.
     const waiver = onPage?.decision ?? onPage?.beside ?? (onPage?.ended?.how === 'ended' ? null : onPage?.ended?.decision) ?? null;
     return {
       says: { '': never ? E.neverListed : E.notChosen, ...says }, asks,
       ...(q.ruleBehind !== undefined && waits(q.due) && { notDue: true as const }),
-      ...(asked !== undefined && d !== null && { standing: standingOf(d) }),
+      ...(standing !== null && { standing: standingOf(standing.decision, standing.of) }),
       ...(waived && waiver?.kind === 'exception' && { exception: exceptionBoxes(waiver) }),
       ...(a.role !== 'owner' && a.role !== 'admin' && await needsOwnerToSwitchOff(tx, projectId, q, at) && { notForYou: true as const }),
       ...(can(a.role, 'risk:accept') && { limit: { inUse: inputs.projects.get(projectId)?.stages.at(-1)?.value === 'deployed' } }),
     };
+  }
+
+  /** The decision that an answer asks about, with its item: the first one's, or another's where a later version made a check into a rule. */
+  async function decisionNamed(id: string): Promise<{ decision: ItemDecisionView; of: (typeof items)[number] }> {
+    if (item !== undefined && onPage?.decision?.id === id) return { decision: onPage.decision, of: item };
+    for (const of of open) {
+      const decision = (await itemsOnPage(tx, projectId, of.findingId, at)).find((i) => i.id === of.id)?.decision;
+      if (decision?.id === id) return { decision, of };
+    }
+    throw new FindingIntegrityError(`question page: the decision ${id} that an answer to ${q.id} asks about is on none of its open items`);
   }
 
   /** Whether the moment `due` has still to come for this project. */
@@ -128,14 +137,14 @@ export async function itemsOfQuestion(tx: TenantTx, a: { projectId: string; ques
     return due != null && !duePassed(due, { stage: project?.stages.at(-1)?.value ?? null, dataCollectionStarted: project?.dataCollectionStarted ?? null });
   }
 
-  function standingOf(d: ItemDecisionView): StandingDecision {
+  function standingOf(d: ItemDecisionView, of: (typeof items)[number]): StandingDecision {
     const kind = d.kind as StandingDecision['kind'];
     const day = d.lastDay === null ? null : formatDay(d.lastDay);
     // Without the decision the question is open, or waits for its moment, as the rule of its state has it.
-    const later = item !== undefined && item.type !== 'concern' && item.type !== 'general' && waits(item.due);
+    const later = of.type !== 'concern' && of.type !== 'general' && waits(of.due);
     return {
       id: d.id, kind, lastDay: d.lastDay, by: d.enteredBy.name, at: d.receivedAt, text: texts(d, kind === 'accepted' ? 'reason' : 'coverage'),
-      stays: kind === 'accepted' ? E.keeps.accepted(day as string) : E.keeps.exception(day), ends: `${E.ends[kind]} ${later ? E.laterAgain(moment(item.due, q.id)) : E.openAgain}`,
+      stays: kind === 'accepted' ? E.keeps.accepted(day as string) : E.keeps.exception(day), ends: `${E.ends[kind]} ${later ? E.laterAgain(moment(of.due, q.id)) : E.openAgain}`,
     };
   }
 }

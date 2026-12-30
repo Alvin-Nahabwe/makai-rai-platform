@@ -218,6 +218,9 @@ function heldChange(v: MitigationFormValue, base: MitigationVersionView | null):
   if (!now.on) return was.on ? null : undefined;
   return JSON.stringify([was.on, was.by, was.askedOn]) === JSON.stringify([true, now.by, now.askedOn]) ? undefined : now;
 }
+/** What a change to the party does to the form: whether it is the person's own is said by how it differs from the version the form started from. */
+export const heldPatch = (v: MitigationFormValue, base: MitigationVersionView | null, held: HeldValue): Pick<MitigationFormValue, 'held' | 'heldTouched'> =>
+  ({ held, heldTouched: heldChange({ ...v, held }, base) !== undefined });
 export const NOBODY: HeldValue = { on: false, by: '', askedOn: { day: '', month: '', year: '' } };
 const isEmptyDay = (d: HeldValue['askedOn']): boolean => d.day === '' && d.month === '' && d.year === '';
 export const HELD_BY_MAX = 200;

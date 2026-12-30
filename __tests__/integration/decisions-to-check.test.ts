@@ -39,7 +39,7 @@ describe('decisions on open questions', () => {
     goTo(1);
     const [item] = await itemsOf(fx, p.id);
     expect(await list(p.id)).toEqual([{
-      findingId: item.findingId, projectId: p.id, stage: 'post-processing', itemId: item.id, kind: 'accepted', words: expect.stringMatching(/\S/), until: day(31), ended: null,
+      findingId: item.findingId, projectId: p.id, stage: 'post-processing', itemId: item.id, kind: 'accepted', words: expect.stringMatching(/\S/), finding: expect.stringMatching(/: not in place$/), until: day(31), ended: null,
     }]);
   });
 

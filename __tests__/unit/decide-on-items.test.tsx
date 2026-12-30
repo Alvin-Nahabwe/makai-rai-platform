@@ -145,6 +145,15 @@ describe('accepting', () => {
     fireEvent.click(screen.getByRole('radio', { name: C.others }));
     expect(screen.getByText(C.will.acceptedLater('30 Sep 2099', '1 Oct 2099'))).toBeTruthy();
   });
+  it('of questions of which one is not due promises for none that it is open on that day', async () => {
+    show([offer('accepted', [q(1), q(2, { notDue: true })])]);
+    await open('accepted');
+    for (const n of [1, 2]) if (!(screen.getByRole('checkbox', { name: new RegExp(`Sentence ${n}`) }) as HTMLInputElement).checked) fireEvent.click(screen.getByRole('checkbox', { name: new RegExp(`Sentence ${n}`) }));
+    fillAccept();
+    expect(screen.getByText(C.will.acceptedProjectLater('30 Sep 2099', '1 Oct 2099'))).toBeTruthy();
+    fireEvent.click(screen.getByRole('checkbox', { name: /Sentence 2/ }));
+    expect(screen.getByText(C.will.acceptedProject('30 Sep 2099', '1 Oct 2099'))).toBeTruthy();
+  });
   it('keeps the box for a linked record open once it needed another look', async () => {
     mocks.send.mockResolvedValueOnce({ kind: 'rejected', status: 422, body: { error: 'x', code: 'validation_failed', fields: [{ field: 'evidenceId', message: DECISION_FIELDS_COPY.evidenceId }] } });
     show([offer('accepted', [q(1)])]);

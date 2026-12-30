@@ -1,14 +1,15 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ACTION_FIELDS_COPY as A, ACTION_FORM_COPY as C } from '@/lib/findings/action/copy';
+import { ACTION_CARD_COPY as K, ACTION_FIELDS_COPY as A, ACTION_FORM_COPY as C } from '@/lib/findings/action/copy';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { HELD_BY_MAX as SERVER_MAX } from '@/lib/findings/validate';
 import { conflictAction, emptyMitigationValue, HELD_BY_MAX, isFormValue, mitigationFormErrors, mitigationRequestBody, valueOf, type MitigationFormValue } from '@/lib/findings/formRules';
 import type { MitigationVersionView } from '@/types/api';
 
 /** Who outside the team has to act first, in the form of a mitigation (FR-FND-03): offered, checked, sent only when it changed, and kept in a draft. */
-const mocks = vi.hoisted(() => ({ refresh: vi.fn(), send: vi.fn() }));
+const mocks = vi.hoisted(() => ({ refresh: vi.fn(), send: vi.fn(), report: vi.fn() }));
+vi.mock('@/lib/client/reportClientError', () => ({ reportClientError: mocks.report }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: mocks.refresh, push: vi.fn() }) }));
 vi.mock('@/lib/client/retrySafeWrite', async (original) => ({ ...(await original<typeof import('@/lib/client/retrySafeWrite')>()), sendWrite: mocks.send }));
 const { MitigationForm } = await import('@/components/findings/MitigationForm');
@@ -114,6 +115,18 @@ describe('the boxes', () => {
   });
 });
 
+describe('a fault of the page after a reply', () => {
+  it('is reported, and the person reads that the reply could not be shown', async () => {
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});
+    mocks.send.mockResolvedValue({ kind: 'saved', body: null });
+    render(<MitigationForm orgSlug="org" projectId="p1" findingId="f1" base={base()} owners={[U]} controls={[]} userId="u1" orgId="o1" asksHeld />);
+    await act(async () => { fireEvent.submit(screen.getByRole('form')); });
+    expect(screen.getByRole('alert').textContent).toContain(FINDINGS_COPY.mitigationForm.replyNotShown(FINDINGS_COPY.failures.keptInForm));
+    expect(mocks.report).toHaveBeenCalledWith({ kind: 'error', error: expect.any(TypeError) });
+    quiet.mockRestore();
+  });
+});
+
 describe('when somebody saved a newer version meanwhile', () => {
   const show = (b: MitigationVersionView) => render(<MitigationForm orgSlug="org" projectId="p1" findingId="f1" base={b} owners={[U]} controls={[]} userId="u1" orgId="o1" asksHeld />);
   const nobody = base({ heldBy: null, askedOn: null });
@@ -151,6 +164,44 @@ describe('when somebody saved a newer version meanwhile', () => {
   it('says nothing of it where neither version depends on anybody', async () => {
     await conflict(nobody, base({ heldBy: null, askedOn: null, versionNumber: 3 }), text);
     expect(rows().join(' ')).not.toContain('Depends on');
+  });
+  it('keeps the newer one\'s party when the answer to the save is lost and the page is loaded again', async () => {
+    await conflict(nobody, newer, text);
+    await press(M.saveMine);
+    cleanup();
+    show(newer);
+    await act(async () => {});
+    expect((screen.getByLabelText(C.heldBy) as HTMLInputElement).value).toBe('The ethics committee');
+    await act(async () => { fireEvent.submit(screen.getByRole('form')); });
+    expect(mocks.send.mock.calls.at(-1)![2]).toMatchObject({ what: 'Ask twice' });
+    expect(mocks.send.mock.calls.at(-1)![2]).not.toHaveProperty('held');
+  });
+  it('counts a box that was ticked and unticked as left alone', async () => {
+    const box = () => screen.getByRole('checkbox', { name: C.depends });
+    await conflict(nobody, newer, () => { text(); fireEvent.click(box()); fireEvent.click(box()); });
+    await press(M.saveMine);
+    expect(mocks.send.mock.calls[1][2]).not.toHaveProperty('held');
+  });
+  it('says of a box left empty that nobody is named yet, and of an erased name that it was erased', async () => {
+    show(nobody);
+    text();
+    fireEvent.click(screen.getByRole('checkbox', { name: C.depends }));
+    await act(async () => {});
+    cleanup();
+    show(base({ heldBy: null, askedOn: '2026-12-01', erasedFields: ['heldBy'], versionNumber: 3 } as Partial<MitigationVersionView>));
+    await act(async () => {});
+    expect(rows()[0]).toContain(K.dependsErased);
+    expect(rows()[1]).toContain(K.dependsUnnamed);
+    expect(rows()[1]).not.toContain(K.dependsErased);
+  });
+  it('puts the focus on the form\'s heading when the view of two versions closes into it', async () => {
+    for (const name of [M.editMine, M.discardMine]) {
+      await conflict(nobody, newer, text);
+      expect(document.activeElement?.textContent).toBe(M.conflictHeading);
+      await press(name);
+      expect(document.activeElement?.textContent, name).toBe(M.updateHeading);
+      cleanup(); window.localStorage.clear();
+    }
   });
   it('knows after a reload what the person had touched', () => {
     const v: MitigationFormValue = { ...valueOf(nobody), what: 'Ask twice' };

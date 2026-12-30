@@ -49,7 +49,7 @@ function OverdueRow({ base, item }: { base: HomeBase; item: FollowUpItem }): Rea
   );
 }
 
-/** One decision that ends soon or has just ended as a compact row: what it is about as the link to its finding, then its stage and how it ends. */
+/** One decision that ends soon or has just ended as a compact row: what it is about as the link to its finding, then that finding's name, its stage and how it ends. */
 function ToCheckRow({ base, d }: { base: HomeBase; d: DecisionToCheck }): ReactElement {
   const project = projectNameIfMany(base, d.projectId);
   return (
@@ -57,7 +57,7 @@ function ToCheckRow({ base, d }: { base: HomeBase; d: DecisionToCheck }): ReactE
       <ListLink className="home-row__title" href={`/orgs/${base.orgSlug}/projects/${d.projectId}/findings/${d.findingId}`}>
         <bdi title={d.words}>{d.words}</bdi>
       </ListLink>
-      <MetaLine parts={[<StageName key="stage" stage={d.stage} />, checkWords(d), project === null ? null : <bdi>{project}</bdi>]} />
+      <MetaLine parts={[d.itemId === null ? null : <bdi key="finding">{d.finding}</bdi>, <StageName key="stage" stage={d.stage} />, checkWords(d), project === null ? null : <bdi>{project}</bdi>]} />
     </li>
   );
 }

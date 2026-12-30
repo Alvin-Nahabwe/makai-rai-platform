@@ -186,9 +186,9 @@ describe('recorder (spec 9.1, sketch home.png)', () => {
     expect(h).toContain('Joseph Mugisha recorded or ended a decision about a finding in In-processing.');
   });
 
-  it('lists for an owner the decisions to check again: the sentence as the link, then the stage and how it ends or ended', () => {
+  it('lists for an owner the decisions to check again: the sentence as the link, then its finding, the stage and how it ends or ended', () => {
     const row = (over: Partial<DecisionToCheck> = {}): DecisionToCheck =>
-      ({ findingId: 'f3', projectId: P1, stage: 'post-processing', itemId: 'i1', kind: 'accepted', words: 'Nobody can stop the system.', until: '2026-12-20', ended: null, ...over });
+      ({ findingId: 'f3', projectId: P1, stage: 'post-processing', itemId: 'i1', kind: 'accepted', words: 'Nobody can stop the system.', finding: 'Oversight: not in place', until: '2026-12-20', ended: null, ...over });
     const lead = { ...RECORDER_WITH_LEAD.lead!, toCheck: [row({ itemId: 'i2', kind: 'exception', until: null, ended: { kind: 'exception', how: 'last_day', at: '2026-11-09T21:00:00.000Z', day: '2026-11-09' } }), row()] };
     const h = home({ ...RECORDER_WITH_LEAD, lead });
     const part = h.slice(h.indexOf(HOME_COPY.leadToCheckHeading), h.indexOf(HOME_COPY.leadOverdueHeading));
@@ -196,6 +196,9 @@ describe('recorder (spec 9.1, sketch home.png)', () => {
     expect(textOf(part)).toContain('Accepted as a risk until 20 Dec 2026');
     expect(textOf(part)).toContain('The exception ended after 9 Nov 2026, its last day.');
     expect((part.match(/class="home-row"/g) ?? []).length).toBe(2);
+    expect((textOf(part).match(/Oversight: not in place/g) ?? []).length).toBe(2);
+    const whole = home({ ...RECORDER_WITH_LEAD, lead: { ...lead, toCheck: [row({ itemId: null, words: 'Oversight: not in place' })] } });
+    expect((textOf(whole).match(/Oversight: not in place/g) ?? []).length).toBe(1);
     expect(part).toContain(`/orgs/${ORG}/projects/${P1}/findings/f3"`);
     const many = home({ ...RECORDER_WITH_LEAD, lead: { ...lead, toCheck: [1, 2, 3, 4].map((n) => row({ itemId: `i${n}` })) } });
     expect(linksNamed(many, [HOME_COPY.leadToCheckAll(4)])).toEqual([[HOME_COPY.leadToCheckAll(4), `/orgs/${ORG}/projects/${P1}/findings`]]);

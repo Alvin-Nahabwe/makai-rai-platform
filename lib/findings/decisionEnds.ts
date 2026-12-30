@@ -24,9 +24,9 @@ export const endDay = (how: EndedAlone['how'], at: UtcInstant): CalendarDate => 
 /** How long before its last day a decision is announced, and how long after its end it stays listed. */
 export const CHECK_DAYS = 30;
 
-/** `until` of one that ends soon; `ended` of one that has. `itemId` is null for a decision on a whole finding. */
+/** `until` of one that ends soon; `ended` of one that has. `itemId` is null for a decision on a whole finding, and `words` is its name then. */
 export type DecisionToCheck = {
-  findingId: string; projectId: string; stage: Stage; itemId: string | null; kind: StandingKind; words: string; until: CalendarDate | null; ended: EndedAlone | null;
+  findingId: string; projectId: string; stage: Stage; itemId: string | null; kind: StandingKind; words: string; finding: string; until: CalendarDate | null; ended: EndedAlone | null;
 };
 
 /** What ended after `from`, the latest first; then what ends on `lastDay` or before, the nearest first. `wordsOf` calls a finding by name. */
@@ -34,8 +34,8 @@ export function decisionsAmong(
   findings: readonly FindingView[], { from, lastDay }: { from: Date; lastDay: CalendarDate }, wordsOf: (f: FindingView) => string,
 ): DecisionToCheck[] {
   const rows = findings.flatMap((f): DecisionToCheck[] => {
-    const at = { findingId: f.id, projectId: f.projectId, stage: f.stage };
-    if (f.items === undefined) return f.acceptance === undefined ? [] : [{ ...at, itemId: null, kind: 'accepted', words: wordsOf(f), until: f.acceptance.until, ended: f.acceptance.endedAlone }];
+    const at = { findingId: f.id, projectId: f.projectId, stage: f.stage, finding: wordsOf(f) };
+    if (f.items === undefined) return f.acceptance === undefined ? [] : [{ ...at, itemId: null, kind: 'accepted', words: at.finding, until: f.acceptance.until, ended: f.acceptance.endedAlone }];
     return f.items.list.flatMap((i): DecisionToCheck[] => {
       const row = { ...at, itemId: i.id, words: i.sentence };
       if (i.endedAlone !== null) return [{ ...row, kind: i.endedAlone.kind, until: null, ended: i.endedAlone }];

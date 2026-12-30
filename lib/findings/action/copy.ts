@@ -27,6 +27,8 @@ export const ACTION_FORM_COPY = Object.freeze({
 export const ACTION_CARD_COPY = Object.freeze({
   depends: 'Depends on:',
   dependsErased: 'somebody outside the team, whose name was erased',
+  /** In a draft: the box is ticked and nothing is typed yet. */
+  dependsUnnamed: 'somebody outside the team, not named yet',
   /** Of one of two versions, beside another that depends on somebody. */
   dependsOnNobody: 'Depends on nobody outside the team.',
   asked: (day: string): string => `, asked on ${day}`,

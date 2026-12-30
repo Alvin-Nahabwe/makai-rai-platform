@@ -43,6 +43,12 @@ describe('the preview of the project form', () => {
     expect((await preview())!['deployed||']).toEqual({ opens: 0, waits: 0, ends: [runningContent().questions.get('Q-PP-11')!.text], back: 0, returns: 0, leaves: 0 });
   });
 
+  it('names a decision not to examine that first use ends', async () => {
+    await stageIs(fx, p.id, 'testing');
+    await answer(fx, p.id, 'Q-IP-07', { status: 'not_yet' });
+    await decide(fx, p.id, 'Q-IP-07', 'not_examining');
+    expect((await preview())!['deployed||']?.ends).toHaveLength(1);
+  });
   it('keeps in mind that the system was in use once: a decision that ended then does not count again', async () => {
     await stageIs(fx, p.id, 'development');
     await answer(fx, p.id, 'Q-PP-11', { status: 'done', result: 'concern' });

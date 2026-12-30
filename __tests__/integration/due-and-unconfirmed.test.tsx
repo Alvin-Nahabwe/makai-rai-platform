@@ -62,6 +62,15 @@ describe('questions that should be answered by now', () => {
     expect(ids((await page(PRE)).alsoDue!)).toContain(first.questionId);
   });
 
+  it('leave out what the personal data answer switches off', async () => {
+    await stageIs(fx, p.id, 'development');
+    const listed = async () => { const d = await page(PRE); return ids([...d.mustHaves, ...d.alsoDue!]); };
+    expect(await listed()).toContain('Q-PP-14');
+    await gate(fx, p.id, 'no');
+    expect(await listed()).toContain('Q-PP-01');
+    expect(await listed()).not.toContain('Q-PP-14');
+  });
+
   it('are the same on the stage page and at the end of the stage', async () => {
     await stageIs(fx, p.id, 'testing');
     for (const st of [PRE, IN, POST]) {

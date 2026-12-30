@@ -14,12 +14,13 @@ import { FieldError as KitFieldError } from '@/components/ui/TextInput';
 import { ACTION_CARD_COPY as AC, ACTION_FIELDS_COPY, ACTION_FORM_COPY as AF } from '@/lib/findings/action/copy';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { onDraftsChanged } from '@/lib/client/draftEvents';
+import { reportClientError } from '@/lib/client/reportClientError';
 import { openDraftStore, type DraftKey, type DraftStore } from '@/lib/client/drafts';
 import { heldStorage } from '@/lib/client/heldStorage';
 import { requestIdFor, sendWrite, type RetryState } from '@/lib/client/retrySafeWrite';
 import {
   characterCount, charCount, conflictAction, dueDateOf, emptyMitigationValue, isNewerVersion, NOBODY, KEPT_IN_FORM, KEPT_ON_DEVICE, mitigationDraftTarget,
-  addFormControl, controlOptions, controlPickerKept, mitigationFormErrors, mitigationRequestBody, mitigationSavedText, activeUpload, formSummary, partyAfter, restoreMitigationDraft, saveGate, TEXT_MAX, valueOf, writeFailure, writeMitigationDraft,
+  addFormControl, controlOptions, heldPatch, controlPickerKept, mitigationFormErrors, mitigationRequestBody, mitigationSavedText, activeUpload, formSummary, partyAfter, restoreMitigationDraft, saveGate, TEXT_MAX, valueOf, writeFailure, writeMitigationDraft,
   type AddFormNotice, type ConflictChoice, type HeldValue, type MitigationFormValue,
 } from '@/lib/findings/formRules';
 import { formatDay, formatTime } from '@/lib/format/dates';
@@ -55,12 +56,12 @@ function savedLine(text: string, left: readonly string[]): ReactNode {
   return left.length === 0 ? text : <>{text} <NotAttached names={left} /></>;
 }
 
-/** On whom one of two versions depends, after its sentence; nothing where neither depends on anybody. */
-function Party({ of, either }: { of: HeldValue; either: boolean }): ReactElement | null {
+/** On whom one of two versions depends, after its sentence; nothing where neither depends on anybody. `unnamed`: said where the name is empty. */
+function Party({ of, either, unnamed }: { of: HeldValue; either: boolean; unnamed: string }): ReactElement | null {
   if (!either) return null;
   if (!of.on) return <> {AC.dependsOnNobody}</>;
   const asked = dueDateOf(of.askedOn);
-  return <> {AC.depends} <bdi>{of.by.trim() === '' ? AC.dependsErased : of.by}</bdi>{asked === null ? '' : AC.asked(formatDay(asked))}.</>;
+  return <> {AC.depends} <bdi>{of.by.trim() === '' ? unnamed : of.by}</bdi>{asked === null ? '' : AC.asked(formatDay(asked))}.</>;
 }
 
 /**
@@ -68,12 +69,17 @@ function Party({ of, either }: { of: HeldValue; either: boolean }): ReactElement
  * Dates are written "10 Nov 2026" (7.5.8); a newer version with no wording leaves its clause out.
  */
 export function MitigationConflictView(p: {
+  /** The heading that takes the focus when this view closes into the form. */
+  returnTo?: string;
   newer: MitigationVersionView; mine: MitigationFormValue; userId: string; busy: boolean; alert: { text: string; name?: string } | null; status: ReactNode; notKept?: ReactNode;
   onSaveMine: () => void; onEditFirst: () => void; onDiscard: () => void;
 }): ReactElement {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const headingId = `mit-conflict-${useId().replace(/:/g, '')}`;
   useEffect(() => { headingRef.current?.focus(); }, [p.newer.versionNumber]);
+  // Its buttons go away with it. After a save the form is gone too, and an error summary takes the focus after this.
+  const { returnTo } = p;
+  useEffect(() => () => { if (returnTo !== undefined) document.getElementById(returnTo)?.focus(); }, [returnTo]);
   const same = p.newer.enteredBy.userId === p.userId;
   const mineDue = dueDateOf(p.mine.due);
   const [theirs, mine] = [valueOf(p.newer).held ?? NOBODY, partyAfter(p.newer, p.mine)];
@@ -86,8 +92,8 @@ export function MitigationConflictView(p: {
           ? <>{`${MF.conflictYouSaved(p.newer.versionNumber)} `}<LocalTime at={p.newer.receivedAt} />{MF.conflictYouRest(p.newer.versionNumber + 1)}</>
           : <><bdi>{p.newer.enteredBy.name}</bdi>{` ${MF.conflictOtherSaved(p.newer.versionNumber)} `}<LocalTime at={p.newer.receivedAt} />{MF.conflictOtherRest(p.newer.versionNumber + 1)}</>}
       </p>
-      <p>{MF.newerVersion} {p.newer.what === null ? null : <><bdi>{p.newer.what}</bdi>, </>}{MF.assignedTo} <bdi>{p.newer.owner.name}</bdi>{MF.dueClause(formatDay(p.newer.dueDate))}<Party of={theirs} either={either} /></p>
-      <p>{MF.yours} <bdi>{p.mine.what}</bdi>{mineDue === null ? '' : MF.yoursDue(formatDay(mineDue))}.<Party of={mine} either={either} /></p>
+      <p>{MF.newerVersion} {p.newer.what === null ? null : <><bdi>{p.newer.what}</bdi>, </>}{MF.assignedTo} <bdi>{p.newer.owner.name}</bdi>{MF.dueClause(formatDay(p.newer.dueDate))}<Party of={theirs} either={either} unnamed={AC.dependsErased} /></p>
+      <p>{MF.yours} <bdi>{p.mine.what}</bdi>{mineDue === null ? '' : MF.yoursDue(formatDay(mineDue))}.<Party of={mine} either={either} unnamed={p.mine.heldTouched === true ? AC.dependsUnnamed : AC.dependsErased} /></p>
       <div className="finding-actions">
         <Button variant="primary" busy={p.busy} onClick={p.onSaveMine}>{MF.saveMine}</Button>
         <Button variant="secondary" onClick={p.onEditFirst}>{MF.editMine}</Button>
@@ -218,7 +224,7 @@ export function MitigationForm(p: MitigationFormProps): ReactElement | null {
    * Retry is in flight the alert says "Saving..." in place of the failure it answers, so no stale "Not saved" line sits
    * on the page; the answer is a new text node, so the same failure again is announced again.
    */
-  const post = async (body: Record<string, unknown>, usingBase: MitigationVersionView | null, left: string[], retrying = false) => {
+  const post = async (body: Record<string, unknown>, usingBase: MitigationVersionView | null, left: string[], retrying = false, sent = value) => {
     if (inFlight.current) return;
     inFlight.current = true; setBusy(true);
     if (retrying) { setAlert({ text: MF.saving, retry: true }); setAnswers((n) => n + 1); } else { setAlert(null); setStatus(MF.saving); }
@@ -228,7 +234,7 @@ export function MitigationForm(p: MitigationFormProps): ReactElement | null {
       // The id is written to the draft before the send, so a reload after a timeout retries under the same id (UX-27).
       if (store.current !== null && dirty) {
         setGone(false);
-        setRefused(!store.current.write(key, { baseVersionNumber: usingBase?.versionNumber ?? null, value: { ...value, uploading: [...upload.uploading, ...upload.failed] },
+        setRefused(!store.current.write(key, { baseVersionNumber: usingBase?.versionNumber ?? null, value: { ...sent, uploading: [...upload.uploading, ...upload.failed] },
           savedAt: new Date().toISOString(), savePressedAt: savePressedAt.current, retry: retry.current }));
       }
       const url = `/api/v1/orgs/${encodeURIComponent(p.orgSlug)}/projects/${encodeURIComponent(p.projectId)}/findings/${encodeURIComponent(p.findingId)}/mitigations${usingBase === null ? '' : `/${encodeURIComponent(usingBase.mitigationId)}`}`;
@@ -266,7 +272,9 @@ export function MitigationForm(p: MitigationFormProps): ReactElement | null {
       // The draft may be removed by now, so the line says only that the words are in the form.
       setAlert({ text: MF.replyNotShown(KEPT_IN_FORM), retry: false, maybeSaved: true }); setAnswers((n) => n + 1);
       if (retrying) setFocusAlert((n) => n + 1);
-      console.error('MitigationForm: the reply to a save could not be shown', e);   // reported, not rethrown: every caller is a floating promise
+      // Reported, not rethrown: every caller is a floating promise.
+      console.error('MitigationForm: the reply to a save could not be shown', e);
+      reportClientError({ kind: 'error', error: e });
     } finally {
       inFlight.current = false; setBusy(false);
     }
@@ -284,7 +292,7 @@ export function MitigationForm(p: MitigationFormProps): ReactElement | null {
     if (!act.send) { setConflict(null); return; }
     const problems = mitigationFormErrors(act.value, act.base);
     if (problems.length > 0) { setErrors(problems); setAttempt((n) => n + 1); setConflict(null); return; }
-    void post(mitigationRequestBody(act.value, act.base), act.base, [...upload.uploading, ...upload.failed]);
+    void post(mitigationRequestBody(act.value, act.base), act.base, [...upload.uploading, ...upload.failed], false, act.value);
   };
 
   const save = (opts: { skipGate?: boolean; retrying?: boolean } = {}) => {
@@ -330,7 +338,7 @@ export function MitigationForm(p: MitigationFormProps): ReactElement | null {
   if (conflict !== null) {
     return (
       <MitigationConflictView
-        newer={conflict} mine={value} userId={p.userId} busy={busy} alert={alert === null ? null : { text: said(alert.inView ?? alert.text), name: alert.name }} status={shownStatus} notKept={notKept}
+        returnTo={id('h')} newer={conflict} mine={value} userId={p.userId} busy={busy} alert={alert === null ? null : { text: said(alert.inView ?? alert.text), name: alert.name }} status={shownStatus} notKept={notKept}
         onSaveMine={() => choose('save_mine', conflict)} onEditFirst={() => choose('edit_first', conflict)} onDiscard={() => choose('discard', conflict)}
       />
     );
@@ -338,7 +346,7 @@ export function MitigationForm(p: MitigationFormProps): ReactElement | null {
 
   return (
     <form method="post" className="finding-form" onSubmit={(e) => { e.preventDefault(); save(); }} noValidate aria-labelledby={id('h')}>
-      <h3 id={id('h')}>{base === null ? MF.addHeading : MF.updateHeading}</h3>
+      <h3 id={id('h')} tabIndex={-1}>{base === null ? MF.addHeading : MF.updateHeading}</h3>
       <ErrorSummary summary={formSummary('mitigation', shown.length, kept)} errors={shown} focusKey={attempt} prefix={`${idBase}-`} />
       <fieldset className="finding-radios">
         <legend>{MF.status}</legend>
@@ -382,13 +390,13 @@ export function MitigationForm(p: MitigationFormProps): ReactElement | null {
       )}
       {p.asksHeld !== true ? null : (
         <div className="finding-held-by">
-          <Checkbox id={id('depends')} name="depends" label={AF.depends} checked={party.on} onChange={(e) => change({ heldTouched: true, held: { ...party, on: e.target.checked } })} />
+          <Checkbox id={id('depends')} name="depends" label={AF.depends} checked={party.on} onChange={(e) => change(heldPatch(value, base, { ...party, on: e.target.checked }))} />
           {!party.on ? null : (
             <>
               <Field id={id('heldBy')} label={AF.heldBy} help={AF.heldByHint} error={err('heldBy')}
-                render={(a) => <input {...a} type="text" className={err('heldBy') ? 'ui-input ui-input--invalid' : 'ui-input'} name="heldBy" value={party.by} onChange={(e) => change({ heldTouched: true, held: { ...party, by: e.target.value } })} />} />
+                render={(a) => <input {...a} type="text" className={err('heldBy') ? 'ui-input ui-input--invalid' : 'ui-input'} name="heldBy" value={party.by} onChange={(e) => change(heldPatch(value, base, { ...party, by: e.target.value }))} />} />
               <DateBoxes id={id('askedOn')} boxId={(part) => id(`asked-${part}`)} legend={AF.askedOn} value={party.askedOn}
-                onChange={(part, v) => change({ heldTouched: true, held: { ...party, askedOn: { ...party.askedOn, [part]: v } } })} error={err('askedOn')} errorId={id('asked-error')} />
+                onChange={(part, v) => change(heldPatch(value, base, { ...party, askedOn: { ...party.askedOn, [part]: v } }))} error={err('askedOn')} errorId={id('asked-error')} />
             </>
           )}
         </div>
