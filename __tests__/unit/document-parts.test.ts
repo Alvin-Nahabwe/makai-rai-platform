@@ -147,6 +147,33 @@ describe('which version says what an answer should hold', () => {
   });
 });
 
+describe('a question that a layout prints only by one option of its list', () => {
+  const OPTION = 'Labeling bias';
+  const option = (status?: true): FieldSource => ({ kind: 'record_option', questionId: 'Q-PP-17', option: OPTION, ...(status && { status }) });
+  const after = (options: string[]): string[] => {
+    const s = snapshot({ 'Q-PP-17': { codes: { result: 'concern' } } }, { 'in-processing': BEFORE });
+    s.stages['pre-processing']!.decisions.get('Q-PP-17')!.row.optionsInPlace.push(...options);
+    return lines(print(s, field('X-01', option())));
+  };
+
+  it('prints the result after the option, ticked or not', () => {
+    for (const [ticked, word] of [[[OPTION], 'Ticked'], [[], 'Not ticked']] as const) {
+      const found = after([...ticked]);
+      const at = found.indexOf(`${OPTION}: ${word}`);
+      expect(at).toBeGreaterThan(0);
+      expect(found[at + 1]).toMatch(/^What .+: .+concern/);
+      expect(found.filter((l) => /concerns it/.test(l))).toHaveLength(1);
+    }
+  });
+
+  it('counts the texts it prints as a source, and prints nothing more for an answer without parts', () => {
+    const r = print(snapshot({ 'Q-IP-04': {}, 'Q-PP-17': { codes: { result: 'too_little' }, texts: { missing: 'The labels of one clinic.' } } }), field('X-01', option()));
+    expect(r.sources).toContainEqual({ sourceTable: 'decision_versions', sourceId: 'dv-Q-PP-17', field: 'partTexts' });
+    const before = lines(print(snapshot({ 'Q-PP-17': { under: BEFORE } }, { 'pre-processing': BEFORE }), field('X-01', option(true))));
+    expect(before.at(-2)).toBe(`${OPTION}: Not ticked`);
+  });
+});
+
 describe('one part in a field of its own', () => {
   const both = [field('X-01', answer('Q-IP-04')), field('X-02', one('Q-IP-04', 'threshold')), field('X-03', answer('Q-IP-04'))];
 

@@ -362,8 +362,8 @@ function statusWithCode(d: SealedDecision, own: LoadedQuestion, snap: DocumentSn
  * The lines and source rows of one decision. `parts` are the record parts to print; `option` restricts the options part to one
  * checklist option (a `record_option` source). The question stem comes first, and the evidence line always comes last, the list
  * or `NO_EVIDENCE` (D9): every evidence file printed is a source row. The answer's own parts (what was found, what it rests on) print
- * after the rest of it, all of them, whichever record parts the map names, because a result is never read without them; only a source of
- * one checklist option, which does not print the answer, leaves them out.
+ * after the rest of it, all of them, whichever record parts or option the map names: a layout from before the results can print a question
+ * by one option of its list alone, and a concern recorded for it has to show there, whether or not that option is ticked.
  */
 function extract(d: SealedDecision, sealed: SnapshotStage, snap: DocumentSnapshot, parts: ReadonlySet<PartName>, option?: string): ResolvedPart {
   const content = snap.contents.get(d.row.contentVersionId);
@@ -395,13 +395,13 @@ function extract(d: SealedDecision, sealed: SnapshotStage, snap: DocumentSnapsho
     if (option === undefined && own.options === undefined) throw new Error(`documents: checklist ${d.row.questionId} has no options in content ${content.semver}`);
     for (const o of option === undefined ? [...(own.options as readonly string[])] : [option]) lines.push(`${o}: ${d.row.optionsInPlace.includes(o) ? 'Ticked' : 'Not ticked'}`);
   }
-  const answered = option === undefined ? allPartLines(printedAnswer(d, sealed, snap)) : null;
-  if (answered !== null) lines.push(...answered.lines);
-  if (answered?.texts) sources.push(partTextsRow(d));
+  const answered = allPartLines(printedAnswer(d, sealed, snap));
+  lines.push(...answered.lines);
+  if (answered.texts) sources.push(partTextsRow(d));
   lines.push(evidenceLine(d, snap));
   sources.push(...evidenceRows(d.evidence));
   if (d.decidedBy?.kind === 'outside_role') lines.push(outsideRoleSentence(d.enteredBy.name, d.decidedBy.role));
-  return part({ text: lines.join('\n'), provenance: provenanceOf(d), sources, decisionIds: [d.row.id], question: { id: own.id, text: own.text, stands: true }, ...(answered?.gap && { gap: true as const }) });
+  return part({ text: lines.join('\n'), provenance: provenanceOf(d), sources, decisionIds: [d.row.id], question: { id: own.id, text: own.text, stands: true }, ...(answered.gap && { gap: true as const }) });
 }
 
 /** The answer with the two versions of its question that its parts are read by: its own, and that of its stage's seal or, in a draft, the running one. */
