@@ -163,13 +163,13 @@ export async function unarchiveProject(ctx: OrgContext, actor: Actor, projectId:
 }
 
 /**
- * Every table with a foreign key to `projects`, other than `project_metadata` (which is part of the project and goes
- * with it). A row in any of them makes the project a container of records, and DELETE answers 409
+ * Every table with a foreign key to `projects`, other than `project_metadata` and `project_facts` (what its form says and has said, which
+ * go with it). A row in any of them makes the project a container of records, and DELETE answers 409
  * `project_has_records` (FR-PRJ-03). The list is pinned to the catalogue by `__tests__/integration/prj-archive.test.ts`.
  */
 const TABLES_WITH_RECORDS = [
-  'assessments', 'decision_versions', 'document_draft_fields', 'evidence', 'finding_lines', 'findings', 'issued_documents',
-  'stage_reviews',
+  'assessments', 'decision_versions', 'document_draft_fields', 'end_notice_log', 'evidence', 'finding_lines', 'findings', 'issued_documents',
+  'item_decisions', 'stage_reviews',
 ] as const;
 
 /**

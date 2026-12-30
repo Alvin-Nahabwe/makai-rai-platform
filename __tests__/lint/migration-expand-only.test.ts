@@ -33,6 +33,7 @@ const T03 = '20261030000300_v060_03_tenant';
 const V061 = '20261112000000_v061_organisation_legal_name';
 const FINDINGS_AREA = '20261130100000_findings_area_lines';
 const ANSWER_PARTS = '20261229193000_answer_parts';
+const FINDINGS_BY_TYPE = '20261230100000_findings_by_type';
 /**
  * An entry allows one constraint of one table in one migration file: the match is on all three, so the same name in
  * another file (a later migration adding a stricter CHECK of that name) is a finding.
@@ -51,6 +52,19 @@ const ALLOWED = [
   // Answer parts: v0.14.0 names neither column, and both rules pass a NULL.
   { table: 'decision_versions', constraint: 'decision_versions_partCodes_check', file: ANSWER_PARTS, why: 'on a new nullable column: no v0.14.0 write sets it, and NULL passes' },
   { table: 'decision_versions', constraint: 'decision_versions_partTexts_check', file: ANSWER_PARTS, why: 'on two new nullable columns: no v0.14.0 write sets either' },
+  // Findings by type: v0.14.0 keeps writing its own rows. It cannot read a finding of source 'item', so it is no way back once one is stored.
+  { table: 'findings', constraint: 'findings_type_check', file: FINDINGS_BY_TYPE, why: 'on a new nullable column: no v0.14.0 write sets it, and NULL passes' },
+  { table: 'findings', constraint: 'findings_source_check', file: FINDINGS_BY_TYPE, why: "replaced by a wider CHECK (adds 'item') every v0.14.0 row and write meets" },
+  { table: 'findings', constraint: 'findings_item_check', file: FINDINGS_BY_TYPE, why: "binds only source 'item', and refuses a type, which no v0.14.0 write sets, on any other" },
+  { table: 'findings', constraint: 'findings_reported_check', file: FINDINGS_BY_TYPE, why: 'on three new nullable columns: no v0.14.0 write sets any' },
+  { table: 'finding_lines', constraint: 'finding_lines_type_check', file: FINDINGS_BY_TYPE, why: 'on a new nullable column: no v0.14.0 write sets it, and NULL passes' },
+  { table: 'finding_lines', constraint: 'finding_lines_kind_check', file: FINDINGS_BY_TYPE, why: 'on a new nullable column: no v0.14.0 write sets it, and NULL passes' },
+  { table: 'finding_lines', constraint: 'finding_lines_ruleBehind_check', file: FINDINGS_BY_TYPE, why: 'on a new nullable column: no v0.14.0 write sets it, and NULL passes' },
+  { table: 'finding_lines', constraint: 'finding_lines_due_check', file: FINDINGS_BY_TYPE, why: 'on a new nullable column: no v0.14.0 write sets it, and NULL passes' },
+  { table: 'finding_lines', constraint: 'finding_lines_number_check', file: FINDINGS_BY_TYPE, why: 'on a new nullable column: no v0.14.0 write sets it, and NULL passes' },
+  { table: 'finding_lines', constraint: 'finding_lines_item_check', file: FINDINGS_BY_TYPE, why: 'on five new nullable columns: no v0.14.0 write sets any' },
+  { table: 'decision_versions', constraint: 'decision_versions_answerCode_check', file: FINDINGS_BY_TYPE, why: 'on a new nullable column: no v0.14.0 write sets it, and NULL passes' },
+  { table: undefined, constraint: 'finding_lines_orgId_areaFindingId_questionId_key', file: FINDINGS_BY_TYPE, why: 'a unique index, replaced by the same one for the lines that v0.14.0 writes and a wider one for items' },
 ];
 const isAllowed = (f: { file: string; table?: string; name: string }) =>
   ALLOWED.some((a) => a.constraint === f.name && a.table === f.table && a.file === f.file);
@@ -178,16 +192,18 @@ describe('NFR-REL-07 migration lint (expand only)', () => {
   });
 
   it('NFR-REL-07 (lint self-test): an allow-list entry allows its own table, constraint and file only', () => {
-    const sql = (e: (typeof ALLOWED)[number]) => stripComments(`
+    // An index is dropped by its name alone, so its entry names no table.
+    const sql = (e: (typeof ALLOWED)[number]) => e.table === undefined ? `DROP INDEX "${e.constraint}";` : stripComments(`
       ALTER TABLE "${e.table}" DROP CONSTRAINT "${e.constraint}";
       ALTER TABLE "${e.table}" ADD CONSTRAINT "${e.constraint}" CHECK ("x" IS NOT NULL);`);
-    const found = (files: MigrationFile[]) => [...dropsAndRenames(files), ...addedChecks(files, [...V050_WRITTEN, 'organisation_events', 'findings', ...ANSWER_PARTS_WRITTEN])];
+    const found = (files: MigrationFile[]) => [...dropsAndRenames(files), ...addedChecks(files, [...V050_WRITTEN, 'organisation_events', 'findings', 'finding_lines', ...ANSWER_PARTS_WRITTEN])];
     for (const e of ALLOWED) {
       // The real file, table and name: allowed.
       expect(found([{ name: e.file, sql: sql(e) }]).filter((f) => !isAllowed(f)), `${e.constraint} in its own file`).toEqual([]);
       // The same constraint name in another migration file: not allowed (a later stricter CHECK of that name).
-      expect(found([{ name: '20269999000000_later', sql: sql(e) }]).filter((f) => !isAllowed(f)).length, `${e.constraint} in another file`).toBe(2);
+      expect(found([{ name: '20269999000000_later', sql: sql(e) }]).filter((f) => !isAllowed(f)).length, `${e.constraint} in another file`).toBe(e.table === undefined ? 1 : 2);
       // The same name and file on another table: not allowed.
+      if (e.table === undefined) continue;
       const other = sql(e).replaceAll(`"${e.table}"`, '"projects"');
       expect(found([{ name: e.file, sql: other }]).filter((f) => !isAllowed(f)).length, `${e.constraint} on another table`).toBe(2);
     }

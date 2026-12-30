@@ -21,9 +21,10 @@ import { withOrg, type OrgContext, type TenantTx } from './tenant';
  * a row of one of these tables.
  */
 
-/** The eleven tables that carry the request columns. */
+/** The thirteen tables that carry the request columns. */
 export type IdempotentTable =
   | 'decision_versions' | 'evidence' | 'findings' | 'finding_events' | 'mitigation_versions' | 'accepted_risks'
+  | 'item_decisions' | 'action_confirmations'
   | 'stage_reviews' | 'seals' | 'issued_documents' | 'document_events' | 'request_receipts';
 
 /** The response fields a receipt may keep for a replay: booleans and numbers only, never a token, URL, address or free text. */
@@ -39,6 +40,8 @@ const ENTERED_BY: Readonly<Record<RecordTable, string>> = Object.freeze({
   finding_events: 'byId',
   mitigation_versions: 'enteredById',
   accepted_risks: 'enteredById',
+  item_decisions: 'enteredById',
+  action_confirmations: 'confirmedById',
   stage_reviews: 'openedById',
   seals: 'sealedById',
   issued_documents: 'issuedById',

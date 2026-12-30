@@ -136,6 +136,36 @@ describe('deployment.md 12.6, every version of a text', () => {
     expect(named(await list())).toEqual(named(before).filter((x) => !gone.includes(x)));
     expect((await tombstones()).map((t) => t.targetId).sort()).toEqual([m1.id, m2.id].sort());
   });
+
+  it('FR-REV-08: the finding list names the texts of the decisions on its items and on its question, and of a report from outside', async () => {
+    const [who, stage] = [fx.members.owner.userId, 'pre-processing' as const];
+    const run = async (table: string, row: Record<string, unknown>) => {
+      const all: Record<string, unknown> = { id: randomUUID(), orgId: fx.org.id, projectId: p.id, stage, requestId: randomUUID(), requestDigest: 'd', ...row };
+      if (table === 'finding_lines') { delete all.requestId; delete all.requestDigest; }
+      const values = Object.entries(all).map(([k, v]) => (k === 'requestId' ? `'${String(v)}'::uuid` : typeof v === 'number' ? String(v) : `'${String(v)}'`));
+      await testDb.$executeRawUnsafe(`INSERT INTO ${table} (${Object.keys(all).map((k) => `"${k}"`).join(', ')}) VALUES (${values.join(', ')})`);
+      return all.id as string;
+    };
+    const itemOf = async (questionId: string) => {
+      const dv = await addDecision(fx, p.id, { stage, questionId, contentVersionId, status: 'partly' });
+      const f = await run('findings', { source: 'item', type: 'unknown', riskArea: questionId, raisedById: who });
+      return { f, dv: dv.id, line: await run('finding_lines', { areaFindingId: f, questionId, decisionVersionId: dv.id, type: 'unknown', kind: 'examination', number: 1 }) };
+    };
+    const decided = (row: Record<string, unknown>) => run('item_decisions', { texts: '{"reason":"made-up words"}', enteredById: who, enteredByRole: 'owner', ...row });
+    const [a, b] = [await itemOf('Q-PP-01'), await itemOf('Q-PP-02')];
+    const onItem = await decided({ kind: 'not_examining', itemId: a.line, questionId: 'Q-PP-01', answerVersionId: a.dv });
+    const onQuestion = await decided({ kind: 'cannot_establish', questionId: 'Q-PP-01', answerVersionId: a.dv, lookAgainOn: '2027-06-01' });
+    const elsewhere = await decided({ kind: 'not_examining', itemId: b.line, questionId: 'Q-PP-02', answerVersionId: b.dv });
+    const list = async (finding: string) => (await testDb.$queryRawUnsafe<Record<string, unknown>[]>(fill(LIST_FINDING, { org: fx.org.id, finding }))).map((x) => `${x.tbl}.${x.field} ${x.record} ${x.id}`);
+    expect((await list(a.f)).sort()).toEqual([onItem, onQuestion].map((id) => `item_decisions.texts ${id} ${id}`).sort());
+    await testDb.$executeRawUnsafe(fill(ERASE_RECORD, { org: fx.org.id, table: 'item_decisions', field: 'texts', record: onItem, code: 'ER-1', ref: 'INSTR-7' }));
+    expect(await list(a.f)).toEqual([`item_decisions.texts ${onQuestion} ${onQuestion}`]);
+    expect(await list(b.f)).toEqual([`item_decisions.texts ${elsewhere} ${elsewhere}`]);
+
+    const team = await run('findings', { source: 'team', title: 't', raisedById: who, reportedBy: 'A made-up clinic', reportedHow: 'by phone', reportedOn: '2026-12-01' });
+    const accepted = await decided({ kind: 'accepted', findingId: team, bearer: 'project', lastDay: '2027-06-30', endsAt: '2027-06-30T21:00:00Z' });
+    expect((await list(team)).sort()).toEqual([`findings.reportedBy ${team} ${team}`, `findings.reportedHow ${team} ${team}`, `findings.title ${team} ${team}`, `item_decisions.texts ${team} ${accepted}`]);
+  });
 });
 
 describe('backup-restore.md 4.4b, the erasures repeated after a restore', () => {

@@ -35,11 +35,14 @@ export const AREA_LINE_REFUSED_CAUSES: ReadonlySet<string> = new Set([
   '23503:finding_lines_check_refs:area_finding_not_found', '23514:finding_lines_check_refs:not_area_finding',
   '23514:finding_lines_check_refs:area_finding_scope', '23503:finding_lines_check_refs:version_not_found',
   '23514:finding_lines_check_refs:version_scope', '23514:finding_lines_check_refs:version_status',
-  ...['findings_area_check', 'findings_source_check', 'findings_shortfall_check', 'findings_stage_check', 'finding_lines_stage_check'].map((c) => `23514:${c}`),
+  '23514:finding_lines_check_refs:other_type', '23514:finding_lines_check_refs:other_question',
+  ...['findings_area_check', 'findings_source_check', 'findings_shortfall_check', 'findings_stage_check', 'finding_lines_stage_check',
+    'findings_type_check', 'findings_item_check', 'findings_reported_check', 'finding_lines_type_check', 'finding_lines_kind_check',
+    'finding_lines_ruleBehind_check', 'finding_lines_due_check', 'finding_lines_number_check', 'finding_lines_item_check'].map((c) => `23514:${c}`),
   ...['findings_orgId_projectId_fkey', 'findings_orgId_decisionVersionId_fkey', 'finding_lines_orgId_projectId_fkey',
     'finding_lines_orgId_areaFindingId_fkey', 'finding_lines_orgId_decisionVersionId_fkey'].map((c) => `23503:${c}`),
-  ...['findings_pkey', 'findings_orgId_id_key', 'findings_orgId_requestId_key', 'finding_lines_pkey',
-    'finding_lines_orgId_areaFindingId_questionId_key'].map((c) => `23505:${c}`),
+  ...['findings_pkey', 'findings_orgId_id_key', 'findings_orgId_requestId_key', 'findings_item_key', 'findings_item_concern_key', 'finding_lines_pkey',
+    'finding_lines_orgId_id_key', 'finding_lines_area_question_key', 'finding_lines_orgId_areaFindingId_questionId_decisionVersio_key', 'finding_lines_item_number_key'].map((c) => `23505:${c}`),
   '42501:insufficient_privilege', '23503:unrecognised', '23514:unrecognised', '23505:unrecognised',
 ]);
 

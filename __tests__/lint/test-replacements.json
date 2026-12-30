@@ -3883,9 +3883,9 @@
     "task": "findings release, task 2",
     "kind": "wording",
     "changed": "__tests__/integration/isolation.test.ts::NFR-SEC-01: protects exactly the 27 orgId-bearing tables, so T1 cannot pass vacuously",
-    "replacedBy": "__tests__/integration/isolation.test.ts::NFR-SEC-01: protects exactly the 28 orgId-bearing tables, so T1 cannot pass vacuously",
-    "property": "The hand-kept list of orgId-bearing tables forces whoever adds one to touch it. finding_lines (prisma/migrations/20261130100000_findings_area_lines/migration.sql) is the 28th, so the list gains it, the title says 28 and the comment names the migration.",
-    "proof": "The renamed case compares the orgId tables pg_catalog lists with the hand list; it failed listing finding_lines before and passes with it."
+    "replacedBy": "__tests__/integration/isolation.test.ts::NFR-SEC-01: protects exactly the 32 orgId-bearing tables, so T1 cannot pass vacuously",
+    "property": "The hand-kept list of orgId-bearing tables forces whoever adds one to touch it. finding_lines (prisma/migrations/20261130100000_findings_area_lines/migration.sql) is the 28th, so the list gains it, the title says 28 and the comment names the migration. Findings by type (prisma/migrations/20261230100000_findings_by_type/migration.sql) add item_decisions, action_confirmations, project_facts and end_notice_log, so the list has 32 and the title says so.",
+    "proof": "The renamed case compares the orgId tables pg_catalog lists with the hand list; it failed listing finding_lines before and passes with it. It failed listing the four new tables before they were added, and passes with them."
   },
   {
     "task": "findings release, task 2 (review fix round 1)",
@@ -4614,5 +4614,37 @@
     "replacedBy": "__tests__/integration/documents-page.test.tsx::NFR-INT-05 (C4 CR-6): another stage's seal that fails its check does not take S-18 down: a line naming the stage stands where the form was, and the issued list and its download stay",
     "property": "A seal failure while the summaries are read leaves the documents page up, with a line in the form's place and the issued list and its download. The log names the seal that failed.",
     "proof": "Only an import goes: the case that made the error by hand was its one user, and the case that replaces it breaks a stored seal. The new sentence joins the import of the copy."
+  },
+  {
+    "task": "step 2, findings by type",
+    "kind": "structure",
+    "changed": "__tests__/integration/v060-idempotency.test.ts::NFR-INT-02 FR-REV-08: every list of retry-keyed tables names exactly the tables with a requestDigest column",
+    "replacedBy": "__tests__/integration/v060-idempotency.test.ts::NFR-INT-02 FR-REV-08: every list of retry-keyed tables names exactly the tables with a requestDigest column",
+    "property": "The lists of retry-keyed tables gain item_decisions and action_confirmations (prisma/migrations/20261230100000_findings_by_type/migration.sql), so there are thirteen. The case read three of the lists from the text of the first migrations; a later migration has replaced those functions, so it reads the functions in force from the database, as the case beside it already did.",
+    "proof": "The same case. It failed with 13 tables found where 11 were expected, and would have compared the old text of functions that no longer run."
+  },
+  {
+    "task": "step 2, findings by type",
+    "kind": "structure",
+    "changed": "__tests__/integration/v060-idempotency.test.ts::NFR-INT-02 FR-REV-08: erase_typed_field's digest-wipe list names exactly the tables with a requestDigest column, read from the database's own copy of the function",
+    "replacedBy": "__tests__/integration/v060-idempotency.test.ts::NFR-INT-02 FR-REV-08: erase_typed_field's digest-wipe list names exactly the tables with a requestDigest column, read from the database's own copy of the function",
+    "property": "The same thirteen tables: erase_typed_field empties the request digest in the two new tables too.",
+    "proof": "The same case. It failed until the migration replaced the function with one whose list names both tables."
+  },
+  {
+    "task": "step 2, findings by type",
+    "kind": "wording",
+    "changed": "__tests__/integration/v060-idempotency.test.ts::(module)",
+    "replacedBy": "__tests__/integration/v060-idempotency.test.ts::NFR-INT-02 FR-REV-08: every list of retry-keyed tables names exactly the tables with a requestDigest column",
+    "property": "The heading and the comment of the group count the tables: thirteen, and a fourteenth would be the next.",
+    "proof": "Both cases of the group run; no other line of the module changed."
+  },
+  {
+    "task": "step 2, findings by type",
+    "kind": "structure",
+    "changed": "__tests__/integration/erasure-documents.test.ts::(module)",
+    "replacedBy": "__tests__/integration/erasure-documents.test.ts::FR-REV-08 NFR-PRIV-07: erase_typed_field nulls the value, its salt and its document's bytes, removes the equal draft value, writes the tombstone, and erases the issue request's digest",
+    "property": "The list of retry-keyed tables gains item_decisions and action_confirmations (prisma/migrations/20261230100000_findings_by_type/migration.sql), which erase_typed_field reads and whose request digest it empties.",
+    "proof": "The named case looks for the request digest in every table of the list, before and after the erasure, so it now looks in the two new tables as well. Only the list and its comment change."
   }
 ]

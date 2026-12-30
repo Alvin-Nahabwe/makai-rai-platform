@@ -236,14 +236,15 @@ async function closedConflict(tx: TenantTx, r: FindingRecord): Promise<FindingCl
 }
 
 /**
- * 1 + the largest findingSeq of the finding's events, mitigation versions and accepted risks; read under `lockFinding`,
+ * 1 + the largest findingSeq of the finding's events, mitigation versions, accepted risks and decisions; read under `lockFinding`,
  * checked by the `finding_seq_assign()` trigger.
  */
 async function nextFindingSeq(tx: TenantTx, findingId: string): Promise<number> {
   const [{ n }] = await tx.$queryRaw<{ n: number }[]>`SELECT (coalesce(max(s), 0) + 1)::int AS n FROM (
     SELECT "findingSeq" AS s FROM "finding_events" WHERE "findingId" = ${findingId}
     UNION ALL SELECT "findingSeq" FROM "mitigation_versions" WHERE "findingId" = ${findingId}
-    UNION ALL SELECT "findingSeq" FROM "accepted_risks" WHERE "findingId" = ${findingId}) AS x`;
+    UNION ALL SELECT "findingSeq" FROM "accepted_risks" WHERE "findingId" = ${findingId}
+    UNION ALL SELECT "findingSeq" FROM "item_decisions" WHERE "findingId" = ${findingId}) AS x`;
   return n;
 }
 

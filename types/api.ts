@@ -216,9 +216,9 @@ export interface PreferencesRequest { reminderEmails: boolean }
 
 /** FR-EXP-02, 6.4. passwordHash and tokenHash values are the string 'withheld'. */
 export type PersonalItemType = 'decision_version' | 'evidence' | 'finding' | 'finding_event' | 'mitigation_version'
-  | 'accepted_risk' | 'stage_review' | 'seal' | 'issued_document' | 'document_event'
+  | 'accepted_risk' | 'item_decision' | 'action_confirmation' | 'stage_review' | 'seal' | 'issued_document' | 'document_event'
   // NFR-PRIV-08: every other allow-list table that names a person.
-  | 'project' | 'document_draft_field' | 'organisation_event' | 'request_receipt' | 'invitation' | 'organisation_agreement'
+  | 'project' | 'project_fact' | 'end_notice' | 'document_draft_field' | 'organisation_event' | 'request_receipt' | 'invitation' | 'organisation_agreement'
   | 'platform_event';
 /**
  * One row that names the person. `kind` is the row's kind or action where the table has one (a draft's document type,

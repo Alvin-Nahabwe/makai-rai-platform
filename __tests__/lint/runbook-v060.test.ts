@@ -605,6 +605,7 @@ describe('deployment.md 12.6: erasure on a controller\'s written instruction', (
       `union all select 'finding_events', e."id", e."findingId", e."findingSeq", to_jsonb(e) from finding_events e ${scope('e')}`,
       `union all select 'mitigation_versions', m."id", m."mitigationId", m."versionNumber", to_jsonb(m) from mitigation_versions m ${scope('m')}`,
       `union all select 'accepted_risks', a."id", a."findingId", a."findingSeq", to_jsonb(a) from accepted_risks a ${scope('a')}`,
+      `union all select 'item_decisions', d."id", coalesce(d."findingId", d."id"), d."number", to_jsonb(d) from item_decisions d where d."orgId" = :'org' and (d."findingId" = :'finding' or exists (select 1 from finding_lines l where l."orgId" = d."orgId" and l."areaFindingId" = :'finding' and (l."id" = d."itemId" or (d."itemId" is null and d."findingId" is null and l."projectId" = d."projectId" and l."questionId" = d."questionId"))))`,
       `select v."id", erase_text_field(v."orgId", :'table', v."id", :'field', :'code', :'ref') from :"table" v`,
       `docker compose --env-file ../.env -f docker-compose.prod.yml exec -T postgres psql -U "$(sed -n 's/^POSTGRES_USER=//p' ../.env)" -d makrai -v ON_ERROR_STOP=1 -c ${LIST_COPY} < /dev/null`,
     ]);
@@ -635,14 +636,14 @@ describe('deployment.md 12.6: erasure on a controller\'s written instruction', (
     const sql = readdirSync('prisma/migrations', { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort()
       .map((d) => readFileSync(join('prisma/migrations', d, 'migration.sql'), 'utf8')).filter((text) => /FUNCTION\s+erase_text_field\s*\(/.test(text)).at(-1)!;
     const erasable = [...sql.matchAll(/^\s+\('(\w+)',\s+'(\w+)',\s+'(\w+)',\s+'\w+'\),?$/gm)].map((m) => ({ table: m[1]!, field: m[2]! }));
-    expect(erasable).toHaveLength(15);
+    expect(erasable).toHaveLength(19);
     // Every text of an answer is offered at the step's prompt.
     const prompt = fenced(section('### 12.6')).find((l) => l.startsWith("read -r -p 'Field, "))!;
     for (const e of erasable.filter((x) => x.table === 'decision_versions')) expect(prompt).toContain(e.field);
     const code = fenced(section('### 12.6')).join('\n');
     const listed = [...code.matchAll(/(?:select|union all select) '(\w+)'(?: as tbl)?,/g)].map((m) => m[1]!);
     const fields = [...code.match(/unnest\(array\[([^\]]*)\]\)/)![1]!.matchAll(/'(\w+)'/g)].map((m) => m[1]!);
-    expect(listed.sort()).toEqual(['accepted_risks', 'finding_events', 'findings', 'mitigation_versions']);
+    expect(listed.sort()).toEqual(['accepted_risks', 'finding_events', 'findings', 'item_decisions', 'mitigation_versions']);
     // Evidence, the answer itself and a review's "prepared for" are erased by their own steps.
     const own = ['decision_versions', 'evidence', 'stage_reviews'];
     expect([...new Set(erasable.filter((e) => !own.includes(e.table)).map((e) => e.field))].sort()).toEqual(fields.sort());

@@ -571,18 +571,22 @@ const ITEM_SOURCES: readonly ItemSource[] = [
   { type: 'finding_event', table: 'finding_events', date: 'at', people: [['byId', 'entered']] },
   { type: 'mitigation_version', table: 'mitigation_versions', date: 'receivedAt', people: [['enteredById', 'entered'], ['ownerUserId', 'owns']] },
   { type: 'accepted_risk', table: 'accepted_risks', date: 'receivedAt', people: [['enteredById', 'entered'], ['acceptedByUserId', 'accepted']] },
+  { type: 'item_decision', table: 'item_decisions', date: 'receivedAt', people: [['enteredById', 'entered'], ['decidedByUserId', 'decided']], kind: 'kind' },
+  { type: 'action_confirmation', table: 'action_confirmations', date: 'receivedAt', people: [['confirmedById', 'entered']] },
   { type: 'stage_review', table: 'stage_reviews', date: 'openedAt', people: [['openedById', 'entered']] },
   { type: 'seal', table: 'seals', date: 'sealedAt', people: [['sealedById', 'entered']] },
   { type: 'issued_document', table: 'issued_documents', date: 'issuedAt', people: [['issuedById', 'entered']] },
   { type: 'document_event', table: 'document_events', date: 'at', people: [['byId', 'entered']] },
   { type: 'project', table: 'projects', date: 'createdAt', people: [['createdById', 'entered']] },
+  { type: 'project_fact', table: 'project_facts', date: 'at', people: [['byId', 'entered']], kind: 'fact' },
+  { type: 'end_notice', table: 'end_notice_log', date: 'at', people: [['userId', 'named']] },
   { type: 'document_draft_field', table: 'document_draft_fields', date: 'updatedAt', people: [['updatedById', 'entered']], kind: 'documentType' },
   { type: 'organisation_event', table: 'organisation_events', date: 'at', people: [['actorId', 'acted'], ['targetUserId', 'named']], kind: 'action' },
   { type: 'request_receipt', table: 'request_receipts', date: 'createdAt', people: [['actorUserId', 'entered']], kind: 'route' },
   { type: 'invitation', table: 'invitations', date: 'createdAt', people: [['invitedById', 'entered']], kind: 'kind', byEmail: { column: 'email', own: ['email', 'acceptedAt'] } },
 ];
 /**
- * The tables personalExport reads for items (NFR-PRIV-08's test compares them with the allow-list): the fifteen read
+ * The tables personalExport reads for items (NFR-PRIV-08's test compares them with the allow-list): the nineteen read
  * per membership, and platform_events and organization_agreements, read across every organisation by
  * `personalPlatformRows` (lib/data/definer.ts).
  */

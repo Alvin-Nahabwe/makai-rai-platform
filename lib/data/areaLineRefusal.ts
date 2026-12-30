@@ -21,10 +21,12 @@ export class AreaLineRefusedError extends AppError {
   }
 }
 
-/** The six refusals of the `finding_lines_check_refs` trigger (migration 20261130100000_findings_area_lines), by their fixed wording. */
+/** The eight refusals of the `finding_lines_check_refs` trigger (migration 20261230100000_findings_by_type), by their fixed wording. */
 const CHECK_REFS: ReadonlyArray<[RegExp, string]> = [
   [/^finding_lines: area finding \S+ not found$/, 'area_finding_not_found'],
   [/^finding_lines: finding \S+ is not an area finding$/, 'not_area_finding'],
+  [/^finding_lines: finding \S+ is of another type$/, 'other_type'],
+  [/^finding_lines: finding \S+ is about another question$/, 'other_question'],
   [/^finding_lines: area finding \S+ is of another project or stage$/, 'area_finding_scope'],
   [/^finding_lines: decision version \S+ not found$/, 'version_not_found'],
   [/^finding_lines: decision version \S+ is of another project, stage or question$/, 'version_scope'],

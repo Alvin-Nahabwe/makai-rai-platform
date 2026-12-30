@@ -209,7 +209,8 @@ async function nextFindingSeq(orgId: string, findingId: string): Promise<number>
   const [{ n }] = await testDb.$queryRaw<{ n: number }[]>`SELECT (coalesce(max(s), 0) + 1)::int AS n FROM (
     SELECT "findingSeq" s FROM finding_events WHERE "orgId" = ${orgId} AND "findingId" = ${findingId}
     UNION ALL SELECT "findingSeq" FROM mitigation_versions WHERE "orgId" = ${orgId} AND "findingId" = ${findingId}
-    UNION ALL SELECT "findingSeq" FROM accepted_risks WHERE "orgId" = ${orgId} AND "findingId" = ${findingId}) x`;
+    UNION ALL SELECT "findingSeq" FROM accepted_risks WHERE "orgId" = ${orgId} AND "findingId" = ${findingId}
+    UNION ALL SELECT "findingSeq" FROM item_decisions WHERE "orgId" = ${orgId} AND "findingId" = ${findingId}) x`;
   return n;
 }
 

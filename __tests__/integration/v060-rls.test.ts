@@ -39,6 +39,7 @@ const CONTRACT_APP_GRANTS: Record<string, string[]> = {
   document_events: ['INSERT', 'SELECT'], organisation_events: ['INSERT', 'SELECT'],
   reminder_log: ['INSERT', 'SELECT'], document_draft_fields: ['INSERT', 'SELECT', 'UPDATE'], request_receipts: ['INSERT', 'SELECT'],
   tombstones: ['SELECT'], organization_agreements: ['SELECT'],
+  item_decisions: ['INSERT', 'SELECT'], action_confirmations: ['INSERT', 'SELECT'], project_facts: ['INSERT', 'SELECT'], end_notice_log: ['INSERT', 'SELECT'],
   password_reset_tokens: [], known_devices: [], platform_events: [],
 };
 const NEW_TABLES = Object.keys(CONTRACT_APP_GRANTS);
@@ -48,6 +49,8 @@ type Ids = {
   decision: string; finding: string; mitigationVersion: string; stageReview: string; seal: string; document: string;
   /** A Partly decision version, its question, and an area finding of `project` in its stage (design §6.1), for finding_lines. */
   lineDecision: string; lineQuestion: string; areaFinding: string;
+  /** A mitigation version that is done, for action_confirmations. */
+  doneMitigation: string;
 };
 type Builder = (ids: Ids, orgId: string) => [string, unknown[]];
 
@@ -91,6 +94,15 @@ const BUILDERS: Record<string, Builder> = {
   mitigation_evidence: (i, o) => [`INSERT INTO mitigation_evidence ("orgId", "versionId", "evidenceId") VALUES ($1, $2, $3)`, [o, i.mitigationVersion, i.evidence]],
   accepted_risks: (i, o) => [`INSERT INTO accepted_risks (id, "orgId", "findingId", reason, "enteredById", "enteredByRole", "requestId", "requestDigest")
     VALUES ($1, $2, $3, 'r', $4, 'owner', $5, $6)`, [randomUUID(), o, i.finding, i.user, ...req()]],
+  // Findings by type. The decision is about a finding raised by hand, the confirmation about a version that another person marked done.
+  item_decisions: (i, o) => [`INSERT INTO item_decisions (id, "orgId", "projectId", stage, "findingId", kind, bearer, "lastDay", "endsAt", "enteredById", "enteredByRole", "requestId", "requestDigest")
+    VALUES ($1, $2, $3, 'pre-processing', $4, 'accepted', 'project', '2027-06-30', '2027-06-30T21:00:00Z', $5, 'owner', $6, $7)`, [randomUUID(), o, i.project, i.finding, i.user, ...req()]],
+  done_mitigation: (i, o) => [`INSERT INTO mitigation_versions (id, "orgId", "findingId", "mitigationId", "versionNumber", what, "ownerUserId", "dueDate", status, kind, "enteredById", "enteredByRole", "requestId", "requestDigest")
+    VALUES ($1, $2, $3, $4, 1, 'w', $5, '2026-11-10', 'done', 'action', $5, 'owner', $6, $7)`, [randomUUID(), o, i.finding, randomUUID(), i.user, ...req()]],
+  action_confirmations: (i, o) => [`INSERT INTO action_confirmations (id, "orgId", "versionId", "confirmedById", "confirmedByRole", "requestId", "requestDigest") VALUES ($1, $2, $3, $4, 'admin', $5, $6)`,
+    [randomUUID(), o, i.doneMitigation, randomUUID(), ...req()]],
+  project_facts: (i, o) => [`INSERT INTO project_facts (id, "orgId", "projectId", fact, number, value) VALUES ($1, $2, $3, 'development_stage', $4, 'testing')`, [randomUUID(), o, i.project, Math.floor(Math.random() * 1e9) + 1]],
+  end_notice_log: (i, o) => [`INSERT INTO end_notice_log (id, "orgId", "projectId", "lastDay", "userId", attempt, outcome) VALUES ($1, $2, $3, '2027-06-30', $4, 1, 'claimed')`, [randomUUID(), o, i.project, randomUUID()]],
   stage_reviews: (i, o) => [`INSERT INTO stage_reviews (id, "orgId", "projectId", stage, "numberInStage", "openedById", "requestId", "requestDigest")
     VALUES ($1, $2, $3, 'pre-processing', (SELECT coalesce(max("numberInStage"), 0) + 1 FROM stage_reviews WHERE "orgId" = $2 AND "projectId" = $3), $4, $5, $6)`,
     [randomUUID(), o, i.project, i.user, ...req()]],
@@ -153,6 +165,11 @@ async function buildOrg(label: string): Promise<Ids> {
   await insert('mitigation_versions', 'mitigationVersion');
   await insert('mitigation_evidence');
   await insert('accepted_risks');
+  await insert('item_decisions');
+  await insert('done_mitigation', 'doneMitigation');
+  await insert('action_confirmations');
+  await insert('project_facts');
+  await insert('end_notice_log');
   await insert('stage_reviews', 'stageReview');
   await insert('seals', 'seal');
   await insert('issued_documents', 'document');
@@ -367,7 +384,7 @@ describe('v0.6.0 step 3: tenant tables under forced RLS', () => {
     const salts = await one(owner, `SELECT c.relname AS t, a.attname AS col, pg_get_expr(d.adbin, d.adrelid) AS e, format_type(a.atttypid, a.atttypmod) AS type, a.attnotnull AS nn
       FROM pg_attribute a JOIN pg_class c ON c.oid = a.attrelid LEFT JOIN pg_attrdef d ON d.adrelid = a.attrelid AND d.adnum = a.attnum
       WHERE c.relnamespace = 'public'::regnamespace AND c.relkind = 'r' AND a.attname LIKE '%Salt' AND NOT a.attisdropped ORDER BY 1, 2`);
-    expect(salts.length).toBe(15);
+    expect(salts.length).toBe(19);
     for (const s of salts) expect(s).toMatchObject({ e: stored, type: 'bytea', nn: false });
   });
 

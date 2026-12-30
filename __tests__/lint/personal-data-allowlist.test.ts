@@ -28,6 +28,8 @@ const V060_MODELS = [
   'User', 'ConsentRecord', 'Invitation', 'Project', 'Evidence',
   // created by the findings release (20261130100000_findings_area_lines)
   'FindingLine',
+  // created by findings by type (20261230100000_findings_by_type)
+  'ItemDecision', 'ProjectFact', 'ActionConfirmation', 'EndNoticeLog',
 ];
 
 /** SRS 5.8: the "Where" column. */

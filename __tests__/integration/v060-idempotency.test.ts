@@ -301,12 +301,12 @@ describe('idempotentWrite, receipt mode (owner answer A1)', () => {
  * erase_evidence_bytes (migration 20261030000500_v060_05_functions), the operator's column
  * grant on "requestDigest" (same migration, read here from the catalogue), and erase_typed_field's
  * digest-wipe loop (migration 20261101000000_rev_b_erase_typed_field, read here from the
- * database's own copy of the function). A twelfth table with
+ * database's own copy of the function). A fourteenth table with
  * the request columns, or one list missing a table, would let a retry, an erasure or the
  * operator's exception miss it, so each is compared with the tables the database shows with a
  * "requestDigest" column (and the same set with "requestId").
  */
-describe('the eleven retry-keyed tables (re-review of C4 item 2)', () => {
+describe('the thirteen retry-keyed tables (re-review of C4 item 2)', () => {
   const names = (list: string) => [...list.matchAll(/'([a-z_]+)'/g)].map((m) => m[1]).sort();
   const tablesWith = async (column: string) => (await testDb.$queryRaw<{ t: string }[]>`
     SELECT table_name::text AS t FROM information_schema.columns
@@ -314,27 +314,27 @@ describe('the eleven retry-keyed tables (re-review of C4 item 2)', () => {
 
   it('NFR-INT-02 FR-REV-08: every list of retry-keyed tables names exactly the tables with a requestDigest column', async () => {
     const truth = await tablesWith('requestDigest');
-    expect(truth).toHaveLength(11);
+    expect(truth).toHaveLength(13);
     expect(await tablesWith('requestId')).toEqual(truth);
 
     const typeSrc = readFileSync('lib/data/idempotency.ts', 'utf8').match(/export type IdempotentTable =([^;]*);/);
-    const m01 = readFileSync('prisma/migrations/20261030000100_v060_01_roles_helpers/migration.sql', 'utf8')
-      .match(/has_digest := TG_TABLE_NAME IN \(([^)]*)\)/);
-    const m05 = [...readFileSync('prisma/migrations/20261030000500_v060_05_functions/migration.sql', 'utf8')
-      .matchAll(/FOREACH t IN ARRAY ARRAY\[([^\]]*)\] LOOP\s*EXECUTE format\('UPDATE public\.%I SET "requestDigest" = ''erased''/g)];
+    const inForce = async (signature: string) => (await testDb.$queryRaw<{ def: string }[]>`SELECT pg_get_functiondef(${signature}::regprocedure) AS def`)[0].def;
+    const refusal = (await inForce('public.record_refuse_change()')).match(/has_digest := TG_TABLE_NAME IN \(([^)]*)\)/);
+    const wipes = async (signature: string) => [...(await inForce(signature)).matchAll(/FOREACH t IN ARRAY ARRAY\[([^\]]*)\] LOOP\s*EXECUTE format\('UPDATE public\.%I SET "requestDigest" = ''erased''/g)];
+    const [text, bytes] = [await wipes('public.erase_text_field(text,text,text,text,text,text)'), await wipes('public.erase_evidence_bytes(text,text,text,text)')];
     const granted = (await testDb.$queryRaw<{ t: string }[]>`
       SELECT table_name::text AS t FROM information_schema.column_privileges
       WHERE table_schema = 'public' AND grantee = 'makrai_operator_fn' AND column_name = 'requestDigest'
         AND privilege_type = 'UPDATE' ORDER BY 1`).map((r) => r.t);
 
     expect(typeSrc, 'IdempotentTable found').not.toBeNull();
-    expect(m01, 'has_digest list found').not.toBeNull();
-    expect(m05, 'both digest-wipe loops found').toHaveLength(2);
+    expect(refusal, 'has_digest list found').not.toBeNull();
+    expect([text.length, bytes.length], 'one digest-wipe loop in each function').toEqual([1, 1]);
     expect({
       IdempotentTable: names(typeSrc![1]),
-      record_refuse_change: names(m01![1]),
-      erase_text_field: names(m05[0][1]),
-      erase_evidence_bytes: names(m05[1][1]),
+      record_refuse_change: names(refusal![1]),
+      erase_text_field: names(text[0][1]),
+      erase_evidence_bytes: names(bytes[0][1]),
       operator_grant: granted,
     }).toEqual({
       IdempotentTable: truth, record_refuse_change: truth, erase_text_field: truth, erase_evidence_bytes: truth, operator_grant: truth,
@@ -343,11 +343,11 @@ describe('the eleven retry-keyed tables (re-review of C4 item 2)', () => {
 
   it("NFR-INT-02 FR-REV-08: erase_typed_field's digest-wipe list names exactly the tables with a requestDigest column, read from the database's own copy of the function", async () => {
     const truth = await tablesWith('requestDigest');
-    expect(truth).toHaveLength(11);
+    expect(truth).toHaveLength(13);
     const [{ def }] = await testDb.$queryRaw<{ def: string }[]>`
       SELECT pg_get_functiondef('public.erase_typed_field(text,text,text,text,text)'::regprocedure) AS def`;
     const loops = [...def.matchAll(/FOREACH t IN ARRAY ARRAY\[([^\]]*)\] LOOP\s*EXECUTE format\('UPDATE public\.%I SET "requestDigest" = ''erased''/g)];
     expect(loops, 'one digest-wipe loop found in the stored source of erase_typed_field').toHaveLength(1);
-    expect(names(loops[0][1])).toEqual(truth);   // the eleven, by the database's own column list
+    expect(names(loops[0][1])).toEqual(truth);   // the thirteen, by the database's own column list
   });
 });

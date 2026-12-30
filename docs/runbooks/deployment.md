@@ -3424,8 +3424,10 @@ order by v."versionNumber";
 SQL
 ```
 
-For a finding, list every text that it and its mitigations, accepted risks and events hold. Each line
-is the table, the field, the record id, the number in that record, and the row id:
+For a finding, list every text that it and its mitigations, accepted risks, decisions and events hold.
+The texts of one decision are kept and erased together, in the field `texts`; the list also names a
+decision about the finding's question that belongs to no finding. Each line is the table, the field,
+the record id, the number in that record, and the row id:
 
 ```bash
 read -r -p 'Organisation id: ' ORG
@@ -3437,7 +3439,8 @@ from (
   union all select 'finding_events', e."id", e."findingId", e."findingSeq", to_jsonb(e) from finding_events e where e."orgId" = :'org' and e."findingId" = :'finding'
   union all select 'mitigation_versions', m."id", m."mitigationId", m."versionNumber", to_jsonb(m) from mitigation_versions m where m."orgId" = :'org' and m."findingId" = :'finding'
   union all select 'accepted_risks', a."id", a."findingId", a."findingSeq", to_jsonb(a) from accepted_risks a where a."orgId" = :'org' and a."findingId" = :'finding'
-) x cross join unnest(array['title', 'description', 'reason', 'what', 'changeNote', 'closureNote', 'cancelReason', 'lookAgainNote']) as k(field)
+  union all select 'item_decisions', d."id", coalesce(d."findingId", d."id"), d."number", to_jsonb(d) from item_decisions d where d."orgId" = :'org' and (d."findingId" = :'finding' or exists (select 1 from finding_lines l where l."orgId" = d."orgId" and l."areaFindingId" = :'finding' and (l."id" = d."itemId" or (d."itemId" is null and d."findingId" is null and l."projectId" = d."projectId" and l."questionId" = d."questionId"))))
+) x cross join unnest(array['title', 'description', 'reportedBy', 'reportedHow', 'reason', 'what', 'changeNote', 'closureNote', 'cancelReason', 'heldBy', 'lookAgainNote', 'texts']) as k(field)
 where x.j ->> k.field <> ''
 order by 1, 2, 3, 4;
 SQL
@@ -3447,8 +3450,8 @@ Compare the list with the instruction **before** erasing; an erasure cannot be u
 erases one field in every line of the list that has the same table, field and record id:
 
 - For `mitigation_versions` those lines are the versions of one mitigation.
-- For `accepted_risks` and `finding_events` the record id is the finding, so the lines are separate
-  entries, perhaps by different people. If the instruction covers only some of them, do not use this
+- For `accepted_risks`, `finding_events` and a decision on a finding raised by hand the record id is the
+  finding, so the lines are separate entries, perhaps by different people. If the instruction covers only some of them, do not use this
   command: erase each with the single call above, with the row id at the end of its line.
 
 Type the table, the field and the record id. It must print one line for each line you meant. Run it

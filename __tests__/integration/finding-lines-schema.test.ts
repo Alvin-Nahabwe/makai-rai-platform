@@ -204,7 +204,7 @@ describe('finding_lines integrity (finding_lines_check_refs)', () => {
     const dv = await decision(A, { questionId: 'Q-PP-17' });
     const af = await finding(A);
     await line(A, { areaFindingId: af, questionId: 'Q-PP-17', decisionVersionId: dv });
-    await expect(line(A, { areaFindingId: af, questionId: 'Q-PP-17', decisionVersionId: dv })).rejects.toThrow(/finding_lines_orgId_areaFindingId_questionId_key/);
+    await expect(line(A, { areaFindingId: af, questionId: 'Q-PP-17', decisionVersionId: dv })).rejects.toThrow(/finding_lines_area_question_key/);
   });
 
   it('refuses, as the owner role, a line pointing at another organisation\'s area finding (not found in the line\'s organisation)', async () => {
@@ -316,7 +316,7 @@ describe('finding_lines tenancy and append-only rules (design §3)', () => {
   });
 
   it('refuses UPDATE, DELETE and TRUNCATE for makrai_app and for the table owner', async () => {
-    for (const sql of [`UPDATE finding_lines SET "questionId" = 'Q-X' WHERE id = '${lineId}'`, `DELETE FROM finding_lines WHERE id = '${lineId}'`, `TRUNCATE finding_lines`]) {
+    for (const sql of [`UPDATE finding_lines SET "questionId" = 'Q-X' WHERE id = '${lineId}'`, `DELETE FROM finding_lines WHERE id = '${lineId}'`, `TRUNCATE finding_lines CASCADE`]) {
       await expect(asApp(A.org, sql), `app: ${sql}`).rejects.toThrow(/permission denied/);
       await expect(owner.query(sql), `owner: ${sql}`).rejects.toThrow(/^finding_lines is append-only: (UPDATE|DELETE|TRUNCATE) refused/);
     }

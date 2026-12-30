@@ -12,12 +12,13 @@ import { resetDb } from '../helpers/db';
  */
 
 /** Every "(db)" time column of 00-contract.md's New models rows, and the clock each uses; finding_lines.linkedAt is
- * the findings release's (design §6.1). */
+ * the findings release's (design §6.1), and four tables come with findings by type. */
 const DB_TIME_COLUMNS = [
-  ['accepted_risks', 'receivedAt', 'clock'], ['decision_versions', 'receivedAt', 'clock'], ['document_events', 'at', 'clock'],
-  ['finding_events', 'at', 'clock'], ['finding_lines', 'linkedAt', 'clock'],
-  ['findings', 'raisedAt', 'clock'], ['mitigation_versions', 'receivedAt', 'clock'],
+  ['accepted_risks', 'receivedAt', 'clock'], ['action_confirmations', 'receivedAt', 'clock'], ['decision_versions', 'receivedAt', 'clock'], ['document_events', 'at', 'clock'],
+  ['end_notice_log', 'at', 'clock'], ['finding_events', 'at', 'clock'], ['finding_lines', 'linkedAt', 'clock'],
+  ['findings', 'raisedAt', 'clock'], ['item_decisions', 'receivedAt', 'clock'], ['mitigation_versions', 'receivedAt', 'clock'],
   ['organisation_events', 'at', 'clock'], ['organization_agreements', 'recordedAt', 'clock'], ['platform_events', 'at', 'clock'],
+  ['project_facts', 'at', 'clock'],
   ['reminder_log', 'at', 'clock'], ['request_receipts', 'createdAt', 'clock'], ['seals', 'sealedAt', 'transaction'],
   ['stage_reviews', 'openedAt', 'clock'], ['tombstones', 'at', 'clock'],
 ].map(([table, column, clock]) => ({ table, column, clock }));

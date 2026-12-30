@@ -1,8 +1,9 @@
 /**
  * The one registry of append-only tables in the schema code (NFR-INT-01 target). Each
  * refuses UPDATE, DELETE and TRUNCATE for every role, the owner included, also in replica
- * mode, through the refusal triggers of the v0.6.0 migrations (`record_refuse_change()`), or,
- * for `integrity_log`, its own `integrity_log_append_only` trigger.
+ * mode, through the refusal triggers of the migrations (`record_refuse_change()`), or, for `integrity_log`, its own
+ * `integrity_log_append_only` trigger. A row of `project_facts` goes with its project, when that is
+ * deleted, and in no other way.
  *
  * `__tests__/integration/v060-append-only.test.ts` diffs this list against a second copy
  * written out in that test and against the triggers pg_trigger holds, so a table cannot be
@@ -22,6 +23,10 @@ export const APPEND_ONLY_TABLES: readonly string[] = Object.freeze([
   'finding_events',
   'mitigation_versions',
   'accepted_risks',
+  'item_decisions',
+  'action_confirmations',
+  'project_facts',
+  'end_notice_log',
   'stage_reviews',
   'seals',
   'issued_documents',
