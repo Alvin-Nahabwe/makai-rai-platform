@@ -1,6 +1,7 @@
 /* The parts of an answer, under the reason: a rule above them, one measure for their line, and a quiet button to clear a choice. */
 .answer-parts { margin-block-end: var(--space-6); padding-block-start: var(--space-4); border-block-start: 1px solid var(--color-border-container); }
 .answer-parts__heading { margin: 0 0 var(--space-1); }
+.answer-parts__heading--alone { margin-block-end: var(--space-4); }
 .answer-parts__lead { margin: 0 0 var(--space-4); max-inline-size: var(--measure-reading); color: var(--color-ink-muted); }
 .answer-parts__choice { margin-block-end: var(--space-5); }
 .answer-parts .ui-radio-cards { margin-block-end: 0; }

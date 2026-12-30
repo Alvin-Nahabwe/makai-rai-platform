@@ -8,6 +8,7 @@ import { STANDING_COPY } from '@/lib/question/standing/copy';
 const { tooLong: _tooLong, ...exception } = EXCEPTION_CHECKS;
 export const DECISION_FIELDS_COPY = Object.freeze({
   ...exception,
+  decidedOn: 'Enter the day it was decided.', decidedOnLater: 'This day is in the future. Enter the day it was decided.',
   items: 'Choose at least one open question of this finding.',
   ruleBehind: 'This finding holds a question with a rule behind it that is not settled yet. Such a question cannot be accepted as a risk. Settle it first, or record an exception when you answer it again.',
   ruleWithoutException: 'This finding holds a question with a rule behind it that is not settled yet. Such a question cannot be accepted as a risk. Settle it first.',

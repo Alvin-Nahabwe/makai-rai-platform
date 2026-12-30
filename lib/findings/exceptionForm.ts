@@ -28,8 +28,8 @@ export function exceptionErrors(x: ExceptionDraft, today: CalendarDate): FieldEr
   say(x.covers === '', 'covers', M.covers);
   text('reference', null, SHORT_MAX);
   const [granted, last] = [exceptionDay(x.decidedOn), exceptionDay(x.lastDay)];
-  say(granted === null, 'decidedOn', M.decidedOn);
-  say(granted !== null && granted > today, 'decidedOn', M.decidedOnLater);
+  say(granted === null, 'decidedOn', M.grantedOn);
+  say(granted !== null && granted > today, 'decidedOn', M.grantedOnLater);
   say(x.noLastDay ? !untouched(x.lastDay) : last === null, 'lastDay', M.lastDayOrNone);
   say(!x.noLastDay && last !== null && last < today, 'lastDay', M.lastDayPast);
   return errors;

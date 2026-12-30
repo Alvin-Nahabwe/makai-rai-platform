@@ -149,10 +149,10 @@ describe('a decision that stands', () => {
   const found = { status: 'done' as const, parts: { codes: { result: 'concern' }, texts: {} } };
   it('is asked about under the answers that need it, with what was decided and what each reply does', () => {
     show(CONCERN, { status: 'done' });
-    expect(screen.queryByRole('group', { name: 'Is it worse than what was accepted?' })).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Is it worse than what was accepted? (required)' })).toBeNull();
     cleanup();
     show(CONCERN, found);
-    const group = screen.getByRole('group', { name: 'Is it worse than what was accepted?' });
+    const group = screen.getByRole('group', { name: 'Is it worse than what was accepted? (required)' });
     expect(document.body.textContent).toContain('This problem is accepted as a risk until 30 Jun 2027.');
     expect(document.body.textContent).toContain('We check by hand.');
     expect([...group.querySelectorAll('.ui-radio-card__help')].map((p) => p.textContent)).toEqual([
@@ -165,9 +165,9 @@ describe('a decision that stands', () => {
   it('gives way to an exception that is recorded with the answer', () => {
     const data = panel('Q-PP-14', { items: { says: {}, asks: { partly: 'covers' }, standing: { ...accepted.standing!, kind: 'exception', lastDay: null } } });
     show(data, { status: 'partly' });
-    expect(screen.getByRole('group', { name: 'Does the exception cover everything that is still missing?' })).toBeTruthy();
+    expect(screen.getByRole('group', { name: 'Does the exception cover everything that is still missing? (required)' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'A body with the authority granted an exception' }));
-    expect(screen.queryByRole('group', { name: 'Does the exception cover everything that is still missing?' })).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Does the exception cover everything that is still missing? (required)' })).toBeNull();
   });
   it('loses its reply when the answer or the result changes, and keeps it otherwise', () => {
     const d = draft(CONCERN, { ...found, standing: { decisionId: 'd1', reply: 'no' } });

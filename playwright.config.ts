@@ -27,7 +27,7 @@ const FIXTURE_CONTENT_ROOT = path.join(process.cwd(), '__tests__', 'fixtures', '
 // (`running-0.0.3/` holds only an index.json and links to the version folders), so e2e/findings-areas.spec.ts
 // can drive area findings; `E2E_CONTENT=parts` serves the first five with 0.0.5-fixture running, whose questions ask for the
 // parts of an answer (e2e/answer-parts.spec.ts); `E2E_CONTENT=typed` serves the first eight with 0.0.8-fixture running, whose
-// questions all have a type (e2e/findings-typed.spec.ts). Opt-in, fixed values: every other run keeps 0.0.1-fixture running.
+// questions all have a type (e2e/findings-typed.spec.ts, e2e/answers-typed.spec.ts). Opt-in, fixed values: every other run keeps 0.0.1-fixture running.
 const CONTENT_ROOT = contentRootOf(process.env.E2E_CONTENT, FIXTURE_CONTENT_ROOT);
 
 export default defineConfig({

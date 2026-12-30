@@ -76,7 +76,7 @@ class Reader {
     const noLastDay = this.b.noLastDay === true && this.b.lastDay === null;
     return {
       body: this.text('body', M.body, SHORT_MAX), coverage: this.text('coverage', M.coverage), covers: this.choice('covers', COVERS, M.covers),
-      reference: this.optionalText('reference'), decidedOn: this.date('decidedOn', M.decidedOn), lastDay: noLastDay ? null : this.date('lastDay', M.lastDayOrNone), noLastDay,
+      reference: this.optionalText('reference'), decidedOn: this.date('decidedOn', M.grantedOn), lastDay: noLastDay ? null : this.date('lastDay', M.lastDayOrNone), noLastDay,
       evidenceId: this.optionalId('evidenceId', M.evidenceId),
     };
   }

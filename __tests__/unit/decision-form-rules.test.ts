@@ -73,7 +73,7 @@ describe('a box that is wrong', () => {
     ['a day that does not exist', 'accepted', { lastDay: NOT_A_DAY }, { lastDay: M.lastDay }],
     ['a half-typed day in an optional box', 'not_examining', { lastDay: { day: '3', month: '', year: '' } }, { lastDay: M.lastDay }],
     ['a last day that has passed', 'accepted', { lastDay: day('2027-06-19') }, { lastDay: M.lastDayPast }],
-    ['a day of decision in the future', 'exception', { decidedOn: day('2027-06-21') }, { decidedOn: M.decidedOnLater }],
+    ['a day of decision in the future', 'exception', { decidedOn: day('2027-06-21') }, { decidedOn: M.grantedOnLater }],
     ['a last day and "It has no last day"', 'exception', { noLastDay: true }, { lastDay: M.lastDayOrNone }],
   ])('%s', (_name, kind, over, want) => { expect(form(kind, { ...FULL, ...over })).toEqual(want); });
   it('allows today as the last day and as the day of the decision', () => { expect(form('exception', { ...FULL, lastDay: day(TODAY), decidedOn: day(TODAY) })).toEqual({}); });

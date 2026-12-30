@@ -51,7 +51,7 @@ function ExceptionBlock({ draft, records, onDraft, errors, disabled }: Omit<Deci
   const letterId = boxId('exception.evidenceId');
   return (
     <div className="answer-parts" role="group" aria-labelledby="decision-exception-heading" id={boxId('exception')} tabIndex={-1}>
-      <h3 id="decision-exception-heading" className="answer-parts__heading">{waived ? X.headingWaiver : X.heading}</h3>
+      <h3 id="decision-exception-heading" className="answer-parts__heading answer-parts__heading--alone">{waived ? X.headingWaiver : X.heading}</h3>
       <ExceptionFields
         prefix={boxId('exception.')} value={value} disabled={disabled} error={(f) => error(`exception.${f}`)} onChange={change}
         letter={records.length === 0 ? <p id={letterId} tabIndex={-1} className="answer-parts__lead">{X.noRecords}</p> : (

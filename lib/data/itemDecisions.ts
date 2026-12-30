@@ -118,10 +118,10 @@ async function linkable(tx: TenantTx, projectId: string, evidenceId: string | nu
   }
 }
 
-/** The days of an exception: it was granted by today, and holds today at least. */
-function checkDays(d: { decidedOn: CalendarDate | null; lastDay: CalendarDate | null }, today: CalendarDate, prefix = ''): void {
+/** The days of a decision: it was made, or an exception granted, by today, and holds today at least. `later`: what is said of a day after today. */
+function checkDays(d: { decidedOn: CalendarDate | null; lastDay: CalendarDate | null }, today: CalendarDate, later: string = M.decidedOnLater, prefix = ''): void {
   const errors = [
-    ...(d.decidedOn !== null && d.decidedOn > today ? [{ field: `${prefix}decidedOn`, message: M.decidedOnLater }] : []),
+    ...(d.decidedOn !== null && d.decidedOn > today ? [{ field: `${prefix}decidedOn`, message: later }] : []),
     ...(d.lastDay !== null && d.lastDay < today ? [{ field: `${prefix}lastDay`, message: M.lastDayPast }] : []),
   ];
   if (errors.length > 0) throw new ValidationFailed(errors);
@@ -326,7 +326,7 @@ export async function recordException(ctx: OrgContext, actor: Actor, a: Exceptio
       await assertProjectWritable(tx, projectId);
       const { chosen } = await lockItems(tx, projectId, req.items, () => []);
       if (chosen.some((c) => c.item.ruleBehind !== 'exception')) throw new ValidationFailed([{ field: 'kind', message: DECISION_REFUSALS.kindNotForItem }]);
-      checkDays(req, eatDate(new Date()));
+      checkDays(req, eatDate(new Date()), M.grantedOnLater);
       await linkable(tx, projectId, req.evidenceId);
       return insertForEach(tx, ctx, actor, chosen, exceptionDetails(req), { requestId: req.requestId, digest });
     },
@@ -391,7 +391,7 @@ export type WithAnswer = { exception?: ExceptionBoxes; standing?: { decisionId: 
 
 /** The checks of an exception that comes with an answer, before anything is stored. */
 export async function checkExceptionOfAnswer(tx: TenantTx, projectId: string, x: ExceptionBoxes): Promise<void> {
-  checkDays(x, eatDate(new Date()), 'exception.');
+  checkDays(x, eatDate(new Date()), M.grantedOnLater, 'exception.');
   await linkable(tx, projectId, x.evidenceId, 'exception.evidenceId');
 }
 
