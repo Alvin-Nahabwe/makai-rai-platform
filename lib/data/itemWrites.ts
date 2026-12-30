@@ -2,7 +2,6 @@ import { acceptanceStands } from '@/lib/data/areaFindings';
 import { AreaLineRefusedError, classifyAreaWriteRefusal } from '@/lib/data/areaLineRefusal';
 import { derivedRequestId } from '@/lib/data/idempotency';
 import { itemsWithStates, readItemInputs, type ItemAnswer, type ItemInputs, type ItemRow } from '@/lib/data/items';
-import type { LineState } from '@/lib/data/oldFindings';
 import type { OrgContext, TenantTx } from '@/lib/data/tenant';
 import { loadContent, runningContent } from '@/lib/content/loader';
 import { ruleKindOf, usesTypedFindings } from '@/lib/content/typedFindings';
@@ -67,19 +66,18 @@ export async function raiseAfterEnding(tx: TenantTx, ctx: OrgContext, ended: Pic
 }
 
 /**
- * After a done action closed a finding from before findings had types: the items that the answers of its short `lines` raise. The action
- * says that something was done, the answers still say that it is missing, and nothing else would keep that on the list. The kind, the rule and
- * the due point are those of the question as it runs, unless the answer was given under content with types. The caller holds the keys of
- * `lockAreasOfOldFinding`. Nothing under running content without types.
+ * The items that the current answers to `questionIds` raise, for questions of a finding from before findings had types that no longer keeps
+ * them on the list: a done action closed it while an answer still says that something is missing, or it is being accepted, which does not
+ * cover a question with a rule behind it. The kind, the rule and the due point are those of the question as it runs, unless the answer was
+ * given under content with types. The caller holds the keys of `lockAreasOfOldFinding`. Nothing under running content without types.
  */
-export async function raiseFromClosed(tx: TenantTx, ctx: OrgContext, finding: { projectId: string; stage: Stage }, lines: readonly LineState[], enteredById: string, request: Request, at: Date): Promise<RaisedItem[]> {
+export async function raiseFromOldFinding(tx: TenantTx, ctx: OrgContext, finding: { projectId: string; stage: Stage }, questionIds: readonly string[], enteredById: string, request: Request, at: Date): Promise<RaisedItem[]> {
   const running = runningContent();
-  const short = lines.filter((l) => l.status === 'short').map((l) => l.questionId);
-  if (!usesTypedFindings(running) || short.length === 0) return [];
+  if (!usesTypedFindings(running) || questionIds.length === 0) return [];
   const { projectId, stage } = finding;
-  const all = await readItemInputs(tx, { projectIds: [projectId], questionIds: short });
+  const all = await readItemInputs(tx, { projectIds: [projectId], questionIds });
   const raised: RaisedItem[] = [];
-  for (const questionId of short) {
+  for (const questionId of questionIds) {
     const of = <T extends { questionId: string }>(rows: readonly T[]) => rows.filter((r) => r.questionId === questionId);
     const inputs = { ...all, items: of(all.items), answers: of(all.answers), decisions: of(all.decisions) };
     const last = inputs.answers.at(-1);
@@ -88,7 +86,7 @@ export async function raiseFromClosed(tx: TenantTx, ctx: OrgContext, finding: { 
     if (type === null) continue;
     const answered = loadContent(last.semver);
     const now = running.questions.get(questionId);
-    // A question that running content does not have is no short line, and one without an area is the gate, which has none.
+    // A line of a question that running content does not have reads as withdrawn, and one without an area is the gate, which has none.
     if (now?.primaryArea === undefined) throw new Error(`items: question ${questionId} has no primary area in content ${running.semver}`);
     const q = (usesTypedFindings(answered) ? answered.questions.get(questionId) : undefined) ?? now;
     raised.push(await insertItem(tx, ctx, {

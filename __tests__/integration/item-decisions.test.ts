@@ -386,6 +386,16 @@ describe('an answer that a body waived what the question asks', () => {
     expect(await stateOf(p.id)).toMatchObject({ state: 'open', beside: {} });
   });
 
+  it('can be ended by hand while it covers a part only', async () => {
+    const p = await addProject(fx);
+    await gate(fx, p.id, 'yes');
+    await answer(fx, p.id, 'Q-PP-13', { status: 'not_yet', waived: true }, { extra: { exception: { ...BOXES, covers: 'part' } } });
+    const { id } = await testDb.itemDecision.findFirstOrThrow({ where: { projectId: p.id, kind: 'exception' } });
+    await end(fx, p.id, id);
+    expect(await stateOf(p.id)).toMatchObject({ state: 'open', after: { decision: id, how: 'ended' } });
+    expect(await stateOf(p.id)).not.toHaveProperty('beside');
+  });
+
   it('is no repeat of the same answer without the waiver, and the same answer again is one only without boxes', async () => {
     const p = await addProject(fx);
     await gate(fx, p.id, 'yes');

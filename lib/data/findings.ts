@@ -28,7 +28,7 @@ import {
   type EventRow, type FindingRecord, type MitigationRow, type RiskRow,
 } from '@/lib/data/findingRecords';
 import { itemDecisionViews, DECISION_SELECT } from '@/lib/data/itemDecisions';
-import { logRaised, raiseFromClosed, type RaisedItem } from '@/lib/data/itemWrites';
+import { logRaised, raiseFromOldFinding, type RaisedItem } from '@/lib/data/itemWrites';
 import { currentVersions, gateOf, lineStates, type LineState } from '@/lib/data/oldFindings';
 import { isOver } from '@/lib/findings/itemState';
 import type { ItemWithState } from '@/lib/data/items';
@@ -422,7 +422,7 @@ async function writeMitigation(ctx: OrgContext, actor: Actor, w: MitigationWrite
         if (closed) {
           const f = { ...record.finding, source: parseFindingSource(record.finding.source) };
           const lines = (await lineStates(tx, w.projectId, [f])).get(f.id) ?? [];
-          raised = await raiseFromClosed(tx, ctx, { projectId: w.projectId, stage: f.stage as Stage }, lines, actor.userId, { requestId: req.requestId, digest }, new Date());
+          raised = await raiseFromOldFinding(tx, ctx, { projectId: w.projectId, stage: f.stage as Stage }, lines.filter((l) => l.status === 'short').map((l) => l.questionId), actor.userId, { requestId: req.requestId, digest }, new Date());
         }
         return mitigationViewById(tx, created.id);
       },

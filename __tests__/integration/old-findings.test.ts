@@ -488,6 +488,24 @@ describe('accepting an old finding or one raised by hand', () => {
     expect(await stateOf(p.id, f.id)).toBe('accepted');
   });
 
+  it('does not cover a rule-bound question that the personal data answer switches off: it has an item of its own, which opens when the answer changes', async () => {
+    for (const status of ['partly', 'not_yet'] as const) {
+      const p = await addProject(fx);
+      await before(p.id, { [DUTY]: status });
+      const f = await old(p.id);
+      await release();
+      await gate(fx, p.id, 'no');
+      await decideOnFinding(fx, p.id, f.id);
+      expect(await onList(fx, p.id)).toEqual({});
+      await gate(fx, p.id, 'yes');
+      expect(await onList(fx, p.id)).toEqual({ required: 'open' });
+      await answer(fx, p.id, DUTY, { status: 'not_yet' });
+      expect(await onList(fx, p.id)).toEqual({ required: 'open' });
+      expect((await itemsOf(fx, p.id)).map((i) => [i.questionId, i.type, i.number])).toEqual([[DUTY, 'required', 1]]);
+      await publishFixtureContent('0.0.3-fixture');
+    }
+  });
+
   it('is refused on a finding that is closed, moved, or follows its items, and on another project’s', async () => {
     const { p, f } = await opened(SAFEGUARD);
     await answer(fx, p.id, SAFEGUARD, { status: 'not_yet' });
