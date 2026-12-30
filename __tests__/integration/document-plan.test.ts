@@ -129,7 +129,10 @@ describe('what is open', () => {
     await stageIs(fx, p, 'testing');
     await answer(fx, p, Q.check, { status: 'done', result: 'concern' });
     await answer(fx, p, 'Q-PP-10', { status: 'not_yet' });
-    expect((await draft('pre-processing')).plan['MP-03']).not.toContain('Controls: ');
+    const none = (await draft('pre-processing')).plan['MP-03'];
+    expect(none).not.toContain('Controls: ');
+    // Its heading says that no control covers it, once for all.
+    expect(none).not.toContain('No control covers');
     await answer(fx, p, Q.general2, { status: 'partly' });
     const text = (await draft('pre-processing')).plan['MP-03'];
     expect(text.split('Controls: ')).toHaveLength(2);

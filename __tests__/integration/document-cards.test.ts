@@ -45,6 +45,8 @@ async function sealed(type: CardType, s: { reviewId: string; sealId: string }, l
   const resolved = resolveFields(loadFieldMapOf(type, layout as never), snap, {});
   return { card: textOf(resolved), sealIds: resolved.sealIds, notRecorded: resolved.notRecordedFields };
 }
+/** The same snapshot with a stage object of its own, so that nothing read of it before is kept. */
+const draftOf = <T extends { chosen: object; stages: object; reviewStage: Stage }>(s: T): T => { const chosen = { ...s.chosen }; return { ...s, chosen, stages: { ...s.stages, [s.reviewStage]: chosen } }; };
 const printer = (type: CardType, questionId: string) => loadFieldMapOf(type, '0.0.8-fixture').fields.find((f) => f.sources.some((s) => (s.kind === 'record' || s.kind === 'record_option') && s.questionId === questionId))?.fieldId ?? null;
 const headOf = (q: Pick<OpenQuestion, 'sentence' | 'questionId'>) => `${q.sentence.replace(/\.$/, '')} (${q.questionId}).`;
 const run = (name: string, asked: Parameters<typeof historiesOf>[0] = {}) => {
@@ -77,6 +79,13 @@ async function walk(h: PaperHistory): Promise<void> {
     for (const [id] of view.limits) { const at = printer(type, id); expect(whole).toContain(`${id}: `); if (at !== null) expect(card[at]).toContain('cannot be found out any more'); }
     expect(whole).toContain(`${view.unanswered.now.length} question${view.unanswered.now.length === 1 ? '' : 's'} that should be answered by now ha`);
     for (const f of view.findings.filter((x) => x.source !== 'item' && x.state === 'open')) expect([f.id, /Open findings from an earlier version|Raised by the team/.test(whole)]).toEqual([f.id, true]);
+    for (const f of view.findings.filter((x) => x.source === 'team')) {
+      const title = f.sealed.finding.title as string;
+      expect([f.state, whole.includes(title)]).toEqual([f.state, f.state === 'open' || f.state === 'accepted' || f.state === 'closed_accepted_risk']);
+      expect([f.state, card[RISKS[type]].includes(title)]).toEqual([f.state, f.state === 'accepted' || f.state === 'closed_accepted_risk']);
+    }
+    // Its own stage's problems stand above, not among those of the other stages.
+    expect(whole).not.toContain(`recorded for the ${h.stage} stage`);
   }
   expect(Object.values(card).join('\n')).not.toMatch(/undefined|null|\[object|NaN/);
   // Of every stage: the model card leaves out no open problem of any.
@@ -153,6 +162,18 @@ describe('what is open in the whole stage', () => {
     expect(lines[at(/^\d\. The check of Q-IP-04 found a problem/) + 1]).toBe('Still open. See MC-19.');
     expect(lines[at(/^\d\. The check of Q-IP-07 found a problem/) + 1]).toBe(`The team reported this problem on ${today()}.`);
   });
+  it('leaves a question whose moment has not come out of the open ones, also where its finding is open', async () => {
+    await stageIs(fx, p, 'testing');
+    for (const q of ['Q-IP-07', 'Q-IP-11', 'Q-IP-16', 'Q-IP-17', 'Q-IP-18']) await answer(fx, p, q, { status: 'not_yet' });
+    const { snap } = await draft('model_card');
+    const { items } = snap.chosen.manifest as unknown as { items: Array<{ finding: string; question: string; state: { state: string } }> };
+    const pair = items.map((i) => items.filter((x) => x.finding === i.finding)).find((x) => x.length > 1);
+    if (pair === undefined) throw new Error('no finding holds two of these questions');
+    pair[0].state.state = 'later';
+    const whole = resolveFields(loadFieldMapOf('model_card', '0.0.8-fixture'), draftOf(snap), {}).fields.find((f) => f.fieldId === 'MC-34')?.text ?? '';
+    expect(whole).toContain(`(${pair[1].question}).`);
+    expect(whole).not.toContain(`(${pair[0].question}).`);
+  });
   it('says so where nothing is open and nothing was decided', async () => {
     const { card } = await draft('data_card');
     expect(card['DC-36']).toContain('No open finding is recorded.');
@@ -214,7 +235,10 @@ describe('the results of the fairness evaluations', () => {
     expect(blocks[3]).toMatch(/^Q-IP-15: .*\nNo decision is recorded for question Q-IP-15\.$/);
     expect(resolved.notRecordedFields).toContain('MC-23');
     await answer(fx, p, 'Q-IP-15', { status: 'done' });
-    expect((await draft('model_card')).card['MC-23']).toMatch(/What the comparison showed: Not recorded\. See MC-19\.$/);
+    const last = await draft('model_card');
+    expect(last.card['MC-23']).toMatch(/What the comparison showed: Not recorded\. See MC-19\.$/);
+    // A check with no result is a gap, although every question has an answer.
+    expect(last.resolved.notRecordedFields).toContain('MC-23');
   });
   it('is one gap where nothing of the stage is recorded', async () => { expect((await draft('model_card')).card['MC-23']).toBe('Not recorded yet'); });
 });
