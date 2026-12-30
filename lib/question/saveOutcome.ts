@@ -1,5 +1,6 @@
 import { formerMemberName, problemSummary, savedMessage } from '@/lib/decision/copy';
 import { DECISION_OUTCOME_COPY } from '@/lib/decision/outcome/copy';
+import { formatDay } from '@/lib/format/dates';
 import type { SendOutcome } from '@/lib/client/retrySafeWrite';
 import type { DecisionVersionView } from '@/types/api';
 import type { FieldError } from '@/types/record';
@@ -59,6 +60,11 @@ export function conflictCurrent(o: SendOutcome<DecisionVersionView>): DecisionVe
   return isVersionView(o.body.current) ? o.body.current : null;
 }
 
+/** `line`, then the decision that still stands under the saved answer, where the reply names one. */
+export function withStands(line: string, v: Pick<DecisionVersionView, 'stands'>): string {
+  return v.stands === undefined ? line : `${line} ${DECISION_OUTCOME_COPY.stands[v.stands.kind](v.stands.lastDay === null ? null : formatDay(v.stands.lastDay))}`;
+}
+
 /**
  * The message for one outcome. A 2xx is M-03 (201, a new version) or M-04 (200, the request id was seen
  * before: FR-DEC-07). A rejection is mapped by status and code; any status the table does not name, a 429
@@ -73,8 +79,8 @@ export function statusForOutcome(o: SendOutcome<DecisionVersionView>, ctx: { vie
     // re-sends the same id, and the server replays the version if it had been saved (FR-DEC-07).
     if (!isVersionView(v)) return failure('M-07', 'retry');
     return o.status === 201
-      ? { id: 'M-03', text: savedMessage(v, ctx.timeText(v.receivedAt), ctx.viewerId), live: 'polite', next: 'none' }
-      : { id: 'M-04', text: DECISION_OUTCOME_COPY.alreadySaved(ctx.timeText(v.receivedAt), v.versionNumber), live: 'polite', next: 'none' };
+      ? { id: 'M-03', text: withStands(savedMessage(v, ctx.timeText(v.receivedAt), ctx.viewerId), v), live: 'polite', next: 'none' }
+      : { id: 'M-04', text: withStands(DECISION_OUTCOME_COPY.alreadySaved(ctx.timeText(v.receivedAt), v.versionNumber), v), live: 'polite', next: 'none' };
   }
   if (o.kind === 'not_saved') return o.reason === 'timeout' ? failure('M-06', 'retry') : failure('M-05', 'retry');
   const { status } = o;

@@ -38,7 +38,7 @@ import { todayParts } from '@/lib/ui/dateParts';
 import { adoptDraft, answerSaved, draftErrors, draftFromCurrent, draftHeldForGate, draftKeyFor, fillToday, isDecision, isLinkOnly, isStamped, keptEvidenceLine, linkIsTyped, recordWithLink, restoreDraft, stampDraft, toSaveBody, type DecisionDraft } from '@/lib/question/draft';
 import type { QuestionPanelData } from '@/lib/question/panel';
 import { missingAfter, partsFor, partsToSend } from '@/lib/decision/parts';
-import { conflictCurrent, conflictText, gateStatus, isOutOfDate, navigationForOutcome, refusalLines, savingStatus, statusForOutcome, type SaveStatus as SaveStatusValue } from '@/lib/question/saveOutcome';
+import { conflictCurrent, conflictText, gateStatus, isOutOfDate, navigationForOutcome, refusalLines, savingStatus, statusForOutcome, type SaveStatus as SaveStatusValue, withStands } from '@/lib/question/saveOutcome';
 import '@/components/question/workspaceStyles';
 import type { DecisionVersionView, EvidenceItemView } from '@/types/api';
 import type { FieldError, UtcInstant } from '@/types/record';
@@ -1004,7 +1004,7 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
   const shownStatus = status === null || newestShown === null ? status
     : status.id === 'M-10' && conflictShown !== null ? { ...status, text: conflictText(conflictShown, data.viewer.userId, formatTime) }
     // While the page moves on, `newest` is held at what it was before the reply, so the reply's own line stands.
-    : status.id === 'M-03' && !moving ? { ...status, text: savedMessage(newestShown, formatTime(newestShown.receivedAt), data.viewer.userId) }
+    : status.id === 'M-03' && !moving ? { ...status, text: withStands(savedMessage(newestShown, formatTime(newestShown.receivedAt), data.viewer.userId), newestShown) }
     : status;
 
   // Only a control that shows is a target. A part's message names its part, so the line needs no label before it.

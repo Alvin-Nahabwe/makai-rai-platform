@@ -9,6 +9,7 @@ import { DECISION_FORM_COPY } from '@/lib/decision/form/copy';
 import { QUESTION_COPY } from '@/lib/question/copy';
 import { navigationForOutcome, statusForOutcome } from '@/lib/question/saveOutcome';
 import { draftWords, retryAllSummary } from '@/lib/question/stageList';
+import type { DecisionVersionView } from '@/types/api';
 
 /** A save refused because the personal data answer switched the question off: the server's own sentence, and no retry. */
 const refused = { kind: 'rejected', status: 409, body: { error: 'The sentence the server sent.', code: 'question_does_not_apply' } } as const;
@@ -82,5 +83,21 @@ describe('409 question_does_not_apply', () => {
 
   it('security 2: the server\'s sentence is "Not saved." and the sentence the switched-off page shows every member, nothing more', () => {
     expect(QUESTION_DOES_NOT_APPLY).toBe(`Not saved. ${QUESTION_COPY.doesNotApply}`);
+  });
+});
+
+describe('a decision that still stands under the saved answer', () => {
+  const body = (stands?: DecisionVersionView['stands']) => ({
+    versionNumber: 3, receivedAt: '2026-12-30T07:42:00.000Z', enteredBy: { userId: 'u-me', name: 'Amina', formerMember: false }, decidedBy: { kind: 'outside_role', role: 'ethics_committee' }, stands,
+  }) as unknown as DecisionVersionView;
+  const line = (http: 200 | 201, stands?: DecisionVersionView['stands']) => statusForOutcome({ kind: 'saved', status: http, body: body(stands) }, { viewerId: 'u-me', timeText: () => '10:42 EAT' });
+
+  it.each([
+    ['M-03', 201, { kind: 'accepted', lastDay: '2027-06-30' }, 'This was accepted as a risk before, until 30 Jun 2027. That still stands.'],
+    ['M-04', 200, { kind: 'accepted', lastDay: null }, 'This was accepted as a risk before. That still stands.'],
+    ['M-03', 201, { kind: 'not_examining', lastDay: null }, 'Your team decided before not to examine this. That still stands.'],
+    ['M-04', 200, { kind: 'not_examining', lastDay: '2027-01-02' }, 'Your team decided before not to examine this, until 2 Jan 2027. That still stands.'],
+  ] as const)('is named after the line of %s (%#)', (id, http, stands, sentence) => {
+    expect(line(http, stands)).toMatchObject({ id, text: `${line(http).text} ${sentence}` });
   });
 });

@@ -26,6 +26,11 @@ export const DECISION_OUTCOME_COPY = Object.freeze({
   outOfDateCopyFirst: 'This page is out of date. Copy your text before you reload it: this browser cannot keep it.',
   /** M-04: the request id was seen before, and the version it made is replayed. */
   alreadySaved: (time: string, versionNumber: number): string => `This was already saved at ${time} (version ${versionNumber}).`,
+  /** After M-03 and M-04: a decision made earlier still stands under the saved answer, until `day` where it has a last one. */
+  stands: Object.freeze({
+    accepted: (day: string | null): string => `This was accepted as a risk before${day === null ? '' : `, until ${day}`}. That still stands.`,
+    not_examining: (day: string | null): string => `Your team decided before not to examine this${day === null ? '' : `, until ${day}`}. That still stands.`,
+  }),
   gate: Object.freeze({
     terms: 'Not saved. You have terms or privacy texts to read and accept first. Copy what you typed before you go: this browser cannot keep it.',
     password: 'Not saved. Change your password first. Copy your text before you go: this browser cannot keep it.',
