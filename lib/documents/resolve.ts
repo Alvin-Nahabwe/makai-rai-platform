@@ -17,12 +17,12 @@ import { outsideRoleSentence, ROLE_LABEL } from './outsideRole';
 import { besideLines, day, mitigationNotes, problemLine, sentences, workLine, type Lines, type Paper } from './open/block';
 import { OPEN_COPY } from './open/copy';
 import { otherStageLines, stageField, type StageTools } from './open/fields';
-import { stageOfForm, stageView, type StageView } from './stageView';
+import { goneNow, stageOfForm, stageView, type StageView } from './stageView';
 import { studyOnlyInUse } from '@/lib/question/studyOnly';
 import { accepterLine } from '@/lib/findings/labels';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { usesAreaFindings } from '@/lib/content/findingFields';
-import { FindingIntegrityError, areaTier, controlCoverage, controlsLeftOut, itemLine, placeEarlierFinding, shownLine, type ControlCoverage, type ShownLine } from '@/lib/findings/lines';
+import { FindingIntegrityError, areaTier, controlCoverage, controlLines, controlsLeftOut, placeEarlierFinding, shownLine, type ControlCoverage, type ShownLine } from '@/lib/findings/lines';
 import { unknownFindingSource } from '@/lib/findings/source';
 import { AppError } from '@/lib/http/errors';
 import { isOverdue } from '@/lib/followup/overdue';
@@ -1377,7 +1377,7 @@ function controlsIn(c: LoadedContent, s: SnapshotStage, snap: DocumentSnapshot):
       const f = viewOf(s)?.findings.find((x) => x.id === finding.id);
       if (f === undefined || f.type === null) throw new FindingIntegrityError(`MP-04: finding ${finding.id} of open questions is not in its stage's record`);
       const { type } = f;
-      return f.questions.map((q) => itemLine(type, { questionId: q.questionId, state: { state: q.state } }, c));
+      return controlLines(type, f.questions.map((q) => ({ questionId: q.questionId, state: { state: q.state } })), c);
     }
     if (finding.source !== 'area') return [];
     const own = s.lines.filter((l) => l.areaFindingId === finding.id);
@@ -1424,7 +1424,7 @@ function stageTools(s: SnapshotStage, view: StageView, snap: DocumentSnapshot, m
       const problem = view.questions.find((q) => q.questionId === questionId && q.type === 'concern');
       if (problem === undefined) return null;
       const open = view.findings.some((f) => f.id === problem.findingId && f.state === 'open');
-      return fieldOf(problem.over?.why === 'no_longer' ? 'not_applicable' : problem.over !== null ? (open ? 'open' : 'closed') : problem.state === 'accepted' ? 'accepted' : 'open');
+      return fieldOf(goneNow(problem) ? 'not_applicable' : problem.over !== null ? (open ? 'open' : 'closed') : problem.state === 'accepted' ? 'accepted' : 'open');
     },
     limitField: fieldOf('limits'), answerField: (questionId) => answerField(map, questionId), otherStages: otherStagesOf(snap, map, s.stage), madeOn: snap.provenance.kind === 'sealed' ? snap.today : null, fieldOf,
     title: ({ finding }) => findingTitle(finding, s, snap), titleSources: ({ finding }) => titleSourceOf(finding),

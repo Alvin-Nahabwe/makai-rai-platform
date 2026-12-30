@@ -8,9 +8,9 @@ import type { FindingState } from '@/types/record';
 /** What the findings pages say about an open question from its state. Pure, so that components and tests import it. */
 const S = FINDING_ITEMS_COPY.state;
 
-type Standing = { id: string; state: ItemStateName; partly: boolean; until: string | null; due: FindingItemView['due'] };
+type Standing = { id: string; state: ItemStateName; partly: boolean; until: string | null; due: FindingItemView['due']; mistake?: boolean };
 
-export function standingWords({ id, state, partly, until, due }: Standing): string {
+export function standingWords({ id, state, partly, until, due, mistake }: Standing): string {
   const day = until === null ? null : formatDay(until);
   switch (state) {
     case 'open': return partly ? S.openPart(day) : S.open;
@@ -20,13 +20,17 @@ export function standingWords({ id, state, partly, until, due }: Standing): stri
     case 'exception': return S.exception(day);
     case 'not_examining': return S.not_examining(day);
     case 'later': return S.later(due);
-    case 'settled': case 'ended': case 'withdrawn': return S[state];
+    case 'ended': return mistake === true ? S.mistake : S.ended;
+    case 'settled': case 'withdrawn': return S[state];
     // The question's later item is listed in its place.
     case 'earlier': throw new Error(`findings pages: item ${id} is an earlier one, which no page lists`);
     default: { const never: never = state; throw new Error(`findings pages: item ${id} has the unknown state ${JSON.stringify(never)}`); }
   }
 }
-export const stateWords = (i: FindingItemView): string => standingWords({ id: i.id, state: i.state.state, partly: i.state.beside !== undefined, until: i.until, due: i.due });
+export const stateWords = (i: FindingItemView): string => standingWords({ id: i.id, state: i.state.state, partly: i.state.beside !== undefined, until: i.until, due: i.due, mistake: i.mistake });
+
+/** Whether the decision that took a question off the list says that it stood there by mistake. */
+export const byMistake = (d: { code: string | null } | null): boolean => d?.code === 'recorded_by_mistake';
 
 /** Of a decision to check again: until when it holds, or how it ended. */
 export function checkWords({ kind, until, ended }: Pick<DecisionToCheck, 'kind' | 'until' | 'ended'>): string {

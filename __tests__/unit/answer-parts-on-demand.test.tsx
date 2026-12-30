@@ -68,10 +68,11 @@ describe('the boxes of an answer, loaded when they are needed', () => {
 
   describe('on a page that opens with a saved answer', () => {
     let near: () => void = () => {};
+    let margin: string | undefined;
     const stop = vi.fn();
     beforeEach(() => {
       stop.mockClear();
-      vi.stubGlobal('IntersectionObserver', class { constructor(cb: (e: { isIntersecting: boolean }[]) => void) { near = () => cb([{ isIntersecting: true }]); cb([{ isIntersecting: false }]); } observe() {} disconnect() { stop(); } });
+      vi.stubGlobal('IntersectionObserver', class { constructor(cb: (e: { isIntersecting: boolean }[]) => void, o?: { rootMargin?: string }) { margin = o?.rootMargin; near = () => cb([{ isIntersecting: true }]); cb([{ isIntersecting: false }]); } observe() {} disconnect() { stop(); } });
     });
     afterEach(() => { vi.unstubAllGlobals(); });
 
@@ -83,6 +84,8 @@ describe('the boxes of an answer, loaded when they are needed', () => {
       expect(reported).not.toHaveBeenCalled();
       expect(waiting()?.textContent).toBe(C.loading);
       expect(screen.getByRole('status').textContent).toBe('');
+      // Before the person is there: some way outside the window, above it and below.
+      expect(Number(/^(\d+)px 0px$/.exec(margin ?? '')?.[1])).toBeGreaterThanOrEqual(100);
       act(() => near());
       expect(screen.getByRole('status').textContent).toBe(C.loading);
       await wait(0);

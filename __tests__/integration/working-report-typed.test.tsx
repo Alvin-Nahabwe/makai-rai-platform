@@ -73,7 +73,7 @@ describe('every history has each of its questions, findings and decisions in one
     expect(s.riskAccepted).toEqual([]);
 
     // A question is recorded as done only where nothing about it is open or rests on a decision, and has one line among those that do not apply.
-    const held = new Set([...questions.filter((q) => q.over === null && q.state !== 'later').map((q) => q.questionId), ...views.flatMap((v) => [...v.limits.keys()])]);
+    const held = new Set([...questions.filter((q) => q.over === null).map((q) => q.questionId), ...views.flatMap((v) => [...v.limits.keys()])]);
     expect(s.inPlace.filter((q) => held.has(q.questionId))).toEqual([]);
     // What is not done any more stands there, unless the team answered the question again since.
     for (const q of questions.filter((x) => x.over?.why === 'no_longer')) {
@@ -290,11 +290,12 @@ it('content without types leaves out the questions that a "No" to personal data 
 
 describe('each question in one place, once', () => {
   const doneIds = (s: WorkingReportPageOne) => s.inPlace.map((r) => r.questionId);
-  it('a check that is not due and has no result stands among what is recorded as done, to confirm', async () => {
+  it('a check that is not due and has no result stands under what to confirm, and not among what is recorded as done', async () => {
     await stageIs(fx, p, 'concept');
     await answer(fx, p, 'Q-IP-13', { status: 'not_yet' });
     await answer(fx, p, 'Q-IP-13', { status: 'done' });
-    expect((await report()).summary.inPlace).toMatchObject([{ questionId: 'Q-IP-13', toConfirm: 'No result is recorded.' }]);
+    const { summary: s } = await report();
+    expect([doneIds(s), s.toConfirm?.map((c) => [c.questionId, c.why]), s.notDue]).toEqual([[], [['Q-IP-13', 'result']], expect.any(Number)]);
   });
   it('what cannot be found out stands under the decisions and not among what is recorded as done', async () => {
     await stageIs(fx, p, 'testing');

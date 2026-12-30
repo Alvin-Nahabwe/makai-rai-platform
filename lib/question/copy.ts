@@ -49,6 +49,8 @@ export const QUESTION_COPY = Object.freeze({
     /** The list of the question's risk areas under "Why this is asked". */
     riskAreas: 'Risk areas',
   }),
+  /** On paper only: the boxes of a saved answer load when a person comes near them, so a printed page can be without them. */
+  boxesOnPaper: 'The boxes of this answer can be missing from this page on paper. The history of the question has them all.',
   headings: Object.freeze({
     seals: 'Sealed reviews',
     findings: 'Findings',

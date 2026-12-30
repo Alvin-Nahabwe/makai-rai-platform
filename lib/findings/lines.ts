@@ -149,6 +149,12 @@ export function itemLine(type: ItemType, i: { questionId: string; state: ItemSta
   return suggestsControls(type) ? line : { ...line, noControlCovers: true };
 }
 
+/** The lines that decide the controls of a finding of items: its open ones, and all of them where none is open. One that waits for its moment brings no control into a finding that is open for another. */
+export function controlLines(type: ItemType, items: ReadonlyArray<{ questionId: string; state: ItemState }>, content: LoadedContent): ShownLine[] {
+  const open = items.filter((i) => i.state.state === 'open');
+  return (open.length > 0 ? open : items).map((i) => itemLine(type, i, content));
+}
+
 /**
  * Whether a finding shows its area's controls, and why not (a line flagged `noControlCovers` is not
  * shown the area's controls). `covered`: at least one open ("short") line is a practice some

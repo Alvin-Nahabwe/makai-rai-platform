@@ -9,7 +9,7 @@ import type { ItemOnPage, ItemsOfPage, PageItem } from '@/lib/findings/itemPage'
 import { FINDING_ITEMS_COPY } from '@/lib/findings/items/copy';
 import { DECIDE_COPY } from '@/lib/findings/items/form/copy';
 import { isOver } from '@/lib/findings/itemState';
-import { standingWords } from '@/lib/findings/itemWords';
+import { byMistake, standingWords } from '@/lib/findings/itemWords';
 import type { FindingPageData } from '@/lib/findings/pageData';
 import { LIFECYCLE_STAGE_WORDS } from '@/lib/project/labels';
 import type { ItemDecisionView } from '@/types/api';
@@ -42,7 +42,7 @@ function sinceWords(i: ItemOnPage): string | null {
   return words.join(' ');
 }
 
-const stateOf = (i: PageItem): string => standingWords({ id: i.id, state: i.state, partly: i.beside !== null, until: (i.decision ?? i.beside)?.lastDay ?? null, due: i.due });
+const stateOf = (i: PageItem): string => standingWords({ id: i.id, state: i.state, partly: i.beside !== null, until: (i.decision ?? i.beside)?.lastDay ?? null, due: i.due, mistake: byMistake(i.decision) });
 
 /** The decision that a person may end by hand: the one that holds, the one beside an open question, or the one that waits for the project's stage. */
 export const endable = (i: ItemOnPage): ItemDecisionView | null =>

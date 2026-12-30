@@ -1,0 +1,40 @@
+import { readFileSync } from 'node:fs';
+import { expect, it } from 'vitest';
+import { buildLoadedContent } from '@/lib/content/loader';
+
+/**
+ * FR-CNT-01: the kind, the moment and the rule of every question of 5.4.0, written down apart from the bank. The signed sheets are made from
+ * the bank, so a slip there shows in them as a change that looks meant. Whoever changes one of these changes this list too, on purpose.
+ */
+const KINDS: ReadonlyArray<[kind: string, due: string, rule: string, ids: string]> = [
+  ['examination', 'before_data', '-', 'Q-PP-01 Q-PP-05 Q-PP-07 Q-PP-18'],
+  ['examination', 'before_use', '-', 'Q-PP-04 Q-PP-09 Q-PP-11 Q-PP-12 Q-PP-16 Q-PP-17 Q-PP-19 Q-PP-20 Q-PP-22 Q-PP-23 Q-IP-02 Q-IP-03 Q-IP-04 Q-IP-06 Q-IP-07 Q-IP-08 Q-IP-11 Q-IP-13 Q-IP-14 Q-IP-15 Q-IP-16 Q-IP-17 Q-IP-18 Q-IP-19 Q-IP-22 Q-IP-24'],
+  ['examination', 'in_use', '-', 'Q-PO-12 Q-PO-21 Q-PO-24'],
+  ['safeguard', 'before_data', '-', 'Q-IP-21 Q-PO-11'],
+  ['safeguard', 'before_data', 'exception', 'Q-PP-14 Q-PP-21'],
+  ['safeguard', 'before_use', '-', 'Q-PO-03 Q-PO-05 Q-PO-08 Q-PO-09 Q-PO-14 Q-PO-18'],
+  ['safeguard', 'in_use', '-', 'Q-PO-01 Q-PO-02 Q-PO-13 Q-PO-16 Q-PO-17'],
+  ['duty', 'before_data', 'exception', 'Q-PP-13'],
+  ['duty', 'before_data', 'no_exception', 'Q-PO-22'],
+  ['record', '-', '-', 'Q-PP-02 Q-PP-03 Q-PP-08 Q-IP-01 Q-IP-10 Q-IP-12 Q-IP-20 Q-PO-10'],
+  ['-', '-', '-', 'Q-PP-24 Q-IP-09 Q-PO-04 Q-PO-06 Q-PO-07 Q-PO-15 Q-PO-20 Q-PO-23'],
+];
+/** What the sentence of each result has to say, so that two sentences that changed places are seen. */
+const SAYS = { none: /\b(no|not|none|every|enough|never)\b|justifies/, fixed: /dealt with|no longer concerns/, concern: /\bfound\b|concern/, too_little: /too little information/ } as const;
+const c = buildLoadedContent('5.4.0', (f) => readFileSync(`data/content/5.4.0/${f}`));
+const questions = [...c.questions.values()].filter((q) => q.type !== 'gate');
+
+it('every question has the kind, the moment and the rule that this list gives it', () => {
+  const listed = KINDS.flatMap(([kind, due, rule, ids]) => ids.split(' ').map((id) => `${id} ${kind} ${due} ${rule}`)).sort();
+  expect(questions.map((q) => `${q.id} ${q.kind ?? '-'} ${q.due ?? '-'} ${q.ruleBehind ?? '-'}`).sort()).toEqual(listed);
+  expect(listed).toHaveLength(66);
+});
+
+it('the sentence of a result says what the result means', () => {
+  const choices = questions.flatMap((q) => (q.answerParts?.find((p) => p.id === 'result')?.choices ?? []).map((x) => ({ id: q.id, meaning: x.meaning as keyof typeof SAYS, sentence: x.sentence })));
+  expect(choices).toHaveLength(32 * 3 + 23);
+  expect(choices.filter((x) => !SAYS[x.meaning].test(x.sentence))).toEqual([]);
+  // Only the three that name something found or lacking say so.
+  expect(choices.filter((x) => x.meaning !== 'too_little' && SAYS.too_little.test(x.sentence))).toEqual([]);
+  expect(choices.filter((x) => x.meaning !== 'fixed' && SAYS.fixed.test(x.sentence))).toEqual([]);
+});

@@ -114,6 +114,11 @@ function get<K, V>(m: ReadonlyMap<K, V>, k: K, what: string): V {
   return v;
 }
 
+/** Whether the team said that the question no longer applies, or was listed by mistake, and has given no answer to it since. */
+export const leftOut = (q: Pick<OpenQuestion, 'over' | 'latest'>): boolean => (q.over?.why === 'no_longer' || q.over?.why === 'by_mistake') && q.latest.at <= q.over.decision.receivedAt;
+/** Of these, the one that stands with the questions that do not apply: the team stopped doing what it is about. */
+export const goneNow = (q: Pick<OpenQuestion, 'over' | 'latest'>): boolean => q.over?.why === 'no_longer' && leftOut(q);
+
 export function stageView(s: SnapshotStage): StageView | null {
   if (!formatHasItems(s.manifest.format)) return null;
   if (s.record === undefined) throw new Error(`documents: the ${s.stage} stage has open items and no record was read`);

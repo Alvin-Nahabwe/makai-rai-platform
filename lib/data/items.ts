@@ -35,7 +35,7 @@ export type ItemFilter = { projectIds?: readonly string[]; stage?: Stage; questi
  * has none. `found`: when a check first and last recorded the problem; null for every other type. `endedAlone`: the last decision on it, where
  * that one ended without a person ending it and the question has been open or waiting since.
  */
-export type ItemWithState = ItemRow & { state: ItemState; until: CalendarDate | null; found: { first: string; last: string } | null; endedAlone: EndedAlone | null };
+export type ItemWithState = ItemRow & { state: ItemState; until: CalendarDate | null; found: { first: string; last: string } | null; endedAlone: EndedAlone | null; /** Over, because a person said that it was listed by mistake. */ mistake: boolean };
 
 const iso = (d: Date): string => d.toISOString();
 const isoOrNull = (d: Date | null): string | null => (d === null ? null : d.toISOString());
@@ -152,9 +152,11 @@ export function itemsWithStates(inputs: ItemInputs, at: Date): ItemWithState[] {
       at: iso(at), archivedAt: p.archivedAt,
     });
     const named = state.by?.decision ?? state.beside?.decision;
+    const by = named === undefined ? undefined : decisions.get(k)?.find((d) => d.id === named);
     const found = item.type !== 'concern' ? [] : (answers.get(k) ?? []).filter((a) => a.number >= item.raisedBy && a.result === 'concern').map((a) => a.at);
     return {
-      ...item, state, endedAlone: endedAloneOf(state, decisions.get(k) ?? [], p.stages), until: named === undefined ? null : decisions.get(k)?.find((d) => d.id === named)?.lastDay ?? null,
+      ...item, state, endedAlone: endedAloneOf(state, decisions.get(k) ?? [], p.stages), until: by?.lastDay ?? null,
+      mistake: state.state === 'ended' && by?.code === 'recorded_by_mistake',
       found: found.length === 0 ? null : { first: found[0], last: found[found.length - 1] },
     };
   });

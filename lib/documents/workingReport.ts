@@ -23,7 +23,7 @@ import type { ToConfirm } from '@/lib/question/confirm/toConfirm';
 import { unknownFindingSource } from '@/lib/findings/source';
 import { acceptanceLines, briefDecision, closedLines, questionLines, wordsOf, type Lines } from '@/lib/documents/open/block';
 import { CARD_COPY, OPEN_COPY, OPEN_HEADINGS, PLAN_COPY } from '@/lib/documents/open/copy';
-import type { OpenQuestion, StageView } from '@/lib/documents/stageView';
+import { goneNow, type OpenQuestion, type StageView } from '@/lib/documents/stageView';
 import {
   earlierFindingArea, findingTitle, notApplicableReasonLine, paperWithoutFields, textOf, viewOf, type DocumentSnapshot, type SealedDecision, type SealedFinding,
 } from '@/lib/documents/resolve';
@@ -455,16 +455,14 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
   }
 }
 
-/** Whether the team stopped doing what the question is about and has given no answer to it since. */
-const goneNow = (q: OpenQuestion): boolean => q.over?.why === 'no_longer' && q.latest.at <= q.over.decision.receivedAt;
 function typedViewOf(r: DraftRecord, stage: Stage): StageView {
   const view = viewOf(r.stages[stage]);
   if (view === null) throw new Error(`workingReport: the questions in use sort findings by type, and the draft of the ${stage} stage holds none of them`);
   return view;
 }
-/** The questions that are open or rest on a decision, so that a "Yes" to one is not work that is done. */
+/** The questions that are open, rest on a decision or wait for their moment, so that a "Yes" to one is not work that is done. */
 const heldQuestions = (view: StageView): Set<string> => {
-  const holds = (q: OpenQuestion): boolean => (q.over === null && q.state !== 'later') || goneNow(q);
+  const holds = (q: OpenQuestion): boolean => q.over === null || goneNow(q);
   return new Set([...view.questions.filter(holds).map((q) => q.questionId), ...view.limits.keys()]);
 };
 

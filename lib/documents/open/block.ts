@@ -9,7 +9,7 @@ import { allPartLines, onePartLine, type PrintedAnswer } from '../answerParts';
 import { checkAgainLine, lastCheckNoteLine, TIER_WORD } from '../copy';
 import { outsideRoleSentence } from '../outsideRole';
 import type { RowRef } from '../resolve';
-import type { EndedOnPaper, OpenQuestion, PaperAnswer, PaperFinding, PaperProject } from '../stageView';
+import { leftOut, type EndedOnPaper, type OpenQuestion, type PaperAnswer, type PaperFinding, type PaperProject } from '../stageView';
 import { OPEN_COPY as C } from './copy';
 
 /**
@@ -257,11 +257,12 @@ export function problemLine(q: OpenQuestion): string | null {
 }
 
 /**
- * What stands beside an answer that a card prints: a problem that nobody cleared, whatever was answered after it, the decision or its end, and
+ * What stands beside an answer that a card prints: a problem that nobody cleared, whatever was answered after it, the decision or its end (that it no longer applies too), and
  * that something cannot be found out. `questions`: of this one question. `printedId`: the answer above, whose parts are printed already; null where there is none.
  */
 export function besideLines(questions: readonly OpenQuestion[], printedId: string | null, limit: ItemDecisionView | null, p: Paper): Lines {
   const out = questions.map((q): Lines => {
+    if (leftOut(q)) return closedLines(q, p);
     if (q.over !== null) return { lines: endLines(q), sources: [] };
     const problem = problemLine(q);
     if (problem === null || q.found === null) return joined([lastCheck(q, printedId), decisionsOf(q, p)]);

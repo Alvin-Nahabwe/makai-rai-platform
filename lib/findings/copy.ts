@@ -161,7 +161,7 @@ export const FINDINGS_COPY = Object.freeze({
     } satisfies Record<Exclude<ItemType, 'concern'>, string>)[type]}`,
     state: Object.freeze({
       accepted: 'Accepted as a risk', exception: 'Under an exception', not_examining: 'Decided not to examine', later: 'Not due yet',
-      settled: 'Answered since', ended: 'No longer applies', answer_withdrawn: 'Answer withdrawn',
+      settled: 'Answered since', ended: 'No longer applies, or listed by mistake', answer_withdrawn: 'Answer withdrawn',
     } satisfies Record<Exclude<ItemFindingState, 'open'>, string>),
     source: (n: number): string => `From ${n} ${n === 1 ? 'answer' : 'answers'}`,
   }),

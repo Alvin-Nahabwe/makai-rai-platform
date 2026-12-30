@@ -2,7 +2,7 @@ import type { ReactElement, ReactNode } from 'react';
 import { DecisionPanel, EndedSentence } from '@/components/findings/DecisionPanel';
 import { ListLink } from '@/components/ui/ListLink';
 import type { QuestionStanding } from '@/lib/data/questionItems';
-import { standingWords } from '@/lib/findings/itemWords';
+import { byMistake, standingWords } from '@/lib/findings/itemWords';
 import { formatDay } from '@/lib/format/dates';
 import { BESIDE_COPY as C } from '@/lib/question/beside/copy';
 import type { ItemDecisionView } from '@/types/api';
@@ -18,7 +18,7 @@ export function StandingBeside({ orgSlug, projectId, s }: { orgSlug: string; pro
       <h2 id="s12-beside">{C.heading}</h2>
       {shown === null ? null : (
         <>
-          <p>{`${standingWords({ id: s.findingId, state: s.state, partly: s.beside !== null, until: shown.lastDay, due: s.due })}.`}</p>
+          <p>{`${standingWords({ id: s.findingId, state: s.state, partly: s.beside !== null, until: shown.lastDay, due: s.due, mistake: byMistake(shown) })}.`}</p>
           <DecisionPanel d={shown} orgSlug={orgSlug} />
         </>
       )}

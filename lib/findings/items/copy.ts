@@ -55,7 +55,7 @@ export const FINDING_ITEMS_COPY = Object.freeze({
     exception: (until: string | null): string => `Under an exception${until === null ? ', with no last day' : ` until ${until}`}`,
     not_examining: (until: string | null): string => `Decided not to examine${until === null ? '' : ` until ${until}`}`,
     later: (due: DuePoint | null): string => (due === null ? 'Not due yet' : `Counts as open once ${MOMENT[due]}`),
-    settled: 'Answered since', ended: 'No longer applies', withdrawn: 'Answer withdrawn',
+    settled: 'Answered since', ended: 'No longer applies', mistake: 'Listed by mistake', withdrawn: 'Answer withdrawn',
   }),
   /** Of a problem: the days of the checks that found it. */
   found: (first: string, last: string | null): string => (last === null ? `Found on ${first}` : `Found on ${first}, and again on ${last}`),

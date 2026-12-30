@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import type { QuestionPanelData } from '@/lib/question/panel';
 import type { LoadedQuestion } from '@/types/content';
 import type { DecisionVersionView } from '@/types/api';
-import { questionsInStage, runningContent } from '@/lib/content/loader';
+import { loadContent, questionsInStage, runningContent } from '@/lib/content/loader';
 import { QUESTION_COPY } from '@/lib/question/copy';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { stageFixture } from '../helpers/stageFixture';
@@ -466,9 +466,25 @@ describe('print (plan 1C Task 4, spec 7.5)', () => {
   it('@media print hides the strips, the route column and the form controls; keeps the question, the decision text and the guidance', () => {
     const css = readFileSync('components/question/workspace.css', 'utf8');
     const print = css.slice(css.indexOf('@media print'));
-    for (const s of ['.question-top', '.position-strip', '.question-workspace__route', '.decision-slot__controls', '.decision-slot .question-foot', '.question-content__ways-summary']) expect(print).toContain(s);
+    for (const s of ['.question-top', '.position-strip', '.question-workspace__route', '.answer-parts__waiting', '.decision-slot .question-foot', '.question-content__ways-summary']) expect(print).toContain(s);
     expect(print).toMatch(/display: none/);
     expect(print).toMatch(/\.question-content__ways > :not\(summary\) \{[^}]*display: block/);
+  });
+  it('says on paper only, under a saved "Yes" or "Partly" of a question with boxes, that they can be missing there', async () => {
+    const said = async (questionId: string, status: string | null) => {
+      setRunningFixture('0.0.8-fixture');
+      try {
+        const q = runningContent().questions.get(questionId)!;
+        const current = status === null ? null : ({ ...CURRENT, questionId, evidence: [], status } as unknown as DecisionVersionView);
+        return (await render({ ...PANEL, question: q, runningQuestion: q, current, historyCount: 1, seals: [], openFinding: null, contentSemver: '0.0.8-fixture' })).split(esc(QUESTION_COPY.boxesOnPaper)).length - 1;
+      } finally { setRunningFixture('0.0.1-fixture'); }
+    };
+    const withBoxes = 'Q-PP-09', without = [...loadContent('0.0.8-fixture').questions.values()].find((q) => q.type !== 'gate' && q.answerParts === undefined)!.id;
+    expect([await said(withBoxes, 'done'), await said(withBoxes, 'partly'), await said(withBoxes, 'not_yet'), await said(withBoxes, null), await said(without, 'done')]).toEqual([1, 1, 0, 0, 0]);
+    const css = readFileSync('components/question/workspace.css', 'utf8');
+    const [screen, print] = [css.slice(0, css.indexOf('@media print')), css.slice(css.indexOf('@media print'))];
+    expect(screen).toMatch(/\.question-workspace__on-paper \{\s*display: none;/);
+    expect(print).toMatch(/\.question-workspace__on-paper \{\s*display: block;/);
   });
 });
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { buildLoadedContent } from '@/lib/content/loader';
-import { areaControlsShown, controlCoverage, controlsLeftOut, itemLine } from '@/lib/findings/lines';
+import { areaControlsShown, controlCoverage, controlLines, controlsLeftOut, itemLine } from '@/lib/findings/lines';
 
 /**
  * A flagged line is not shown the area's controls: an area finding shows its area's controls only
@@ -20,6 +20,15 @@ describe('itemLine', () => {
   });
   it('counts it as short until it is over', () => {
     expect((['open', 'accepted', 'settled'] as const).map((s) => at('general', s).status)).toEqual(['short', 'short', 'in_place']);
+  });
+});
+
+describe('controlLines', () => {
+  const content = { questions: new Map([['Q-1', { noControlCovers: true }], ['Q-2', {}]]) } as unknown as Parameters<typeof controlLines>[2];
+  const of = (...items: Array<[string, 'open' | 'later' | 'accepted']>) => areaControlsShown(controlLines('not_in_place', items.map(([questionId, state]) => ({ questionId, state: { state } as Parameters<typeof itemLine>[1]['state'] })), content));
+  it('of a finding that is open, asks its open questions alone; of another, all of them', () => {
+    expect([of(['Q-1', 'open'], ['Q-2', 'later']), of(['Q-1', 'open'], ['Q-2', 'accepted']), of(['Q-1', 'later'], ['Q-2', 'open'])]).toEqual([false, false, true]);
+    expect([of(['Q-1', 'later'], ['Q-2', 'later']), of(['Q-1', 'later'])]).toEqual([true, false]);
   });
 });
 

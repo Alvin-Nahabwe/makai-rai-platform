@@ -237,6 +237,7 @@ export function QuestionPanelRegions({ data, openWork, route, stage, arrival, di
           {reading === null ? sealNote : null}
           {standing === null ? null : <StandingBeside orgSlug={data.orgSlug} projectId={data.projectId} s={standing} />}
           <DecisionSlot data={data} next={next} stageHref={stageHref} openFindingsOnQuestion={openFindingsOnQuestion} />
+          {reading === null && (data.current?.status === 'done' || data.current?.status === 'partly') && data.runningQuestion.answerParts !== undefined ? <p className="question-workspace__on-paper">{Q.boxesOnPaper}</p> : null}
           {reading === null ? inUse : null}
           {/* After the answer's card, so that recording this is not taken for a way to save the answer. */}
           {limit === null && limitForm === null ? null : <LimitBeside orgSlug={data.orgSlug} d={limit}>{limitForm}</LimitBeside>}

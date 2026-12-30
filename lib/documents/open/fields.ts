@@ -8,7 +8,7 @@ import type { MitigationVersionView } from '@/types/api';
 import type { Stage } from '@/types/record';
 import { NONE, TIER_WORD } from '../copy';
 import type { SealedFinding, SinceSeal, SnapshotStage } from '../resolve';
-import type { OpenQuestion, PaperFinding, StageView } from '../stageView';
+import { goneNow, type OpenQuestion, type PaperFinding, type StageView } from '../stageView';
 import { acceptanceLines, closedLines, day, decisionLines, decisionsOf, factLines, joined, mitigationLine, mitigationNotes, questionLines, sentences, stageWord, wordsOf, workLine, type Lines, type Paper } from './block';
 import { CARD_COPY, MOMENT_COPY, OPEN_COPY as C, OPEN_HEADINGS, PLAN_COPY as P } from './copy';
 
@@ -140,7 +140,7 @@ function openFinding(f: PaperFinding, v: StageView, t: StageTools): Lines {
   const questions = f.questions.map((q) => {
     if (q.state === 'open') return questionLines(q, t);
     // What is not done any more is told whole with the questions that do not apply.
-    if (q.over?.why === 'no_longer') return said(closedHead(q), sentences(C.noLongerApplies, seeField(t, 'not_applicable')));
+    if (goneNow(q)) return said(closedHead(q), sentences(C.noLongerApplies, seeField(t, 'not_applicable')));
     if (q.over !== null) return joined([said(closedHead(q)), closedLines(q, t)]);
     // It stands whole in the list of its own state.
     return said(workLine(q, q.latest.at));
@@ -190,7 +190,7 @@ function workPlace(f: PaperFinding): { list: WorkList; id: string } | null {
     const q = f.questions.find((x) => x.state === state);
     if (q !== undefined) return { list: state, id: q.id };
   }
-  const over = f.questions.find((q) => q.over?.why !== 'no_longer');
+  const over = f.questions.find((q) => !goneNow(q));
   return over !== undefined ? { list: 'closed', id: over.id } : f.questions.length === 0 ? null : { list: 'not_applicable', id: f.questions[0].id };
 }
 const workAt = (v: StageView, q: OpenQuestion, list: WorkList, t: StageTools): Lines => { const f = findingOf(v, q); const at = workPlace(f); return at?.list === list && at.id === q.id ? workOf(f, t) : said(); };
@@ -246,7 +246,7 @@ function closed(v: StageView, tools: StageTools): Lines {
       if (to === undefined) throw new Error(`documents: finding ${findingId}, on which those of ${f.id} were raised again, is not in its stage`);
       return [joined([said(t.title(f.sealed), P.raisedAgain(day(at), t.title(to.sealed))), workOf(f, t)])];
     }
-    const over = f.questions.filter((q) => q.over !== null && q.over.why !== 'no_longer');
+    const over = f.questions.filter((q) => q.over !== null && !goneNow(q));
     if (over.length === 0) return [];
     const questions = over.map((q) => joined([said(closedHead(q)), closedLines(q, t)]));
     // The work on a finding that a decision or a day still holds stands with that decision.
@@ -263,7 +263,7 @@ function unanswered({ limits, unanswered: { later: waiting, noMoment } }: StageV
 
 function notApplicable(v: StageView, t: StageTools): Lines {
   const answers = t.notApplicable();
-  const gone = v.questions.filter((q) => q.over?.why === 'no_longer').map((q) => joined([said(closedHead(q)), closedLines(q, t), workAt(v, q, 'not_applicable', t)]));
+  const gone = v.questions.filter(goneNow).map((q) => joined([said(closedHead(q)), closedLines(q, t), workAt(v, q, 'not_applicable', t)]));
   return answers === null && gone.length === 0 ? none : joined([...(answers === null ? [] : [answers]), ...gone]);
 }
 

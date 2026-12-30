@@ -7,7 +7,7 @@ import { withOrg } from '@/lib/data/tenant';
 import { CONTROLS_AFTER_APPROVAL } from '@/lib/documents/copy';
 import { loadFieldMapOf } from '@/lib/documents/fieldMaps';
 import { resolveFields } from '@/lib/documents/resolve';
-import { stageView, type OpenQuestion } from '@/lib/documents/stageView';
+import { goneNow, stageView, type OpenQuestion } from '@/lib/documents/stageView';
 import { formatDay } from '@/lib/format/dates';
 import { PLATFORM_ZONE } from '@/lib/format/zone';
 import type { Stage } from '@/types/record';
@@ -62,7 +62,7 @@ describe('every history has each of its questions and findings in one place', ()
       const place = PLACE[q.state as keyof typeof PLACE];
       // One that is closed has the words of its question, since the sentence says what was open. Under an open finding, what is not done any more is named too.
       const places = q.over === null ? placesOf(plan, q) : Object.keys(plan).filter((f) => !['MP-07', 'MP-14'].includes(f) && plan[f].split('\n').some((l) => l.replace(/^\d+\. /, '') === `${q.questionId}: ${q.asked?.text}`));
-      const closedAt = (x: OpenQuestion): string[] => (x.over?.why !== 'no_longer' ? [open.has(x.findingId) ? 'MP-03' : 'MP-05'] : open.has(x.findingId) ? ['MP-03', 'MP-08'] : ['MP-08']);
+      const closedAt = (x: OpenQuestion): string[] => (!goneNow(x) ? [open.has(x.findingId) ? 'MP-03' : 'MP-05'] : open.has(x.findingId) ? ['MP-03', 'MP-08'] : ['MP-08']);
       const all = q.over === null ? [place] : [...new Set(view.questions.filter((x) => x.over !== null && x.questionId === q.questionId).flatMap(closedAt))].sort();
       expect([q.questionId, q.type, [...places].sort()]).toEqual([q.questionId, q.type, all]);
       if (q.over === null && q.type === 'concern') expect(plan[place]).toContain('The team reported this problem on ');

@@ -119,6 +119,8 @@ export interface FindingView {
  */
 export interface FindingItemView {
   id: string; questionId: string; sentence: string; state: ItemState; raisedBy: number; due: DuePoint | null; until: CalendarDate | null; found: { first: UtcInstant; last: UtcInstant } | null;
+  /** It is over because a person said that it was listed by mistake. */
+  mistake?: true;
   /** The last decision on it, where that one ended without a person ending it and the question has been open or waiting since. */
   endedAlone: EndedAlone | null;
 }

@@ -86,8 +86,13 @@ export async function itemsOfQuestion(tx: TenantTx, a: { projectId: string; ques
     item === undefined ? undefined : itemsOnPage(tx, projectId, item.findingId, at).then((all) => all.find((i) => i.id === item.id)),
     limitOf(tx, inputs, { projectId, questionId: q.id }),
   ]);
+  // A decision that took the question off the list stands beside its answer until there is another answer.
+  const left = item !== undefined ? undefined : items.findLast((i) => i.state.state === 'ended');
+  const leftOnPage = left === undefined ? undefined : (await itemsOnPage(tx, projectId, left.findingId, at)).find((i) => i.id === left.id);
   const limit = stands === undefined ? null : (await itemDecisionViews(tx, [stands.row]))[0];
-  const standing: QuestionStanding | null = item === undefined || onPage === undefined || (onPage.decision ?? onPage.beside ?? onPage.ended) === null ? null
+  const standing: QuestionStanding | null = leftOnPage !== undefined && leftOnPage.decision !== null && inputs.answers.every((x) => x.at <= (leftOnPage.decision as ItemDecisionView).receivedAt)
+    ? { state: 'ended', due: null, decision: leftOnPage.decision, beside: null, ended: null, findingId: (left as (typeof items)[number]).findingId }
+    : item === undefined || onPage === undefined || (onPage.decision ?? onPage.beside ?? onPage.ended) === null ? null
     : { state: onPage.state, due: onPage.due, decision: onPage.decision, beside: onPage.beside, ended: onPage.ended, findingId: item.findingId };
   return { form: a.canWrite ? await formOf() : null, standing, limit };
 
