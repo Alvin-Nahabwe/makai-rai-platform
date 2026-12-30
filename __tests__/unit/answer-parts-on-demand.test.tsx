@@ -66,6 +66,49 @@ describe('the boxes of an answer, loaded when they are needed', () => {
     expect(states).toEqual(['loading', 'not_loaded', 'loading', 'shown']);
   });
 
+  describe('on a page that opens with a saved answer', () => {
+    let near: () => void = () => {};
+    const stop = vi.fn();
+    beforeEach(() => {
+      stop.mockClear();
+      vi.stubGlobal('IntersectionObserver', class { constructor(cb: (e: { isIntersecting: boolean }[]) => void) { near = () => cb([{ isIntersecting: true }]); cb([{ isIntersecting: false }]); } observe() {} disconnect() { stop(); } });
+    });
+    afterEach(() => { vi.unstubAllGlobals(); });
+
+    it('are fetched when the person comes near them, and nothing is read out before that', async () => {
+      const load = vi.fn(async () => ({ AnswerBoxes }));
+      render(<M.AnswerPartsBlock {...props} {...{ load }} />);
+      await wait(20_000);
+      expect(load).not.toHaveBeenCalled();
+      expect(reported).not.toHaveBeenCalled();
+      expect(waiting()?.textContent).toBe(C.loading);
+      expect(screen.getByRole('status').textContent).toBe('');
+      act(() => near());
+      expect(screen.getByRole('status').textContent).toBe(C.loading);
+      await wait(0);
+      expect(shown()).toBeTruthy();
+      expect(load).toHaveBeenCalledTimes(1);
+      expect(stop).toHaveBeenCalled();
+    });
+
+    it('are fetched at once when a save was refused because of one of them', async () => {
+      const load = vi.fn(async () => ({ AnswerBoxes }));
+      const { rerender } = render(<M.AnswerPartsOnDemand {...props} load={load} />);
+      await wait(0);
+      expect(load).not.toHaveBeenCalled();
+      rerender(<M.AnswerPartsOnDemand {...props} load={load} errors={[{ field: 'parts.groups', message: 'Too long.' }]} />);
+      await wait(0);
+      expect(shown()).toBeTruthy();
+    });
+
+    it('stop waiting when the person leaves the answer', async () => {
+      const load = vi.fn(async () => ({ AnswerBoxes }));
+      render(<M.AnswerPartsOnDemand {...props} load={load} />).unmount();
+      expect(stop).toHaveBeenCalled();
+      expect(load).not.toHaveBeenCalled();
+    });
+  });
+
   it('leave the focus with a person who went on typing while they were loaded again', async () => {
     let arrive: (m: { AnswerBoxes: typeof AnswerBoxes }) => void = () => {};
     const load = vi.fn<() => Promise<{ AnswerBoxes: typeof AnswerBoxes }>>().mockRejectedValueOnce(new Error('gone')).mockImplementation(() => new Promise((r) => { arrive = r; }));

@@ -3,13 +3,16 @@ import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import type { Browser } from '@playwright/test';
+import type { SaveDecisionRequest } from '../types/api';
 import type { CalendarDate, Stage } from '../types/record';
 // The loopback guard: this file's config points the browser at makrai.org, which a Node-side request would really reach.
 import { test, expect } from './helpers/loopbackOnly';
 import { testDb } from '../__tests__/helpers/db';
 import { addDecision, addFinding, addMitigationVersion, addProject, addStageReview, buildOrg } from '../__tests__/helpers/recordFixture';
+import { answer, decide, gate, stageIs } from '../__tests__/helpers/itemSave';
 import { sealFixture } from '../__tests__/helpers/sealFixture';
 import { listedContents, runningContent } from '../lib/content/loader';
+import { usesTypedFindings } from '../lib/content/typedFindings';
 import { STAGE_TITLE } from '../lib/question/stageList';
 import { closeOpenedContexts } from './helpers/contexts';
 import { expectRendered, ICON_BYTES, ICON_PATH, measure } from './helpers/firstVisit';
@@ -26,7 +29,8 @@ test.afterEach(closeOpenedContexts);
  * which adds the answer's card; under a project whose name holds letters outside plain English; as a person who cannot
  * answer sees them, with such letters in a mitigation; and with "Not yet", the finding it raised and the note on a seal
  * that holds it, once for every version that asks the question, because an answer from an earlier version adds that
- * version's words.
+ * version's words. Where findings go by type, they are measured once more with every box filled in, with a problem that the
+ * team accepted, and the question that takes a waiver with one.
  *
  * The figure is the page, its styles, scripts, fonts and images, headers included, in a browser with an empty cache. It
  * leaves out what the Next.js router fetches ahead for links (the requirement's own clause), so a browser's network
@@ -157,6 +161,32 @@ test.describe('the real content through nginx', () => {
         await sealFixture(fx, (await addStageReview(fx, projectId, { stage })).id, { projectId });
         await visit(projectId, stage, questionId, `not yet, from ${c.semver}`, findingId);
       }
+    }
+    // Where findings go by type, a save fills boxes, and the page shows what the check found and what the team decided about it.
+    if (usesTypedFindings(content)) {
+      const typed = async (questionId: string, state: string, save: (projectId: string) => Promise<unknown>): Promise<void> => {
+        const { id: projectId } = await addProject(fx, { name: 'First visit' });
+        await stageIs(fx, projectId, 'development');
+        await save(projectId);
+        const { stage } = content.questions.get(questionId)!;
+        await sealFixture(fx, (await addStageReview(fx, projectId, { stage })).id, { projectId });
+        await visit(projectId, stage, questionId, state);
+      };
+      const boxes = (questionId: string, result: string): Partial<SaveDecisionRequest> => {
+        const parts = (content.questions.get(questionId)!.answerParts ?? []).filter((x) => x.id !== 'missing' || result === 'too_little');
+        const value = (id: string): string => (id === 'groups' ? 'Women under 25\t412\t0.81\nWomen of 25 and over\t655\t0.86\nMen\t498\t0.84' : reason);
+        return { parts: { codes: Object.fromEntries(parts.filter((x) => x.type === 'choice').map((x) => [x.id, x.id === 'result' ? result : x.choices![0].code])),
+          texts: Object.fromEntries(parts.filter((x) => x.type === 'text').map((x) => [x.id, value(x.id)])) } };
+      };
+      for (const { questionId } of heaviest) {
+        const concern = (projectId: string) => answer(fx, projectId, questionId, { status: 'done', result: 'concern' }, { reason, extra: boxes(questionId, 'concern') });
+        await typed(questionId, 'a problem, boxes filled', concern);
+        await typed(questionId, 'a problem that was accepted', async (projectId) => { await concern(projectId); await decide(fx, projectId, questionId, 'accepted', { reason }); });
+        await typed(questionId, 'too little information', (projectId) => answer(fx, projectId, questionId, { status: 'partly', result: 'too_little' }, { reason, extra: boxes(questionId, 'too_little') }));
+        await typed(questionId, 'not examined', async (projectId) => { await answer(fx, projectId, questionId, { status: 'not_yet' }, { reason }); });
+      }
+      const waiver = [...content.questions.values()].find((q) => q.waived !== undefined)!;
+      await typed(waiver.id, 'waived', async (projectId) => { await gate(fx, projectId, 'yes'); await answer(fx, projectId, waiver.id, { status: 'not_yet', waived: true }, { reason }); });
     }
     // What is still open on a question shows on its page only to a person who cannot answer.
     for (const { questionId } of heaviest) {
