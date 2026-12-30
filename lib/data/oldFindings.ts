@@ -179,7 +179,7 @@ export async function lineStates(tx: TenantTx, projectId: string, findings: read
 }
 
 /** `lineStates` for findings of several projects, in the same number of statements as for one. */
-async function linesOfProjects(tx: TenantTx, findings: ReadonlyArray<LineSource & { projectId: string }>): Promise<Map<string, LineState[]>> {
+export async function linesOfProjects(tx: TenantTx, findings: ReadonlyArray<LineSource & { projectId: string }>): Promise<Map<string, LineState[]>> {
   const out = new Map<string, LineState[]>();
   const pairs: Array<{ findingId: string; questionId: string; raisingId: string }> = [];
   const areaIds: string[] = [];

@@ -100,7 +100,8 @@ export async function raiseFromOldFinding(tx: TenantTx, ctx: OrgContext, finding
 
 /**
  * After a save that can switch questions on again, the personal data answer or the project's form: the items of the questions that did not
- * apply `before` and do now (`isSwitchedOff`). An item that a question already has follows by itself. A question without one is still on its
+ * apply `before` and do now (`isSwitchedOff`), and of all of them when a "No" becomes a "Yes": while content without types ran that "No"
+ * counted whatever the project's form said, so a finding may have been closed on it. An item that a question already has follows by itself. A question without one is still on its
  * finding from before findings had types, unless that was closed or accepted meanwhile, and then no list would name what its answer says is
  * missing. `before` names what the save changed. The caller holds the keys that `lockAreasForDecisionSave` takes for the personal data question.
  */
@@ -116,7 +117,7 @@ export async function raiseSwitchedOn(
   if (now === undefined) throw new Error(`items: project ${projectId} was not read`);
   const raised: RaisedItem[] = [];
   for (const q of conditional) {
-    if (isSwitchedOff(content, q.id, now) || !isSwitchedOff(content, q.id, { ...now, ...before })) continue;
+    if (isSwitchedOff(content, q.id, now) || (before.scope !== 'no' && !isSwitchedOff(content, q.id, { ...now, ...before }))) continue;
     const last = inputs.answers.findLast((a) => a.questionId === q.id);
     if ((last?.status !== 'partly' && last?.status !== 'not_yet') || inputs.items.some((i) => i.questionId === q.id)) continue;
     if (await keptByOldFinding(tx, projectId, q.id, q.ruleBehind !== undefined)) continue;

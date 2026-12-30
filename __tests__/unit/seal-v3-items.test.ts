@@ -291,6 +291,8 @@ describe('a stored value that no correct row holds', () => {
     ['a decision about an item that the seal does not name', 'item_decisions', 'd-1', { itemId: 'i-9' }],
     ['a decision that links a record that the seal does not name', 'item_decisions', 'd-1', { evidenceId: 'ev-9' }],
     ['a decision about an answer from before the question had an item', 'item_decisions', 'd-1', { questionId: 'Q-5', itemId: 'i-5', answerVersionId: 'Q-5/1' }],
+    ['a decision on an item that names no answer', 'item_decisions', 'd-1', { answerVersionId: null }],
+    ['a decision about an answer to another question', 'item_decisions', 'd-1', { answerVersionId: 'Q-3/1' }],
     ['an end of a decision that the seal does not name', 'item_decisions', 'd-1', { kind: 'ended', code: 'by_hand', endsDecisionId: 'd-9' }],
     ['a time of an answer that is no time', 'decision_versions', 'Q-1/2', { receivedAt: '-infinity' }],
     ['the number of an item left out', 'finding_lines', 'i-4', { number: null }],
@@ -330,6 +332,11 @@ describe('rows that the seal does not name', () => {
   });
   it('are a warning, and no broken seal, when they were received before it', () => {
     expect(verdict(extra(day(19)))).toMatchObject({ kind: 'valid', clockWarnings: ['answers[Q-1/4]', 'facts[development_stage/3]', 'itemDecisions[d-9]', 'items[i-9]'] });
+  });
+  it('are a warning when their time cannot be read, and none when it is the seal\'s own moment', () => {
+    expect(verdict(extra(null as never)).kind === 'valid' ? (verdict(extra(null as never)) as { clockWarnings: string[] }).clockWarnings : verdict(extra(null as never)))
+      .toEqual(['answers[Q-1/4]', 'facts[development_stage/3]', 'itemDecisions[d-9]', 'items[i-9]']);
+    expect(verdict(extra(day(20)))).toMatchObject({ kind: 'valid', clockWarnings: [] });
   });
   it('of another project or stage are no matter of this seal', () => {
     const r = extra(day(19));

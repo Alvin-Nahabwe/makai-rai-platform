@@ -4,7 +4,7 @@
 // the live web image (no network, read-only root), from root's installed copies; see
 // ops/host/makrai-restore-test.sh. It imports the shared module by a relative path, so the installed
 // layout mirrors the repository: this file in /ops/ops/host, the module in /ops/lib/integrity, and
-// the one module that imports in /ops/lib/findings (lib/findings/state.mjs).
+// the two modules it imports from /ops/lib/findings (state.mjs and itemState.mjs).
 //
 //   node seal-check.mjs plan    stdin: organisation ids, one a line
 //                               stdout: a psql script (BEGIN; SET LOCAL TIME ZONE 'UTC'; then, per id

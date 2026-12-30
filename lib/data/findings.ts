@@ -18,7 +18,7 @@ import { assertProjectWritable } from '@/lib/data/projectGuard';
 import { assertEvidenceAttachable } from '@/lib/data/evidenceGuard';
 import { erasedFields, evidenceViews } from '@/lib/data/views';
 import { sealsIncludingRows } from '@/lib/data/seals';
-import { loadContent, runningContent } from '@/lib/content/loader';
+import { listedContents, loadContent, runningContent } from '@/lib/content/loader';
 import { usesAreaFindings } from '@/lib/content/findingFields';
 import { usesTypedFindings } from '@/lib/content/typedFindings';
 import { assertNoEarlierFindingOpen, earlierAreasOf, lockAreaOfFinding, lockAreasOfOldFinding, openEarlierAreas, raiseAreaLine } from '@/lib/data/areaFindings';
@@ -201,11 +201,14 @@ async function findingViews(tx: TenantTx, records: readonly FindingRecord[], tod
 
 /**
  * What is the matter with an item, in the running words of its question; in those of the answer that raised it where the question asks
- * something else since, or is no longer there. Content that raises items has a sentence for every type (`checkTypedFindings`).
+ * something else since, or is no longer there. Content that raises items has a sentence for every type (`checkTypedFindings`). An item can
+ * also be raised from an answer that is older than findings with types: where the running words have no sentence of its type any more, it
+ * reads as in the newest version that has one.
  */
 function itemSentence(i: ItemWithState): string {
   const [now, then] = [runningContent().questions.get(i.questionId), loadContent(i.semver).questions.get(i.questionId)];
-  const s = [questionOfAnswer(now, then, i.semver, null), now, then].map((q) => q?.findingSentences?.[i.type]).find((x) => x !== undefined);
+  const s = [questionOfAnswer(now, then, i.semver, null), now, then].map((q) => q?.findingSentences?.[i.type]).find((x) => x !== undefined)
+    ?? listedContents().map((c) => c.questions.get(i.questionId)?.findingSentences?.[i.type]).find((x) => x !== undefined);
   if (s === undefined) throw new FindingIntegrityError(`findings: no content words item ${i.id} (${i.type}) of ${i.questionId}`);
   return s;
 }

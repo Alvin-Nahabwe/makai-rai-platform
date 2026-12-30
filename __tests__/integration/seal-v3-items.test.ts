@@ -4,7 +4,7 @@ import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import Ajv from 'ajv';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { OrgRole } from '@prisma/client';
 import { loadContent } from '@/lib/content/loader';
 import { liveDecisionRows, readDraftRecord } from '@/lib/data/documents';
@@ -24,7 +24,7 @@ import type { LoadedContent } from '@/types/content';
 import { resetDb, testDb } from '../helpers/db';
 import { withTriggersDisabled } from '../helpers/triggers';
 import { useFixtureContent as publishFixtureContent } from '../helpers/content';
-import { answer, decide, decideOnFinding, end, gate, stageIs, type Answer } from '../helpers/itemSave';
+import { answer, BOXES, decide, decideOnFinding, end, gate, stageIs, type Answer } from '../helpers/itemSave';
 import { addEvidence, addProject, addStageReview, buildOrg, ctxFor, type OrgFixture } from '../helpers/recordFixture';
 
 /**
@@ -272,6 +272,87 @@ describe('changed since the seal', () => {
   });
 });
 
+describe('changed since the seal: what one thing alone says', () => {
+  /** What the review page says on another day; rows and their times stay as they are. */
+  const onDay = async (day: string, s: Sealed) => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(`${day}T09:00:00Z`) });
+    try { return await changedAfter(s); } finally { vi.useRealTimers(); }
+  };
+  it('one of two items of a finding that stays open: the system came into use', async () => {
+    await release();
+    await stageIs(fx, p, 'testing');
+    await say({ 'Q-PO-01': { status: 'not_yet' }, 'Q-PO-02': { status: 'not_yet' } });
+    await stageIs(fx, p, 'deployed');
+    await decide(fx, p, 'Q-PO-01', 'accepted');
+    const s = await seal('post-processing');
+    expect(s.manifest.findings.map((f) => f.state)).toEqual(['open']);
+    expect(await onDay('2099-06-30', s)).toBeNull();
+    expect(await onDay('2099-07-02', s)).toEqual({ questions: [], findings: [findingOf(s, 'Q-PO-01')] });
+  });
+  it('an exception for a part reaches its last day beside a question that is open all the while', async () => {
+    await release();
+    await answer(fx, p, 'Q-PP-21', { status: 'not_yet' }, { extra: { exception: { ...BOXES, covers: 'part', lastDay: '2099-06-30', noLastDay: false } } });
+    const s = await seal();
+    expect(s.manifest.items[0]!.state).toMatchObject({ state: 'open', beside: expect.anything() });
+    expect(await onDay('2099-06-30', s)).toBeNull();
+    expect(await onDay('2099-07-02', s)).toEqual({ questions: [], findings: [findingOf(s, 'Q-PP-21')] });
+  });
+  it('an acceptance of an older finding reaches its last day', async () => {
+    await say({ 'Q-PP-15': { status: 'partly' } });
+    await release();
+    const area = (await old('Q-PP-15')).id;
+    await decideOnFinding(fx, p, area);
+    const s = await seal();
+    expect(await onDay('2099-06-30', s)).toBeNull();
+    expect(await onDay('2099-07-02', s)).toEqual({ questions: [], findings: [area] });
+  });
+  it('the same decision taken again, on an item and on an older finding, reads "accepted" as before and is another decision', async () => {
+    await say({ 'Q-PP-15': { status: 'partly' } });
+    await release();
+    const area = (await old('Q-PP-15')).id;
+    await say({ 'Q-PP-05': { status: 'done', result: 'concern' } });
+    await decide(fx, p, 'Q-PP-05', 'accepted');
+    await decideOnFinding(fx, p, area);
+    const s = await seal();
+    await decide(fx, p, 'Q-PP-05', 'accepted', { reason: 'Looked at again.' });
+    expect(await changedAfter(s)).toEqual({ questions: [], findings: [findingOf(s, 'Q-PP-05')] });
+    const t = await seal();
+    await decideOnFinding(fx, p, area, { reason: 'Looked at again.' });
+    expect(await changedAfter(t)).toEqual({ questions: [], findings: [area] });
+  });
+  it('a decision on an older finding that a seal of the second format holds', async () => {
+    await say({ 'Q-PP-15': { status: 'partly' } });
+    const s = await sealOnly();
+    expect(s.row.format).toBe('makrai.seal/2');
+    await release();
+    const area = (await old('Q-PP-15')).id;
+    await decideOnFinding(fx, p, area);
+    expect(await changedAfter(s)).toEqual({ questions: [], findings: [area] });
+  });
+  it('a decision in another stage is no matter of this one, and is not in its seal', async () => {
+    await release();
+    await say({ 'Q-PP-05': { status: 'done', result: 'concern' }, 'Q-IP-21': { status: 'not_yet' } });
+    await decide(fx, p, 'Q-PP-05', 'accepted');
+    const s = await seal();
+    await decide(fx, p, 'Q-IP-21', 'accepted');
+    expect(await changedAfter(s)).toBeNull();
+    expect((await seal()).manifest.itemDecisions.map((d) => d.question)).toEqual(['Q-PP-05']);
+  });
+  it('a question that the running content no longer holds takes its finding along', async () => {
+    await release();
+    await say({ 'Q-IP-25': { status: 'not_yet' } });
+    const s = await seal('in-processing');
+    await publishFixtureContent('0.0.5-fixture');
+    expect(await changedAfter(s)).toEqual({ questions: ['Q-IP-25'], findings: [findingOf(s, 'Q-IP-25')] });
+  });
+  it('what a team goes on without, after it could not establish something, is in the seal', async () => {
+    await release();
+    await say({ 'Q-PP-04': { status: 'not_yet' } });
+    await decide(fx, p, 'Q-PP-04', 'cannot_establish', { goOn: 'gap_stated' });
+    expect((await seal()).manifest.itemDecisions.map((d) => d.goOn)).toEqual(['gap_stated']);
+  });
+});
+
 describe('a question with an item that the running questions no longer hold', () => {
   const without = (c: LoadedContent, id: string): LoadedContent => ({ ...c, questions: new Map([...c.questions].filter(([q]) => q !== id)) });
   it('leaves the draft with everything of its own, and the draft can still be built', async () => {
@@ -293,6 +374,14 @@ describe('a question with an item that the running questions no longer hold', ()
     expect(m.items.map((i) => i.question).sort()).toEqual(['Q-PP-05', 'Q-PP-06']);
     expect(m.itemDecisions).toEqual([]);
     expect(m.findings.filter((f) => f.source === 'item').every((f) => m.items.some((i) => i.finding === f.id))).toBe(true);
+  });
+  it('a finding whose only question is gone leaves with it', async () => {
+    await release();
+    await say({ 'Q-PP-04': { status: 'not_yet' }, 'Q-PP-06': { status: 'partly' } });
+    const less = without(loadContent('0.0.8-fixture'), 'Q-PP-04');
+    const live = liveDecisionRows(await withOrg(ctxFor(fx, 'viewer'), (tx) => readStageRows(tx, p, 'pre-processing')), less);
+    const left = await testDb.findingLine.findFirstOrThrow({ where: { projectId: p, questionId: 'Q-PP-06' } });
+    expect(stagePlan(live.rows, { stage: 'pre-processing', content: less }).ids.findings).toEqual([left.areaFindingId]);
   });
   it('an older finding of one question stays, without the number of the answer that is set aside', async () => {
     await publishFixtureContent('0.0.2-fixture');

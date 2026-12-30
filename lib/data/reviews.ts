@@ -21,6 +21,8 @@ import { latestSealRows, sealViews, type SealViewRow } from '@/lib/data/seals';
 import { canonicalJson } from '@/lib/integrity/canonical.mjs';
 import { trustedManifest } from '@/lib/integrity/sealCheck.mjs';
 import { loadRecords } from '@/lib/data/findingRecords';
+import { linesOfProjects } from '@/lib/data/oldFindings';
+import { parseFindingSource } from '@/lib/findings/source';
 import type { SealManifest } from '@/types/seal';
 import { stageReviewName } from '@/lib/seal/reviewName';
 // A NUL or a lone surrogate cannot be stored as sent; the one rule, shared with findings text.
@@ -243,7 +245,8 @@ export async function listStageReviews(ctx: OrgContext, projectId: string, stage
 
 type IdSet = Awaited<ReturnType<typeof stageSnapshotIds>>;
 const ID_KEYS = ['decisionVersions', 'evidence', 'findings', 'findingEvents', 'mitigationVersions', 'acceptedRisks', 'items', 'itemDecisions'] as const;
-type IdDiff = Record<(typeof ID_KEYS)[number], string[]>;
+/** `newVersions`: the decision versions of the difference that the seal does not hold. */
+type IdDiff = Record<(typeof ID_KEYS)[number], string[]> & { newVersions: string[] };
 
 /**
  * What differs between two id sets (FR-REV-05: row ids, never times), key by key: the ids in one set and
@@ -258,8 +261,9 @@ function idSetDiff(sealed: IdSet, now: IdSet): IdDiff | null {
     const inB = new Set(b);
     return [...a.filter((x) => !inB.has(x)), ...b.filter((x) => !inA.has(x))];
   };
-  const d = Object.fromEntries(ID_KEYS.map((k) => [k, diff(sealed[k] ?? [], now[k] ?? [])])) as IdDiff;
-  return ID_KEYS.every((k) => d[k].length === 0) ? null : d;
+  const d = Object.fromEntries(ID_KEYS.map((k) => [k, diff(sealed[k] ?? [], now[k] ?? [])])) as Record<(typeof ID_KEYS)[number], string[]>;
+  const sealedVersions = new Set(sealed.decisionVersions);
+  return ID_KEYS.every((k) => d[k].length === 0) ? null : { ...d, newVersions: d.decisionVersions.filter((id) => !sealedVersions.has(id)) };
 }
 
 type IdChange = { changedQuestions: string[]; changedFindings: string[] };
@@ -291,7 +295,8 @@ async function idSetChanges(tx: TenantTx, diffs: ReadonlyMap<string, IdDiff>): P
   return new Map([...diffs].map(([reviewId, d]) => [reviewId, {
     changedQuestions: sorted([...of(d.decisionVersions, questions), ...of(d.itemDecisions, decidedQuestion)]),
     changedFindings: sorted([...d.findings, ...of(d.findingEvents, events), ...of(d.mitigationVersions, mitigations), ...of(d.acceptedRisks, risks), ...of(d.items, items), ...of(d.itemDecisions, decidedFinding),
-      ...d.decisionVersions.flatMap((id) => lineFindings.get(id) ?? [])]),
+      // A version that the seal holds put its line there before the seal.
+      ...d.newVersions.flatMap((id) => lineFindings.get(id) ?? [])]),
   }]));
 }
 
@@ -317,22 +322,32 @@ async function stageIdsNow(tx: TenantTx, content: LoadedContent, projectId: stri
 /** What a finding or an item reads as: its state and, of an item, what is decided beside it. */
 const stateText = (s: string | { state: string; beside?: unknown }) => (typeof s === 'string' ? s : canonicalJson({ state: s.state, beside: s.beside ?? null }));
 
+/** The key of a question's line on an older finding, beside the ids of findings and items. */
+const lineKey = (finding: string, question: string) => `${finding} ${question}`;
+
 /**
- * The findings of a seal of the third format that read differently now, by their own state or by one of their items': an acceptance ended,
- * the system came into use, the project's form changed. Nobody has to have saved an answer for that, so no id tells it. `now` holds every
- * finding and item of the stage.
+ * The findings of a seal of the third format that read differently now, by their own state, by one of their items' or by the status of a
+ * question on them: an acceptance ended, the system came into use, the project's form changed. Nobody has to have saved an answer for that,
+ * so no id tells it. `now` holds every finding, item and line of the stage.
  */
 function changedStates(m: SealManifest, now: ReadonlyMap<string, string>): string[] {
   if (!('items' in m)) return [];
   const differs = (id: string, sealed: string) => now.has(id) && now.get(id) !== sealed;
-  return [...m.findings.filter((f) => differs(f.id, stateText(f.state))).map((f) => f.id), ...m.items.filter((i) => differs(i.id, stateText(i.state))).map((i) => i.finding)];
+  return [
+    ...m.findings.filter((f) => differs(f.id, stateText(f.state))).map((f) => f.id), ...m.items.filter((i) => differs(i.id, stateText(i.state))).map((i) => i.finding),
+    ...m.lines.filter((l) => differs(lineKey(l.areaFindingId, l.questionId), l.status)).map((l) => l.areaFindingId),
+  ];
 }
 
-/** Every finding and open item of the stages, with what it reads as now. */
+/** Every finding, open item and line of the stages, with what it reads as now. */
 async function statesNow(tx: TenantTx, stages: readonly { projectId: string; stage: string }[]): Promise<Map<string, string>> {
   if (stages.length === 0) return new Map();
   const records = await loadRecords(tx, { OR: stages.map(({ projectId, stage }) => ({ projectId, stage })) });
-  return new Map(records.flatMap((r) => [[r.finding.id, stateText(r.state)] as const, ...(r.items ?? []).map((i) => [i.id, stateText(i.state)] as const)]));
+  const lines = await linesOfProjects(tx, records.map(({ finding: f }) => ({ id: f.id, projectId: f.projectId, source: parseFindingSource(f.source), questionId: f.questionId, decisionVersionId: f.decisionVersionId })));
+  return new Map([
+    ...records.flatMap((r) => [[r.finding.id, stateText(r.state)] as const, ...(r.items ?? []).map((i) => [i.id, stateText(i.state)] as const)]),
+    ...[...lines].flatMap(([finding, ls]) => ls.map((l) => [lineKey(finding, l.questionId), l.status as string] as const)),
+  ]);
 }
 
 /** A review's latest seal as stored, and what changed since it: `unreadable` when its bytes are no readable manifest of it (it then compares nothing). */
