@@ -76,7 +76,9 @@ export const DECISION_FORM_COPY = Object.freeze({
     leadMore: (inDocuments: string): string => `The next parts are optional. A part left empty prints as “Not recorded”${inDocuments}.`,
     prints: Object.freeze({ data_card: ' in the data card', model_card: ' in the model card', both: ' in the data card and the model card' }),
     loading: 'Loading the boxes for this answer.',
-    notLoaded: 'The boxes for this answer did not load. Nothing you typed is lost. You can try again, or save now and fill them in later.',
+    notLoaded: 'The boxes for this answer did not load. What they already hold is kept. Load them again, or save now and fill them in later. If they fail again, save and then reload the page.',
+    /** The same, where a save was refused because of what one of the boxes holds. */
+    notLoadedRefused: 'The boxes for this answer did not load, and one of them has to be corrected before you can save. Load them again to correct it.',
     tryAgain: 'Load the boxes again',
     clear: 'Clear this choice',
     clearOf: (label: string): string => `Clear this choice: ${label}`,
