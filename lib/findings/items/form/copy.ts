@@ -17,7 +17,7 @@ export const DECIDE_COPY = Object.freeze({
   replaces: (standing: string): string => `${standing}. What you record here replaces that decision.`,
   fixed: 'Have you fixed it? Then do not use this form.',
   fixedLink: 'Answer the question again',
-  comesBack: 'Your last answer gives no clear result, so the question is then listed under "Not examined, or no clear result".',
+  comesBack: 'Until the check gives a clear result, the question is then listed under "Not examined, or no clear result".',
   affected: 'Who is affected if it goes wrong? (required)',
   project: 'Our own project', projectHint: 'For example, lost time or a model that has to be trained again. This ends when people start to use the system.',
   others: 'Other people', othersHint: 'For example, patients or the people in the data. Somebody in charge has to have accepted it for them.',

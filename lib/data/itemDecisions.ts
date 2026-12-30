@@ -443,7 +443,9 @@ export async function decideWithAnswer(tx: TenantTx, ctx: OrgContext, actor: Act
   const derived = (scope: string) => ({ digest: request.digest, requestId: derivedRequestId(request.requestId, `item_decisions:${scope}`) });
   if (w.exception !== undefined) {
     const item = onList.find((i) => i.type === 'required' && i.ruleBehind === 'exception');
-    // `raiseItem` raises one for every answer with an exception, whatever was accepted before.
+    // The rule that stood behind the question when its item was raised allowed no exception. The item keeps that rule, whatever a later version says.
+    if (item === undefined && onList.some((i) => i.type === 'required')) throw new ValidationFailed([{ field: 'exception', message: DECISION_REFUSALS.kindNotForItem }]);
+    // `raiseItem` raises one for every other answer with an exception, whatever was accepted before.
     if (item === undefined) throw new Error(`item decisions: answer ${version.id} has an exception and no open item`);
     return itemDecisionViews(tx, [await insertDecision(tx, ctx, actor, targetOf({ item, answer }), exceptionDetails(w.exception), derived('exception'))]);
   }

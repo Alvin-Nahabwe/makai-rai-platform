@@ -95,6 +95,7 @@ describe('questions that should be answered by now', () => {
     expect(text(before)).not.toContain(words);
     expect(plate).toContain(`/stages/${POST}/questions/${early[0]}"`);
     expect(ids((await page(POST)).mustHaves).concat(ids((await page(POST)).alsoDue!))).toEqual(early);
+    expect((await atEnd(POST)).summary.mustHaves.find((m) => m.stage === POST)?.others?.map((q) => q.questionId)).toEqual(early);
     expect(ids((await page(IN)).mustHaves).concat(ids((await page(IN)).alsoDue!))).toEqual([]);
     await answer(fx, p.id, early[0], { status: 'done' });
     expect((await overview()).dueAhead![POST]).toEqual([]);
@@ -132,6 +133,13 @@ describe('answers to confirm', () => {
     await answer(fx, p.id, 'Q-PP-14', { status: 'partly' }, { extra: { evidenceIds: [e.id], exception: { ...BOXES, evidenceId: e.id } } });
     expect(await why()).toEqual({});
     expect(await endText(PRE)).not.toContain('To confirm');
+  });
+
+  it('name an exception for a part, which leaves the question open, as well', async () => {
+    await stageIs(fx, p.id, 'testing');
+    await gate(fx, p.id, 'yes');
+    await answer(fx, p.id, 'Q-PP-14', { status: 'partly' }, { extra: { exception: { ...BOXES, covers: 'part' } } });
+    expect((await page(PRE)).toConfirm!.map((c) => [c.questionId, c.why])).toEqual([['Q-PP-14', 'letter']]);
   });
 
   it('are none on a question that the personal data answer switches off', async () => {

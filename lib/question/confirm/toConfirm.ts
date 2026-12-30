@@ -13,7 +13,6 @@ export type ToConfirm = { questionId: string; text: string; why: ConfirmReason }
 export function toConfirmOf(content: LoadedContent, rows: readonly StageRow[], withoutLetter: ReadonlySet<string>): ToConfirm[] {
   if (!usesTypedFindings(content)) return [];
   return rows.flatMap((r) => {
-    if (r.kind === 'none' || r.kind === 'not_applicable_by_gate') return [];
     const why = r.kind === 'done' && r.resultOpen === true ? 'result'
       : r.kind === 'done' && r.evidenceCount === 0 && content.questions.get(r.questionId)?.ruleBehind !== undefined ? 'record'
         : withoutLetter.has(r.questionId) ? 'letter' : null;

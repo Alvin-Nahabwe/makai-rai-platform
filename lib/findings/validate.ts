@@ -70,6 +70,7 @@ export const FINDING_MESSAGES = Object.freeze({
   lines: F.closingLines,
   cancelledFinal: F.cancelledFinal,
   nothingOpen: F.nothingOpen,
+  allMoved: F.allMoved,
   tooLong: FINDINGS_COPY.tooLong,
   notStorable: F.notStorable,
   notText: (field: string) => `${field} must be text or null.`,

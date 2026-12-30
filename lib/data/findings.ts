@@ -390,7 +390,7 @@ async function writeMitigation(ctx: OrgContext, actor: Actor, w: MitigationWrite
         const over = record.items.length > 0 ? record.items.every((i) => isOver(i.state.state)) : record.state !== 'open' && record.state !== 'accepted';
         const ends = req.status === 'done' || req.status === 'cancelled';
         if (over && (!typed || current === null || !ends)) {
-          if (typed && current !== null) throw new ValidationFailed([{ field: 'status', message: FINDING_MESSAGES.nothingOpen }]);
+          if (typed && current !== null) throw new ValidationFailed([{ field: 'status', message: record.state === 'moved' ? FINDING_MESSAGES.allMoved : FINDING_MESSAGES.nothingOpen }]);
           throw new ConflictError('finding_not_open', await closedConflict(tx, record));
         }
         // Only an update has a current version (a new mitigation has none).

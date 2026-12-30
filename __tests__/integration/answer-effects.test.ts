@@ -61,6 +61,19 @@ const HISTORIES: History[] = [
   ['a problem that no longer applies', CONCERN, EXAMINATION, async (p) => { await answer(fx, p, CONCERN, { status: 'partly', result: 'concern' }); await decide(fx, p, CONCERN, 'no_longer_applies'); }],
   ['decided not to examine', CONCERN, EXAMINATION, async (p) => { await stageIs(fx, p, 'development'); await answer(fx, p, CONCERN, { status: 'not_yet' }); await decide(fx, p, CONCERN, 'not_examining'); }],
   ['a settled question', CONCERN, EXAMINATION, async (p) => { await answer(fx, p, CONCERN, { status: 'not_yet' }); await answer(fx, p, CONCERN, { status: 'done', result: 'none' }); }],
+  ['a question settled twice', CONCERN, EXAMINATION, async (p) => { for (const a of ['not_yet', 'done', 'not_yet', 'done'] as const) await answer(fx, p, CONCERN, { status: a, result: a === 'done' ? 'none' : null }); }],
+  ['a problem that no longer applied and was settled since', CONCERN, EXAMINATION, async (p) => {
+    await answer(fx, p, CONCERN, { status: 'done', result: 'concern' });
+    await decide(fx, p, CONCERN, 'no_longer_applies');
+    await answer(fx, p, CONCERN, { status: 'done', result: 'none' });
+  }],
+  ['a check decided not to be made, then made', CONCERN, EXAMINATION, async (p) => {
+    await stageIs(fx, p, 'development');
+    await answer(fx, p, CONCERN, { status: 'not_yet' });
+    await decide(fx, p, CONCERN, 'not_examining');
+    await answer(fx, p, CONCERN, { status: 'done', result: 'none' });
+  }],
+  ['an accepted safeguard put in place since', SAFEGUARD, PLAIN, async (p) => { await answer(fx, p, SAFEGUARD, { status: 'not_yet' }); await decide(fx, p, SAFEGUARD, 'accepted'); await answer(fx, p, SAFEGUARD, { status: 'done' }); }],
   ['a rule, no answer yet', RULE, PLAIN, nothing],
   ['a rule before its moment', RULE, PLAIN, (p) => stageIs(fx, p, 'concept')],
   ['a rule under an exception', RULE, PLAIN, async (p) => { await answer(fx, p, RULE, { status: 'partly' }); await decide(fx, p, RULE, 'exception'); }],

@@ -13,8 +13,9 @@ import { runningContent } from '@/lib/content/loader';
 import { openMitigationsByStage } from '@/lib/data/followup';
 import { raiseTeamFinding } from '@/lib/data/teamFindings';
 import { ForbiddenError, NotFoundError, systemContext, withOrg } from '@/lib/data/tenant';
+import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { DECISION_FIELDS_COPY as M } from '@/lib/findings/decisionCopy';
-import { myMitigations } from '@/lib/data/followup';
+import { myMitigations, stageFollowUpCounts } from '@/lib/data/followup';
 import { findingStates } from '@/lib/followup/rules';
 import { loadQuestionOpenWork } from '@/lib/question/openWork';
 import { loadStagePage } from '@/lib/question/stagePage';
@@ -245,6 +246,10 @@ describe('an answer to a question that an older finding is about', () => {
     // Its questions stand on two findings now, so its own page says where each went.
     expect((await mine())[0]).toMatchObject({ findingId: f.id, stands: 'moved' });
     expect((await mine())[0].movedTo).toBeUndefined();
+    const { mitigationId } = (await mine())[0];
+    const again = { ...work('planned'), baseVersionNumber: 1, changeNote: null, status: 'in_progress' as const };
+    await expect(updateMitigation(ctxFor(fx, 'owner'), actor('owner'), { ...again, projectId: p.id, findingId: f.id, mitigationId } as never, digested(again)))
+      .rejects.toMatchObject({ status: 422, extra: { fields: [{ field: 'status', message: FINDINGS_COPY.fields.allMoved }] } });
     const q = await addProject(fx);
     await publishFixtureContent('0.0.3-fixture');
     await before(q.id, { [EXAMINATION]: 'not_yet' });
@@ -255,6 +260,19 @@ describe('an answer to a question that an older finding is about', () => {
     await answer(fx, q.id, EXAMINATION, { status: 'not_yet' });
     const to = await testDb.finding.findFirstOrThrow({ where: { projectId: q.id, source: 'item' } });
     expect((await mine()).find((i) => i.projectId === q.id)).toMatchObject({ stands: 'moved', movedTo: to.id });
+  });
+
+  it('counts a question once, and not where it has moved to a newer finding and is settled there', async () => {
+    const p = await addProject(fx);
+    const counts = async () => (await stageFollowUpCounts(ctxFor(fx, 'viewer'), p.id, 'pre-processing', '2026-12-30'));
+    await before(p.id, { [EXAMINATION]: 'not_yet', [GENERAL]: 'not_yet' });
+    await old(p.id);
+    await release();
+    expect(await counts()).toMatchObject({ openFindings: 1, openQuestions: 2 });
+    await answer(fx, p.id, EXAMINATION, { status: 'not_yet' });
+    expect(await counts()).toMatchObject({ openFindings: 2, openQuestions: 2 });
+    await answer(fx, p.id, EXAMINATION, { status: 'done', result: 'none' });
+    expect(await counts()).toMatchObject({ openFindings: 1, openQuestions: 1 });
   });
 
   it('names the finding that the question moved to, the latest where it moved on', async () => {

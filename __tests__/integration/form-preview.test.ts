@@ -40,6 +40,14 @@ describe('the preview of the project form', () => {
     expect((await preview())!['deployed|']).toBeUndefined();
   });
 
+  it('keeps in mind that the system was in use once: a decision that ended then does not count again', async () => {
+    await stageIs(fx, p.id, 'development');
+    await answer(fx, p.id, 'Q-PP-11', { status: 'done', result: 'concern' });
+    await decide(fx, p.id, 'Q-PP-11', 'accepted', own);
+    await stageIs(fx, p.id, 'deployed');
+    expect((await preview())!['testing|']).toBeUndefined();
+  });
+
   it('agrees with the list after the save', async () => {
     await stageIs(fx, p.id, 'concept');
     await answer(fx, p.id, 'Q-PP-09', { status: 'not_yet' });

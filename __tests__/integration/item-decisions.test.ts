@@ -12,6 +12,7 @@ import type { ItemDecisionRequest } from '@/types/api';
 import type { DevelopmentStage } from '@prisma/client';
 import { resetDb, testDb } from '../helpers/db';
 import { useFixtureContent as publishFixtureContent, type FixtureSemver } from '../helpers/content';
+import { withTriggersDisabled } from '../helpers/triggers';
 import { captureLogs } from '../helpers/logCapture';
 import { answer, BOXES, decide, end, gate, itemsOf, onList, stageIs, type Answer } from '../helpers/itemSave';
 import { ALL_ORG_ROLES } from '@/lib/authz/roles';
@@ -168,6 +169,14 @@ describe('what each kind is for', () => {
     await expect(decide(fx, p.id, 'Q-PP-GATE-SENSITIVE', 'cannot_establish')).rejects.toMatchObject(refused('questionId', M.notAsked));
     await gate(fx, p.id, 'no');
     await expect(decide(fx, p.id, 'Q-PP-13', 'cannot_establish')).rejects.toMatchObject(refused('questionId', QUESTION_DOES_NOT_APPLY));
+  });
+
+  it('refuses an exception with an answer, in words, where the open item was raised under a rule that allows none', async () => {
+    const p = await addProject(fx);
+    await answer(fx, p.id, RULE, { status: 'partly' });
+    await withTriggersDisabled('finding_lines', () => testDb.findingLine.updateMany({ where: { projectId: p.id, questionId: RULE }, data: { ruleBehind: 'no_exception' } }));
+    await expect(answer(fx, p.id, RULE, { status: 'not_yet' }, { extra: { exception: BOXES } })).rejects.toMatchObject({ status: 422, extra: { fields: [{ field: 'exception', message: DECISION_REFUSALS.kindNotForItem }] } });
+    expect(await testDb.decisionVersion.count({ where: { projectId: p.id, questionId: RULE } })).toBe(1);
   });
 
   it('takes the letter of an exception only from the records of the answer it comes with', async () => {
