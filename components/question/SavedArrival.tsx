@@ -1,8 +1,7 @@
 import type { ReactElement } from 'react';
 import { SavedArrivalLine } from '@/components/question/SavedArrivalLine';
 import { deciderLabel, savedArrivalBack, savedArrivalLine, SCOPE_OPTIONS } from '@/lib/decision/copy';
-import { answerLabel } from '@/lib/question/answerWords';
-import type { ContentQuestion } from '@/types/content';
+import { answerLabel, type AnswerNames } from '@/lib/question/answerWords';
 import { formatDeclaredDate } from '@/lib/format/dates';
 import { questionHref } from '@/lib/question/draft';
 import type { StageRow } from '@/lib/question/stageList';
@@ -18,7 +17,7 @@ export type SavedArrivalInput = {
    * The saved question at the saved answer's own content version (Step B; the page looks it up on the server with the content
    * loader). Absent, or a question with no labels: the shared word.
    */
-  questionOf?: (semver: string, questionId: string) => Pick<ContentQuestion, 'answerLabels'> | undefined;
+  questionOf?: (semver: string, questionId: string) => AnswerNames | undefined;
 };
 
 /** What the line shows: the saved version, the question's place in its stage, and the address of that question. */
@@ -42,7 +41,7 @@ export function savedArrivalFor(d: SavedArrivalInput, saved: string | undefined)
   // The gate's answer is Yes, No or Not sure; an answer is its question's own label at its own version, else the shared word.
   const label = version.status === null
     ? SCOPE_OPTIONS.find((o) => o.value === version.scopeAnswer)?.label ?? ''
-    : answerLabel(d.questionOf?.(version.content.semver, saved) ?? {}, version.status);
+    : answerLabel(d.questionOf?.(version.content.semver, saved) ?? {}, version.status, version.waived);
   if (label === '') return null;
   return { version, questionNumber: at + 1, href: questionHref(d, saved), label };
 }

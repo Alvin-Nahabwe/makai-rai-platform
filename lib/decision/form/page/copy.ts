@@ -24,6 +24,10 @@ export const FORM_COPY = Object.freeze({
     declaredDate: 'Decided on',
   }),
   scopeLegend: 'Answer (required)',
+  /** Under the answer that a body waived it. */
+  waivedHelp: 'Counts as Not yet. The boxes below say who waived it, and for what.',
+  /** After the answers, for a person who may not say that the question does not apply. */
+  notForYou: 'Does this question not apply to your project? Ask an Owner or Admin to record that.',
   /** The line for the personal data question: the vocabulary's own definition. */
   scopeNote: TERM_PERSONAL_DATA_QUESTION_SCOPE_QUESTION.definition,
   optionsCount: (inPlace: number, of: number): string => `${inPlace} of ${of} in place`,
@@ -93,6 +97,9 @@ export const FORM_COPY = Object.freeze({
    * The link's request ended without the link while Save waited. Nothing was sent; the summary shows this.
    * "or clear the box": an address left in the box holds the next Save back too (lib/evidence/copy.ts, `typedNotAdded`).
    */
+  /** The save met a decision about this question that the page did not show: a risk accepted, or an exception recorded, meanwhile. */
+  standingNew: 'Not saved. A decision about this question was recorded or changed after you opened this page. The page now shows it. Answer the question about it, then save again.',
+  standingNewCopyFirst: 'Not saved. A decision about this question was recorded or changed after you opened this page. Copy your text, then reload the page: this browser cannot keep it.',
   linkNotAdded: 'Not saved. The link was not added. Select Add link again, or clear the box, then save.',
   saveWithout: (n: number): string => (n === 1 ? 'Save without this file' : 'Save without these files'),
   cancel: 'Cancel',

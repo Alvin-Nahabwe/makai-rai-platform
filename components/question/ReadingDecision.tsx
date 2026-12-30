@@ -39,7 +39,7 @@ export type ReadingDecisionProps = {
   /** Whether this is the personal data question itself, whose decision is an answer, not a status. */
   isScopeQuestion: boolean;
   /** The question in the content version the answer was given under, whose own word names it; without it the shared word. */
-  question?: Pick<PanelQuestion, 'answerLabels' | 'answerParts' | 'options'>;
+  question?: Pick<PanelQuestion, 'answerLabels' | 'waived' | 'answerParts' | 'options'>;
   /** The words of the answer's main reason. */
   mainReason?: string;
 };
@@ -177,7 +177,7 @@ export function ReadingDecision({ orgSlug, current, historyCount, historyHref, s
   } else {
     const kind = markKindOf({ status: current.status, scopeAnswer: current.scopeAnswer, gated: false, isScopeQuestion });
     const enteredBy = current.enteredBy.formerMember ? C.formerMember(current.enteredBy.name) : current.enteredBy.name;
-    state = <StatusMark kind={kind} size={20} scopeAnswer={current.scopeAnswer ?? undefined} label={question !== undefined && current.status !== null ? answerLabel(question, current.status) : undefined} />;
+    state = <StatusMark kind={kind} size={20} scopeAnswer={current.scopeAnswer ?? undefined} label={question !== undefined && current.status !== null ? answerLabel(question, current.status, current.waived) : undefined} />;
     const decided = current.decidedBy === null ? null : (
       <figcaption className="reading-decision__decided">
         {R.decidedBy(deciderLabel(current.decidedBy, '', 'record'))}

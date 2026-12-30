@@ -29,7 +29,7 @@
  * rests on colour alone. RadioCards renders the sentences after the grid (helpBelow), in option order, and one shows: the
  * sentence of the card that has focus, or else of the chosen card, or none. A hidden sentence still describes its radio
  * (aria-describedby names it). Where :has() does not work, all show. The rules pair the nth card with the nth sentence:
- * four options at most, every one with its sentence (STATUS_OPTIONS, SCOPE_OPTIONS); an option without one would shift
+ * five options at most, every one with its sentence (STATUS_OPTIONS, SCOPE_OPTIONS); an option without one would shift
  * the pairs.
  */
 .decision-fields__choice .ui-radio-cards__list {
@@ -69,10 +69,12 @@
   .decision-fields__choice .ui-radio-cards:has(.ui-radio-card:nth-child(2) :focus) .ui-radio-cards__helps > :nth-child(2),
   .decision-fields__choice .ui-radio-cards:has(.ui-radio-card:nth-child(3) :focus) .ui-radio-cards__helps > :nth-child(3),
   .decision-fields__choice .ui-radio-cards:has(.ui-radio-card:nth-child(4) :focus) .ui-radio-cards__helps > :nth-child(4),
+  .decision-fields__choice .ui-radio-cards:has(.ui-radio-card:nth-child(5) :focus) .ui-radio-cards__helps > :nth-child(5),
   .decision-fields__choice .ui-radio-cards:not(:has(:focus)):has(.ui-radio-card:nth-child(1) :checked) .ui-radio-cards__helps > :nth-child(1),
   .decision-fields__choice .ui-radio-cards:not(:has(:focus)):has(.ui-radio-card:nth-child(2) :checked) .ui-radio-cards__helps > :nth-child(2),
   .decision-fields__choice .ui-radio-cards:not(:has(:focus)):has(.ui-radio-card:nth-child(3) :checked) .ui-radio-cards__helps > :nth-child(3),
-  .decision-fields__choice .ui-radio-cards:not(:has(:focus)):has(.ui-radio-card:nth-child(4) :checked) .ui-radio-cards__helps > :nth-child(4) {
+  .decision-fields__choice .ui-radio-cards:not(:has(:focus)):has(.ui-radio-card:nth-child(4) :checked) .ui-radio-cards__helps > :nth-child(4),
+  .decision-fields__choice .ui-radio-cards:not(:has(:focus)):has(.ui-radio-card:nth-child(5) :checked) .ui-radio-cards__helps > :nth-child(5) {
     display: block;
   }
 }

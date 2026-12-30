@@ -45,7 +45,7 @@ export function wordingIn(semver: string, questionId: string, load: (semver: str
     throw e;
   }
   const q = content.questions.get(questionId);
-  return q === undefined ? null : { text: q.text, expectedPractice: q.expectedPractice, answerLabels: q.answerLabels ?? null, ...(q.answerParts !== undefined && { answerParts: panelQuestion(q).answerParts }), ...(q.options !== undefined && { options: q.options }) };
+  return q === undefined ? null : { text: q.text, expectedPractice: q.expectedPractice, answerLabels: q.answerLabels ?? null, ...(q.waived !== undefined && { waived: q.waived }), ...(q.answerParts !== undefined && { answerParts: panelQuestion(q).answerParts }), ...(q.options !== undefined && { options: q.options }) };
 }
 
 /**

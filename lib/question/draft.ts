@@ -2,11 +2,13 @@ import { declaredDateFromParts, SCOPES, STATUSES, utcPlus14Date, validateDecisio
 import { DECISION_OUTCOME_COPY } from '@/lib/decision/outcome/copy';
 import type { DraftKey, DraftStore, StoredDraft } from '@/lib/client/drafts';
 import type { QuestionPanelData } from '@/lib/question/panel';
+import { answerKey } from '@/lib/question/items';
+import { EMPTY_EXCEPTION, exceptionBody, type ExceptionDraft } from '@/lib/findings/exceptionBody';
 import type { LoadedQuestion } from '@/types/content';
 import { missingAfter, parseParts, partsToSend } from '@/lib/decision/parts';
 import { can } from '@/lib/authz/policy';
 import type { OrgRole } from '@prisma/client';
-import type { DecisionVersionView, DeciderView, SaveDecisionBody } from '@/types/api';
+import type { DecisionVersionView, DeciderView, ExceptionBoxes, SaveDecisionBody } from '@/types/api';
 import { carryParts, carryTicks, draftOutdated, type LostPart } from '@/lib/question/changedSince';
 import { OUTSIDE_ROLES, type AnswerParts, type Decider, type DecisionStatus, type DeclaredDate, type FieldError, type ReasonCode, type ScopeAnswer } from '@/types/record';
 
@@ -55,6 +57,12 @@ export interface DecisionDraft {
    * them (`partsToSend` picks what a save sends). Absent where the question has none, and in a draft whose page never showed them.
    */
   parts?: AnswerParts;
+  /** The answer that a body waived it: `status` is then "Not yet", which it counts as. Only for a question that offers it. */
+  waived?: true;
+  /** An exception as typed, whatever the present answer is; a save sends it with the answers that take one (`takesException`). */
+  exception?: ExceptionDraft;
+  /** The reply about a decision that stands, with the decision the person saw. A change of the answer or of its result takes it out (`patchDraft`). */
+  standing?: { decisionId: string; reply: 'yes' | 'no' | 'not_sure' };
 }
 
 /**
@@ -104,6 +112,15 @@ function partsFrom(typed: AnswerParts | null | undefined, now: QuestionPanelData
   return now.answerParts === undefined ? { lost: carried.lost } : carried;
 }
 
+type AskedOf = Pick<QuestionPanelData, 'items'> & { runningQuestion: Pick<QuestionPanelData['runningQuestion'], 'ruleBehind'> };
+/** Whether an exception can be recorded with the draft's answer. */
+export const takesException = (d: Pick<DecisionDraft, 'status'>, data: AskedOf): boolean =>
+  data.items !== undefined && data.runningQuestion.ruleBehind === 'exception' && (d.status === 'partly' || d.status === 'not_yet');
+
+/** What the draft's answer has to say about the decision that stands. Nothing where an exception comes with it, which replaces the one before. */
+export const askedOf = (d: DecisionDraft, data: AskedOf): 'worse' | 'covers' | null =>
+  (d.status === null || d.waived === true || (d.exception !== undefined && takesException(d, data)) ? null : data.items?.asks[answerKey(d.status, d.parts?.codes.result)] ?? null);
+
 /** `sinceTyped`, or nothing when nothing changed. */
 function changed(outdated: boolean, lost: string[], lostParts: LostPart[]): Pick<DecisionDraft, 'sinceTyped'> {
   return outdated || lost.length > 0 || lostParts.length > 0 ? { sinceTyped: { outdated, lost, ...(lostParts.length > 0 && { lostParts }) } } : {};
@@ -131,7 +148,9 @@ export function draftFromCurrent(data: QuestionPanelData, today: DateParts | nul
       date, evidenceIds: [], notUploaded: [], href, whoWhenChanged: false, dateChanged: false, contentSemver: data.contentSemver, ...(parts !== undefined && { parts }) };
   }
   const { ticks, lost } = carryTicks(c.optionsInPlace, data.runningQuestion);
+  const waived = c.waived === true && data.runningQuestion.waived !== undefined ? data.items : undefined;
   return {
+    ...(waived !== undefined && { waived: true as const, ...(waived.exception !== undefined && { exception: waived.exception }) }),
     status: c.status as DecisionStatus | null, scopeAnswer: c.scopeAnswer, optionsInPlace: ticks, reasonCode: c.reasonCode,
     reason: c.reason ?? '', decidedBy: deciderOf(c.decidedBy) ?? viewer,
     date, evidenceIds: c.evidence.map((e) => e.id), notUploaded: [], href, whoWhenChanged: false, dateChanged: false,
@@ -201,8 +220,8 @@ export function draftErrors(d: DecisionDraft, data: QuestionPanelData, now: Date
   const errors = validateDecisionFields({
     questionType: data.question.type, options: data.runningQuestion.options ?? [], reasonCodes: data.reasonCodes,
     status: data.question.type === 'gate' ? null : d.status, scopeAnswer: data.question.type === 'gate' ? d.scopeAnswer : null,
-    optionsInPlace: data.question.type === 'checklist' ? d.optionsInPlace : [], reasonCode: d.reasonCode, reason: d.reason,
-    decidedBy: d.decidedBy, declaredDate: dateError === null ? (parsed as { date: DeclaredDate }).date : null,
+    optionsInPlace: data.question.type === 'checklist' ? d.optionsInPlace : [], reasonCode: d.waived ? null : d.reasonCode, reason: d.reason,
+    decidedBy: d.decidedBy, declaredDate: dateError === null ? (parsed as { date: DeclaredDate }).date : null, waived: d.waived,
   }, utcPlus14Date(now));
   const sent = partsToSend(d.parts, data.question.type === 'gate' ? null : d.status, missingAfter(data.runningQuestion));
   const checked = parseParts(sent, data.runningQuestion, d.status);
@@ -221,22 +240,30 @@ export function draftErrors(d: DecisionDraft, data: QuestionPanelData, now: Date
 export function toSaveBody(
   d: DecisionDraft,
   /** `missingAfter`: from the stage list, whose row has the code and not the question's parts. */
-  data: Pick<QuestionPanelData, 'stage'> & { question: Pick<LoadedQuestion, 'id' | 'type'>; runningQuestion?: Parameters<typeof missingAfter>[0]; missingAfter?: string },
+  data: Pick<QuestionPanelData, 'stage'> & { question: Pick<LoadedQuestion, 'id' | 'type'>; runningQuestion?: Parameters<typeof missingAfter>[0] & AskedOf['runningQuestion']; missingAfter?: string; items?: QuestionPanelData['items'] },
   base: number | null,
 ): Omit<SaveDecisionBody, 'requestId'> {
   const gate = data.question.type === 'gate';
   const parsed = declaredDateFromParts(d.date);
   const parts = gate ? undefined : partsToSend(d.parts, d.status, data.missingAfter ?? missingAfter(data.runningQuestion ?? {}));
+  const exception = d.waived ? d.exception ?? EMPTY_EXCEPTION : d.status === 'partly' || d.status === 'not_yet' ? d.exception : undefined;
+  // "Save all" has no list of findings: it sends the reply as it was given, and the server says whether it still fits.
+  const stands = data.items === undefined || (askedOf(d, { items: data.items, runningQuestion: data.runningQuestion ?? {} }) !== null && d.standing?.decisionId === data.items.standing?.id);
   return {
     stage: data.stage, questionId: data.question.id, baseVersionNumber: base,
     status: gate ? null : d.status, scopeAnswer: gate ? d.scopeAnswer : null,
     optionsInPlace: data.question.type === 'checklist' ? [...d.optionsInPlace] : [],
-    reasonCode: (d.status === 'not_yet' || d.status === 'not_applicable') && !gate ? (d.reasonCode as ReasonCode | null) : null,
+    reasonCode: (d.status === 'not_yet' || d.status === 'not_applicable') && !gate && !d.waived ? (d.reasonCode as ReasonCode | null) : null,
     reason: d.reason, decidedBy: d.decidedBy as Decider, declaredDate: 'field' in parsed ? '' : parsed.date,
     evidenceIds: [...d.evidenceIds],
     // A draft without one is not sent: the form adopts it, and "Save all" leaves it out.
     contentSemver: d.contentSemver ?? '',
     ...(parts !== undefined && { parts }),
+    ...(d.waived && { waived: true }),
+    // The letter is one of the answer's own records: one that was taken off the answer is no longer linked.
+    ...(exception !== undefined && { exception: exceptionBody({ ...exception, evidenceId: d.evidenceIds.find((id) => id === exception.evidenceId) ?? null }) as ExceptionBoxes }),
+    // A reply about another decision than the one that stands now, or under an answer that does not ask, is not sent: the page asks again.
+    ...(d.standing !== undefined && stands && { standing: d.standing }),
   };
 }
 
@@ -277,6 +304,17 @@ const isPartsValue = (v: unknown): boolean => {
   return typeof p === 'object' && p !== null && list(p.codes) && list(p.texts);
 };
 
+const isDay = (v: unknown): boolean => typeof v === 'object' && v !== null && ['day', 'month', 'year'].every((k) => typeof (v as Record<string, unknown>)[k] === 'string');
+const isExceptionValue = (v: unknown): boolean => {
+  const x = v as Record<string, unknown> | null;
+  return typeof x === 'object' && x !== null && ['body', 'coverage', 'reference'].every((k) => typeof x[k] === 'string') && ['', 'all', 'part', 'not_sure'].includes(x.covers as string)
+    && isDay(x.decidedOn) && isDay(x.lastDay) && typeof x.noLastDay === 'boolean' && (x.evidenceId === null || typeof x.evidenceId === 'string');
+};
+const isReply = (v: unknown): boolean => {
+  const s = v as Record<string, unknown> | null;
+  return typeof s === 'object' && s !== null && typeof s.decisionId === 'string' && ['yes', 'no', 'not_sure'].includes(s.reply as string);
+};
+
 const isTypedLink = (v: unknown): boolean => {
   const l = v as Record<string, unknown> | null;
   return typeof l === 'object' && l !== null && typeof l.url === 'string' && typeof l.label === 'string';
@@ -290,9 +328,8 @@ export function isDraftValue(v: unknown): v is StoredDecisionDraft {
   if (typeof v !== 'object' || v === null) return false;
   const d = v as Record<string, unknown>;
   const strings = (x: unknown) => Array.isArray(x) && x.every((s) => typeof s === 'string');
-  const date = d.date as Record<string, unknown> | null;
   return typeof d.reason === 'string' && strings(d.optionsInPlace) && strings(d.evidenceIds) && strings(d.notUploaded)
-    && typeof date === 'object' && date !== null && ['day', 'month', 'year'].every((k) => typeof date[k] === 'string')
+    && isDay(d.date)
     && (d.status === null || (STATUSES as readonly unknown[]).includes(d.status))
     && (d.scopeAnswer === null || (SCOPES as readonly unknown[]).includes(d.scopeAnswer))
     && (d.reasonCode === null || typeof d.reasonCode === 'string') && (d.decidedBy === null || isDraftDecider(d.decidedBy))
@@ -301,7 +338,8 @@ export function isDraftValue(v: unknown): v is StoredDecisionDraft {
     && (d.contentSemver === undefined || typeof d.contentSemver === 'string')
     && (d.sinceTyped === undefined || isSinceTyped(d.sinceTyped))
     && (d.typedLink === undefined || isTypedLink(d.typedLink))
-    && (d.parts === undefined || isPartsValue(d.parts));
+    && (d.parts === undefined || isPartsValue(d.parts))
+    && (d.waived === undefined || d.waived === true) && (d.exception === undefined || isExceptionValue(d.exception)) && (d.standing === undefined || isReply(d.standing));
 }
 
 /** Whether the evidence block's link boxes hold anything. */
@@ -394,8 +432,11 @@ export function patchDraft(value: DecisionDraft, patch: Partial<DecisionDraft>):
   const { lostParts, ...since } = value.sinceTyped ?? { outdated: false, lost: [] };
   const chosen: Readonly<Record<string, string | undefined>> = patch.parts?.codes ?? {};
   const left = lostParts?.filter((l) => l.code === undefined || chosen[l.id] === undefined);
+  const next = { ...value, ...patch };
+  // The reply was about the answer as it was.
+  if (value.standing !== undefined && patch.standing === undefined && (next.status !== value.status || next.parts?.codes.result !== value.parts?.codes.result)) delete next.standing;
   return {
-    ...value, ...patch,
+    ...next,
     ...(left !== undefined && left.length < lostParts!.length && { sinceTyped: undefined, ...changed(since.outdated, since.lost, left) }),
     ...('decidedBy' in patch || 'date' in patch ? { whoWhenChanged: true } : {}),
     ...('date' in patch ? { dateChanged: true } : {}),

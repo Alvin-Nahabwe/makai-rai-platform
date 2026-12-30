@@ -11,15 +11,16 @@ import { AnswerPartsBlock } from '@/components/decision/AnswerPartsOnDemand';
 import { OUTSIDE_ROLE_LABELS, REASON_OPTIONAL, SCOPE_OPTIONS, STATUS_OPTIONS, WHO_WHEN_COPY, countsAs, deciderLabel, reasonCount, whoWhenSummary } from '@/lib/decision/copy';
 import { answerLabel, answerPrompt } from '@/lib/question/answerWords';
 import { FORM_COPY } from '@/lib/decision/form/page/copy';
-import { partTarget } from '@/lib/decision/form/partTarget';
+import { boxId, isBoxField, partTarget } from '@/lib/decision/form/partTarget';
 import { partsFor } from '@/lib/decision/parts';
 import { departedDeciders, departedLabel, type DepartedDecider, type NamedAccount } from '@/lib/decision/form/departedDecider';
 import { textErasedLine } from '@/lib/erasure/copy';
 import { REASON_MAX, declaredDateFromParts, reasonRequiredFor } from '@/lib/decision/rules';
 import { formatDeclaredDate } from '@/lib/format/dates';
-import { dateParts, isDecision, keptDeciderIsOther, patchDraft, type DecisionDraft } from '@/lib/question/draft';
+import { askedOf, dateParts, isDecision, keptDeciderIsOther, patchDraft, takesException, type DecisionDraft } from '@/lib/question/draft';
 import type { QuestionPanelData } from '@/lib/question/panel';
 import { TERM_DONE, TERM_NOT_APPLICABLE, TERM_NOT_YET, TERM_PARTLY } from '@/lib/vocabulary/terms';
+import type { EvidenceItemView } from '@/types/api';
 import { OUTSIDE_ROLES, type DecisionStatus, type Decider, type FieldError } from '@/types/record';
 import '@/components/question/workspaceStyles';
 
@@ -64,6 +65,8 @@ export interface DecisionFieldsProps {
   heardNames?: readonly NamedAccount[];
   /** The departed deciders the form has shown as the chosen one, by account id: they stay offered (DecisionForm `heldDeciders`). */
   heldDeciders?: readonly string[];
+  /** The evidence of the answer that the page can name: an exception's letter is one of them. */
+  records?: readonly EvidenceItemView[];
   /** The reason box has held text since the form was drawn (DecisionForm keeps it): the box stays shown with no answer chosen. */
   reasonOpen?: boolean;
 }
@@ -86,6 +89,7 @@ export const FIELD_TARGET: Readonly<Record<string, string>> = Object.freeze({
 
 /** The control a field error points to, a part of the answer included (`groups`: that part as typed); undefined where the page has none, and the line is then plain text. */
 export function fieldTarget(field: string, q: Pick<QuestionPanelData['runningQuestion'], 'answerParts'>, groups?: string): string | undefined {
+  if (isBoxField(field)) return `${boxId(field)}${/(On|Day)$/.test(field) ? '-day' : ''}`;
   return field.startsWith('parts.') ? partTarget(q.answerParts?.find((p) => `parts.${p.id}` === field), groups) : FIELD_TARGET[field];
 }
 
@@ -119,7 +123,7 @@ function deciderName(d: Decider | null, data: QuestionPanelData, departed: Depar
  * shortcuts still fill the boxes when pressed. On a change of a decision someone else made (`keptDeciderIsOther`) there
  * is no line: the two fields open, the date empty.
  */
-export function DecisionFields({ data, value, errors, disabled, onChange, whoWhenOpen, onOpenWhoWhen, ownVersion = false, openedDecider = null, heardNames = [], heldDeciders = [], reasonOpen = false }: DecisionFieldsProps): ReactElement {
+export function DecisionFields({ data, value, errors, disabled, onChange, whoWhenOpen, onOpenWhoWhen, ownVersion = false, openedDecider = null, heardNames = [], heldDeciders = [], records = [], reasonOpen = false }: DecisionFieldsProps): ReactElement {
   const q = data.question;
   const err = (field: string) => errors.find((e) => e.field === field)?.message;
   // A patch to who or when is recorded in the draft (lib/question/draft.ts `patchDraft`), so a restore keeps the person's own.
@@ -131,20 +135,26 @@ export function DecisionFields({ data, value, errors, disabled, onChange, whoWhe
   // before Save, not a hint under the legend.
   // The labels and prompts are the running question's, also for an answer saved under an older version.
   const labelled = data.runningQuestion.answerLabels !== undefined;
+  // Under content whose findings have types: the answer for a waiver, where the question has one, and who may say that it does not apply.
+  const waiver = data.items === undefined ? undefined : data.runningQuestion.waived;
+  const notForYou = data.items?.notForYou === true && value.status !== 'not_applicable' && current?.status !== 'not_applicable';
+  const offered = STATUS_OPTIONS.filter((o) => !(notForYou && o.value === 'not_applicable')).map((o) => ({
+    value: o.value as string, label: answerLabel(data.runningQuestion, o.value), mark: o.value, id: `decision-status-${o.value}`, term: STATUS_TERMS[o.value].id,
+    // A question with its own labels names the shared answer each one counts as; the term sits on that word.
+    ...(labelled ? { help: `${countsAs(o.label)}.`, helpWord: o.label, definition: o.help } : { help: o.help }),
+  }));
   const statusGroup = (
     <RadioCards
       name="status" legend={F.fields.status} disabled={disabled} error={err('status')} columns={2} helpBelow
-      value={value.status ?? ''}
-      options={STATUS_OPTIONS.map((o) => ({
-        value: o.value, label: answerLabel(data.runningQuestion, o.value), mark: o.value, id: `decision-status-${o.value}`, term: STATUS_TERMS[o.value].id,
-        // A question with its own labels names the shared answer each one counts as; the term sits on that word.
-        ...(labelled ? { help: `${countsAs(o.label)}.`, helpWord: o.label, definition: o.help } : { help: o.help }),
-      }))}
+      value={value.waived ? 'waived' : value.status ?? ''}
+      options={waiver === undefined ? offered : [...offered.slice(0, 3), { value: 'waived', label: waiver.label, mark: 'not_yet' as const, id: 'decision-status-waived', help: F.waivedHelp }, ...offered.slice(3)]}
       onChange={(next) => {
+        if (next === 'waived') { set({ status: 'not_yet', waived: true, reasonCode: null, ...(value.exception === undefined && { exception: data.items?.exception }) }); return; }
         const status = STATUS_OPTIONS.find((o) => o.value === next)?.value ?? null;
         // A reason code belongs to one status; it does not follow the person to another.
         const keep = data.reasonCodes.some((c) => c.code === value.reasonCode && c.status === status);
-        set({ status, reasonCode: keep ? value.reasonCode : null });
+        // The boxes of the saved waiver belong to that answer: another one does not record it again by itself.
+        set({ status, reasonCode: keep ? value.reasonCode : null, ...(value.waived && { waived: undefined, ...(value.exception === data.items?.exception && { exception: undefined }) }) });
       }}
     />
   );
@@ -180,7 +190,7 @@ export function DecisionFields({ data, value, errors, disabled, onChange, whoWhe
     </div>
   ) : null;
 
-  const codes = value.status === 'not_yet' || value.status === 'not_applicable' ? data.reasonCodes.filter((c) => c.status === value.status) : null;
+  const codes = value.waived ? null : value.status === 'not_yet' || value.status === 'not_applicable' ? data.reasonCodes.filter((c) => c.status === value.status) : null;
   // The chosen main reason, of the chosen status: its signed-off line on when to use it sits under the select, and what the
   // reason must say for it joins the reason's hint.
   const chosenCode = q.type !== 'gate' && codes !== null ? codes.find((c) => c.code === value.reasonCode) ?? null : null;
@@ -200,7 +210,7 @@ export function DecisionFields({ data, value, errors, disabled, onChange, whoWhe
   ) : null;
   // The reason's hint is the question's own signed-off prompt (content 5.1.0), not one line for all.
   const erased = current?.reasonErased?.erasedOn ?? null;
-  const reasonHelp = [answerPrompt(data.runningQuestion, value.status), chosenCode?.reasonMustSay ?? ''].filter((t) => t !== '').join(' ');
+  const reasonHelp = [value.waived && waiver !== undefined ? waiver.prompt : answerPrompt(data.runningQuestion, value.status), chosenCode?.reasonMustSay ?? ''].filter((t) => t !== '').join(' ');
   // The box appears once an answer is chosen, with its prompt; the gate keeps its box; a draft holding typed text keeps
   // it shown, and so does a box the person has typed in (`reasonOpen`, kept by the form), so clearing it never removes it
   // from under the caret.
@@ -234,6 +244,7 @@ export function DecisionFields({ data, value, errors, disabled, onChange, whoWhe
       {current !== null && !ownVersion ? <p className="decision-fields__note">{F.startingNote(current.versionNumber)}</p> : null}
       {checklist}
       <div className="decision-fields__choice">{q.type === 'gate' ? scopeGroup : statusGroup}</div>
+      {notForYou ? <p className="decision-fields__help">{F.notForYou}</p> : null}
       {reasonCode}
 
       {reasonShown ? (
@@ -252,8 +263,9 @@ export function DecisionFields({ data, value, errors, disabled, onChange, whoWhe
       </div>
       ) : null}
 
-      {data.runningQuestion.answerParts === undefined ? null : (
+      {data.runningQuestion.answerParts === undefined && data.items === undefined ? null : (
         <AnswerPartsBlock
+          decisions={takesException(value, data) || askedOf(value, data) !== null ? { data, draft: value, records: records.filter((r) => value.evidenceIds.includes(r.id)), onDraft: set } : undefined}
           parts={parts} value={value.parts} lost={value.sinceTyped?.lostParts} prints={data.notApplicablePrints} errors={errors} disabled={disabled} erasedOn={current?.partTextsErased?.erasedOn}
           onChange={(next) => set({ parts: next })}
         />

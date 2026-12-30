@@ -3,9 +3,10 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { EvidenceBlock } from '@/components/evidence/EvidenceBlock';
+import { ExceptionFields } from '@/components/findings/ExceptionFields';
 import { DateBoxes, ErrorSummary, FailureText, Field, StatusLine, useFindingWrite } from '@/components/findings/FindingActions';
 import { Button } from '@/components/ui/Button';
-import { Checkbox, CheckboxGroup } from '@/components/ui/Checkbox';
+import { CheckboxGroup } from '@/components/ui/Checkbox';
 import { InlineConfirm } from '@/components/ui/InlineConfirm';
 import { RadioCards } from '@/components/ui/RadioCards';
 import { Select } from '@/components/ui/Select';
@@ -13,12 +14,13 @@ import { FieldError as KitFieldError } from '@/components/ui/TextInput';
 import { eatDate } from '@/lib/followup/overdue';
 import { formatDay } from '@/lib/format/dates';
 import { decisionBody, decisionFormErrors, emptyDecision, encodeDecider, type DecisionDraft, type DecisionFormKind } from '@/lib/findings/decisionForm';
+import { exceptionWill } from '@/lib/findings/exceptionForm';
 import { characterCount, charCount, dueDateOf, KEPT_IN_FORM, TEXT_MAX } from '@/lib/findings/formRules';
 import type { Barred } from '@/lib/findings/itemPage';
 import { DECIDE_COPY as C } from '@/lib/findings/items/form/copy';
 import { OUTSIDE_ROLE_LABELS } from '@/lib/findings/labels';
 import { OUTSIDE_ROLES, type FieldError } from '@/types/record';
-import type { DecisionBearer, EvidenceItemView, ExceptionCovers } from '@/types/api';
+import type { DecisionBearer, EvidenceItemView } from '@/types/api';
 import './Findings.css';
 
 /** A question that a decision can be about. `standing`: the decision that this one would replace, in the page's words. */
@@ -46,10 +48,7 @@ export function consequence(kind: DecisionFormKind, d: DecisionDraft): string | 
     case 'no_longer_applies': return C.will.no_longer_applies;
     case 'not_examining': return last === null ? C.will.not_examining : C.will.not_examiningUntil(dayAfter(last));
     case 'accepted': return last === null ? null : (d.bearer === 'project' ? C.will.acceptedProject : C.will.accepted)(formatDay(last), dayAfter(last));
-    case 'exception':
-      if (d.covers === '') return null;
-      if (d.covers !== 'all') return C.will.exceptionPart;
-      return d.noLastDay ? C.will.exceptionAllNoDay : last === null ? null : C.will.exceptionAll(formatDay(last), dayAfter(last));
+    case 'exception': return exceptionWill(d);
   }
 }
 
@@ -114,12 +113,12 @@ export function DecisionOnItemsForm(p: DecisionFormProps): ReactElement {
   const stale = w.failure?.stale === true;
   useEffect(() => { if (stale) router.refresh(); }, [stale, router]);
 
-  const area = (f: 'reason' | 'goOnWithout' | 'bringBack' | 'coverage', label: string, hint?: string, rows = 3) => (
+  const area = (f: 'reason' | 'goOnWithout' | 'bringBack', label: string, hint?: string, rows = 3) => (
     <Field id={`${id}-${f}`} label={label} help={hint} error={err(f)}
       render={(a) => <textarea {...a} className={err(f) ? 'ui-textarea ui-textarea--invalid' : 'ui-textarea'} name={f} rows={rows} value={draft[f]} onChange={(e) => change({ [f]: e.target.value })} />}
       after={<p className="ui-count">{characterCount(charCount(draft[f]), TEXT_MAX)}</p>} />
   );
-  const line = (f: 'inCharge' | 'onBehalfOf' | 'reference' | 'body', label: string, hint?: string) => (
+  const line = (f: 'inCharge' | 'onBehalfOf' | 'reference', label: string, hint?: string) => (
     <Field id={`${id}-${f}`} label={label} help={hint} error={err(f)}
       render={(a) => <input {...a} type="text" className={err(f) ? 'ui-input ui-input--invalid' : 'ui-input'} name={f} value={draft[f]} onChange={(e) => change({ [f]: e.target.value })} />} />
   );
@@ -128,7 +127,7 @@ export function DecisionOnItemsForm(p: DecisionFormProps): ReactElement {
       onChange={(part, v) => change({ [f]: { ...draft[f], [part]: v } })} />
   );
   /** A choice of one. The wrapper takes the focus that a line of the error summary sends to it. */
-  const choice = (f: 'bearer' | 'code' | 'covers', legend: string, options: Array<{ value: string; label: string; help?: string }>, chosen: string, hint?: ReactNode) => (
+  const choice = (f: 'bearer' | 'code', legend: string, options: Array<{ value: string; label: string; help?: string }>, chosen: string, hint?: ReactNode) => (
     <div id={`${id}-${f}`} tabIndex={-1}>
       <RadioCards name={`${id}-${f}`} legend={legend} legendHint={hint} options={options} value={chosen} error={err(f) ?? undefined} onChange={(v) => change({ [f]: v } as Partial<DecisionDraft>)} />
     </div>
@@ -160,7 +159,7 @@ export function DecisionOnItemsForm(p: DecisionFormProps): ReactElement {
     <form method="post" ref={form} className="finding-form" onSubmit={(e) => { e.preventDefault(); submit(); }} noValidate aria-labelledby={`${id}-h`}>
       <h3 id={`${id}-h`}>{C.heading[kind]}</h3>
       {kind !== 'no_longer_applies' ? null : <p>{C.fixed}{only?.href ? <>{' '}<a href={only.href}>{C.fixedLink}</a></> : null}</p>}
-      <ErrorSummary summary={C.summary(all.length)} errors={all} focusKey={attempt} prefix={`${id}-`} />
+      <ErrorSummary summary={C.summary(all.length)} errors={all} focusKey={attempt} target={(field) => `${id}-${field}${field === 'lastDay' || field === 'decidedOn' ? '-day' : ''}`} />
       {kind === 'end' ? (p.about === undefined ? null : <p>{C.one} <strong>{p.about}</strong></p>)
         : only !== null ? <p>{C.one} <strong>{only.sentence}</strong>{only.standing === null ? null : <> {C.alreadyDecided(only.standing)}</>}</p>
           : questions.length === 0 ? null : (
@@ -180,19 +179,7 @@ export function DecisionOnItemsForm(p: DecisionFormProps): ReactElement {
       {kind !== 'not_examining' ? null : <>{area('goOnWithout', C.goOnWithout, C.goOnWithoutHint, 2)}{area('bringBack', C.bringBack, undefined, 2)}</>}
       {kind !== 'no_longer_applies' ? null : choice('code', C.code, [{ value: 'not_done_any_more', label: C.stopped }, { value: 'recorded_by_mistake', label: C.mistake, help: C.mistakeHint }], draft.code)}
       {kind !== 'exception' ? null : (
-        <>
-          {line('body', C.body, C.bodyHint)}
-          {area('coverage', C.coverage, C.coverageHint, 2)}
-          {choice('covers', C.covers, [
-            { value: 'all' satisfies ExceptionCovers, label: C.coversAll, help: C.coversAllHint }, { value: 'part' satisfies ExceptionCovers, label: C.coversPart, help: C.coversOpenHint },
-            { value: 'not_sure' satisfies ExceptionCovers, label: C.coversNotSure, help: C.coversOpenHint },
-          ], draft.covers)}
-          {line('reference', C.reference, C.referenceHint)}
-          {day('decidedOn', C.grantedOn)}
-          {day('lastDay', C.exceptionLastDay)}
-          <Checkbox id={`${id}-noLastDay`} name="noLastDay" label={C.noLastDay} hint={C.noLastDayHint} checked={draft.noLastDay} onChange={(e) => change({ noLastDay: e.target.checked })} />
-          {record}
-        </>
+        <ExceptionFields prefix={`${id}-`} value={draft} error={(f) => err(f) ?? undefined} onChange={change} letter={record} />
       )}
       {kind === 'accepted' || kind === 'not_examining' || kind === 'no_longer_applies' ? <>{decider}{area('reason', C.why[kind])}</> : null}
       {kind === 'end' ? area('reason', C.why.end, undefined, 2) : null}

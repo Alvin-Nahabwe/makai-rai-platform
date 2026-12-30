@@ -46,12 +46,6 @@ export const DECIDE_COPY = Object.freeze({
   bringBack: 'What would make you examine it after all? (required)',
   code: 'What happened? (required)',
   stopped: 'Our project stopped doing what this question is about', mistake: 'It was listed by mistake', mistakeHint: 'For example, the answer was meant for another project.',
-  body: 'Which body granted it? (required)', bodyHint: 'If two bodies had to agree, name both and give the earlier last day.',
-  coverage: 'What does it cover? (required)', coverageHint: 'Name the data, the use and the people it is about.',
-  covers: 'Does it cover everything that is still missing? (required)',
-  coversAll: 'Yes', coversAllHint: 'The question leaves the open list while the exception holds.',
-  coversPart: 'No, only a part', coversNotSure: 'Not sure', coversOpenHint: 'The question stays open, with this exception beside it.',
-  grantedOn: 'Day it was granted (required)', exceptionLastDay: 'Last day it holds', noLastDay: 'It has no last day', noLastDayHint: 'Then it does not end by itself.',
   /** What will happen, above the button. `reopens`: the first day on which the decision does not hold. */
   will: Object.freeze({
     accepted: (until: string, reopens: string): string => `This will read "Accepted as a risk until ${until}". On ${reopens} it is open again. Mitigations go on as they are.`,
@@ -59,9 +53,6 @@ export const DECIDE_COPY = Object.freeze({
     not_examining: 'This will read "Decided not to examine". It is open again when people start to use the system.',
     not_examiningUntil: (reopens: string): string => `This will read "Decided not to examine". It is open again on ${reopens}, or earlier when people start to use the system.`,
     no_longer_applies: 'This ends the question here for good. If it comes up again, a new answer lists it again.',
-    exceptionAll: (until: string, reopens: string): string => `This will read "Under an exception until ${until}". On ${reopens} the question is open again.`,
-    exceptionAllNoDay: 'This will read "Under an exception, with no last day". An Owner or Admin can end it.',
-    exceptionPart: 'The question stays open, and the exception is shown beside it.',
     end: 'It then counts as open again now, or as not due yet where its moment has not come. The decision stays in the history.',
   }),
   submit: Object.freeze({ accepted: 'Accept as a risk', not_examining: 'Record this decision', no_longer_applies: 'Record that it no longer applies', exception: 'Record the exception', end: 'End this decision' }),

@@ -20,17 +20,17 @@ const shown = () => screen.queryByRole('group', { name: 'Which groups did you co
 describe('the boxes of an answer, loaded when they are needed', () => {
   // A fresh module each time: once loaded, the code stays for the page.
   let M: typeof import('@/components/decision/AnswerPartsOnDemand');
-  let AnswerPartFields: typeof import('@/components/decision/AnswerPartFields')['AnswerPartFields'];
+  let AnswerBoxes: typeof import('@/components/decision/AnswerBoxes')['AnswerBoxes'];
   beforeEach(async () => {
     vi.resetModules();
     M = await import('@/components/decision/AnswerPartsOnDemand');
-    ({ AnswerPartFields } = await import('@/components/decision/AnswerPartFields'));
+    ({ AnswerBoxes } = await import('@/components/decision/AnswerBoxes'));
     vi.useFakeTimers(); reported.mockClear();
   });
   afterEach(() => { cleanup(); vi.useRealTimers(); });
 
   it('say that they are loading, then show with what they hold, and are there at once the next time', async () => {
-    const load = vi.fn(async () => ({ AnswerPartFields }));
+    const load = vi.fn(async () => ({ AnswerBoxes }));
     const first = render(<M.AnswerPartsOnDemand {...props} load={load} />);
     expect(waiting()?.textContent).toBe(C.loading);
     await wait(0);
@@ -48,7 +48,7 @@ describe('the boxes of an answer, loaded when they are needed', () => {
     ['fails', () => Promise.reject(new Error('gone')), 0],
     ['does not arrive', () => new Promise<never>(() => {}), 10_000],
   ] as const)('when their code %s, say so, tell the server, and load when the person tries again', async (_name, bad, ms) => {
-    const load = vi.fn<() => Promise<{ AnswerPartFields: typeof AnswerPartFields }>>().mockImplementationOnce(bad).mockResolvedValue({ AnswerPartFields });
+    const load = vi.fn<() => Promise<{ AnswerBoxes: typeof AnswerBoxes }>>().mockImplementationOnce(bad).mockResolvedValue({ AnswerBoxes });
     const states: string[] = [];
     render(<M.AnswerPartsOnDemand {...props} load={load} onState={(x) => states.push(x)} />);
     await wait(ms);
@@ -67,14 +67,14 @@ describe('the boxes of an answer, loaded when they are needed', () => {
   });
 
   it('leave the focus with a person who went on typing while they were loaded again', async () => {
-    let arrive: (m: { AnswerPartFields: typeof AnswerPartFields }) => void = () => {};
-    const load = vi.fn<() => Promise<{ AnswerPartFields: typeof AnswerPartFields }>>().mockRejectedValueOnce(new Error('gone')).mockImplementation(() => new Promise((r) => { arrive = r; }));
+    let arrive: (m: { AnswerBoxes: typeof AnswerBoxes }) => void = () => {};
+    const load = vi.fn<() => Promise<{ AnswerBoxes: typeof AnswerBoxes }>>().mockRejectedValueOnce(new Error('gone')).mockImplementation(() => new Promise((r) => { arrive = r; }));
     render(<><textarea aria-label="Reason" /><M.AnswerPartsOnDemand {...props} load={load} /></>);
     await wait(0);
     const button = screen.getByRole('button', { name: C.tryAgain });
     button.focus(); fireEvent.click(button);
     screen.getByLabelText('Reason').focus();
-    await act(async () => { arrive({ AnswerPartFields }); });
+    await act(async () => { arrive({ AnswerBoxes }); });
     expect(shown()).toBeTruthy();
     expect(document.activeElement).toBe(screen.getByLabelText('Reason'));
   });
@@ -110,10 +110,10 @@ describe('the boxes of an answer, loaded when they are needed', () => {
   });
 
   it('are not put on the page after the person was told that they did not load', async () => {
-    let arrive: (m: { AnswerPartFields: typeof AnswerPartFields }) => void = () => {};
+    let arrive: (m: { AnswerBoxes: typeof AnswerBoxes }) => void = () => {};
     render(<M.AnswerPartsOnDemand {...props} load={() => new Promise((r) => { arrive = r; })} />);
     await wait(10_000);
-    await act(async () => { arrive({ AnswerPartFields }); });
+    await act(async () => { arrive({ AnswerBoxes }); });
     expect(shown()).toBeNull();
     // The code is here now, so trying again needs no fetch.
     fireEvent.click(screen.getByRole('button', { name: C.tryAgain }));

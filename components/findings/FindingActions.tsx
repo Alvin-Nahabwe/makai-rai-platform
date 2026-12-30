@@ -76,15 +76,15 @@ export function StatusLine({ children, ref }: { children?: ReactNode; ref?: Ref<
   return <div aria-live="polite" role={has ? 'status' : undefined} ref={ref} tabIndex={ref === undefined ? undefined : -1} className={ref === undefined ? undefined : 'finding-status-focusable'}>{has ? children : null}</div>;
 }
 
-/** The summary a failed Save shows and takes focus (WCAG 3.3.1): one link per field. */
-export function ErrorSummary({ summary, errors, focusKey, prefix = '' }: { summary: string; errors: readonly FieldError[]; focusKey: number; prefix?: string }): ReactElement | null {
+/** The summary a failed Save shows and takes focus (WCAG 3.3.1): one link per field, to `target` (`prefix` and the field's name unless the form says otherwise). */
+export function ErrorSummary({ summary, errors, focusKey, prefix = '', target = (field) => `${prefix}${field}` }: { summary: string; errors: readonly FieldError[]; focusKey: number; prefix?: string; target?: (field: string) => string }): ReactElement | null {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => { if (errors.length > 0) ref.current?.focus(); }, [focusKey]);   // eslint-disable-line react-hooks/exhaustive-deps -- only a new Save press moves focus
   if (errors.length === 0) return null;
   return (
     <div role="alert" tabIndex={-1} ref={ref} className="form-error">
       <p>{summary}</p>
-      <ul>{errors.map((e) => <li key={e.field}><a href={`#${prefix}${e.field}`}>{e.message}</a></li>)}</ul>
+      <ul>{errors.map((e) => <li key={e.field}><a href={`#${target(e.field)}`}>{e.message}</a></li>)}</ul>
     </div>
   );
 }

@@ -22,6 +22,9 @@ import { heldStorage } from '@/lib/client/heldStorage';
 import { requestIdFor, sendWrite, type RetryState } from '@/lib/client/retrySafeWrite';
 import { findingNote, formerMemberName, OUTSIDE_ROLE_LABELS, deciderLabel, problemCount, problemSummary, savedMessage } from '@/lib/decision/copy';
 import { answerLabel, questionOfVersion } from '@/lib/question/answerWords';
+import { answerKey, type QuestionItems } from '@/lib/question/items';
+import { boxErrors } from '@/components/decision/AnswerPartsOnDemand';
+import { isBoxField } from '@/lib/decision/form/partTarget';
 import { reasonWords } from '@/lib/question/reasonWords';
 import { FORM_COPY, discardedLine } from '@/lib/decision/form/page/copy';
 import { departedDeciders, departedLabel, hear, memberDecider, panelWithLatestNames, withLatestNames, type Heard } from '@/lib/decision/form/departedDecider';
@@ -35,7 +38,7 @@ import type { DefinedEntry } from '@/lib/vocabulary/types';
 import { formatTime } from '@/lib/format/dates';
 import { declaredDateFromParts, type DateParts } from '@/lib/decision/rules';
 import { todayParts } from '@/lib/ui/dateParts';
-import { adoptDraft, answerSaved, draftErrors, draftFromCurrent, draftHeldForGate, draftKeyFor, fillToday, isDecision, isLinkOnly, isStamped, keptEvidenceLine, linkIsTyped, recordWithLink, restoreDraft, stampDraft, toSaveBody, type DecisionDraft } from '@/lib/question/draft';
+import { askedOf, takesException, adoptDraft, answerSaved, draftErrors, draftFromCurrent, draftHeldForGate, draftKeyFor, fillToday, isDecision, isLinkOnly, isStamped, keptEvidenceLine, linkIsTyped, recordWithLink, restoreDraft, stampDraft, toSaveBody, type DecisionDraft } from '@/lib/question/draft';
 import type { QuestionPanelData } from '@/lib/question/panel';
 import { missingAfter, partsFor, partsToSend } from '@/lib/decision/parts';
 import { conflictCurrent, conflictText, gateStatus, isOutOfDate, navigationForOutcome, refusalLines, savingStatus, statusForOutcome, type SaveStatus as SaveStatusValue, withStands } from '@/lib/question/saveOutcome';
@@ -147,6 +150,7 @@ export function consequenceOf(d: DecisionDraft, data: QuestionPanelData, base: n
   }
   // The first-use rule: with no status chosen no card's definition shows, so the line gives Partly, Not
   // yet, "accepted risk" and "version" each its (i); "finding" has its definition after the line.
+  if (data.items !== undefined) return onList(d, data, data.items, behind, version, join);
   if (d.status === null) {
     // A question with its own labels names the two that count as Partly and Not yet.
     const rq = data.runningQuestion;
@@ -161,6 +165,17 @@ export function consequenceOf(d: DecisionDraft, data: QuestionPanelData, base: n
     return open ? { text: join(C.keepsOpen(label, area)), finding: true, tips: [] } : { text: join(C.raises(label, area)), finding: true, tips: [TERM_ACCEPTED_RISK] };
   }
   return { text: join(open ? C.closesNot(label, area) : C.raisesNone(label)), finding: open, tips: [] };
+}
+
+/**
+ * The same under content whose findings have types: the server has said what each answer would do (`QuestionItems.says`). Nothing is said
+ * under an exception that is being typed, whose own boxes say it, nor under an answer that is asked about a decision that stands.
+ */
+function onList(d: DecisionDraft, data: QuestionPanelData, items: QuestionItems, behind: boolean, version: string, join: (s: string) => string): ReturnType<typeof consequenceOf> {
+  const typed = d.waived === true || (d.exception !== undefined && takesException(d, data));
+  const sentence = behind || typed ? '' : items.says[d.status === null ? '' : answerKey(d.status, d.parts?.codes.result)] ?? '';
+  const tips: DefinedEntry[] = d.status === null && version !== '' ? [TERM_ACCEPTED_RISK, TERM_VERSION_OF_A_DECISION] : [TERM_ACCEPTED_RISK];
+  return { text: join(sentence), finding: termPattern(TERM_FINDING.term, 'iu').test(sentence), tips: sentence === '' ? [] : tips };
 }
 
 /**
@@ -219,6 +234,9 @@ export function answerDiffers(d: DecisionDraft, data: QuestionPanelData): boolea
   if (d.status !== o.status || d.scopeAnswer !== o.scopeAnswer || d.reasonCode !== o.reasonCode || d.reason !== o.reason) return true;
   if (sorted(d.optionsInPlace) !== sorted(o.optionsInPlace) || sorted(d.evidenceIds) !== sorted(o.evidenceIds)) return true;
   if (partsText(d, data) !== partsText(o, data)) return true;
+  // The server keeps an exception and a reply with a version of their own, so a save that carries one always makes a new version.
+  const sent = toSaveBody(d, data, null);
+  if (d.waived !== o.waived || sent.exception !== undefined || sent.standing !== undefined) return true;
   if (JSON.stringify(d.decidedBy) !== JSON.stringify(o.decidedBy)) return true;
   if (d.date.day === '' && d.date.month === '' && d.date.year === '') return false;
   const typed = declaredDateFromParts(d.date);
@@ -292,9 +310,10 @@ export function NextWay({ next, stageHref, held }: { next: NextQuestion | null; 
 /**
  * What a saved outcome carries that the person must see: its status line, the files the save left out, text typed while it was out, and
  * whether a link was being added or a file uploading when the reply arrived (`workInFlight`: moving on would unmount the block that
- * sends it, and the link or file would be lost, so the person stays and the page refreshes).
+ * sends it, and the link or file would be lost, so the person stays and the page refreshes). `stands`: the line names an earlier decision
+ * that still holds under the answer, which the next question would take off the screen unread.
  */
-export type SavedCarries = { statusId: string; leftOut: readonly string[]; typedDuringSave: boolean; workInFlight?: boolean };
+export type SavedCarries = { statusId: string; leftOut: readonly string[]; typedDuringSave: boolean; workInFlight?: boolean; stands?: boolean };
 
 /**
  * Where a save leaves the person. After a clean "Saved" they go to the stage's `next` page, which chooses on the server,
@@ -307,7 +326,7 @@ export type SavedCarries = { statusId: string; leftOut: readonly string[]; typed
  */
 export function hrefAfterSave(stageHref: string | undefined, questionId: string, saved: SavedCarries): string | null {
   if (stageHref === undefined) return null;
-  return saved.statusId === 'M-03' && saved.leftOut.length === 0 && !saved.typedDuringSave && saved.workInFlight !== true ? `${stageHref}/next?after=${encodeURIComponent(questionId)}` : null;
+  return saved.statusId === 'M-03' && saved.leftOut.length === 0 && !saved.typedDuringSave && saved.workInFlight !== true && saved.stands !== true ? `${stageHref}/next?after=${encodeURIComponent(questionId)}` : null;
 }
 
 /**
@@ -800,7 +819,7 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
       // A clean "Saved" moves on to the next question with no answer (or the stage's end screen), chosen by the server after
       // this save. A message the person must read keeps them here, so the form is refreshed with the new answer instead.
       const typedDuringSave = JSON.stringify(latest.current.value) !== JSON.stringify(d);
-      const on = hrefAfterSave(stageHref, data.question.id, { statusId: next.id, leftOut: omitted, typedDuringSave, workInFlight: linkAdding.current || uploadingNow.current > 0 || linkIsTyped(latest.current.link) });
+      const on = hrefAfterSave(stageHref, data.question.id, { statusId: next.id, stands: outcome.body.stands !== undefined, leftOut: omitted, typedDuringSave, workInFlight: linkAdding.current || uploadingNow.current > 0 || linkIsTyped(latest.current.link) });
       if (on !== null) {
         // While the page moves on, the card stays as it was drawn before the reply, so nothing in it disappears or opens while
         // the next page loads; only the save bar's status line says the answer is saved. Nothing was typed during the save (else
@@ -872,6 +891,16 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
     if (next.next === 'fix') {
       const fields = outcome.kind === 'rejected' ? outcome.body.fields ?? [] : [];
       const line = outcome.kind === 'rejected' && outcome.body.error !== '' ? outcome.body.error : next.text;
+      // The server asks about another decision than this page does: it was made, or replaced, after the page opened. The page is loaded
+      // again with the question about it, when this browser holds what was typed; else the person reloads, and copies the text first.
+      if (fields.some((x) => x.field === 'standing') && (body.standing !== undefined || askedOf(d, data) === null)) {
+        const held = holdNow({ baseVersionNumber: saveBase, value: latest.current.value, savedAt: now, savePressedAt: null, retry: id.state });
+        setErrors([{ field: 'form', message: held ? F.standingNew : F.standingNewCopyFirst }]);
+        setStatus(null);
+        focusSummary.current = true;
+        if (held) router.refresh();
+        return;
+      }
       setErrors(fields.length > 0 ? fields : [{ field: 'form', message: line }]);
       setStatus(null);
       focusSummary.current = true;
@@ -929,7 +958,7 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
     if (saving) return;
     // The wait path runs inside the evidence block's effect flush, before this form re-renders, so the render's `value` can be one edit behind.
     const answer = latest.current.value;
-    const fieldErrs = draftErrors(answer, data, new Date());
+    const fieldErrs = [...draftErrors(answer, data, new Date()), ...boxErrors(answer, data, new Date())];
     // An address typed in the link box and never added is not in the answer, and the save would discard it without a word:
     // the save does not go, and the link is not added for the person. Not while the link's request is out: the box then
     // holds the address that is being added, and the save waits for it below.
@@ -1008,7 +1037,7 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
     : status;
 
   // Only a control that shows is a target. A part's message names its part, so the line needs no label before it.
-  const targetOf = (e: FieldError) => fieldTarget(e.field, { answerParts: partsFor(data.runningQuestion, value.status, value.parts?.codes ?? {}) }, value.parts?.texts.groups);
+  const targetOf = (e: FieldError) => isBoxField(e.field) && !(e.field === 'standing' ? askedOf(value, data) !== null : takesException(value, data)) ? undefined : fieldTarget(e.field, { answerParts: partsFor(data.runningQuestion, value.status, value.parts?.codes ?? {}) }, value.parts?.texts.groups);
   const signInHref = signInAgainHref(value.href, '');
   const waitingFiles = [...uploads.uploading, ...uploads.failed];
   const consequence = consequenceOf(value, data, base, behind);
@@ -1121,7 +1150,7 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
         <DecisionFields
           data={data} value={value} errors={errors} disabled={false} onChange={edit} whoWhenOpen={whoWhenOpen}
           onOpenWhoWhen={() => { focusWhoWhen.current = true; setWhoWhenOpen(true); }} ownVersion={heldOwnVersion || behind}
-          openedDecider={openedDecider} heardNames={heard.names} heldDeciders={heldDeciders} reasonOpen={reasonOpen}
+          openedDecider={openedDecider} heardNames={heard.names} heldDeciders={heldDeciders} reasonOpen={reasonOpen} records={evidenceItems}
         />
 
         {/* Named once, by the block's own fieldset legend "Evidence". */}

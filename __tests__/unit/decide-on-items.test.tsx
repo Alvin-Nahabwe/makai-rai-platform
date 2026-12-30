@@ -5,6 +5,7 @@ import type { DecideOnItemsProps, DecisionOffer } from '@/components/findings/De
 import type { FormQuestion } from '@/components/findings/DecisionOnItemsForm';
 import { DECISION_FIELDS_COPY } from '@/lib/findings/decisionCopy';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
+import { EXCEPTION_COPY as X } from '@/lib/findings/exception/copy';
 import { DECIDE_COPY as C } from '@/lib/findings/items/form/copy';
 
 /** The buttons and forms of a decision about open questions (FR-FND-05): what each sends, what it refuses, and that no text is lost. */
@@ -171,13 +172,13 @@ describe('the other forms', () => {
   it('an exception goes to its own address with its boxes, and a day beside "no last day" is refused', async () => {
     show([offer('exception', [q(1)])]);
     await open('exception');
-    type(C.body, 'Research ethics committee'); type(C.coverage, 'The recordings of 2024'); fireEvent.click(screen.getByRole('radio', { name: C.coversPart }));
-    expect(screen.getByText(C.will.exceptionPart)).toBeTruthy();
-    date(C.grantedOn, '1', '2', '2026'); date(C.exceptionLastDay, '31', '12', '2099');
-    fireEvent.click(screen.getByLabelText(C.noLastDay));
+    type(`${X.body} (required)`, 'Research ethics committee'); type(`${X.coverage} (required)`, 'The recordings of 2024'); fireEvent.click(screen.getByRole('radio', { name: X.coversPart }));
+    expect(screen.getByText(X.willPart)).toBeTruthy();
+    date(`${X.grantedOn} (required)`, '1', '2', '2026'); date(X.lastDay, '31', '12', '2099');
+    fireEvent.click(screen.getByLabelText(X.noLastDay));
     await press(C.submit.exception);
     expect(mocks.send).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByLabelText(C.noLastDay));
+    fireEvent.click(screen.getByLabelText(X.noLastDay));
     await press(C.submit.exception);
     expect(sent()[0]).toBe('/api/v1/orgs/org/projects/p1/exceptions');
     expect(sent()[2]).toMatchObject({ body: 'Research ethics committee', covers: 'part', decidedOn: '2026-02-01', lastDay: '2099-12-31', noLastDay: false, items: [{ itemId: 'i1', answerNumber: 1 }] });

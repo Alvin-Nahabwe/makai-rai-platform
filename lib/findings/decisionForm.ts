@@ -1,4 +1,6 @@
 import { DECISION_FIELDS_COPY as M } from '@/lib/findings/decisionCopy';
+import { exceptionBody } from '@/lib/findings/exceptionBody';
+import { exceptionErrors } from '@/lib/findings/exceptionForm';
 import { charCount, dueDateOf, TEXT_MAX, tooLongText } from '@/lib/findings/formRules';
 import { OUTSIDE_ROLES, type CalendarDate, type Decider, type FieldError, type OutsideRole } from '@/types/record';
 import type { DecisionBearer, ExceptionCovers, ItemSeen } from '@/types/api';
@@ -48,7 +50,7 @@ export function decisionBody(kind: DecisionFormKind, d: DecisionDraft, target: D
     case 'no_longer_applies': return { kind, ...decided, ...about, code: d.code };
     case 'not_examining': return { kind, ...decided, ...about, goOnWithout: d.goOnWithout.trim(), bringBack: d.bringBack.trim(), lastDay };
     case 'exception':
-      return { ...about, body: d.body.trim(), coverage: d.coverage.trim(), covers: d.covers, reference: orNull(d.reference), decidedOn, lastDay, noLastDay: d.noLastDay, evidenceId: d.evidenceId };
+      return { ...about, ...exceptionBody(d) };
     case 'accepted': {
       const others = d.bearer === 'other_people';
       return {
@@ -77,11 +79,7 @@ export function decisionFormErrors(kind: DecisionFormKind, d: DecisionDraft, o: 
   };
   if (kind === 'end') { text('reason', M.reason); return errors; }
   say(!o.whole && d.items.length === 0, 'items', M.items);
-  if (kind === 'exception') {
-    text('body', M.body, SHORT_MAX); text('coverage', M.coverage); say(d.covers === '', 'covers', M.covers); text('reference', null, SHORT_MAX); day('decidedOn', M.decidedOn);
-    if (d.noLastDay) say(!untouched(d.lastDay), 'lastDay', M.lastDayOrNone); else day('lastDay', M.lastDayOrNone);
-    return errors;
-  }
+  if (kind === 'exception') return [...errors, ...exceptionErrors(d, o.today)];
   if (kind === 'accepted') {
     say(d.bearer === '', 'bearer', M.bearer);
     if (d.bearer === 'other_people') { text('inCharge', M.inCharge, SHORT_MAX); text('onBehalfOf', M.onBehalfOf, SHORT_MAX); day('decidedOn', M.decidedOn); }

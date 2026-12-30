@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { OrgRole } from '@prisma/client';
 import type { Identity } from '@/lib/auth/identity';
 import { runningContent } from '@/lib/content/loader';
+import { MOMENT } from '@/lib/findings/items/copy';
 import { EFFECTS_COPY as E } from '@/lib/question/effects/copy';
 import { loadQuestionPanel } from '@/lib/question/panel';
 import { resetDb, testDb } from '../helpers/db';
@@ -75,7 +76,7 @@ describe('the decision that the form asks about', () => {
     const { items } = await panel(CONCERN, 'assessor');
     expect(items!.asks).toEqual({ 'done:concern': 'worse', 'partly:concern': 'worse' });
     expect(items!.says).not.toHaveProperty('done:concern');
-    expect(items!.standing).toEqual({ id: d.id, kind: 'accepted', lastDay: '2099-06-30', by: fx.members.owner.name, at: d.receivedAt, text: 'Few people are affected.' });
+    expect(items!.standing).toEqual({ id: d.id, kind: 'accepted', lastDay: '2099-06-30', by: fx.members.owner.name, at: d.receivedAt, text: 'Few people are affected.', stays: E.keeps.accepted('30 Jun 2099'), ends: `${E.ends.accepted} ${E.openAgain}` });
   });
 
   it('an exception: under "Partly" and "Not yet"', async () => {
@@ -83,7 +84,10 @@ describe('the decision that the form asks about', () => {
     await decide(fx, p, RULE, 'exception', { coverage: 'The records of 2024' });
     const { items } = await panel(RULE);
     expect(items!.asks).toEqual({ partly: 'covers', not_yet: 'covers' });
-    expect(items!.standing).toMatchObject({ kind: 'exception', lastDay: null, text: 'The records of 2024' });
+    expect(items!.standing).toMatchObject({ kind: 'exception', lastDay: null, text: 'The records of 2024', stays: E.keeps.exception(null), ends: `${E.ends.exception} ${E.openAgain}` });
+    // The moment that the rule waits for has not come: without the exception it would wait again.
+    await stageIs(fx, p, 'concept');
+    expect((await panel(RULE)).items!.standing).toMatchObject({ ends: `${E.ends.exception} ${E.laterAgain(MOMENT.before_data)}` });
   });
 
   it('none where nothing is asked', async () => {

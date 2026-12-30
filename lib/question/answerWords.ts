@@ -9,8 +9,15 @@ import type { QuestionPanelData } from '@/lib/question/panel';
  * shared status words and to `reasonPrompt`.
  */
 
-/** The question's label for a stored status, else the shared one; a status outside the four is refused by name. */
-export function answerLabel(q: Pick<ContentQuestion, 'answerLabels'>, status: AnswerKey): string {
+/** What a question calls its answers: the four, and the fifth that some have, that a body waived it. */
+export type AnswerNames = Pick<ContentQuestion, 'answerLabels' | 'waived'>;
+
+/**
+ * The question's label for a stored status, else the shared one; a status outside the four is refused by name. `waived`: the answer said that a
+ * body waived it, which is stored as "Not yet" and has a label of its own where the question's words are known.
+ */
+export function answerLabel(q: AnswerNames, status: AnswerKey, waived: boolean = false): string {
+  if (waived && q.waived !== undefined) return q.waived.label;
   const own = q.answerLabels?.[status];
   if (own !== undefined) return own;
   const shared = STATUS_OPTIONS.find((o) => o.value === status);
@@ -25,7 +32,7 @@ export function answerLabel(q: Pick<ContentQuestion, 'answerLabels'>, status: An
  */
 export function questionOfVersion(
   v: Pick<DecisionVersionView, 'content'>, data: Pick<QuestionPanelData, 'question' | 'runningQuestion' | 'contentSemver' | 'current'>,
-): Pick<ContentQuestion, 'answerLabels'> {
+): AnswerNames {
   if (v.content.semver === data.contentSemver) return data.runningQuestion;
   return v.content.semver === data.current?.content.semver && data.current.status !== 'withdrawn' ? data.question : {};
 }

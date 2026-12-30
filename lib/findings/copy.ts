@@ -1,3 +1,4 @@
+import { EXCEPTION_CHECKS } from '@/lib/findings/exception/copy';
 import type { ItemType } from '@/lib/findings/itemState';
 import type { ItemFindingState } from '@/types/record';
 import type { Stage } from '@/types/record';
@@ -114,7 +115,7 @@ export const FINDINGS_COPY = Object.freeze({
 
   /** The field messages (see `FIELDS`), and the server's count text for a text over its limit. */
   fields: FIELDS,
-  tooLong: (n: number, max: number): string => `This is ${n.toLocaleString('en-GB')} characters. The limit is ${max.toLocaleString('en-GB')}.`,
+  tooLong: EXCEPTION_CHECKS.tooLong,
   /** The one sentence a field shows when the server's text for it is not one of ours. */
   genericField: 'This entry cannot be saved. Check it and try again.',
   /** The live count under a long text: "96 / 4,000 characters". */

@@ -6,7 +6,7 @@ import { StatusMark } from '@/components/ui/StatusMark';
 import { WITHDRAWAL_CODE_LABELS, deciderLabel } from '@/lib/decision/copy';
 import { textErasedLine } from '@/lib/documents/copy';
 import { formatDay, formatDeclaredDate, formatTime } from '@/lib/format/dates';
-import { answerLabel } from '@/lib/question/answerWords';
+import { answerLabel, type AnswerNames } from '@/lib/question/answerWords';
 import { QUESTION_COPY } from '@/lib/question/copy';
 import type { PanelPart } from '@/lib/question/panelQuestion';
 import { choiceRows, partRows } from '@/lib/question/partRows';
@@ -26,7 +26,7 @@ export type HistoryEntry = {
    * `answerLabels` are that version's own words for the answers (null before content 5.2.0): each entry names its answer in
    * the voice of the question printed beside it. `answerParts` are the parts that version asked for, whose words the answer's own are.
    */
-  wording: { text: string; expectedPractice: string; answerLabels: Readonly<Record<AnswerKey, string>> | null; answerParts?: readonly PanelPart[]; options?: readonly string[] } | null;
+  wording: { text: string; expectedPractice: string; answerLabels: Readonly<Record<AnswerKey, string>> | null; waived?: AnswerNames['waived']; answerParts?: readonly PanelPart[]; options?: readonly string[] } | null;
   /** The words of the version's main reason, when it has one. */
   mainReason?: string;
   seals: SealRef[];
@@ -60,7 +60,7 @@ export function DecisionHistoryList({ orgSlug, entries, isScopeQuestion = false 
             <dd>{v.status === 'withdrawn'
               ? <span className="status-label">{H.withdrawn(v.withdrawalCode === null ? '' : WITHDRAWAL_CODE_LABELS[v.withdrawalCode])}</span>
               : <StatusMark kind={markKindOf({ status: v.status, scopeAnswer: v.scopeAnswer, gated: false, isScopeQuestion })} scopeAnswer={v.scopeAnswer ?? undefined}
-                  label={wording?.answerLabels != null && v.status !== null ? answerLabel({ answerLabels: wording.answerLabels }, v.status) : undefined} />}</dd>
+                  label={wording?.answerLabels != null && v.status !== null ? answerLabel({ answerLabels: wording.answerLabels, waived: wording.waived }, v.status, v.waived) : undefined} />}</dd>
             {v.reasonErased !== null || v.reason !== null ? (<>
               <dt>{H.reason}</dt>
               <dd>{v.reasonErased !== null ? textErasedLine(v.reasonErased.erasedOn) : v.reason}</dd>

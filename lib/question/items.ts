@@ -1,5 +1,4 @@
-import type { DateParts } from '@/lib/decision/rules';
-import type { ExceptionCovers } from '@/types/api';
+import type { ExceptionDraft } from '@/lib/findings/exceptionBody';
 import type { CalendarDate, UtcInstant } from '@/types/record';
 
 /**
@@ -8,18 +7,13 @@ import type { CalendarDate, UtcInstant } from '@/types/record';
  * server, so that the form imports them.
  */
 
-/** The boxes of an exception as they are typed. */
-export interface ExceptionDraft {
-  body: string; coverage: string; covers: '' | ExceptionCovers; reference: string; decidedOn: DateParts; lastDay: DateParts; noLastDay: boolean;
-  /** The letter: one of the records that the answer itself holds. */
-  evidenceId: string | null;
-}
-
 /** The decision that the form asks about: a problem that was accepted, or an exception. */
 export interface StandingDecision {
   id: string; kind: 'accepted' | 'exception'; lastDay: CalendarDate | null; by: string; at: UtcInstant;
   /** What the person has to compare with: why the problem was accepted, or what the exception covers. Null where the text was erased. */
   text: string | null;
+  /** What a reply does: the decision stays, or it ends and the question counts as open. */
+  stays: string; ends: string;
 }
 
 export interface QuestionItems {

@@ -1,6 +1,9 @@
 import { isWrong, readGroups } from '@/lib/decision/groupRows';
 import type { PanelPart } from '@/lib/question/panelQuestion';
 
+/** The id of a box about a decision, from the field's name in a refusal: `standing`, `exception` or one of its boxes. */
+export const boxId = (field: string): string => `decision-${field.replace('.', '-')}`;
+export const isBoxField = (field: string): boolean => /^(standing$|exception)/.test(field);
 /** The id of a part's control. */
 export const partId = (part: string): string => `decision-part-${part}`;
 /** The id of a box in row `i` of the groups. The first of all has the id of the part. */

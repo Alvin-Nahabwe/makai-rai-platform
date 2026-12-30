@@ -8,7 +8,7 @@ import { WITHDRAWAL_CODE_LABELS, deciderLabel } from '@/lib/decision/copy';
 import { CONFLICT_VIEW_COPY, discardConsequence } from '@/lib/decision/form/conflict/copy';
 import { FORM_COPY } from '@/lib/decision/form/page/copy';
 import { statusText } from '@/lib/question/stageList';
-import { answerLabel } from '@/lib/question/answerWords';
+import { answerLabel, type AnswerNames } from '@/lib/question/answerWords';
 import { keptEvidenceLine } from '@/lib/question/draft';
 import { formatDeclaredDate, formatTime } from '@/lib/format/dates';
 import { evidenceDisplayName } from '@/components/evidence/EvidenceItemText';
@@ -21,7 +21,6 @@ import { reportClientError } from '@/lib/client/reportClientError';
 import { partRows } from '@/lib/question/partRows';
 import { PART_ROWS_COPY } from '@/lib/question/parts/copy';
 import type { DecisionVersionView } from '@/types/api';
-import type { ContentQuestion } from '@/types/content';
 import '@/components/question/workspaceStyles';
 
 const C = { ...FORM_COPY.conflict, ...CONFLICT_VIEW_COPY };
@@ -29,9 +28,9 @@ const C = { ...FORM_COPY.conflict, ...CONFLICT_VIEW_COPY };
 export type ConflictViewProps = {
   current: DecisionVersionView; mine: DecisionDraft; viewerId: string;
   /** The running question, whose labels name "your version" as the form's answer cards do. */
-  question: Pick<PanelQuestion, 'answerLabels' | 'answerParts' | 'options' | 'optionsBefore'>;
+  question: Pick<PanelQuestion, 'answerLabels' | 'waived' | 'answerParts' | 'options' | 'optionsBefore'>;
   /** The question in the content version `current` was saved under (`questionOfVersion`), whose labels name it and its parts. */
-  currentQuestion?: Pick<PanelQuestion, 'answerLabels' | 'answerParts'>;
+  currentQuestion?: Pick<PanelQuestion, 'answerLabels' | 'waived' | 'answerParts'>;
   /** The words of a reason code, today's or an earlier version's. */
   reasonWords?: (code: string) => string | undefined;
   onSaveMine: () => void; onEditMine: () => void; onDiscard: () => void;
@@ -51,9 +50,9 @@ export type ConflictViewProps = {
  * The status words of either side: the given question's label for an answer (the shared word when it has none), the
  * gate's scope answer as statusText words it, and a withdrawal named with its code (as S-13 names it).
  */
-function statusWords(v: Pick<DecisionVersionView, 'status' | 'scopeAnswer' | 'withdrawalCode'>, question: Pick<ContentQuestion, 'answerLabels'>): string {
+function statusWords(v: Pick<DecisionVersionView, 'status' | 'scopeAnswer' | 'withdrawalCode' | 'waived'>, question: AnswerNames): string {
   if (v.status === 'withdrawn') return C.withdrawn(v.withdrawalCode === null ? '' : WITHDRAWAL_CODE_LABELS[v.withdrawalCode]);
-  if (v.status !== null) return answerLabel(question, v.status);
+  if (v.status !== null) return answerLabel(question, v.status, v.waived);
   return v.scopeAnswer === null ? C.none : statusText(v);
 }
 
@@ -137,7 +136,7 @@ export function ConflictView(p: ConflictViewProps): ReactElement {
     : [row(PART_ROWS_COPY.mainReason, code === null ? C.none : p.reasonWords?.(code) ?? code, code ?? '')]);
   const ids = (evidence: readonly string[]): string => JSON.stringify([...evidence].sort());
   const theirs: Row[] = [
-    row(C.status, statusWords(c, p.currentQuestion ?? p.question), `${c.status}:${c.scopeAnswer}`),
+    row(C.status, statusWords(c, p.currentQuestion ?? p.question), `${c.status}:${c.scopeAnswer}:${c.waived === true}`),
     ...tickRow(theirTicks), ...codeRow(theirCode),
     // An empty reason prints "None" on both sides, so the rows line up; an erased one shows the erased line.
     row(C.reason, c.reasonErased !== null ? C.erased : (c.reason ?? '').trim() === '' ? C.none : (c.reason as string), c.reasonErased !== null ? C.erased : seen(c.reason ?? '')),
@@ -147,7 +146,7 @@ export function ConflictView(p: ConflictViewProps): ReactElement {
     row(C.evidence, c.evidence.length === 0 ? C.none : c.evidence.map(evidenceDisplayName).join(', '), ids(c.evidence.map((e) => e.id))),
   ];
   const mine: Row[] = [
-    row(C.status, statusWords({ status: p.mine.status, scopeAnswer: p.mine.scopeAnswer, withdrawalCode: null }, p.question), `${p.mine.status}:${p.mine.scopeAnswer}`),
+    row(C.status, statusWords({ status: p.mine.status, scopeAnswer: p.mine.scopeAnswer, withdrawalCode: null, waived: p.mine.waived }, p.question), `${p.mine.status}:${p.mine.scopeAnswer}:${p.mine.waived === true}`),
     ...tickRow(myTicks), ...codeRow(myCode),
     row(C.reason, p.mine.reason.trim() === '' ? C.none : p.mine.reason, seen(p.mine.reason)),
     ...rowsOfParts({ status: p.mine.status, parts: p.mine.parts ?? null, partTextsErased: null }, p.question),

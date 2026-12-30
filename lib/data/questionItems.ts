@@ -10,10 +10,11 @@ import type { DateParts } from '@/lib/decision/rules';
 import { formatDay } from '@/lib/format/dates';
 import { FINDING_ITEMS_COPY, MOMENT } from '@/lib/findings/items/copy';
 import type { ItemOnPage } from '@/lib/findings/itemPage';
-import { isOver, type DuePoint } from '@/lib/findings/itemState';
+import { duePassed, isOver, type DuePoint } from '@/lib/findings/itemState';
 import { FindingIntegrityError } from '@/lib/findings/lines';
 import { EFFECTS_COPY as E } from '@/lib/question/effects/copy';
-import type { ExceptionDraft, QuestionItems, StandingDecision } from '@/lib/question/items';
+import type { ExceptionDraft } from '@/lib/findings/exceptionBody';
+import type { QuestionItems, StandingDecision } from '@/lib/question/items';
 import type { ItemDecisionView } from '@/types/api';
 import type { LoadedQuestion } from '@/types/content';
 import type { CalendarDate } from '@/types/record';
@@ -109,8 +110,16 @@ export async function itemsOfQuestion(tx: TenantTx, a: { projectId: string; ques
       ...(can(a.role, 'risk:accept') && { limit: { inUse: inputs.projects.get(projectId)?.stages.at(-1)?.value === 'deployed' } }),
     };
   }
-}
 
-const standingOf = (d: ItemDecisionView): StandingDecision => ({
-  id: d.id, kind: d.kind as StandingDecision['kind'], lastDay: d.lastDay, by: d.enteredBy.name, at: d.receivedAt, text: texts(d, d.kind === 'accepted' ? 'reason' : 'coverage'),
-});
+  function standingOf(d: ItemDecisionView): StandingDecision {
+    const kind = d.kind as StandingDecision['kind'];
+    const day = d.lastDay === null ? null : formatDay(d.lastDay);
+    const project = inputs.projects.get(projectId);
+    // Without the decision the question is open, or waits for its moment, as the rule of its state has it.
+    const waits = item !== undefined && item.type !== 'concern' && item.type !== 'general' && !duePassed(item.due, { stage: project?.stages.at(-1)?.value ?? null, dataCollectionStarted: project?.dataCollectionStarted ?? null });
+    return {
+      id: d.id, kind, lastDay: d.lastDay, by: d.enteredBy.name, at: d.receivedAt, text: texts(d, kind === 'accepted' ? 'reason' : 'coverage'),
+      stays: kind === 'accepted' ? E.keeps.accepted(day as string) : E.keeps.exception(day), ends: `${E.ends[kind]} ${waits ? E.laterAgain(moment(item.due, q.id)) : E.openAgain}`,
+    };
+  }
+}
