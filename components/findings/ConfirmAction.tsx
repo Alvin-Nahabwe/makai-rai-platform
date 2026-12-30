@@ -23,7 +23,9 @@ export function ConfirmAction({ url, about, versionNumber, offered, records }: {
   const [open, setOpen] = useState(false);
   const [read, setRead] = useState<number | null>(null);
   const [record, setRecord] = useState('');
-  const [saved, setSaved] = useState('');
+  /** The version that the person confirmed on this page. A newer one is another matter: its button comes back and the line goes. */
+  const [confirmed, setConfirmed] = useState<number | null>(null);
+  const saved = confirmed === null || confirmed < versionNumber ? '' : C.saved;
   const button = useRef<HTMLButtonElement>(null);
   const form = useRef<HTMLFormElement>(null);
   const line = useRef<HTMLDivElement>(null);
@@ -44,7 +46,7 @@ export function ConfirmAction({ url, about, versionNumber, offered, records }: {
     event.preventDefault();
     const evidenceId = records.some((r) => r.id === record) ? record : null;
     if (await w.send({ versionNumber: read ?? versionNumber, evidenceId }) === null) { setRead(null); return; }
-    setSaved(C.saved); setOpen(false);
+    setConfirmed(read ?? versionNumber); setOpen(false);
     router.refresh();
   };
 
@@ -72,7 +74,7 @@ export function ConfirmAction({ url, about, versionNumber, offered, records }: {
         {offered ? <Button variant="primary" type="submit" busy={w.phase !== 'idle'}>{C.submit}</Button> : null}
         <Button variant="secondary" onClick={() => setOpen(false)}>{C.cancel}</Button>
       </div>
-      {failure === null ? null : <p role="alert" tabIndex={-1} ref={alert} className="finding-alert">{moved ? C.moved : <FailureText text={failure.text} name={failure.nameInText} />}</p>}
+      {failure === null ? null : <p role="alert" tabIndex={-1} ref={alert} className="finding-alert">{moved ? C.moved : failure.fields.length > 0 ? failure.fields.map((f) => f.message).join(' ') : <FailureText text={failure.text} name={failure.nameInText} />}</p>}
       <StatusLine>{w.phase === 'saving' ? FINDINGS_COPY.mitigationForm.saving : w.phase === 'slow' ? FINDINGS_COPY.mitigationForm.slow(KEPT_IN_FORM) : ''}</StatusLine>
     </form>
   );

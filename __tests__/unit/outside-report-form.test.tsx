@@ -82,4 +82,15 @@ describe('the form', () => {
     const day = screen.getByRole('link', { name: E.reportedOnLater });
     expect(document.querySelector(day.getAttribute('href')!)).toBe(screen.getByRole('group', { name: C.on }));
   });
+  it('keeps what is typed while the finding is being saved', async () => {
+    let answer: (v: unknown) => void = () => {};
+    mocks.send.mockImplementationOnce(() => new Promise((r) => { answer = r; }));
+    show(true);
+    fill();
+    await press();
+    type(FINDINGS_COPY.raise.title, 'A second one');
+    await act(async () => { answer({ kind: 'saved', status: 201, body: { id: 'f1' } }); });
+    expect((screen.getByLabelText(FINDINGS_COPY.raise.title) as HTMLInputElement).value).toBe('A second one');
+    expect(screen.getByRole('link', { name: FINDINGS_COPY.raise.viewFinding })).toBeTruthy();
+  });
 });

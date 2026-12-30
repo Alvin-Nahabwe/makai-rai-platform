@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ACTION_FIELDS_COPY as A, ACTION_FORM_COPY as C } from '@/lib/findings/action/copy';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { HELD_BY_MAX as SERVER_MAX } from '@/lib/findings/validate';
-import { emptyMitigationValue, HELD_BY_MAX, isFormValue, mitigationFormErrors, mitigationRequestBody, valueOf, type MitigationFormValue } from '@/lib/findings/formRules';
+import { conflictAction, emptyMitigationValue, HELD_BY_MAX, isFormValue, mitigationFormErrors, mitigationRequestBody, valueOf, type MitigationFormValue } from '@/lib/findings/formRules';
 import type { MitigationVersionView } from '@/types/api';
 
 /** Who outside the team has to act first, in the form of a mitigation (FR-FND-03): offered, checked, sent only when it changed, and kept in a draft. */
@@ -111,5 +111,52 @@ describe('the boxes', () => {
     fireEvent.change(box(C.heldBy), { target: { value: 'The hospital' } });
     await submit();
     expect(screen.getByRole('link', { name: A.askedOnLater })).toBeTruthy();
+  });
+});
+
+describe('when somebody saved a newer version meanwhile', () => {
+  const show = (b: MitigationVersionView) => render(<MitigationForm orgSlug="org" projectId="p1" findingId="f1" base={b} owners={[U]} controls={[]} userId="u1" orgId="o1" asksHeld />);
+  const nobody = base({ heldBy: null, askedOn: null });
+  const newer = base({ id: 'mv3', versionNumber: 3, enteredBy: { userId: 'u2', name: 'Okello B.', formerMember: false } });
+  const conflict = async (b: MitigationVersionView, n: MitigationVersionView, edit: () => void) => {
+    mocks.send.mockResolvedValueOnce({ kind: 'rejected', status: 409, body: { error: 'x', code: 'base_version_moved', current: n } });
+    show(b); edit();
+    await act(async () => { fireEvent.submit(screen.getByRole('form')); });
+  };
+  const text = () => fireEvent.change(document.querySelector('textarea[name="what"]')!, { target: { value: 'Ask twice' } });
+  const press = async (name: string) => { await act(async () => { fireEvent.click(screen.getByRole('button', { name })); }); };
+  const M = FINDINGS_COPY.mitigationForm;
+  const rows = () => [...document.querySelectorAll('section p')].map((x) => x.textContent).filter((x) => x?.startsWith(M.newerVersion) || x?.startsWith(M.yours));
+
+  it('shows on whom each version depends, and keeps the newer one\'s where the person did not touch it', async () => {
+    await conflict(nobody, newer, text);
+    for (const r of rows()) expect(r).toContain('Depends on: The ethics committee, asked on 1 Dec 2026');
+    expect(rows()).toHaveLength(2);
+    await press(M.saveMine);
+    expect(mocks.send.mock.calls[1][2]).toMatchObject({ what: 'Ask twice' });
+    expect(mocks.send.mock.calls[1][2]).not.toHaveProperty('held');
+  });
+  it('keeps it in the form too, when the person edits first', async () => {
+    await conflict(nobody, newer, text);
+    await press(M.editMine);
+    expect((screen.getByLabelText(C.heldBy) as HTMLInputElement).value).toBe('The ethics committee');
+  });
+  it('sends what the person changed, and says in the view that it is taken off', async () => {
+    await conflict(base(), newer, () => fireEvent.click(screen.getByRole('checkbox', { name: C.depends })));
+    expect(rows()[0]).toContain('Depends on: The ethics committee');
+    expect(rows()[1]).toContain('Depends on nobody outside the team');
+    await press(M.saveMine);
+    expect(mocks.send.mock.calls[1][2]).toMatchObject({ held: null });
+  });
+  it('says nothing of it where neither version depends on anybody', async () => {
+    await conflict(nobody, base({ heldBy: null, askedOn: null, versionNumber: 3 }), text);
+    expect(rows().join(' ')).not.toContain('Depends on');
+  });
+  it('knows after a reload what the person had touched', () => {
+    const v: MitigationFormValue = { ...valueOf(nobody), what: 'Ask twice' };
+    expect(conflictAction('save_mine', newer, JSON.parse(JSON.stringify(v))).value.held).toEqual(valueOf(newer).held);
+    expect(conflictAction('save_mine', newer, JSON.parse(JSON.stringify({ ...v, heldTouched: true }))).value.held).toEqual(v.held);
+    expect(isFormValue({ ...v, heldTouched: true })).toBe(true);
+    expect(isFormValue({ ...v, heldTouched: 'yes' })).toBe(false);
   });
 });

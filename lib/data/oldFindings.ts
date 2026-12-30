@@ -21,7 +21,7 @@ import type { CalendarDate, FindingSource, StoredDecisionStatus } from '@/types/
  * `waits`: only the project's empty stage keeps it from counting, so it counts again when a stage is given.
  */
 export type Acceptance = {
-  id: string; findingSeq: number; at: string; enteredById: string; endedAt: string | null; waits: boolean;
+  id: string; findingSeq: number; at: string; enteredById: string; bearer: 'project' | 'other_people'; endedAt: string | null; waits: boolean;
   /** Its last day, where it has one, and how it ended, where no person ended it. */
   lastDay: CalendarDate | null; endedAlone: EndedAlone | null;
 };
@@ -105,7 +105,7 @@ export async function readOldFacts(tx: TenantTx, findings: readonly OldFinding[]
         const how = d.endsAt?.toISOString() === endedAt ? 'last_day' as const : 'first_use' as const;
         const alone = endedAt !== null && !waits && !ends.some((e) => e.endsDecision === d.id && e.at === endedAt);
         return {
-          id: d.id, findingSeq: d.findingSeq as number, at: d.receivedAt.toISOString(), enteredById: d.enteredById, endedAt, waits,
+          id: d.id, findingSeq: d.findingSeq as number, at: d.receivedAt.toISOString(), enteredById: d.enteredById, bearer: d.bearer as Acceptance['bearer'], endedAt, waits,
           lastDay: d.lastDay === null ? null : d.lastDay.toISOString().slice(0, 10), endedAlone: alone ? { kind: 'accepted', how, at: endedAt, day: endDay(how, endedAt) } : null,
         };
       }),

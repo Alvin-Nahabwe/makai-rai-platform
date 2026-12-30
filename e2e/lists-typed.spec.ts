@@ -65,7 +65,7 @@ test('the project form says what the choice does, and the project, the stage and
   await expect(told).toContainText(PROJECT_FORM_COPY.preview.opens(1));
   await sound(page, 'form-preview');
   await page.getByRole('button', { name: PROJECT_FORM_COPY.save }).click();
-  await expect(page.getByText(DUE_COPY.ahead)).toBeVisible();
+  await expect(page.getByText(DUE_COPY.ahead(1))).toBeVisible();
   await expect(page.getByText(/1 open finding/).first()).toBeVisible();
   await sound(page, 'project-due');
 

@@ -194,6 +194,20 @@ describe('what the form knows of the project and of the record', () => {
 });
 
 describe('text that was typed', () => {
+  it('keeps why it ends after Cancel too, until it is saved', async () => {
+    render(at({ record: RECORD }));
+    await open(B.change, C.headingChange);
+    await press(C.end);
+    type(C.endWhy, 'We found the list');
+    await press(C.cancel); await press(C.cancel);
+    await open(B.change, C.headingChange);
+    await press(C.end);
+    expect(box(C.endWhy).value).toBe('We found the list');
+    await press(C.end);
+    await open(B.change, C.headingChange);
+    await press(C.end);
+    expect(box(C.endWhy).value).toBe('');
+  });
   it('is there again after Cancel, for the same person and question only', async () => {
     const page = render(at());
     await open(B.record, C.heading);

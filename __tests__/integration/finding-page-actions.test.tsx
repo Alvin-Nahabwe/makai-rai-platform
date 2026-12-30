@@ -65,6 +65,7 @@ describe('a mitigation that is done', () => {
     const t = text(await load('viewer'));
     expect(t).toMatch(new RegExp(`Confirmed by ${fx.members.reviewer.name}, Reviewer in the organisation at the time, on \\d+ \\w+ \\d{4}\\. They looked at letter\\.pdf`));
     expect(t).not.toContain('Not confirmed');
+    expect(t).toMatch(new RegExp(`${fx.members.reviewer.name} confirmed that a mitigation was done: \\S`));
   });
   it('says so of a record that is not among those of the version', async () => {
     const m = await add();

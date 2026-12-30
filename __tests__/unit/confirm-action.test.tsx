@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ACTION_CONFIRM_COPY as C, ACTION_REFUSALS } from '@/lib/findings/action/copy';
+import { FINDINGS_COPY } from '@/lib/findings/copy';
 
 /** A second person's confirmation that a mitigation was done (FR-FND-04): what it sends, and that a refusal and a saved line outlive the refresh. */
 const mocks = vi.hoisted(() => ({ refresh: vi.fn(), send: vi.fn() }));
@@ -35,6 +36,23 @@ describe('confirming', () => {
     expect(screen.queryByRole('button')).toBeNull();
     expect(screen.getByRole('status').textContent).toBe(C.saved);
     expect(document.activeElement).toBe(screen.getByRole('status'));
+  });
+  it('offers the button again, without the saved line, when a newer version is there to confirm', async () => {
+    const page = render(at());
+    await open(); await press(C.submit);
+    page.rerender(at({ offered: false }));
+    page.rerender(at({ versionNumber: 5 }));
+    expect(screen.queryByText(C.saved)).toBeNull();
+    await open(); await press(C.submit);
+    expect(sent()[2]).toMatchObject({ versionNumber: 5 });
+    expect(screen.getByText(C.saved)).toBeTruthy();
+  });
+  it('shows the server\'s sentence for the record that it refused', async () => {
+    render(at());
+    await open();
+    mocks.send.mockResolvedValueOnce({ kind: 'rejected', status: 422, body: { error: 'x', code: 'validation_failed', fields: [{ field: 'evidenceId', message: FINDINGS_COPY.fields.evidenceIds }] } });
+    await press(C.submit);
+    expect(screen.getByRole('alert').textContent).toBe(FINDINGS_COPY.fields.evidenceIds);
   });
   it('sends no record where none was chosen, and asks for none where the mitigation has none', async () => {
     const page = render(at());

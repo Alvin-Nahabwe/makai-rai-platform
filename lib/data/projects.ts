@@ -210,8 +210,8 @@ export type ProjectOverviewData = {
   can: ProjectActions;
   /** Whether the project form and the personal data question's current answer contradict each other (step 0, R7). */
   personalDataDiffers: boolean;
-  /** For each stage that the project has not reached, its unanswered questions that are due already; absent before questions have due points. */
-  dueAhead?: Record<Stage, string[]>;
+  /** The unanswered questions of each stage that are due; absent before questions have due points. */
+  due?: Record<Stage, string[]>;
   /** The form gives no development stage, so that every due point counts as passed; absent before questions have due points. */
   noStage?: true;
 };
@@ -224,17 +224,17 @@ export async function listProjectRows(ctx: OrgContext): Promise<{ active: Projec
   return { active, archived };
 }
 
-/** The unanswered questions that are due although the project has not reached their stage; null before questions have due points. */
-async function dueAhead(
+/** The unanswered questions of each stage that are due, in a stage that the project has not reached too; null before questions have due points. */
+async function dueByStage(
   ctx: OrgContext, content: LoadedContent, projectId: string, reach: ReadonlySet<Stage>,
   form: Pick<ProjectMetadata, 'developmentStage' | 'dataCollectionStarted'> | null, gate: ScopeAnswer | null,
 ): Promise<Record<Stage, string[]> | null> {
   if (!usesTypedFindings(content)) return null;
-  const facts = { applies: false, developmentStage: form?.developmentStage ?? null, dataCollectionStarted: form?.dataCollectionStarted ?? null };
   const dueIn = async (stage: Stage): Promise<string[]> => {
+    const facts = { applies: reach.has(stage), developmentStage: form?.developmentStage ?? null, dataCollectionStarted: form?.dataCollectionStarted ?? null };
     const read = (current: Parameters<typeof unansweredDue>[2]) => { const d = unansweredDue(content, stage, current, gate, facts); return [...d.mustHaves, ...(d.others ?? [])].map((q) => q.questionId); };
     // The answers are read only where a question of the stage could be due.
-    if (reach.has(stage) || read(new Map()).length === 0) return [];
+    if (read(new Map()).length === 0) return [];
     const rows = await withOrg(ctx, (tx) => currentDecisionRows(tx, projectId, stage));
     return read(new Map(rows.map((r) => [r.questionId, r])));
   };
@@ -281,9 +281,9 @@ export async function loadProjectOverview(
   // status and scope answer, never both).
   const personalDataDiffers = personalDataMismatch(found.project.metadata?.processesPersonalData ?? null,
     (found.gate?.scopeAnswer ?? null) as ScopeAnswer | null);
-  const early = await dueAhead(ctx, content, opts.projectId, reach, found.project.metadata, (found.gate?.scopeAnswer ?? null) as ScopeAnswer | null);
+  const due = await dueByStage(ctx, content, opts.projectId, reach, found.project.metadata, (found.gate?.scopeAnswer ?? null) as ScopeAnswer | null);
   return {
-    personalDataDiffers, ...(early !== null && { dueAhead: early, ...((found.project.metadata?.developmentStage ?? null) === null && { noStage: true as const }) }),
+    personalDataDiffers, ...(due !== null && { due, ...((found.project.metadata?.developmentStage ?? null) === null && { noStage: true as const }) }),
     orgSlug: opts.orgSlug, orgName: found.org.name, applies, canRecord: projectCanRecord(ctx.role, archived),
     project: { id: found.project.id, name: found.project.name, descriptiveLine: descriptiveLine(found.project.metadata), archived },
     counts, followUp, reviews: reviewsByStage, can: projectActions(ctx.role, archived),

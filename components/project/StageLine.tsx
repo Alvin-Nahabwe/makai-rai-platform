@@ -55,8 +55,8 @@ export type StageLineProps = {
   canRecord: boolean;
   /** The question Home names as the next step (loadContinueTarget), when it is in this stage; the next link points at it instead of the first open question. */
   continueId?: string | null;
-  /** The stage's unanswered questions that are due although the project has not reached it. */
-  dueAhead?: readonly string[];
+  /** The stage's unanswered questions that are due. A stage that the project has not reached lists them; another says how many. */
+  due?: readonly string[];
 };
 
 /**
@@ -139,8 +139,8 @@ function StillOpen(p: StageLineProps): ReactElement {
             // The findings page filtered to this stage lists every open finding the count holds.
             <li>
               {used(findingFirst, TERM_FINDING, <ListLink href={`${p.base}/findings?stage=${p.stage}`}>{plural(c.openFindings, C.openFinding, C.openFindings)}</ListLink>)}
-              {c.openFindingsWithoutMitigation > 0 ? used(m === 'bracket', TERM_MITIGATION, C.withoutMitigation(c.openFindingsWithoutMitigation)) : null}
               <AboutQuestions counts={c} />
+              {c.openFindingsWithoutMitigation > 0 ? used(m === 'bracket', TERM_MITIGATION, C.withoutMitigation(c.openFindingsWithoutMitigation, (c.openQuestions ?? 0) > 0)) : null}
               {defined(findingFirst, TERM_FINDING)}
               {defined(m === 'bracket', TERM_MITIGATION)}
             </li>
@@ -320,12 +320,12 @@ function Progress(p: StageLineProps): ReactElement | null {
 }
 
 /** In a stage that the project has not reached: its questions that should have an answer already, each a link. */
-function DueAhead({ dueAhead = [], route }: StageLineProps): ReactElement | null {
-  const questions = route.noDecision.filter((q) => dueAhead.includes(q.id));
+function DueAhead({ applies, due = [], route }: StageLineProps): ReactElement | null {
+  const questions = applies ? [] : route.noDecision.filter((q) => due.includes(q.id));
   if (questions.length === 0) return null;
   return (
     <div className="stage-line__due">
-      <p>{DUE_COPY.ahead}</p>
+      <p>{DUE_COPY.ahead(questions.length)}</p>
       <ul role="list">{questions.map((q) => <li key={q.id}><ListLink href={q.href}>{q.text}</ListLink></li>)}</ul>
     </div>
   );
@@ -333,9 +333,10 @@ function DueAhead({ dueAhead = [], route }: StageLineProps): ReactElement | null
 
 /** The last stop of every line: how many questions have no decision (or that none is left), then "All questions in this stage". */
 function LastStop(p: StageLineProps & { headingId: string }): ReactElement {
+  const due = p.applies ? p.due?.length ?? 0 : 0;
   return (
     <div className="stage-line__stop stage-line__stop--last">
-      <p className="stage-line__next">{p.counts.noDecision > 0 ? P.noDecisionYet(p.counts.noDecision) : P.allDecided}</p>
+      <p className="stage-line__next">{p.counts.noDecision > 0 ? P.noDecisionYet(p.counts.noDecision) : P.allDecided}{due > 0 ? DUE_COPY.ofThem(due) : null}</p>
       <p>
         <ListLink href={stagePath(p.base, p.stage)} aria-describedby={p.headingId}>{C.allQuestions}</ListLink>
       </p>

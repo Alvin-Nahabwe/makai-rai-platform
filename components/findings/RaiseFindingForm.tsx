@@ -59,7 +59,8 @@ export function RaiseFindingForm({ orgSlug, projectId, data }: RaiseFindingFormP
     if (sent === null) return;
     setRaised(sent.body.id);
     router.refresh();   // the new finding is listed under its stage
-    setV({ title: '', description: '', stage: v.stage, riskArea: '' });
+    // What was typed meanwhile is not in the finding that was saved: it stays in the form.
+    setV((now) => (now === v ? { title: '', description: '', stage: v.stage, riskArea: '' } : now));
   };
   const set = (patch: Partial<RaiseFormValue>) => { setV((x) => ({ ...x, ...patch })); setErrors([]); };
 

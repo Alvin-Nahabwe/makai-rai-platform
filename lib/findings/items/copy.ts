@@ -30,7 +30,7 @@ export const FINDING_ITEMS_COPY = Object.freeze({
     unknown: { name: 'Not examined, or no clear result', what: 'This does not say that something is wrong. It says that your team does not know yet.' },
     general: { name: 'Not finished', what: 'Each of these questions asks about several things together, so a finding here can mean any of them.' },
     before: { name: 'Open findings from an earlier version', what: 'These were listed before findings were sorted by what is the matter. When you answer one of their questions again and something is still missing, the question moves to a new finding.' },
-    team: { name: 'Raised by the team', what: 'Your team wrote these down itself.' },
+    team: { name: 'Raised by the team', what: 'Your team wrote these down itself, some of them after a report from outside.' },
     again: { name: 'Decisions to check again', what: null },
     accepted: { name: 'Accepted as a risk', what: 'These are not solved. Your team decided to live with each risk until the day shown.' },
     exception: { name: 'Under an exception', what: 'A body with the authority decided that your project may go on without what is missing here. When an exception ends, its question is open again.' },
@@ -40,7 +40,7 @@ export const FINDING_ITEMS_COPY = Object.freeze({
   } satisfies Record<SectionKey, { name: string; what: string | null }>),
   /** The two groups of "Decisions to check again", and how a decision ended that nobody ended. */
   check: Object.freeze({
-    ending: { name: 'Ending soon, or just ended', what: 'Each of these ends within 30 days, or ended in the last 30. When one ends, what it was about comes back on your list.' },
+    ending: { name: 'Ending soon, or just ended', what: 'Each of these ends within 30 days, or ended in the last 30. What it was about may then be open again.' },
     undated: { name: 'Accepted before every risk had a last day', what: 'These still count as closed. Each has no last day, or its day to check again has come. Accept it again with a last day, or reopen it.' },
     ended: (kind: StandingKind, how: 'last_day' | 'first_use', day: string): string => {
       const what = { accepted: 'The acceptance', exception: 'The exception', not_examining: 'The decision not to examine it' }[kind];
@@ -76,7 +76,7 @@ export const FINDING_ITEMS_COPY = Object.freeze({
       ? `It counts as open since ${day}, because your project form gives no development stage since then.`
       : because === 'data' ? `It counts as open since ${day}, when your project form said that data collection has started.`
         : `It counts as open since ${day}, when your project form gave the stage "${stage}".`),
-    noStage: 'Your project form gives no development stage, so every question counts as open. Choose the stage in the project form.',
+    noStage: 'Your project form gives no development stage, so no question is kept back as not due yet. Choose the stage in the project form.',
     projectForm: 'Open the project form',
     /** What settles an open question, by the finding's type. `unknownNoResult`: the question does not ask what the check showed. */
     settles: Object.freeze({
@@ -100,7 +100,7 @@ export const FINDING_ITEMS_COPY = Object.freeze({
       coversWord: Object.freeze({ all: 'Yes', part: 'No, only a part', not_sure: 'Not sure' }),
       toConfirm: 'To confirm', noRecord: 'No letter is linked. Only your team\'s word stands for this exception.',
       goOnWithout: 'What your team does until then', bringBack: 'Look at it again if', ends: 'Ends', endsInUse: 'When people start to use the system',
-      leavesOpen: 'What stays open', lookAgain: 'Check again on', goOn: 'What happens now',
+      leavesOpen: 'What your team does not know because of this', lookAgain: 'Check again on', goOn: 'What your team does with the system',
       goOnWord: Object.freeze({ gap_stated: 'Your team goes on, and says that this is not known', replace: 'Your team replaces the system', retire: 'Your team stops using it' }),
       code: 'What happened', codes: Object.freeze({ not_done_any_more: 'The project stopped doing what this question is about', recorded_by_mistake: 'It was listed by mistake' }),
       erasedOn: (day: string): string => `Text erased, on ${day}`,
@@ -163,6 +163,7 @@ export const FINDING_ITEMS_COPY = Object.freeze({
       accepted: (until: string): string => `accepted it as a risk until ${until}:`,
       exception: (until: string | null): string => (until === null ? 'recorded an exception with no last day:' : `recorded an exception until ${until}:`),
       not_examining: 'recorded the decision not to examine it:', no_longer_applies: 'recorded that it no longer applies:',
+      confirmed: 'confirmed that a mitigation was done:',
       ended: 'ended the decision:', worse: 'answered that the problem is, or may be, worse than what was accepted:',
       not_all: 'answered that the exception does not, or may not, cover everything still missing:', wholeFinding: 'this finding',
     }),

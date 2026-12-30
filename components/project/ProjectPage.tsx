@@ -106,7 +106,7 @@ export function ProjectPage({ data, routes, continueTo, children }: {
             <StageLine
               key={s} stage={s} base={base} counts={data.counts[s]} route={routes[s]} followUp={data.followUp[s]} reviews={data.reviews[s]}
               canOpenReview={can.openReview} uses={uses} applies={data.applies?.[s] ?? true} canRecord={data.canRecord ?? true}
-              continueId={continueTo?.stage === s ? continueTo.questionId : null} dueAhead={data.dueAhead?.[s]}
+              continueId={continueTo?.stage === s ? continueTo.questionId : null} due={data.due?.[s]}
             />
           ))}
         </div>

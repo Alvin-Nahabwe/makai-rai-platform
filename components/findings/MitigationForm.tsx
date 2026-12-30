@@ -11,7 +11,7 @@ import { Checkbox } from '@/components/ui/Checkbox';
 import { LocalTime } from '@/components/ui/LocalTime';
 import { Select } from '@/components/ui/Select';
 import { FieldError as KitFieldError } from '@/components/ui/TextInput';
-import { ACTION_FIELDS_COPY, ACTION_FORM_COPY as AF } from '@/lib/findings/action/copy';
+import { ACTION_CARD_COPY as AC, ACTION_FIELDS_COPY, ACTION_FORM_COPY as AF } from '@/lib/findings/action/copy';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { onDraftsChanged } from '@/lib/client/draftEvents';
 import { openDraftStore, type DraftKey, type DraftStore } from '@/lib/client/drafts';
@@ -19,8 +19,8 @@ import { heldStorage } from '@/lib/client/heldStorage';
 import { requestIdFor, sendWrite, type RetryState } from '@/lib/client/retrySafeWrite';
 import {
   characterCount, charCount, conflictAction, dueDateOf, emptyMitigationValue, isNewerVersion, NOBODY, KEPT_IN_FORM, KEPT_ON_DEVICE, mitigationDraftTarget,
-  addFormControl, controlOptions, controlPickerKept, mitigationFormErrors, mitigationRequestBody, mitigationSavedText, activeUpload, formSummary, restoreMitigationDraft, saveGate, TEXT_MAX, writeFailure, writeMitigationDraft,
-  type AddFormNotice, type ConflictChoice, type MitigationFormValue,
+  addFormControl, controlOptions, controlPickerKept, mitigationFormErrors, mitigationRequestBody, mitigationSavedText, activeUpload, formSummary, partyAfter, restoreMitigationDraft, saveGate, TEXT_MAX, valueOf, writeFailure, writeMitigationDraft,
+  type AddFormNotice, type ConflictChoice, type HeldValue, type MitigationFormValue,
 } from '@/lib/findings/formRules';
 import { formatDay, formatTime } from '@/lib/format/dates';
 import type { FieldError, MitigationStatus } from '@/types/record';
@@ -55,6 +55,14 @@ function savedLine(text: string, left: readonly string[]): ReactNode {
   return left.length === 0 ? text : <>{text} <NotAttached names={left} /></>;
 }
 
+/** On whom one of two versions depends, after its sentence; nothing where neither depends on anybody. */
+function Party({ of, either }: { of: HeldValue; either: boolean }): ReactElement | null {
+  if (!either) return null;
+  if (!of.on) return <> {AC.dependsOnNobody}</>;
+  const asked = dueDateOf(of.askedOn);
+  return <> {AC.depends} <bdi>{of.by.trim() === '' ? AC.dependsErased : of.by}</bdi>{asked === null ? '' : AC.asked(formatDay(asked))}.</>;
+}
+
 /**
  * The conflict view of 7.4.4 (W-4): the newer version beside the draft, who saved it and when, and the three actions. Nothing is merged.
  * Dates are written "10 Nov 2026" (7.5.8); a newer version with no wording leaves its clause out.
@@ -68,6 +76,8 @@ export function MitigationConflictView(p: {
   useEffect(() => { headingRef.current?.focus(); }, [p.newer.versionNumber]);
   const same = p.newer.enteredBy.userId === p.userId;
   const mineDue = dueDateOf(p.mine.due);
+  const [theirs, mine] = [valueOf(p.newer).held ?? NOBODY, partyAfter(p.newer, p.mine)];
+  const either = theirs.on || mine.on;
   return (
     <section aria-labelledby={headingId} className="finding-form">
       <h3 id={headingId} tabIndex={-1} ref={headingRef}>{MF.conflictHeading}</h3>
@@ -76,8 +86,8 @@ export function MitigationConflictView(p: {
           ? <>{`${MF.conflictYouSaved(p.newer.versionNumber)} `}<LocalTime at={p.newer.receivedAt} />{MF.conflictYouRest(p.newer.versionNumber + 1)}</>
           : <><bdi>{p.newer.enteredBy.name}</bdi>{` ${MF.conflictOtherSaved(p.newer.versionNumber)} `}<LocalTime at={p.newer.receivedAt} />{MF.conflictOtherRest(p.newer.versionNumber + 1)}</>}
       </p>
-      <p>{MF.newerVersion} {p.newer.what === null ? null : <><bdi>{p.newer.what}</bdi>, </>}{MF.assignedTo} <bdi>{p.newer.owner.name}</bdi>{MF.dueClause(formatDay(p.newer.dueDate))}</p>
-      <p>{MF.yours} <bdi>{p.mine.what}</bdi>{mineDue === null ? '' : MF.yoursDue(formatDay(mineDue))}.</p>
+      <p>{MF.newerVersion} {p.newer.what === null ? null : <><bdi>{p.newer.what}</bdi>, </>}{MF.assignedTo} <bdi>{p.newer.owner.name}</bdi>{MF.dueClause(formatDay(p.newer.dueDate))}<Party of={theirs} either={either} /></p>
+      <p>{MF.yours} <bdi>{p.mine.what}</bdi>{mineDue === null ? '' : MF.yoursDue(formatDay(mineDue))}.<Party of={mine} either={either} /></p>
       <div className="finding-actions">
         <Button variant="primary" busy={p.busy} onClick={p.onSaveMine}>{MF.saveMine}</Button>
         <Button variant="secondary" onClick={p.onEditFirst}>{MF.editMine}</Button>
@@ -372,13 +382,13 @@ export function MitigationForm(p: MitigationFormProps): ReactElement | null {
       )}
       {p.asksHeld !== true ? null : (
         <div className="finding-held-by">
-          <Checkbox id={id('depends')} name="depends" label={AF.depends} checked={party.on} onChange={(e) => change({ held: { ...party, on: e.target.checked } })} />
+          <Checkbox id={id('depends')} name="depends" label={AF.depends} checked={party.on} onChange={(e) => change({ heldTouched: true, held: { ...party, on: e.target.checked } })} />
           {!party.on ? null : (
             <>
               <Field id={id('heldBy')} label={AF.heldBy} help={AF.heldByHint} error={err('heldBy')}
-                render={(a) => <input {...a} type="text" className={err('heldBy') ? 'ui-input ui-input--invalid' : 'ui-input'} name="heldBy" value={party.by} onChange={(e) => change({ held: { ...party, by: e.target.value } })} />} />
+                render={(a) => <input {...a} type="text" className={err('heldBy') ? 'ui-input ui-input--invalid' : 'ui-input'} name="heldBy" value={party.by} onChange={(e) => change({ heldTouched: true, held: { ...party, by: e.target.value } })} />} />
               <DateBoxes id={id('askedOn')} boxId={(part) => id(`asked-${part}`)} legend={AF.askedOn} value={party.askedOn}
-                onChange={(part, v) => change({ held: { ...party, askedOn: { ...party.askedOn, [part]: v } } })} error={err('askedOn')} errorId={id('asked-error')} />
+                onChange={(part, v) => change({ heldTouched: true, held: { ...party, askedOn: { ...party.askedOn, [part]: v } } })} error={err('askedOn')} errorId={id('asked-error')} />
             </>
           )}
         </div>

@@ -191,6 +191,8 @@ export interface MitigationFormValue {
   closureNote: string; cancelReason: string; changeNote: string;
   /** Who outside the team has to act first. Absent in a draft from before the form asked it, which leaves what is stored as it is. */
   held?: HeldValue;
+  /** Whether the person changed it. A newer version's party is kept where they did not (`conflictAction`). */
+  heldTouched?: boolean;
 }
 export interface HeldValue { on: boolean; by: string; askedOn: { day: string; month: string; year: string } }
 
@@ -305,7 +307,7 @@ export function isFormValue(v: unknown): v is MitigationFormValue {
   return typeof o === 'object' && o !== null && typeof o.what === 'string' && typeof o.ownerUserId === 'string'
     && typeof o.due === 'object' && o.due !== null && typeof o.due.day === 'string' && typeof o.due.month === 'string' && typeof o.due.year === 'string'
     && statuses.includes(o.status) && Array.isArray(o.evidence) && Array.isArray(o.uploading)
-    && (o.held === undefined || isHeld(o.held)) && typeof o.noArtefact === 'boolean' && typeof o.closureNote === 'string' && typeof o.cancelReason === 'string' && typeof o.changeNote === 'string';
+    && (o.held === undefined || isHeld(o.held)) && (o.heldTouched === undefined || typeof o.heldTouched === 'boolean') && typeof o.noArtefact === 'boolean' && typeof o.closureNote === 'string' && typeof o.cancelReason === 'string' && typeof o.changeNote === 'string';
 }
 
 export type RestoredDraft =
@@ -337,15 +339,19 @@ export function shouldWriteDraft(s: { restored: boolean; dirty: boolean; hasStor
 
 export type ConflictChoice = 'save_mine' | 'edit_first' | 'discard';
 
+/** Whom the draft depends on once a newer version was saved: as the person left it, or else as the newer version has it. */
+export const partyAfter = (newer: MitigationVersionView, mine: MitigationFormValue): HeldValue => (mine.heldTouched === true && mine.held !== undefined ? mine.held : heldOf(newer));
+
 /**
  * 7.4.4: what each of the three actions does. All move the form's base to the newer version. "Save mine" sends the draft on that
  * base (a new request id, because the body changed); "Edit mine first" keeps the draft and returns to the form; "Discard mine"
- * removes the draft and opens the form on the newer version. Nothing is merged.
+ * removes the draft and opens the form on the newer version. Nothing is merged but one thing: who outside the team has to act first stays as the
+ * newer version has it, unless the person changed it.
  */
 export function conflictAction(choice: ConflictChoice, newer: MitigationVersionView, mine: MitigationFormValue):
   { base: MitigationVersionView; value: MitigationFormValue; keepDraft: boolean; send: boolean } {
   if (choice === 'discard') return { base: newer, value: valueOf(newer), keepDraft: false, send: false };
-  return { base: newer, value: mine, keepDraft: true, send: choice === 'save_mine' };
+  return { base: newer, value: { ...mine, held: partyAfter(newer, mine) }, keepDraft: true, send: choice === 'save_mine' };
 }
 
 /** 7.4.2 S-15 row: "Saved as version N of this mitigation at <time>." The time is the device's (`formatTime`). */

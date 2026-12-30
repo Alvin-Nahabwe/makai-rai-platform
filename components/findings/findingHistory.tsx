@@ -5,6 +5,7 @@ import { unknownFindingSource } from '@/lib/findings/source';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { accepterClause } from '@/lib/findings/labels';
 import { FINDING_ITEMS_COPY } from '@/lib/findings/items/copy';
+import { PROJECT_COPY } from '@/lib/project/copy';
 import type { ItemLogEntry } from '@/lib/findings/itemPage';
 import type { FindingPageData } from '@/lib/findings/pageData';
 import type { ItemDecisionView } from '@/types/api';
@@ -76,6 +77,7 @@ export function historyOf(d: FindingPageData): HistoryEntry[] {
   const own = out.sort((x, y) => x.seq - y.seq);
   const decided = [
     ...(d.items?.log ?? []).map((e) => lineOf(e.at, e.by.name, logWords(e), d.items?.list.find((i) => i.questionId === e.questionId)?.sentence ?? e.questionId)),
+    ...d.mitigations.flatMap((m) => m.history).flatMap((h) => (h.confirmation == null ? [] : [lineOf(h.confirmation.receivedAt, h.confirmation.by.name, L.confirmed, h.what ?? PROJECT_COPY.followUp.erased)])),
     ...(f.decisions ?? []).map((x) => lineOf(x.receivedAt, x.enteredBy.name, decisionWords(x), L.wholeFinding)),
   ];
   // The first line says that the finding was raised, by the save that is the first answer in the list.

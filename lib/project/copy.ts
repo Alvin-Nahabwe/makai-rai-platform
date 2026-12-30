@@ -157,8 +157,8 @@ export const PROJECT_COPY = Object.freeze({
     documents: 'documents',
     /** The first line of "Still open in this stage". */
     noDecisionQuestions: (n: number) => (n === 1 ? '1 question with no decision' : `${n} questions with no decision`),
-    /** Plain text after the linked open-findings count. */
-    withoutMitigation: (k: number) => ` (${k} of them with no open mitigation)`,
+    /** Plain text after the linked open-findings count. `named`: a number of questions stands between, so "them" would mean those. */
+    withoutMitigation: (k: number, named = false) => ` (${k} ${!named ? 'of them' : k === 1 ? 'finding' : 'findings'} with no open mitigation)`,
     /** Plain text after a linked count of open findings: how many questions they are about. */
     aboutQuestions: (n: number) => (n === 1 ? ', about 1 question' : `, about ${n} questions`),
     stillOpen: 'Still open in this stage',

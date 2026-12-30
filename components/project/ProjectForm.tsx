@@ -132,19 +132,25 @@ function SelectBox({ children }: { children: ReactNode }): ReactElement {
   );
 }
 
-/** What the two choices do to the list of open questions, before the save. The region is there from the start, so that a change is announced. */
-function Preview({ preview, stage, started }: { preview: FormPreview; stage: string; started: string }): ReactElement {
-  const e = preview[previewKey(stage, started)];
+const PREVIEW_ID = 'project-form-preview';
+/** The choices that the preview is about, as the form holds them. */
+type Choices = Record<'developmentStage' | 'dataCollectionStarted' | 'processesPersonalData', string>;
+
+/** What the three choices do to the list of findings, before the save. The region is there from the start, so that a change is announced. */
+function Preview({ preview, now, saved }: { preview: FormPreview; now: Choices; saved: Choices }): ReactElement {
+  const e = preview[previewKey(now.developmentStage, now.dataCollectionStarted, now.processesPersonalData)];
   const W = C.preview;
   const n = e?.ends.length ?? 0;
   const lines = e === undefined ? [] : [
+    ...(e.returns > 0 ? [W.returns(e.returns)] : []), ...(e.leaves > 0 ? [W.leaves(e.leaves)] : []),
     ...(e.opens > 0 ? [W.opens(e.opens)] : []), ...(e.waits > 0 ? [W.waits(e.waits)] : []), ...(e.back > 0 ? [W.back(e.back)] : []),
-    ...(n > 0 ? [stage === '' ? W.endNoStage(n) : W.endInUse(n)] : []),
+    ...(n > 0 ? [now.developmentStage === '' ? W.endNoStage(n) : W.endInUse(n)] : []),
   ];
+  const changed = (Object.keys(now) as Array<keyof Choices>).some((k) => now[k] !== saved[k]);
   return (
-    <div role="status" className="project-form__preview" data-testid="form-preview">
-      {lines.length === 0 ? null : <p>{[W.lead, ...lines].join(' ')}</p>}
-      {n === 0 ? null : <ul>{e.ends.map((q) => <li key={q}>{q}</li>)}</ul>}
+    <div role="status" id={PREVIEW_ID} className="project-form__preview" data-testid="form-preview">
+      {lines.length > 0 ? <p>{[W.lead, ...lines].join(' ')}</p> : changed ? <p>{W.nothing}</p> : null}
+      {n === 0 ? null : <ul>{e.ends.map((name, i) => <li key={i}>{name}</li>)}</ul>}
     </div>
   );
 }
@@ -162,6 +168,7 @@ export default function NewProjectForm(p: Mode) {
   const orgSlug = (params?.slug ?? '') as string;
   const editing = p.mode === 'edit';
   const [form, setForm] = useState<FormState>(() => initialState(p));
+  const [saved] = useState<Choices>(form);
   const [showDetails, setShowDetails] = useState(editing);
   // The details animate only once the person has pressed the toggle: shown on load (edit mode) or opened for a refused
   // field, they appear without motion (nothing moves on page load).
@@ -251,11 +258,15 @@ export default function NewProjectForm(p: Mode) {
       />
     </Field>
   );
-  /** A select of the descriptive words, "Not chosen" first. */
-  const select = (name: TextFieldName, label: string, words: Readonly<Record<string, string>>) => (
+  const previewed = p.mode === 'edit' && p.preview !== undefined;
+  /** A select of the descriptive words, "Not chosen" first. `about`: the preview says what its choice does. */
+  const select = (name: TextFieldName, label: string, words: Readonly<Record<string, string>>, about = false) => (
     <Field id={name} label={label} error={fieldErrors[name]}>
       <SelectBox>
-        <select id={name} className={selectClass(name)} {...fieldA(name)} value={form[name]} onChange={(e) => updateField(name, e.target.value)}>
+        <select
+          id={name} className={selectClass(name)} {...fieldA(name)} value={form[name]}
+          {...(about && previewed && { 'aria-describedby': [fieldErrors[name] ? `${name}-error` : '', PREVIEW_ID].join(' ').trim() })}
+          onChange={(e) => updateField(name, e.target.value)}>
           <option value="">{C.notChosen}</option>
           {Object.entries(words).map(([value, w]) => <option key={value} value={value}>{w}</option>)}
         </select>
@@ -330,15 +341,15 @@ export default function NewProjectForm(p: Mode) {
 
             <div className="form-row">
               {select('datasetSize', L.datasetSize, DATASET_SIZE_WORDS)}
-              {select('processesPersonalData', L.processesPersonalData, PERSONAL_DATA_WORDS)}
+              {select('processesPersonalData', L.processesPersonalData, PERSONAL_DATA_WORDS, true)}
             </div>
 
             <div className="form-row">
-              {select('developmentStage', L.developmentStage, LIFECYCLE_STAGE_WORDS)}
-              {select('dataCollectionStarted', L.dataCollectionStarted, PERSONAL_DATA_WORDS)}
+              {select('developmentStage', L.developmentStage, LIFECYCLE_STAGE_WORDS, true)}
+              {select('dataCollectionStarted', L.dataCollectionStarted, PERSONAL_DATA_WORDS, true)}
             </div>
 
-            {p.mode === 'edit' && p.preview !== undefined ? <Preview preview={p.preview} stage={form.developmentStage} started={form.dataCollectionStarted} /> : null}
+            {p.mode === 'edit' && p.preview !== undefined ? <Preview preview={p.preview} saved={saved} now={{ developmentStage: form.developmentStage, dataCollectionStarted: form.dataCollectionStarted, processesPersonalData: form.processesPersonalData }} /> : null}
 
             <div className="form-row">
               {text('fundingSource', L.fundingSource)}

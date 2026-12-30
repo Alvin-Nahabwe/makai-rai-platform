@@ -19,7 +19,9 @@ export const DUE_COPY = Object.freeze({
   others: (n: number, after: boolean): string => `${n} ${after ? 'more ' : ''}${n === 1 ? 'question' : 'questions'} should be answered by now`,
   othersOf: (n: number, after: boolean, stageName: string): string => `${DUE_COPY.others(n, after)}: ${stageName}`,
   /** On the project page, in the line of a stage that the project has not reached. */
-  ahead: 'Should be answered by now, although the project has not reached this stage:',
-  noStage: 'Your project form gives no development stage, so every question counts as due.',
+  ahead: (n: number): string => (n === 1 ? 'One question here should be answered already:' : 'These questions should be answered already:'),
+  /** After the number of questions with no decision, in a stage that the project has reached. */
+  ofThem: (n: number): string => ` ${n} of them should be answered by now.`,
+  noStage: 'Your project form gives no development stage, so no question is kept back as not due yet.',
   chooseStage: 'Choose the stage in the project form',
 });

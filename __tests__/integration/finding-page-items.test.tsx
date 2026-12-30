@@ -57,7 +57,7 @@ describe('a question on the page of its finding', () => {
   it('without a stage: says that every question counts as open, and where to give the stage', async () => {
     await stageIs(fx, p, null);
     await answer(fx, p, 'Q-PO-03', { status: 'not_yet' });
-    expect(text(await load({ q: 'Q-PO-03' }))).toContain('Your project form gives no development stage, so every question counts as open.');
+    expect(text(await load({ q: 'Q-PO-03' }))).toContain('Your project form gives no development stage, so no question is kept back as not due yet.');
   });
   it('not examined: asks for a result only where the question asks for one', async () => {
     await answer(fx, p, 'Q-PP-09', { status: 'not_yet' });

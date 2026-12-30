@@ -25,7 +25,8 @@ import '@/components/question/workspaceStyles';
 
 /** What was typed and not saved, by person, question and record, so that Cancel does not lose it while the page is open. */
 const typed = new Map<string, LimitDraft>();
-export const forgetLimitDrafts = (): void => typed.clear();
+const typedEnds = new Map<string, string>();
+export const forgetLimitDrafts = (): void => { typed.clear(); typedEnds.clear(); };
 
 const BOXES = ['leavesOpen', 'decidedBy', 'reason', 'lookAgainOn', 'goOn', 'endReason'];
 
@@ -40,7 +41,7 @@ export function LimitForm({ close, ...p }: LimitRecordProps & { close: (said?: s
   const [draftKey] = useState(() => [p.viewer.userId, p.projectId, p.questionId, p.record?.id ?? ''].join());
   const [draft, setDraft] = useState<LimitDraft>(() => typed.get(draftKey) ?? limitDraft(p.record));
   const [ending, setEnding] = useState(false);
-  const [endReason, setEndReason] = useState('');
+  const [endReason, setEndReason] = useState(() => typedEnds.get(draftKey) ?? '');
   const [errors, setErrors] = useState<FieldError[]>([]);
   const [attempt, setAttempt] = useState(0);
   const form = useRef<HTMLFormElement | null>(null);
@@ -75,6 +76,7 @@ export function LimitForm({ close, ...p }: LimitRecordProps & { close: (said?: s
     if (found.length > 0) return;
     if (await w.send(ending ? { reason: endReason.trim() } : limitBody(draft, at)) === null) { setAttempt((a) => a + 1); return; }
     typed.delete(draftKey);
+    typedEnds.delete(draftKey);
     close(ending ? C.ended : C.saved);
     router.refresh();
   };
@@ -92,7 +94,7 @@ export function LimitForm({ close, ...p }: LimitRecordProps & { close: (said?: s
       <ErrorSummary summary={DECIDE_COPY.summary(all.length)} errors={all} focusKey={attempt} target={target} />
       {ending ? (
         <TextArea id={`${id}-endReason`} name="endReason" label={C.endWhy} hint={C.endWhyHint} required rows={2} maxLength={REASON_MAX} count={(k) => reasonCount(k)} error={err('endReason')} value={endReason}
-          onChange={(e) => { setEndReason(e.target.value); setErrors([]); w.clearFailure(); }} />
+          onChange={(e) => { typedEnds.set(draftKey, e.target.value); setEndReason(e.target.value); setErrors([]); w.clearFailure(); }} />
       ) : (
         <>
           {area('leavesOpen', C.leavesOpen, C.leavesOpenHint)}

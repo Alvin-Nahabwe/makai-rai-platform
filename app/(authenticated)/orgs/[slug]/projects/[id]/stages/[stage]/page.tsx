@@ -142,7 +142,6 @@ export function StageWorkspace({ data, show, shown }: { data: StagePageData; sho
           ) : null}
         </p>
       ) : null}
-      <CountingNote counts={[data.followUp]} />
       {data.nothingRecorded
         ? <p>{QUESTION_COPY.stage.nothingRecorded}</p>
         : null}
@@ -168,6 +167,7 @@ export function StageWorkspace({ data, show, shown }: { data: StagePageData; sho
         ], data.marks, data.scopeAnswer)}
       />
       {page.hasMore ? <ShowMoreLink href={`?show=${show}&shown=${page.nextShown}`} label={QUESTION_COPY.stage.showMore} /> : null}
+      <CountingNote counts={[data.followUp]} />
     </div>
   );
 }

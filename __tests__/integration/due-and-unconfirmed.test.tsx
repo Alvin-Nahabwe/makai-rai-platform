@@ -79,18 +79,23 @@ describe('questions that should be answered by now', () => {
     }
   });
 
-  it('are named on the project page where the project has not reached their stage', async () => {
+  it('are named on the project page where the project has not reached their stage, and counted where it has', async () => {
     await stageIs(fx, p.id, 'concept');
     const overview = async () => (await loadProjectOverview(ctxFor(fx, 'owner'), { orgSlug: fx.org.slug, projectId: p.id, today: '2026-12-30' }))!;
-    expect((await overview()).dueAhead).toEqual({ [PRE]: [], [IN]: [], [POST]: [] });
+    const inStage = async (stage: typeof PRE | typeof IN | typeof POST) => { const d = await page(stage); return [...ids(d.mustHaves), ...ids(d.alsoDue!)]; };
+    expect((await overview()).due).toEqual({ [PRE]: await inStage(PRE), [IN]: [], [POST]: [] });
     await collecting(true);
     const early = due(POST, ['before_data']).filter((q) => q.due !== undefined).map((q) => q.id);
     expect(early).toEqual(['Q-PO-22']);
     const d = await overview();
-    expect(d.dueAhead).toEqual({ [PRE]: [], [IN]: [], [POST]: early });
+    const now = await inStage(PRE);
+    expect(now.length).toBeGreaterThan(5);
+    expect(d.due).toEqual({ [PRE]: now, [IN]: [], [POST]: early });
     const html = renderToStaticMarkup(<ProjectPage data={d} routes={await loadProjectRoutes(ctxFor(fx, 'owner'), { orgSlug: fx.org.slug, projectId: p.id })} />);
     const [before, plate] = [html.slice(0, html.indexOf(`id="${POST}"`)), html.slice(html.indexOf(`id="${POST}"`))];
-    const words = 'Should be answered by now, although the project has not reached this stage:';
+    const words = 'One question here should be answered already:';
+    expect(text(before)).toContain(`questions have no decision. ${now.length} of them should be answered by now.`);
+    expect(text(plate)).not.toContain('of them should be answered by now');
     expect(text(plate)).toContain(words);
     expect(text(before)).not.toContain(words);
     expect(plate).toContain(`/stages/${POST}/questions/${early[0]}"`);
@@ -98,14 +103,14 @@ describe('questions that should be answered by now', () => {
     expect((await atEnd(POST)).summary.mustHaves.find((m) => m.stage === POST)?.others?.map((q) => q.questionId)).toEqual(early);
     expect(ids((await page(IN)).mustHaves).concat(ids((await page(IN)).alsoDue!))).toEqual([]);
     await answer(fx, p.id, early[0], { status: 'done' });
-    expect((await overview()).dueAhead![POST]).toEqual([]);
+    expect((await overview()).due![POST]).toEqual([]);
   });
 
   it('are all of them while the form gives no stage, and the project page says why', async () => {
     const overview = async () => (await loadProjectOverview(ctxFor(fx, 'owner'), { orgSlug: fx.org.slug, projectId: p.id, today: '2026-12-30' }))!;
     const said = async () => text(renderToStaticMarkup(<ProjectPage data={await overview()} routes={await loadProjectRoutes(ctxFor(fx, 'owner'), { orgSlug: fx.org.slug, projectId: p.id })} />));
     expect((await page(POST)).mustHaves.length + (await page(POST)).alsoDue!.length).toBe(due(POST, ['before_data', 'before_use', 'in_use']).length);
-    expect(await said()).toContain('Your project form gives no development stage, so every question counts as due.');
+    expect(await said()).toContain('Your project form gives no development stage, so no question is kept back as not due yet.');
     await stageIs(fx, p.id, 'concept');
     expect(await said()).not.toContain('gives no development stage');
   });
