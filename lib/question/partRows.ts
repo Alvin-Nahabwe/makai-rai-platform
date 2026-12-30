@@ -1,5 +1,5 @@
 import { partText } from '@/lib/decision/groupWords';
-import { partsFor } from '@/lib/decision/parts';
+import { hadNoThreshold, partsFor } from '@/lib/decision/parts';
 import { textErasedLine } from '@/lib/erasure/copy';
 import { PART_ROWS_COPY } from '@/lib/question/parts/copy';
 import type { PanelPart } from '@/lib/question/panelQuestion';
@@ -51,6 +51,7 @@ export function partRows(
     const label = p.choices?.find((c) => c.code === code)?.label;
     if (code !== undefined) return [{ id: p.id, label: p.readingLabel, value: label ?? unreadable(`"${code}" is no choice of "${p.id}"`), code }];
     const text = partText(p.id, texts[p.id] ?? '').trim();
+    if (text === '' && p.id === 'threshold' && hadNoThreshold(codes)) return [];
     return [{ id: p.id, label: p.readingLabel, value: text === '' ? PART_ROWS_COPY.notRecorded : text }];
   });
   return strange.length === 0 ? rows : [...rows, { id: 'others', label: PART_ROWS_COPY.others, value: unreadable(`the question has no part ${strange.join(', ')}`) }];

@@ -400,6 +400,9 @@
 | Part result (choice), choice `none` | No difference that concerns us |
 | Part result (choice), choice `none`, a document prints | The team saw no difference that concerns it between the places, languages or kinds of user it compared. |
 | Part result (choice), choice `none`, means | none |
+| Part result (choice), choice `fixed` | Worse results somewhere, which we have dealt with |
+| Part result (choice), choice `fixed`, a document prints | The team found worse results for at least one place, language or kind of user and says it has dealt with it. |
+| Part result (choice), choice `fixed`, means | fixed |
 | Part result (choice), choice `concern` | Worse results for some place, language or user, and that concerns us |
 | Part result (choice), choice `concern`, a document prints | The team found worse results that concern it, for at least one place, language or kind of user. |
 | Part result (choice), choice `concern`, means | concern |
@@ -410,7 +413,7 @@
 | Part missing (text, shown after a result that means too_little), hint | For example, there were too few cases in one language, or nobody recorded which device was used. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
 | Part missing (text, shown after a result that means too_little), where it is read | What was missing |
 | Not asked, threshold: a document prints | The questions used here did not ask what would have concerned the team. |
-| Not asked, groups: a document prints | The questions used here did not ask which groups were compared. |
+| Not asked, groups: a document prints | This document does not list the groups that were compared. |
 | Evidence example 1 | results by setting, small counts grouped or left out |
 | Evidence example 2 | notes from field testing at different sites, with names and identifying details taken out |
 | Evidence example 3 | results of testing with users in each language, without names, small counts grouped or left out |
@@ -551,7 +554,7 @@
 | Part missing (text, shown after a result that means too_little), hint | For example, the trial was too short, or only one kind of user took part. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
 | Part missing (text, shown after a result that means too_little), where it is read | What was missing |
 | Not asked, threshold: a document prints | The questions used here did not ask what would have concerned the team. |
-| Not asked, groups: a document prints | The questions used here did not ask which groups were compared. |
+| Not asked, groups: a document prints | nothing: it does not fit this question |
 | Evidence example 1 | notes from a trial in the workflow, with names and case details taken out |
 | Evidence example 2 | feedback from users, by role |
 | Evidence example 3 | the updated workflow description |
@@ -648,9 +651,9 @@
 | Part missing (text, shown after a result that means too_little), hint | For example, nobody with an older phone or a poor connection took part in the check. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
 | Part missing (text, shown after a result that means too_little), where it is read | What was missing |
 | Not asked, threshold: a document prints | The questions used here did not ask what would have concerned the team. |
-| Not asked, groups: a document prints | The questions used here did not ask which groups were compared. |
+| Not asked, groups: a document prints | This document does not list the groups that were compared. |
 | Evidence example 1 | results of testing on basic phones or offline, without names, small counts grouped or left out |
 | Evidence example 2 | notes from people with limited access, with names and identifying details taken out |
 | Evidence example 3 | a note on the changes made |
 
-Batch `post-processing` sha256: `59f9f6625ffda1e2a9ab628077ffa32bc9a48ca2bac47a9fc0a56a3a6abbfac0`
+Batch `post-processing` sha256: `d9c12130dc29fe67f44dcfc585de83d607a648542e42b4dd2761251276d6ca87`

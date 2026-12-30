@@ -237,6 +237,17 @@ describe('what was decided, and what is to confirm', () => {
     await HISTORIES.find((x) => x.name === 'an exception for a part of what is not due')!.run(fx, p);
     expect((await draft('pre-processing')).plan['MP-11']).toContain('An exception was recorded, with no last day. The team is not sure that it covers everything.\nGranted by: ');
   });
+  it('points from a question that waits, answered or not, to the record that it cannot be found out', async () => {
+    await stageIs(fx, p, 'concept');
+    for (const q of ['Q-PP-10', 'Q-PP-18']) { if (q === 'Q-PP-10') await answer(fx, p, q, { status: 'not_yet' }); await decide(fx, p, q, 'cannot_establish'); }
+    const { plan } = await draft('pre-processing');
+    const all = Object.values(plan).join('\n').split('\n');
+    for (const q of ['Q-PP-10', 'Q-PP-18']) {
+      const at = plan['MP-11'].split('\n').findIndex((l) => l.includes(q));
+      const waits = at >= 0 ? plan['MP-11'].split('\n').slice(at, at + 2).join(' ') : all.filter((l) => l.includes(q)).join(' ');
+      expect(waits, q).toContain('See MP-13.');
+    }
+  });
   it('lists an older accepted finding with the accepted risks and nowhere else', async () => {
     await HISTORIES.find((x) => x.name === 'older, accepted with no day')!.run(fx, p);
     const { plan } = await draft('pre-processing');
@@ -324,7 +335,7 @@ describe('an outsider reads it', () => {
     await stageIs(fx, p, 'testing');
     await answer(fx, p, Q.check, { status: 'done', result: 'concern' });
     await answer(fx, p, Q.check, { status: 'done', result: 'none' });
-    expect((await draft('pre-processing')).plan['MP-05']).toContain(`Settled: the team answered "Done" on ${today()}. It had reported a problem on ${today()}.`);
+    expect((await draft('pre-processing')).plan['MP-05']).toContain(`Settled: the team answered "Done" on ${today()}. The team had reported a problem on ${today()}.`);
   });
   it('places a finding by the questions that are still open in it', async () => {
     await stageIs(fx, p, 'testing');

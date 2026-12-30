@@ -9,6 +9,12 @@ import type { LoadedContent } from '@/types/content';
  * also be raised from an answer that is older than findings with types: where `content` has no sentence of its type any more, it reads as in the
  * newest version that has one. Undefined where none has. `semver`: of the answer that raised it.
  */
+/** The question itself, as the running version asks it, for an item that is over: what was the matter with it does not hold any more. */
+export function itemQuestion(content: LoadedContent, i: { questionId: string; semver: string }): string | undefined {
+  const [now, then] = [content.questions.get(i.questionId), loadContent(i.semver).questions.get(i.questionId)];
+  return (questionOfAnswer(now, then, i.semver, null) ?? now ?? then)?.text;
+}
+
 export function itemSentence(content: LoadedContent, i: { type: ItemType; questionId: string; semver: string }): string | undefined {
   const [now, then] = [content.questions.get(i.questionId), loadContent(i.semver).questions.get(i.questionId)];
   return [questionOfAnswer(now, then, i.semver, null), now, then].map((q) => q?.findingSentences?.[i.type]).find((x) => x !== undefined)

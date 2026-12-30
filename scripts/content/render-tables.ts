@@ -364,7 +364,7 @@ export function renderTextTables(c: LoadedContent, version: string): TextTables 
       for (const [type, s] of Object.entries(q.findingSentences ?? {})) lines.push(`| Open item, ${ITEM_WORDS[type] ?? type} | ${cell(s)} |`);
       if (q.waived !== undefined) lines.push(`| Fifth answer, a waiver: label | ${cell(q.waived.label)} |`, `| Fifth answer, a waiver: prompt | ${cell(q.waived.prompt)} |`);
       for (const a of q.answerParts ?? []) lines.push(...partRows(a));
-      for (const h of q.heldParts ?? []) lines.push(`| Not asked, ${h.part}: a document prints | ${cell(String(h.sentence))} |`);
+      for (const h of q.heldParts ?? []) lines.push(`| Not asked, ${h.part}: a document prints | ${h.none === true ? 'nothing: it does not fit this question' : cell(String(h.sentence))} |`);
       // Signed in the risk-mapping batch, and shown here beside the question it is about.
       const left = notSuggested.get(q.id);
       if (left !== undefined) lines.push(`| Controls not suggested | ${cell(left.map((id) => `${id} ${c.controls.get(id)?.name ?? '(not a control)'}`).join('; '))} |`);

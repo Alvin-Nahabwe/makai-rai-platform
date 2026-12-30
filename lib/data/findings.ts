@@ -33,7 +33,7 @@ import { logRaised, raiseFromOldFinding, type RaisedItem } from '@/lib/data/item
 import { currentVersions, gateNoCounts, gateOf, lineStates, type LineState } from '@/lib/data/oldFindings';
 import { isOver } from '@/lib/findings/itemState';
 import type { ItemWithState } from '@/lib/data/items';
-import { itemSentence } from '@/lib/findings/itemSentence';
+import { itemQuestion, itemSentence } from '@/lib/findings/itemSentence';
 import { FindingIntegrityError, areaFindingName, controlChoice, controlCoverage, itemLine, placeEarlierFinding, shownLine, type ShownLine } from '@/lib/findings/lines';
 import { contentRefById } from '@/lib/data/framework';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
@@ -207,9 +207,9 @@ async function findingViews(tx: TenantTx, records: readonly FindingRecord[], tod
   });
 }
 
-/** What is the matter with an item, in the running words of its question. */
+/** What is the matter with an item, in the running words of its question. Once it is over, the question itself; a problem keeps its sentence, because its finding is called by it. */
 function sentenceOf(i: ItemWithState): string {
-  const s = itemSentence(runningContent(), i);
+  const s = isOver(i.state.state) && i.type !== 'concern' ? itemQuestion(runningContent(), i) : itemSentence(runningContent(), i);
   if (s === undefined) throw new FindingIntegrityError(`findings: no content words item ${i.id} (${i.type}) of ${i.questionId}`);
   return s;
 }

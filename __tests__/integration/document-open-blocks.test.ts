@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { draftSnapshot, readDraftRecord } from '@/lib/data/documents';
 import { withOrg } from '@/lib/data/tenant';
-import { acceptanceLines, besideLines, closedLines, decisionLines, factLines, mitigationLine, mitigationNotes, questionLines, workLine, type Paper } from '@/lib/documents/open/block';
+import { acceptanceLines, besideLines, closedLines, decisionLines, factLines, mitigationLine, mitigationNotes, questionLines, wordsOf, workLine, type Paper } from '@/lib/documents/open/block';
 import { stageView, type OpenQuestion, type StageView } from '@/lib/documents/stageView';
 import { formatDay } from '@/lib/format/dates';
 import { PLATFORM_ZONE } from '@/lib/format/zone';
@@ -155,17 +155,17 @@ describe('a decision that does not count any more, under its question', () => {
 describe('a closed question', () => {
   const closed = async (name: string, type?: string) => closedLines(one(await run(name), type), paper).lines;
   it.each<[string, string | undefined, () => string[]]>([
-    ['a problem, then a clean check', undefined, () => [`Settled: the team answered "Done" on ${today()}. It had reported a problem on ${today()}.`, 'What the comparison showed: The team saw no difference that concerns it.']],
+    ['a problem, then a clean check', undefined, () => [`Settled: the team answered "Done" on ${today()}. The team had reported a problem on ${today()}.`, 'What the comparison showed: The team saw no difference that concerns it.']],
     ['a rule, "Yes" with nothing linked', undefined, () => [`Settled: the team answered "Done" on ${today()}.`]],
     ['"Not yet", then a problem', 'unknown', () => [`The team reported a problem on ${today()}. See MP-03.`]],
-    ['a problem that is said not to apply', undefined, () => [`The team answered "Not applicable" on ${today()}. It had reported a problem on ${today()}.`]],
+    ['a problem that is said not to apply', undefined, () => [`The team answered "Not applicable" on ${today()}. The team had reported a problem on ${today()}.`]],
     ['a rule, then "Not applicable"', undefined, () => [`The team answered "Not applicable" on ${today()}.`]],
     ['consent not asked any more', undefined, () => ['Not asked any more: the team answered No to the personal data question.']],
     ['answered in another form', undefined, () => [`On ${today()} it was answered in another form (version 0.0.9-fixture).`]],
     ['"Not yet", withdrawn', undefined, () => [`The answer was withdrawn on ${today()}.`]],
     ['"Not yet", withdrawn, then a problem', 'unknown', () => [`The answer was withdrawn on ${today()}. The team answered "Done" on ${today()} and reported a problem. See MP-03.`]],
     ['something listed by mistake', undefined, () => [`Listed by mistake, recorded on ${today()} by ${fx.members.owner.name}.`, 'Reason: The reason.']],
-    ['something not done any more', undefined, () => [`No longer applies, recorded on ${today()} by ${OWNER()}.`, 'The team says that the project stopped doing what this question is about.', 'Reason: The reason.', `It had reported a problem on ${today()}.`]],
+    ['something not done any more', undefined, () => [`No longer applies, recorded on ${today()} by ${OWNER()}.`, 'The team says that the project stopped doing what this question is about.', 'Reason: The reason.', `The team had reported a problem on ${today()}.`]],
     ['a waiver, then "Yes"', undefined, () => [`Settled: the team answered "Done" on ${today()}.`, `A waiver was recorded on ${today()}. It ended on ${today()}.`]],
   ])('%s', async (name, type, lines) => { expect(await closed(name, type)).toEqual(lines()); });
   it.each(HISTORIES.map((h) => h.name))('is called settled only where a clean result or a "Yes" closed it: %s', async (name) => {
@@ -346,6 +346,21 @@ describe('what a reader of the paper needs beside the latest answer', () => {
     const lines = await block('a problem, too little information, then "Not yet"');
     expect(lines).toEqual([...PROBLEM(), `The team last checked this on ${today()}.`, LITTLE, 'What was missing: Not recorded', `Answer: "Not yet", on ${today()}.`]);
   });
+  it('a card tells the last check that gave too little information beside a later answer, and not beside that check itself', async () => {
+    await run('a problem, too little information, then "Not yet"');
+    let v = await read('pre-processing');
+    const q = one(v);
+    const last = [`The team last checked this on ${today()}.`, LITTLE, 'What was missing: Not recorded'];
+    expect(besideLines(v.questions, q.latest.id, null, paper).lines).toEqual([expect.stringContaining('The team reported a problem on'), SAW, ...HELD, ...last]);
+    p = (await addProject(fx)).id;
+    await stageIs(fx, p, 'testing');
+    await answer(fx, p, Q.check, { status: 'done', result: 'too_little' });
+    v = await read('pre-processing');
+    expect(besideLines(v.questions, one(v).latest.id, null, paper).lines).toEqual([]);
+    await answer(fx, p, Q.check, { status: 'not_yet' });
+    v = await read('pre-processing');
+    expect(besideLines(v.questions, one(v).latest.id, null, paper).lines).toEqual([...last, ...HELD]);
+  });
   it('an exception for a part stands under its question, and says whether the rest is due', async () => {
     expect(await block('an exception for a part')).toContain('An exception covers a part of this, with no last day. The rest is open.');
     p = (await addProject(fx)).id;
@@ -387,6 +402,13 @@ describe('what a reader of the paper needs beside the latest answer', () => {
     const questions = new Map([...own.questions].filter(([id]) => id !== Q.rule));
     const lost = stageView({ ...stage, record: { ...stage.record!, own: { ...own, questions } } });
     expect(lost?.toConfirm.map((c) => [c.questionId, c.why])).toEqual([[Q.rule, 'letter']]);
+  });
+  it('calls a closed question that left the version in use by the words it was raised with, and stops where nobody holds them', async () => {
+    const q = (await run('a rule, then "Not applicable"')).questions[0];
+    const { asked: _asked, ...left } = q;
+    expect(q.raised.question!.text).not.toBe(q.sentence);
+    expect(wordsOf(left as typeof q)).toBe(q.raised.question!.text);
+    expect(() => wordsOf({ ...left, raised: { ...q.raised, question: undefined } } as typeof q)).toThrow(q.questionId);
   });
   it.each([['Did it work?', 'Mitigation: Did it work? Assigned'], ['Retrain it.', 'Mitigation: Retrain it. Assigned'], ['Retrain it', 'Mitigation: Retrain it. Assigned']])('a mitigation keeps its own last mark: %s', (what, start) => {
     const m = { owner: { name: 'Ada' }, dueDate: '2026-12-20' } as Parameters<typeof mitigationLine>[0];

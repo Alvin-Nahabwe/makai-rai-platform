@@ -51,33 +51,45 @@ const wordOf = (a: PaperAnswer): string => {
   return a.word;
 };
 
+const boxesOf = (q: OpenQuestion, a: PaperAnswer, brief: boolean): Lines => (brief ? { lines: resultOf(q, a), sources: [] } : partsOf(q, a));
+/** The boxes of a check beside those of a problem: what the version does not ask is said once, whatever number of checks print. */
+function boxesOnce(q: OpenQuestion, a: PaperAnswer, brief: boolean): Lines {
+  const said = new Set(q.found === null ? [] : (q.asked ?? q.found.last.question)?.heldParts?.flatMap((h) => h.sentence ?? []));
+  const { lines, sources } = boxesOf(q, a, brief);
+  return { lines: lines.filter((l) => !said.has(l)), sources };
+}
+/** The last check that gave too little information, unless `printedId`, the answer that prints whole, is that check. */
+function lastCheck(q: OpenQuestion, printedId: string | null, brief = false): Lines {
+  return q.little === null || q.little.id === printedId ? { lines: [], sources: [] }
+    : joined([{ lines: [C.lastCheck(day(q.little.at))], sources: [] }, boxesOnce(q, q.little, brief)]);
+}
+/** The question in its own words, for one that is closed: the sentence says what was open. */
+export function wordsOf(q: OpenQuestion): string {
+  const asked = q.asked ?? q.raised.question;
+  if (asked === undefined) throw new Error(`documents: question ${q.questionId} of item ${q.id} is in none of the versions that asked it`);
+  return asked.text;
+}
+
 /**
  * One open question, without its mitigations. `brief`: for a page that gives an overview. Of an answer it prints what the check showed and leaves
  * the other boxes out, of a decision until when it holds and why, and it does not say since when the question counts as open.
  */
 export function questionLines(q: OpenQuestion, p: Paper, brief = false): Lines {
-  const boxesOf = (a: PaperAnswer): Lines => (brief ? { lines: resultOf(q, a), sources: [] } : partsOf(q, a));
   const out: Lines[] = [];
   const say = (...lines: Array<string | null | false>) => out.push({ lines: lines.filter((l) => typeof l === 'string'), sources: [] });
   say(C.question(q.sentence, q.questionId, q.tier === null ? null : TIER_WORD[q.tier]));
   if (q.found !== null) {
     const [first, last] = [day(q.found.first.at), day(q.found.last.at)];
     say(C.reported(first, last === first ? null : last));
-    out.push(boxesOf(q.found.last));
+    out.push(boxesOf(q, q.found.last, brief));
     say(q.unchecked && C.notCheckedSince, q.unfinished && C.unfinished);
   }
-  // What the version does not ask is said once, whatever number of checks print here.
-  const saidOnce = new Set(q.found === null ? [] : (q.asked ?? q.found.last.question)?.heldParts?.map((h) => h.sentence));
-  const checkOf = (a: PaperAnswer): Lines => { const { lines, sources } = boxesOf(a); return { lines: lines.filter((l) => !saidOnce.has(l)), sources }; };
-  if (q.little !== null && q.little.id !== q.latest.id) {
-    say(C.lastCheck(day(q.little.at)));
-    out.push(checkOf(q.little));
-  }
+  out.push(lastCheck(q, q.latest.id, brief));
   // Under a decision the question is off the list, so nothing says that it is open, or since when.
   if (q.latest.withdrawn) say((q.state === 'open' ? C.withdrawnOpen : C.withdrawn)(day(q.latest.at)));
   else if (q.latest.id !== q.found?.last.id) {
     say(C.answer(wordOf(q.latest), day(q.latest.at)), q.noResult && C.noResult);
-    if (q.latest.result === 'too_little') out.push(checkOf(q.latest));
+    if (q.latest.result === 'too_little') out.push(boxesOnce(q, q.latest, brief));
   }
   if (!brief && q.state === 'open' && q.since !== null) say(C.since(day(q.since.at), q.since.because, q.since.stage === null ? null : stageWord(q.since.stage)));
   const stands = q.decision ?? q.part;
@@ -252,9 +264,9 @@ export function besideLines(questions: readonly OpenQuestion[], printedId: strin
   const out = questions.map((q): Lines => {
     if (q.over !== null) return { lines: endLines(q), sources: [] };
     const problem = problemLine(q);
-    if (problem === null || q.found === null) return decisionsOf(q, p);
+    if (problem === null || q.found === null) return joined([lastCheck(q, printedId), decisionsOf(q, p)]);
     const { last } = q.found;
-    return joined([{ lines: [problem], sources: [] }, last.id === printedId ? { lines: [], sources: [] } : partsOf(q, last), decisionsOf(q, p)]);
+    return joined([{ lines: [problem], sources: [] }, last.id === printedId ? { lines: [], sources: [] } : partsOf(q, last), lastCheck(q, printedId), decisionsOf(q, p)]);
   });
   return joined([...out, ...(limit === null ? [] : [decisionLines(limit, p)])]);
 }

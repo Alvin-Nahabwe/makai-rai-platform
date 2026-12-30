@@ -287,6 +287,12 @@
                       "sentence": "On the groups it assessed, the team saw no effect that concerns it."
                     },
                     {
+                      "code": "fixed",
+                      "meaning": "fixed",
+                      "label": "An effect that we have dealt with",
+                      "sentence": "The team found an effect on at least one group that concerned it and says it has dealt with it."
+                    },
+                    {
                       "code": "concern",
                       "meaning": "concern",
                       "label": "An effect that concerns us, for at least one group",
@@ -319,7 +325,7 @@
                 },
                 {
                   "part": "groups",
-                  "sentence": "The questions used here did not ask which groups were compared."
+                  "sentence": "This document does not list the groups that were compared."
                 }
               ],
               "findingSentences": {
@@ -399,6 +405,12 @@
                       "sentence": "On the rights it assessed, the team saw no effect that concerns it."
                     },
                     {
+                      "code": "fixed",
+                      "meaning": "fixed",
+                      "label": "An effect that we have dealt with",
+                      "sentence": "The team found an effect on at least one right that concerned it and says it has dealt with it."
+                    },
+                    {
                       "code": "concern",
                       "meaning": "concern",
                       "label": "An effect that concerns us, for at least one right",
@@ -431,7 +443,7 @@
                 },
                 {
                   "part": "groups",
-                  "sentence": "The questions used here did not ask which groups were compared."
+                  "none": true
                 }
               ],
               "findingSentences": {
@@ -519,8 +531,8 @@
                 "not_applicable": "No energy estimate applies"
               },
               "answerPrompts": {
-                "done": "Say how you made the estimate, the computing hours it rests on and what you chose because of it. This prints in the model card.",
-                "partly": "Say how you made the part you have, the computing hours it rests on and what is still to estimate or weigh up. This prints in the model card.",
+                "done": "Give your estimate of the energy and the computing hours it rests on, how you made it and what you chose because of it. This prints in the model card.",
+                "partly": "Give the energy estimate you have so far, the computing hours it rests on, how you made it and what is missing. This prints in the model card.",
                 "not_yet": "Say when you will estimate computing hours and energy, and how. This prints in the model card.",
                 "not_applicable": "Explain why your project needs no estimate of computing or energy."
               },
@@ -586,7 +598,7 @@
                   "id": "missing",
                   "type": "text",
                   "label": "What was missing for a firm answer?",
-                  "hint": "For example, no trial run was made, or it is not known how often the system will be used. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write \"fewer than 10\" without giving a rate or a total from which the exact number can be worked out. Never write names or case details.",
+                  "hint": "For example, no trial run was made, or it is not known how often the system will be used. Never write names or case details.",
                   "readingLabel": "What was missing",
                   "showsAfter": {
                     "part": "result",
@@ -597,7 +609,7 @@
                   "id": "threshold",
                   "type": "text",
                   "label": "What energy need or cost would have concerned you?",
-                  "hint": "Think of your budget, your power supply or how long training may run, or write \"we had not decided\".",
+                  "hint": "Think of your budget, your power supply or how long training may run. If you had not decided, leave this empty and say so below.",
                   "readingLabel": "What would have concerned the team"
                 },
                 {
@@ -651,7 +663,7 @@
               "heldParts": [
                 {
                   "part": "groups",
-                  "sentence": "The questions used here did not ask for each part of the work apart."
+                  "sentence": "This document does not give each part of the work separately."
                 }
               ],
               "findingSentences": {
@@ -778,8 +790,8 @@
                 "not_applicable": "No check of representation applies"
               },
               "answerPrompts": {
-                "done": "Say which places the data covers, what you compared it with, which groups it under-represents and what you did about them. This prints in the model card and the data card.",
-                "partly": "Say which places the data covers, what you compared it with, any group it under-represents and which are still to check. This prints in the model card and the data card.",
+                "done": "Say which places the data covers, what you compared it with and what you did about any group it under-represents. This prints in the model card and the data card.",
+                "partly": "Say which places the data covers, what you compared it with and which groups are still to check. This prints in the model card and the data card.",
                 "not_yet": "Say which groups you already expect the data to under-represent, and when you will compare it with the people your system will serve. This prints in the model card and the data card.",
                 "not_applicable": "Explain why your data need not match any population, for example because it describes machines, not people."
               },
@@ -842,7 +854,7 @@
                   "id": "threshold",
                   "type": "text",
                   "label": "What size of difference would have concerned you?",
-                  "hint": "Give the difference between a group's share of the data and its share of the people you will serve, or write \"we had not decided\".",
+                  "hint": "Give the difference between a group's share of the data and its share of the people you will serve. If you had not decided, leave this empty and say so below.",
                   "readingLabel": "What would have concerned the team"
                 },
                 {
@@ -994,7 +1006,7 @@
                   "id": "threshold",
                   "type": "text",
                   "label": "How strong a link to a sensitive attribute would have concerned you?",
-                  "hint": "You can use a figure or plain words, such as being able to guess a person's group from the input, or write \"we had not decided\".",
+                  "hint": "You can use a figure or plain words, such as being able to guess a person's group from the input. If you had not decided, leave this empty and say so below.",
                   "readingLabel": "What would have concerned the team"
                 },
                 {
@@ -1048,7 +1060,7 @@
               "heldParts": [
                 {
                   "part": "groups",
-                  "sentence": "The questions used here did not ask for each input apart."
+                  "sentence": "This document does not list each input that was checked."
                 }
               ],
               "findingSentences": {
@@ -1165,7 +1177,7 @@
                   "id": "threshold",
                   "type": "text",
                   "label": "What level of agreement would have been too low for you?",
-                  "hint": "Give a level of agreement between labellers, or a share of labels that match the source, or write \"we had not decided\".",
+                  "hint": "Give a level of agreement between labellers, or a share of labels that match the source. If you had not decided, leave this empty and say so below.",
                   "readingLabel": "Agreement the team would have found too low"
                 },
                 {
@@ -1338,7 +1350,7 @@
                 }
               ],
               "findingSentences": {
-                "required": "Not settled yet: consent, or a recorded waiver, for all data and planned uses."
+                "required": "Not settled yet: consent for all data and all planned uses."
               },
               "waived": {
                 "label": "No, a body with the authority waived it",
@@ -1605,7 +1617,7 @@
                   "id": "threshold",
                   "type": "text",
                   "label": "What result from these checks would have concerned you?",
-                  "hint": "Answer for the check that matters most, such as how much missing data would have been too much, or write \"we had not decided\".",
+                  "hint": "Answer for the check that matters most, such as how much missing data would have been too much. If you had not decided, leave this empty and say so below.",
                   "readingLabel": "What would have concerned the team"
                 },
                 {
@@ -1815,7 +1827,7 @@
                   "id": "threshold",
                   "type": "text",
                   "label": "What sign of bias would have concerned you?",
-                  "hint": "Answer for the type that matters most, such as one site recording the same illness in another way, or write \"we had not decided\".",
+                  "hint": "Answer for the type that matters most, such as one site recording the same illness in another way. If you had not decided, leave this empty and say so below.",
                   "readingLabel": "What would have concerned the team"
                 },
                 {
@@ -1934,6 +1946,12 @@
                       "sentence": "Among the groups it checked, the team saw none left out of the data in a way that concerns it."
                     },
                     {
+                      "code": "fixed",
+                      "meaning": "fixed",
+                      "label": "People left out at first, which we have dealt with",
+                      "sentence": "The team found that some people were left out of the data and says it has dealt with this."
+                    },
+                    {
                       "code": "concern",
                       "meaning": "concern",
                       "label": "Some people are left out in a way that concerns us",
@@ -1962,7 +1980,7 @@
                   "id": "threshold",
                   "type": "text",
                   "label": "How many people left out, or which ones, would have concerned you?",
-                  "hint": "Give a number or a group, such as most of the people without a phone, or write \"we had not decided\".",
+                  "hint": "Give a number or a group, such as most of the people without a phone. If you had not decided, leave this empty and say so below.",
                   "readingLabel": "What would have concerned the team"
                 },
                 {
@@ -2080,6 +2098,12 @@
                       "sentence": "In the past decisions it examined, the team saw no pattern that concerns it."
                     },
                     {
+                      "code": "fixed",
+                      "meaning": "fixed",
+                      "label": "An unfair pattern that we have dealt with",
+                      "sentence": "The team found a pattern in past decisions that may be unfair to at least one group and says it has dealt with it."
+                    },
+                    {
                       "code": "concern",
                       "meaning": "concern",
                       "label": "A pattern that may be unfair to some group",
@@ -2108,7 +2132,7 @@
                   "id": "threshold",
                   "type": "text",
                   "label": "What pattern in past decisions would have concerned you?",
-                  "hint": "Describe it, such as one group being referred less often than another with the same need, or write \"we had not decided\".",
+                  "hint": "Describe it, such as one group being referred less often than another with the same need. If you had not decided, leave this empty and say so below.",
                   "readingLabel": "What would have concerned the team"
                 },
                 {
@@ -2262,7 +2286,7 @@
                   "id": "threshold",
                   "type": "text",
                   "label": "What change would have made the data too old for you?",
-                  "hint": "Name a change, such as a new treatment policy or a new type of device, or write \"we had not decided\".",
+                  "hint": "Name a change, such as a new treatment policy or a new type of device. If you had not decided, leave this empty and say so below.",
                   "readingLabel": "What would have made the data too old"
                 },
                 {
@@ -2316,7 +2340,7 @@
               "heldParts": [
                 {
                   "part": "groups",
-                  "sentence": "The questions used here did not ask for each period apart."
+                  "sentence": "This document does not list each period that was compared."
                 }
               ],
               "findingSentences": {
@@ -2459,8 +2483,8 @@
                     {
                       "code": "none",
                       "meaning": "none",
-                      "label": "Enough examples of every rare case we counted",
-                      "sentence": "The team found enough examples, in its view, of every rare case it counted."
+                      "label": "No shortage of examples that concerns us",
+                      "sentence": "Among the rare cases it counted, the team saw no shortage of examples that concerns it."
                     },
                     {
                       "code": "fixed",
@@ -2471,8 +2495,8 @@
                     {
                       "code": "concern",
                       "meaning": "concern",
-                      "label": "Too few examples of at least one rare case",
-                      "sentence": "The team found too few examples of at least one rare case."
+                      "label": "Too few examples of at least one rare case, and that concerns us",
+                      "sentence": "The team found too few examples of at least one rare case, and that concerns it."
                     },
                     {
                       "code": "too_little",
@@ -2497,7 +2521,7 @@
                   "id": "threshold",
                   "type": "text",
                   "label": "How few examples of a rare case would have been too few for you?",
-                  "hint": "Give the number for the case that matters most, or write \"we had not decided\".",
+                  "hint": "Give the number for the case that matters most. If you had not decided, leave this empty and say so below.",
                   "readingLabel": "Number of examples the team saw as too few"
                 },
                 {
@@ -2879,7 +2903,7 @@
                   "id": "threshold",
                   "type": "text",
                   "label": "What overlap or difference between the sets would have concerned you?",
-                  "hint": "Say what you would have acted on, such as the same person in two sets, or write \"we had not decided\".",
+                  "hint": "Say what you would have acted on, such as the same person in two sets. If you had not decided, leave this empty and say so below.",
                   "readingLabel": "What would have concerned the team"
                 },
                 {
@@ -3036,7 +3060,7 @@
                   "id": "threshold",
                   "type": "text",
                   "label": "What level of the most costly error would have concerned you?",
-                  "hint": "Give the level you would not have accepted and its measure, or write \"we had not decided\".",
+                  "hint": "Give the level you would not have accepted and its measure. If you had not decided, leave this empty and say so below.",
                   "readingLabel": "What would have concerned the team"
                 },
                 {
@@ -3191,7 +3215,7 @@
                   "id": "threshold",
                   "type": "text",
                   "label": "What size of difference between groups would have concerned you?",
-                  "hint": "Give the smallest difference you would have acted on and its measure, or write \"we had not decided\".",
+                  "hint": "Give the smallest difference you would have acted on and its measure. If you had not decided, leave this empty and say so below.",
                   "readingLabel": "What would have concerned the team"
                 },
                 {
@@ -3442,7 +3466,7 @@
                   "id": "threshold",
                   "type": "text",
                   "label": "What size of difference on these measures would have concerned you?",
-                  "hint": "Give the smallest difference you would have acted on for each measure, or write \"we had not decided\".",
+                  "hint": "Give the smallest difference you would have acted on for each measure. If you had not decided, leave this empty and say so below.",
                   "readingLabel": "What would have concerned the team"
                 },
                 {
@@ -3556,13 +3580,13 @@
                     {
                       "code": "none",
                       "meaning": "none",
-                      "label": "No input that shapes predictions in a way that concerns us",
+                      "label": "No driver that concerns us",
                       "sentence": "Among the drivers its method named, the team saw none that concerns it."
                     },
                     {
                       "code": "concern",
                       "meaning": "concern",
-                      "label": "At least one input shapes predictions in a way that concerns us",
+                      "label": "At least one driver that concerns us",
                       "sentence": "The team found at least one driver of the model's predictions that concerns it."
                     },
                     {
@@ -3592,7 +3616,7 @@
                 },
                 {
                   "part": "groups",
-                  "sentence": "The questions used here did not ask which groups were compared."
+                  "none": true
                 }
               ],
               "findingSentences": {
@@ -3656,6 +3680,12 @@
                       "sentence": "On the inputs it tested, the team saw no drop in results that concerns it."
                     },
                     {
+                      "code": "fixed",
+                      "meaning": "fixed",
+                      "label": "A drop that we have dealt with",
+                      "sentence": "The team found a drop in results for at least one kind of input and says it has dealt with it."
+                    },
+                    {
                       "code": "concern",
                       "meaning": "concern",
                       "label": "A drop that concerns us, for at least one kind of input",
@@ -3684,7 +3714,7 @@
                   "id": "threshold",
                   "type": "text",
                   "label": "How large a drop in results would have concerned you?",
-                  "hint": "Give the smallest drop you would have acted on and its measure, or write \"we had not decided\".",
+                  "hint": "Give the smallest drop you would have acted on and its measure. If you had not decided, leave this empty and say so below.",
                   "readingLabel": "What would have concerned the team"
                 },
                 {
@@ -3820,7 +3850,7 @@
                   "id": "missing",
                   "type": "text",
                   "label": "What was missing for a firm answer?",
-                  "hint": "For example, the test set was too small to tell a real gain from chance. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write \"fewer than 10\" without giving a rate or a total from which the exact number can be worked out. Never write names or case details.",
+                  "hint": "For example, the test set was too small to tell a real gain from chance. Never write names or case details.",
                   "readingLabel": "What was missing",
                   "showsAfter": {
                     "part": "result",
@@ -3835,7 +3865,7 @@
                 },
                 {
                   "part": "groups",
-                  "sentence": "The questions used here did not ask which groups were compared."
+                  "none": true
                 }
               ],
               "findingSentences": {
@@ -3937,7 +3967,7 @@
                 },
                 {
                   "part": "groups",
-                  "sentence": "The questions used here did not ask which groups were compared."
+                  "none": true
                 }
               ],
               "findingSentences": {
@@ -4049,7 +4079,7 @@
                 },
                 {
                   "part": "groups",
-                  "sentence": "The questions used here did not ask which groups were compared."
+                  "sentence": "This document does not list the groups that were compared."
                 }
               ],
               "findingSentences": {
@@ -4240,7 +4270,7 @@
                   "id": "missing",
                   "type": "text",
                   "label": "What was missing for a firm answer?",
-                  "hint": "For example, nobody had counted the records before the first step. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write \"fewer than 10\" without giving a rate or a total from which the exact number can be worked out. Never write names or case details.",
+                  "hint": "For example, nobody had counted the records before the first step. Never write names or case details.",
                   "readingLabel": "What was missing",
                   "showsAfter": {
                     "part": "result",
@@ -4255,7 +4285,7 @@
                 },
                 {
                   "part": "groups",
-                  "sentence": "The questions used here did not ask which groups were compared."
+                  "none": true
                 }
               ],
               "findingSentences": {
@@ -4519,7 +4549,7 @@
                   "id": "threshold",
                   "type": "text",
                   "label": "What result from these methods would have concerned you?",
-                  "hint": "Say how much results could vary, or how weak one could be, before you acted, or write \"we had not decided\".",
+                  "hint": "Say how much results could vary, or how weak one could be, before you acted. If you had not decided, leave this empty and say so below.",
                   "readingLabel": "What would have concerned the team"
                 },
                 {
@@ -4679,7 +4709,7 @@
                 },
                 {
                   "part": "groups",
-                  "sentence": "The questions used here did not ask which groups were compared."
+                  "sentence": "This document does not list the groups that were compared."
                 }
               ],
               "findingSentences": {
@@ -4791,7 +4821,7 @@
                   "id": "threshold",
                   "type": "text",
                   "label": "How much worse would a group's results have to get to concern you?",
-                  "hint": "Give the smallest change you would have acted on and its measure, or write \"we had not decided\".",
+                  "hint": "Give the smallest change you would have acted on and its measure. If you had not decided, leave this empty and say so below.",
                   "readingLabel": "What would have concerned the team"
                 },
                 {
@@ -4932,7 +4962,7 @@
                   "id": "threshold",
                   "type": "text",
                   "label": "What difference in harm between groups would have concerned you?",
-                  "hint": "Say which error, and how much more of it for one group, would have made you act, or write \"we had not decided\".",
+                  "hint": "Say which error, and how much more of it for one group, would have made you act. If you had not decided, leave this empty and say so below.",
                   "readingLabel": "What would have concerned the team"
                 },
                 {
@@ -5201,7 +5231,7 @@
                   "id": "missing",
                   "type": "text",
                   "label": "What was missing for a firm answer?",
-                  "hint": "For example, only a few inputs were tried by hand, by one person. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write \"fewer than 10\" without giving a rate or a total from which the exact number can be worked out. Never write names or case details.",
+                  "hint": "For example, only a few inputs were tried by hand, by one person. Never write names or case details.",
                   "readingLabel": "What was missing",
                   "showsAfter": {
                     "part": "result",
@@ -5216,7 +5246,7 @@
                 },
                 {
                   "part": "groups",
-                  "sentence": "The questions used here did not ask which groups were compared."
+                  "none": true
                 }
               ],
               "findingSentences": {
@@ -5322,7 +5352,7 @@
                 },
                 {
                   "part": "groups",
-                  "sentence": "The questions used here did not ask which groups were compared."
+                  "sentence": "This document does not list the groups that were compared."
                 }
               ],
               "findingSentences": {
@@ -6236,6 +6266,12 @@
                       "sentence": "The team saw no difference that concerns it between the places, languages or kinds of user it compared."
                     },
                     {
+                      "code": "fixed",
+                      "meaning": "fixed",
+                      "label": "Worse results somewhere, which we have dealt with",
+                      "sentence": "The team found worse results for at least one place, language or kind of user and says it has dealt with it."
+                    },
+                    {
                       "code": "concern",
                       "meaning": "concern",
                       "label": "Worse results for some place, language or user, and that concerns us",
@@ -6268,7 +6304,7 @@
                 },
                 {
                   "part": "groups",
-                  "sentence": "The questions used here did not ask which groups were compared."
+                  "sentence": "This document does not list the groups that were compared."
                 }
               ],
               "findingSentences": {
@@ -6574,7 +6610,7 @@
                 },
                 {
                   "part": "groups",
-                  "sentence": "The questions used here did not ask which groups were compared."
+                  "none": true
                 }
               ],
               "findingSentences": {
@@ -6789,7 +6825,7 @@
                 },
                 {
                   "part": "groups",
-                  "sentence": "The questions used here did not ask which groups were compared."
+                  "sentence": "This document does not list the groups that were compared."
                 }
               ],
               "findingSentences": {

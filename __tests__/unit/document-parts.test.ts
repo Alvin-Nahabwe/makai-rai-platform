@@ -4,6 +4,7 @@ import { STAGES } from '@/types/record';
 import type { UserRef } from '@/types/api';
 import type { FieldMap, FieldMapEntry, FieldSource } from '@/types/documents';
 import { loadContent } from '@/lib/content/loader';
+import { allPartLines } from '@/lib/documents/answerParts';
 import { parseFieldMap } from '@/lib/documents/fieldMaps';
 import { partTextsJson } from '@/lib/decision/partTexts';
 import { GATE_DERIVED_NA } from '@/lib/documents/copy';
@@ -101,6 +102,21 @@ describe('the parts beside the answer', () => {
     const r = partLines(print(snapshot({ 'Q-PP-16': { codes: { result: 'concern', ...codes }, texts } }), field('X-01', answer('Q-PP-16'))));
     expect(r).toContain(`${THRESHOLD}${threshold}`);
     expect(r).toContain(`Set before the results were seen: ${before}`);
+  });
+
+  describe('of a version that has a choice for a team with no threshold, and a check that compares no groups', () => {
+    const q = structuredClone(loadContent(NOW).questions.get('Q-PP-16')!);
+    q.answerParts = q.answerParts!.filter((p) => p.id !== 'groups').map((p) => (p.id === 'before' ? { ...p, choices: [...p.choices!, { code: 'not_decided', label: 'We had not decided', sentence: 'It had not decided this.' }] } : p));
+    q.heldParts = [{ part: 'groups', none: true }];
+    const printed = (codes: Record<string, string>, texts: PartTexts = {}) => allPartLines({ row: { id: 'v', status: 'done', partCodes: { result: 'concern', basis: 'statement', ...codes }, partTexts: partTextsJson(texts) } as unknown as DecisionVersionRow, own: q, asked: q, textsErasedOn: null });
+    it('an empty threshold is no gap where the team says that it had decided none', () => {
+      const p = printed({ before: 'not_decided' });
+      expect(p.lines.filter((l) => l.startsWith(THRESHOLD))).toEqual([]);
+      expect([p.gap, p.lines.some((l) => l.endsWith('It had not decided this.'))]).toEqual([false, true]);
+      expect(printed({ before: 'yes' })).toMatchObject({ gap: true, lines: expect.arrayContaining([`${THRESHOLD}${NOT_RECORDED}`]) });
+      expect(printed({ before: 'not_decided' }, { threshold: 'Five points.' }).lines).toContain(`${THRESHOLD}Five points.`);
+    });
+    it('nothing is said of the groups', () => { expect(printed({ before: 'yes' }).lines.join('\n')).not.toMatch(/groups|undefined/i); });
   });
 
   it.each([['not_yet', 'ny_planned_later'], ['not_applicable', 'na_no_human_subjects']] as const)('an answer "%s" has no part and says nothing of one', (status, reasonCode) => {

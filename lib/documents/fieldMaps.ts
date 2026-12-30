@@ -88,7 +88,7 @@ function checkSource(entry: FieldMapEntry, s: FieldSource, content: LoadedConten
   if (s.kind === 'record_part') {
     const part: string = s.part;
     if (part === 'missing') fail(entry.fieldId, 'part missing prints beside its result only, never by itself');
-    if (!q.answerParts?.some((p) => p.id === part) && !q.heldParts?.some((p) => p.part === part)) fail(entry.fieldId, `question ${s.questionId} has no part "${part}"`);
+    if (!q.answerParts?.some((p) => p.id === part) && !q.heldParts?.some((p) => p.part === part && p.sentence !== undefined)) fail(entry.fieldId, `question ${s.questionId} has no part "${part}"`);
     return;
   }
   if (s.kind === 'record_option') {

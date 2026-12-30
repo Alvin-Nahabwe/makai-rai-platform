@@ -108,6 +108,17 @@ describe('lists and pages', () => {
     expect(titles).toEqual([expect.stringMatching(/Q-PP-04|\.$/), `${area}: not examined, or no clear result`, `${area}: not finished`, expect.stringMatching(/: not settled yet$/)]);
   });
 
+  it('names a question that is over in its own words, and not by what was open', async () => {
+    await answer(fx, p.id, 'Q-PP-11', { status: 'done', result: 'none' });
+    const f = (await listFindings(ctxFor(fx, 'viewer'), p.id)).find((x) => x.items?.type === 'unknown')!;
+    const { runningContent } = await import('@/lib/content/loader');
+    const own = (id: string) => runningContent().questions.get(id)!;
+    expect(new Map(f.items!.list.map((i) => [i.questionId, i.sentence]))).toEqual(new Map([['Q-PP-05', own('Q-PP-05').findingSentences!.unknown], ['Q-PP-11', own('Q-PP-11').text]]));
+    // A problem is what its finding is called by, before and after.
+    await answer(fx, p.id, 'Q-PP-04', { status: 'done', result: 'none' });
+    expect((await listFindings(ctxFor(fx, 'viewer'), p.id)).find((x) => x.items?.type === 'concern')!.items!.list[0]).toMatchObject({ state: { state: 'settled' }, sentence: own('Q-PP-04').findingSentences!.concern });
+  });
+
   it('counts each finding once on every surface', async () => {
     const ctx = ctxFor(fx, 'viewer');
     expect((await projectFollowUp(ctx, p.id, TODAY)).counts[stage]).toEqual({ openFindings: 7, openQuestions: 7, overdueMitigations: 0 });

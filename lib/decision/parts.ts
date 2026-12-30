@@ -26,6 +26,9 @@ export function partsFor<P extends Part>(q: WithParts<P>, status: StoredDecision
   return parts.filter((p) => p.showsAfter === undefined || chosen?.meaning === p.showsAfter.meaning);
 }
 
+/** Whether the team says that it had decided no threshold when it saw the results: an empty threshold is then an answer and no gap. */
+export const hadNoThreshold = (codes: PartCodes | null | undefined): boolean => codes?.before === 'not_decided';
+
 /** The code of the result that asks what was missing; null where the question does not ask it. */
 export function missingAfter(q: WithParts): string | null {
   const after = q.answerParts?.find((p) => p.showsAfter !== undefined)?.showsAfter;

@@ -20,7 +20,7 @@ const PART_IDS = Object.keys(TYPE_OF) as PartId[];
 /** Every field of a part, a choice and a held part. The types make each list complete, so a new field has to be named here. */
 export const PART_FIELDS = Object.keys({ id: 1, type: 1, label: 1, hint: 1, readingLabel: 1, choices: 1, showsAfter: 1 } satisfies Record<keyof AnswerPart, 1>);
 export const CHOICE_FIELDS = Object.keys({ code: 1, label: 1, sentence: 1, help: 1, meaning: 1 } satisfies Record<keyof PartChoice, 1>);
-export const HELD_FIELDS = Object.keys({ part: 1, sentence: 1 } satisfies Record<keyof HeldPart, 1>);
+export const HELD_FIELDS = Object.keys({ part: 1, sentence: 1, none: 1 } satisfies Record<keyof HeldPart, 1>);
 /** What a signer cannot see on the sheet: a line break, a tab, two spaces, a character with no width or no ink (U+2800 is an empty Braille cell). */
 const UNSEEN = /[^\S ]|\p{C}|\p{Default_Ignorable_Code_Point}|\u2800| {2}/u;
 const MEANINGS: readonly ResultMeaning[] = ['none', 'fixed', 'concern', 'too_little'];
@@ -91,7 +91,9 @@ export function checkAnswerParts(q: LoadedQuestion, report: (problem: string) =>
     heldIds.add(id);
     if (asked.has(id)) say(`${id} is both asked and held back`);
     known(h, `heldParts.${id}`, HELD_FIELDS);
-    text(h.sentence, `heldParts.${id}: sentence`, MAX.held);
+    if (h.none === undefined) text(h.sentence, `heldParts.${id}: sentence`, MAX.held);
+    else if (h.none !== true) say(`heldParts.${id}: none is not true`);
+    else if (h.sentence !== undefined) say(`heldParts.${id}: has a sentence and says that it has none`);
   });
 
   if (kind === 'examination' && has && !asked.has('result')) say('an examination has no result');

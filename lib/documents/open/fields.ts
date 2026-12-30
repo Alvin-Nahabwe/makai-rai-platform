@@ -9,7 +9,7 @@ import type { Stage } from '@/types/record';
 import { NONE, TIER_WORD } from '../copy';
 import type { SealedFinding, SinceSeal, SnapshotStage } from '../resolve';
 import type { OpenQuestion, PaperFinding, StageView } from '../stageView';
-import { acceptanceLines, closedLines, day, decisionLines, decisionsOf, factLines, joined, mitigationLine, mitigationNotes, questionLines, sentences, stageWord, workLine, type Lines, type Paper } from './block';
+import { acceptanceLines, closedLines, day, decisionLines, decisionsOf, factLines, joined, mitigationLine, mitigationNotes, questionLines, sentences, stageWord, wordsOf, workLine, type Lines, type Paper } from './block';
 import { CARD_COPY, MOMENT_COPY, OPEN_COPY as C, OPEN_HEADINGS, PLAN_COPY as P } from './copy';
 
 /**
@@ -54,7 +54,7 @@ export function stageField(show: StageShow, s: SnapshotStage, v: StageView, sinc
     case 'facts': return said(...factLines(v.project), ...sinceLines(s, v, since));
     case 'numbers': return numbers(s, v);
     case 'open': return openFindings(v, t);
-    case 'due': return due(v.unanswered.now);
+    case 'due': return due(v, t);
     case 'accepted': return accepted(v, t);
     case 'exceptions': return decided(v, t, 'exception');
     case 'not_examining': return decided(v, t, 'not_examining');
@@ -62,7 +62,7 @@ export function stageField(show: StageShow, s: SnapshotStage, v: StageView, sinc
     case 'to_confirm': return toConfirm(s, v);
     case 'later': return later(v, t);
     case 'closed': return closed(v, t);
-    case 'unanswered': return unanswered(v);
+    case 'unanswered': return unanswered(v, t);
     case 'not_applicable': return notApplicable(v, t);
     case 'card': return cardOf(s, v, since, t);
     default: { const never: never = show; throw new Error(`documents: no list of a stage is called ${JSON.stringify(never)}`); }
@@ -128,7 +128,7 @@ function openFindings(v: StageView, tools: StageTools): Lines {
 const apart = (parts: readonly Lines[]): Lines => joined(parts.map((x, i) => (i === 0 ? x : { lines: ['', ...x.lines], sources: x.sources })));
 
 /** What is closed has the words of its question: its sentence says what was open. */
-const closedHead = (q: OpenQuestion): string => P.question(q.questionId, (q.asked ?? q.raised.question)?.text ?? q.sentence);
+const closedHead = (q: OpenQuestion): string => P.question(q.questionId, wordsOf(q));
 function openFinding(f: PaperFinding, v: StageView, t: StageTools): Lines {
   const work = t.mitigations(f.sealed);
   const controls = f.type === 'concern' ? null : t.controls(f.sealed);
@@ -170,11 +170,14 @@ function questionOf(own: LoadedContent, id: string): string {
 }
 const seeField = (t: StageTools, show: StageShow): string | null => { const f = t.fieldOf(show); return f === null ? null : C.see(f); };
 const questionLine = (q: LoadedQuestion): string => P.question(q.id, q.text);
-function due(questions: readonly LoadedQuestion[]): Lines {
+/** A question without an answer, and where the record stands that it cannot be found out any more. */
+const unansweredLine = (limits: StageView['limits'], t: StageTools) => (q: LoadedQuestion): string => sentences(questionLine(q), limits.has(q.id) && seeField(t, 'limits'));
+function due({ limits, unanswered: { now: questions } }: StageView, t: StageTools): Lines {
   if (questions.length === 0) return none;
+  const line = unansweredLine(limits, t);
   const place = (q: LoadedQuestion): number => (q.due === undefined ? 3 : ['before_data', 'before_use', 'in_use'].indexOf(q.due));
   const [must, others] = [questions.filter((q) => q.tier === 'must-have'), questions.filter((q) => q.tier !== 'must-have')].map((qs) => [...qs].sort((x, y) => place(x) - place(y)));
-  return apart([...(must.length === 0 ? [] : [said(P.mustHaves, ...must.map(questionLine))]), ...(others.length === 0 ? [] : [said(P.others, ...others.map(questionLine))])]);
+  return apart([...(must.length === 0 ? [] : [said(P.mustHaves, ...must.map(line))]), ...(others.length === 0 ? [] : [said(P.others, ...others.map(line))])]);
 }
 
 /** The mitigations of a finding that is not open, one line each, with what a done one rests on. */
@@ -230,7 +233,7 @@ function later(v: StageView, t: StageTools): Lines {
   });
   if (waiting.size === 0) return none;
   const moments = (['before_data', 'before_use', 'in_use'] as const).flatMap((d) => { const qs = waiting.get(d); return qs === undefined ? [] : [{ d, qs }]; });
-  return apart(moments.map(({ d, qs }) => joined([said(MOMENT_COPY[d]), ...qs.map((q) => joined([said(C.question(q.sentence, q.questionId, q.tier === null ? null : TIER_WORD[q.tier])), decisionsOf(q, t), workAt(v, q, 'later', t)]))])));
+  return apart(moments.map(({ d, qs }) => joined([said(MOMENT_COPY[d]), ...qs.map((q) => joined([said(C.question(q.sentence, q.questionId, q.tier === null ? null : TIER_WORD[q.tier])), decisionsOf(q, t), said(...(q.limit === null ? [] : [seeField(t, 'limits')].filter((l) => l !== null))), workAt(v, q, 'later', t)]))])));
 }
 
 function closed(v: StageView, tools: StageTools): Lines {
@@ -252,9 +255,10 @@ function closed(v: StageView, tools: StageTools): Lines {
   return blocks.length === 0 ? none : numbered(blocks);
 }
 
-function unanswered({ unanswered: { later: waiting, noMoment } }: StageView): Lines {
+function unanswered({ limits, unanswered: { later: waiting, noMoment } }: StageView, t: StageTools): Lines {
+  const line = unansweredLine(limits, t);
   if (waiting.length + noMoment.length === 0) return none;
-  return apart([...(waiting.length === 0 ? [] : [said(P.laterHeading, ...waiting.map(questionLine))]), ...(noMoment.length === 0 ? [] : [said(P.noMoment, ...noMoment.map(questionLine))])]);
+  return apart([...(waiting.length === 0 ? [] : [said(P.laterHeading, ...waiting.map(line))]), ...(noMoment.length === 0 ? [] : [said(P.noMoment, ...noMoment.map(line))])]);
 }
 
 function notApplicable(v: StageView, t: StageTools): Lines {

@@ -47,6 +47,15 @@ describe('the parts of an answer as a screen reads them', () => {
     expect(rows(version({ codes: {}, texts: {} }))).toEqual([[R, NOT_RECORDED], [T, NOT_RECORDED]]);
   });
 
+  it('an empty threshold has no row where the team says that it had decided none', () => {
+    const asks = structuredClone(panelQuestion(q('Q-PP-16')));
+    const of = (codes: Record<string, string>, texts: Record<string, string> = {}) => partRows(version({ codes, texts }), asks, () => {}).map((r) => r.id);
+    expect(of({ before: 'not_decided' })).not.toContain('threshold');
+    expect(of({ before: 'not_decided' })).toContain('before');
+    expect(of({ before: 'yes' })).toContain('threshold');
+    expect(of({ before: 'not_decided' }, { threshold: 'Five points.' })).toContain('threshold');
+  });
+
   it('erased texts are one row that does not say which boxes were filled, and the choices stay', () => {
     expect(rows(ERASED)).toEqual([[R, choice('Q-IP-04', 'result', 'concern')], [PART_ROWS_COPY.texts, "Text erased on 2 Mar 2027 at your organisation's request."]]);
   });

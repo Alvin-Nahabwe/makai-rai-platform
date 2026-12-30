@@ -76,7 +76,7 @@
 | Part missing (text, shown after a result that means too_little), hint | For example, the records did not show which person, household or site they came from. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
 | Part missing (text, shown after a result that means too_little), where it is read | What was missing |
 | Part threshold (text), on the form | What overlap or difference between the sets would have concerned you? |
-| Part threshold (text), hint | Say what you would have acted on, such as the same person in two sets, or write "we had not decided". |
+| Part threshold (text), hint | Say what you would have acted on, such as the same person in two sets. If you had not decided, leave this empty and say so below. |
 | Part threshold (text), where it is read | What would have concerned the team |
 | Part before (choice), on the form | Did you decide that before you saw the results? |
 | Part before (choice), where it is read | When the team decided this |
@@ -141,7 +141,7 @@
 | Part missing (text, shown after a result that means too_little), hint | For example, the test data held too few cases of the outcome to count the missed ones. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
 | Part missing (text, shown after a result that means too_little), where it is read | What was missing |
 | Part threshold (text), on the form | What level of the most costly error would have concerned you? |
-| Part threshold (text), hint | Give the level you would not have accepted and its measure, or write "we had not decided". |
+| Part threshold (text), hint | Give the level you would not have accepted and its measure. If you had not decided, leave this empty and say so below. |
 | Part threshold (text), where it is read | What would have concerned the team |
 | Part before (choice), on the form | Did you decide that before you saw the results? |
 | Part before (choice), where it is read | When the team decided this |
@@ -206,7 +206,7 @@
 | Part missing (text, shown after a result that means too_little), hint | For example, there were too few cases from one district, or the data did not record age. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
 | Part missing (text, shown after a result that means too_little), where it is read | What was missing |
 | Part threshold (text), on the form | What size of difference between groups would have concerned you? |
-| Part threshold (text), hint | Give the smallest difference you would have acted on and its measure, or write "we had not decided". |
+| Part threshold (text), hint | Give the smallest difference you would have acted on and its measure. If you had not decided, leave this empty and say so below. |
 | Part threshold (text), where it is read | What would have concerned the team |
 | Part before (choice), on the form | Did you decide that before you saw the results? |
 | Part before (choice), where it is read | When the team decided this |
@@ -279,7 +279,7 @@
 | Part missing (text, shown after a result that means too_little), hint | For example, one group had too few cases with the outcome to compare its false negative rate. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
 | Part missing (text, shown after a result that means too_little), where it is read | What was missing |
 | Part threshold (text), on the form | What size of difference on these measures would have concerned you? |
-| Part threshold (text), hint | Give the smallest difference you would have acted on for each measure, or write "we had not decided". |
+| Part threshold (text), hint | Give the smallest difference you would have acted on for each measure. If you had not decided, leave this empty and say so below. |
 | Part threshold (text), where it is read | What would have concerned the team |
 | Part before (choice), on the form | Did you decide that before you saw the results? |
 | Part before (choice), where it is read | When the team decided this |
@@ -330,10 +330,10 @@
 | Part result (choice), on the form | What did the explanations show? |
 | Part result (choice), hint | If more than one fits, choose the one that names a problem. |
 | Part result (choice), where it is read | What the explanations showed |
-| Part result (choice), choice `none` | No input that shapes predictions in a way that concerns us |
+| Part result (choice), choice `none` | No driver that concerns us |
 | Part result (choice), choice `none`, a document prints | Among the drivers its method named, the team saw none that concerns it. |
 | Part result (choice), choice `none`, means | none |
-| Part result (choice), choice `concern` | At least one input shapes predictions in a way that concerns us |
+| Part result (choice), choice `concern` | At least one driver that concerns us |
 | Part result (choice), choice `concern`, a document prints | The team found at least one driver of the model's predictions that concerns it. |
 | Part result (choice), choice `concern`, means | concern |
 | Part result (choice), choice `too_little` | Too little information to say |
@@ -343,7 +343,7 @@
 | Part missing (text, shown after a result that means too_little), hint | For example, two methods named different drivers, or no domain expert had reviewed them. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
 | Part missing (text, shown after a result that means too_little), where it is read | What was missing |
 | Not asked, threshold: a document prints | The questions used here did not ask what would have concerned the team. |
-| Not asked, groups: a document prints | The questions used here did not ask which groups were compared. |
+| Not asked, groups: a document prints | nothing: it does not fit this question |
 | Evidence example 1 | the summary file from the explainability analysis notebook (C-18) |
 | Evidence example 2 | an explanation report with its plots |
 | Evidence example 3 | notes from the expert review of the drivers, with people's names taken out |
@@ -376,6 +376,9 @@
 | Part result (choice), choice `none` | No drop in results that concerns us |
 | Part result (choice), choice `none`, a document prints | On the inputs it tested, the team saw no drop in results that concerns it. |
 | Part result (choice), choice `none`, means | none |
+| Part result (choice), choice `fixed` | A drop that we have dealt with |
+| Part result (choice), choice `fixed`, a document prints | The team found a drop in results for at least one kind of input and says it has dealt with it. |
+| Part result (choice), choice `fixed`, means | fixed |
 | Part result (choice), choice `concern` | A drop that concerns us, for at least one kind of input |
 | Part result (choice), choice `concern`, a document prints | The team found a drop in results that concerns it, for at least one kind of input. |
 | Part result (choice), choice `concern`, means | concern |
@@ -386,7 +389,7 @@
 | Part missing (text, shown after a result that means too_little), hint | For example, there were too few recordings from the new clinic, or only made-up noise was tested. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
 | Part missing (text, shown after a result that means too_little), where it is read | What was missing |
 | Part threshold (text), on the form | How large a drop in results would have concerned you? |
-| Part threshold (text), hint | Give the smallest drop you would have acted on and its measure, or write "we had not decided". |
+| Part threshold (text), hint | Give the smallest drop you would have acted on and its measure. If you had not decided, leave this empty and say so below. |
 | Part threshold (text), where it is read | What would have concerned the team |
 | Part before (choice), on the form | Did you decide that before you saw the results? |
 | Part before (choice), where it is read | When the team decided this |
@@ -447,10 +450,10 @@
 | Part result (choice), choice `too_little`, a document prints | The team had too little information to say whether any gain over the baseline justifies the extra complexity. |
 | Part result (choice), choice `too_little`, means | too_little |
 | Part missing (text, shown after a result that means too_little), on the form | What was missing for a firm answer? |
-| Part missing (text, shown after a result that means too_little), hint | For example, the test set was too small to tell a real gain from chance. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
+| Part missing (text, shown after a result that means too_little), hint | For example, the test set was too small to tell a real gain from chance. Never write names or case details. |
 | Part missing (text, shown after a result that means too_little), where it is read | What was missing |
 | Not asked, threshold: a document prints | The questions used here did not ask what would have concerned the team. |
-| Not asked, groups: a document prints | The questions used here did not ask which groups were compared. |
+| Not asked, groups: a document prints | nothing: it does not fit this question |
 | Evidence example 1 | the evaluation report with the baseline results, small counts grouped or left out |
 | Evidence example 2 | a table of the model's and the baseline's results on the same test data, small counts grouped or left out |
 
@@ -495,7 +498,7 @@
 | Part missing (text, shown after a result that means too_little), hint | For example, all the data came from one site, so the model could not be tested elsewhere. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
 | Part missing (text, shown after a result that means too_little), where it is read | What was missing |
 | Not asked, threshold: a document prints | The questions used here did not ask what would have concerned the team. |
-| Not asked, groups: a document prints | The questions used here did not ask which groups were compared. |
+| Not asked, groups: a document prints | nothing: it does not fit this question |
 | Evidence example 1 | an explanation report showing the main drivers |
 | Evidence example 2 | results on data from another site, small counts grouped or left out |
 | Evidence example 3 | a note on the features removed and why |
@@ -542,7 +545,7 @@
 | Part missing (text, shown after a result that means too_little), hint | For example, there were too few test cases where the model was very sure or very unsure. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
 | Part missing (text, shown after a result that means too_little), where it is read | What was missing |
 | Not asked, threshold: a document prints | The questions used here did not ask what would have concerned the team. |
-| Not asked, groups: a document prints | The questions used here did not ask which groups were compared. |
+| Not asked, groups: a document prints | This document does not list the groups that were compared. |
 | Evidence example 1 | a calibration plot or table |
 | Evidence example 2 | the calibration curves for each group from the subgroup fairness notebook (C-13) |
 | Evidence example 3 | the rule for handling outputs with low confidence |
@@ -630,10 +633,10 @@
 | Part result (choice), choice `too_little`, a document prints | The team had too little information to say whether records were lost, duplicated or changed. |
 | Part result (choice), choice `too_little`, means | too_little |
 | Part missing (text, shown after a result that means too_little), on the form | What was missing for a firm answer? |
-| Part missing (text, shown after a result that means too_little), hint | For example, nobody had counted the records before the first step. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
+| Part missing (text, shown after a result that means too_little), hint | For example, nobody had counted the records before the first step. Never write names or case details. |
 | Part missing (text, shown after a result that means too_little), where it is read | What was missing |
 | Not asked, threshold: a document prints | The questions used here did not ask what would have concerned the team. |
-| Not asked, groups: a document prints | The questions used here did not ask which groups were compared. |
+| Not asked, groups: a document prints | nothing: it does not fit this question |
 | Evidence example 1 | the validation rules or test code |
 | Evidence example 2 | a pipeline log showing the checks, with no personal data in it |
 | Evidence example 3 | a note on the errors found and fixed |
@@ -711,7 +714,7 @@
 | Part missing (text, shown after a result that means too_little), hint | For example, the data set was too small for the results of the different splits to agree. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
 | Part missing (text, shown after a result that means too_little), where it is read | What was missing |
 | Part threshold (text), on the form | What result from these methods would have concerned you? |
-| Part threshold (text), hint | Say how much results could vary, or how weak one could be, before you acted, or write "we had not decided". |
+| Part threshold (text), hint | Say how much results could vary, or how weak one could be, before you acted. If you had not decided, leave this empty and say so below. |
 | Part threshold (text), where it is read | What would have concerned the team |
 | Part before (choice), on the form | Did you decide that before you saw the results? |
 | Part before (choice), where it is read | When the team decided this |
@@ -775,7 +778,7 @@
 | Part missing (text, shown after a result that means too_little), hint | For example, the pooled data did not record which region or type of facility each case came from. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
 | Part missing (text, shown after a result that means too_little), where it is read | What was missing |
 | Not asked, threshold: a document prints | The questions used here did not ask what would have concerned the team. |
-| Not asked, groups: a document prints | The questions used here did not ask which groups were compared. |
+| Not asked, groups: a document prints | This document does not list the groups that were compared. |
 | Evidence example 1 | a table of results by subpopulation, small counts grouped or left out |
 | Evidence example 2 | a note on the decision to pool or to separate |
 
@@ -821,7 +824,7 @@
 | Part missing (text, shown after a result that means too_little), hint | For example, results by group were not saved before the settings were changed. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
 | Part missing (text, shown after a result that means too_little), where it is read | What was missing |
 | Part threshold (text), on the form | How much worse would a group's results have to get to concern you? |
-| Part threshold (text), hint | Give the smallest change you would have acted on and its measure, or write "we had not decided". |
+| Part threshold (text), hint | Give the smallest change you would have acted on and its measure. If you had not decided, leave this empty and say so below. |
 | Part threshold (text), where it is read | What would have concerned the team |
 | Part before (choice), on the form | Did you decide that before you saw the results? |
 | Part before (choice), where it is read | When the team decided this |
@@ -885,7 +888,7 @@
 | Part missing (text, shown after a result that means too_little), hint | For example, nobody had asked the people affected what a wrong result costs them. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
 | Part missing (text, shown after a result that means too_little), where it is read | What was missing |
 | Part threshold (text), on the form | What difference in harm between groups would have concerned you? |
-| Part threshold (text), hint | Say which error, and how much more of it for one group, would have made you act, or write "we had not decided". |
+| Part threshold (text), hint | Say which error, and how much more of it for one group, would have made you act. If you had not decided, leave this empty and say so below. |
 | Part threshold (text), where it is read | What would have concerned the team |
 | Part before (choice), on the form | Did you decide that before you saw the results? |
 | Part before (choice), where it is read | When the team decided this |
@@ -1006,10 +1009,10 @@
 | Part result (choice), choice `too_little`, a document prints | The team had too little information to say whether someone could trick or manipulate the model. |
 | Part result (choice), choice `too_little`, means | too_little |
 | Part missing (text, shown after a result that means too_little), on the form | What was missing for a firm answer? |
-| Part missing (text, shown after a result that means too_little), hint | For example, only a few inputs were tried by hand, by one person. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
+| Part missing (text, shown after a result that means too_little), hint | For example, only a few inputs were tried by hand, by one person. Never write names or case details. |
 | Part missing (text, shown after a result that means too_little), where it is read | What was missing |
 | Not asked, threshold: a document prints | The questions used here did not ask what would have concerned the team. |
-| Not asked, groups: a document prints | The questions used here did not ask which groups were compared. |
+| Not asked, groups: a document prints | nothing: it does not fit this question |
 | Evidence example 1 | an adversarial test report |
 | Evidence example 2 | the noise results from the explainability analysis notebook (C-18), as a first check |
 | Evidence example 3 | a note on the safeguards chosen |
@@ -1053,8 +1056,8 @@
 | Part missing (text, shown after a result that means too_little), hint | For example, the later data covered only a few weeks, or its outcomes were not known yet. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
 | Part missing (text, shown after a result that means too_little), where it is read | What was missing |
 | Not asked, threshold: a document prints | The questions used here did not ask what would have concerned the team. |
-| Not asked, groups: a document prints | The questions used here did not ask which groups were compared. |
+| Not asked, groups: a document prints | This document does not list the groups that were compared. |
 | Evidence example 1 | results by time period, small counts grouped or left out |
 | Evidence example 2 | the evaluation report with a split by time, small counts grouped or left out |
 
-Batch `in-processing` sha256: `a5d95dc47fd9d595d7aae072339df7e38346efdf8692a6c7867dbe93316c30ff`
+Batch `in-processing` sha256: `07bf9fe0c444c3b44166733fa7656cec10bb411b22ab6447d2cb5ed61e6b3d33`

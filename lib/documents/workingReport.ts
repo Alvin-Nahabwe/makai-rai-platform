@@ -21,7 +21,7 @@ import { SECTION_ORDER, type SectionKey } from '@/lib/findings/sections';
 import { CONFIRM_COPY } from '@/lib/question/confirm/copy';
 import type { ToConfirm } from '@/lib/question/confirm/toConfirm';
 import { unknownFindingSource } from '@/lib/findings/source';
-import { acceptanceLines, briefDecision, closedLines, questionLines, type Lines } from '@/lib/documents/open/block';
+import { acceptanceLines, briefDecision, closedLines, questionLines, wordsOf, type Lines } from '@/lib/documents/open/block';
 import { CARD_COPY, OPEN_COPY, OPEN_HEADINGS, PLAN_COPY } from '@/lib/documents/open/copy';
 import type { OpenQuestion, StageView } from '@/lib/documents/stageView';
 import {
@@ -391,7 +391,7 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
     }
     for (const q of view?.questions ?? []) {
       if (!goneNow(q)) continue;
-      doesNotApply.push({ stage: st, questionId: q.questionId, questionText: q.asked?.text ?? q.sentence, questionWhenAnswered: false, answer: null, why: closedLines(q, paperWithoutFields(snapOf(st))).lines.join('\n') });
+      doesNotApply.push({ stage: st, questionId: q.questionId, questionText: wordsOf(q), questionWhenAnswered: false, answer: null, why: closedLines(q, paperWithoutFields(snapOf(st))).lines.join('\n') });
     }
   }
 

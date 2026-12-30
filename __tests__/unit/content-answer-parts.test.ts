@@ -48,6 +48,7 @@ describe('FR-CNT-01: the content check refuses a broken part of an answer', () =
     ['a safeguard', { kind: 'safeguard', source: 's', answerParts: [IN_PLACE, BASIS] }],
     ['a safeguard whose text is held back', { kind: 'safeguard', source: 's', answerParts: [BASIS], heldParts: [{ part: 'in_place', sentence: 'This version does not ask what is in place.' }] }],
     ['a record', { kind: 'record', source: 's', answerParts: [BASIS] }],
+    ['an examination that compares no groups', { ...EXAMINATION(), heldParts: [{ part: 'groups', none: true }] }],
     ['a kind with no part', { kind: 'duty', source: 's' }],
     ['a question with none of it', {}],
   ])('%s passes', (_what, q) => { expect(problems(q)).toEqual([]); });
@@ -99,6 +100,8 @@ describe('FR-CNT-01: the content check refuses a broken part of an answer', () =
     ['a part both asked and held back', (q) => { q.heldParts[0].part = 'basis'; }, 'basis is both asked and held back'],
     ['a held part of another kind', (q) => { q.heldParts.push({ part: 'in_place', sentence: 's' }); }, 'a question of kind examination has no part in_place'],
     ['a held part with no sentence', (q) => { delete q.heldParts[0].sentence; }, 'heldParts.groups: sentence is not a text'],
+    ['a held part with a sentence that also says it has none', (q) => { q.heldParts[0].none = true; }, 'heldParts.groups: has a sentence and says that it has none'],
+    ['a held part whose "none" is not true', (q) => { q.heldParts[0] = { part: 'groups', none: false }; }, 'heldParts.groups: none is not true'],
     ['a field nobody signs, on a part', (q) => { part(q, 'basis').order = 1; }, 'answerParts.basis: "order" is not a known field'],
     ['a field nobody signs, on a choice', (q) => { part(q, 'basis').choices[0].note = 'n'; }, 'answerParts.basis: choice "statement": "note" is not a known field'],
     ['a field nobody signs, on a held part', (q) => { q.heldParts[0].note = 'n'; }, 'heldParts.groups: "note" is not a known field'],
@@ -162,6 +165,7 @@ function changes(): Array<[string, (q: Json) => void]> {
   };
   const q = EXAMINATION();
   for (const f of ['kind', 'source', 'answerParts', 'heldParts']) walk(q[f], [f]);
+  out.push(['heldParts.0.none in place of its sentence', (x) => { x.heldParts[0] = { part: 'groups', none: true }; }]);
   return out;
 }
 

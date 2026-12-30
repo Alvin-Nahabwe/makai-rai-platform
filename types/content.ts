@@ -51,7 +51,11 @@ export interface AnswerPart {
   /** On `missing` only: it shows once the chosen result has this meaning. */
   showsAfter?: { part: 'result'; meaning: 'too_little' };
 }
-export interface HeldPart { part: PartId; sentence: string }
+/**
+ * A part of the question's kind that a version does not ask for: the sentence that a document prints in its place, or `none`, where the
+ * part does not fit the question at all (a check that compares no groups) and a document says nothing of it.
+ */
+export type HeldPart = { part: PartId; sentence: string; none?: undefined } | { part: PartId; none: true; sentence?: undefined };
 
 /**
  * The arrays and maps that `LoadedContent` reaches are `readonly`: the loader freezes what it returns because every request
@@ -113,7 +117,7 @@ export interface ContentQuestion {
   source?: string;
   /** From 5.4.0: what "Yes" and "Partly" ask for beside the reason, in the order the form shows it. */
   answerParts?: readonly AnswerPart[];
-  /** From 5.4.0: parts of the question's kind that this version does not ask for, each with the sentence a document prints in their place. */
+  /** From 5.4.0: parts of the question's kind that this version does not ask for, and what a document says of each. */
   heldParts?: readonly HeldPart[];
   /** From 5.4.0: a rule stands behind the question, and whether the body that made the rule can grant an exception from it. No screen shows it. */
   ruleBehind?: 'exception' | 'no_exception';

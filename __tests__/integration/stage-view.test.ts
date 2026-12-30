@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { wordsOf } from '@/lib/documents/open/block';
 import { draftSnapshot, readDocumentSnapshot, readDraftRecord } from '@/lib/data/documents';
 import { listFindings } from '@/lib/data/findings';
 import { itemsAndLog } from '@/lib/data/itemPage';
@@ -54,7 +55,9 @@ describe('every history reads the same from a draft, from a seal and on the page
     expect(view.questions.map((q) => q.id).sort()).toEqual(pages.map((i) => i.id).sort());
     for (const i of pages) {
       const q = view.questions.find((x) => x.id === i.id)!;
-      expect(q).toMatchObject({ questionId: i.questionId, state: i.state, sentence: i.sentence, ruleBehind: i.ruleBehind, due: i.due });
+      expect(q).toMatchObject({ questionId: i.questionId, state: i.state, ruleBehind: i.ruleBehind, due: i.due });
+      // The page calls a question that is over by its own words, and a found problem always by its sentence, as the documents do.
+      expect(i.sentence).toBe(q.over !== null && q.type !== 'concern' ? wordsOf(q) : q.sentence);
       expect({ ...q.raised }).toMatchObject(i.raised);
       expect(q.latest.withdrawn ? null : { number: q.latest.number, at: q.latest.at, word: q.latest.word }).toEqual(i.latest);
       expect(q.found === null ? null : { first: q.found.first.at, last: q.found.last.at }).toEqual(i.found);

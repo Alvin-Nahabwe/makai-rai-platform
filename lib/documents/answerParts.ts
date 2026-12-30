@@ -1,4 +1,5 @@
 import { groupWords } from '@/lib/decision/groupWords';
+import { hadNoThreshold } from '@/lib/decision/parts';
 import type { AnswerPart, LoadedQuestion, PartId } from '@/types/content';
 import type { CalendarDate, DecisionVersionRow } from '@/types/record';
 import { NOT_RECORDED, PART_ASKED_LATER, partTextsErasedLine } from './copy';
@@ -55,13 +56,15 @@ export function allPartLines(a: PrintedAnswer): PartLines {
     } else if (p.type === 'text' && a.textsErasedOn !== null) {
       if (!erasedSaid) lines.push(partTextsErasedLine(a.textsErasedOn));
       erasedSaid = true;
+    } else if (p.id === 'threshold' && hadNoThreshold(a.row.partCodes)) {
+      continue;   // the line after it says so
     } else if (asked.includes(p) && (p.showsAfter === undefined || p.showsAfter.meaning === meaning)) {
       lines.push(line(p, NOT_RECORDED));
       gap = true;
     }
   }
   for (const h of a.asked.heldParts ?? []) {
-    if (held(a, texts, h.part) === null && (h.part !== 'missing' || meaning === 'too_little')) lines.push(h.sentence);
+    if (h.sentence !== undefined && held(a, texts, h.part) === null && (h.part !== 'missing' || meaning === 'too_little')) lines.push(h.sentence);
   }
   return { lines, texts: printed, gap };
 }
