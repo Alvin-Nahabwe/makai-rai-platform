@@ -8,6 +8,7 @@ import { ruleKindOf } from '@/lib/content/typedFindings';
 import { answerKey } from '@/lib/question/items';
 import { isOver, itemRaisedBy, type ItemStateName, type ItemType } from '@/lib/findings/itemState';
 import type { DecisionVersionView } from '@/types/api';
+import type { CalendarDate } from '@/types/record';
 import type { LoadedQuestion } from '@/types/content';
 
 /**
@@ -28,6 +29,10 @@ export interface AnswerEffect {
   was?: ItemStateName;
   /** The item after the save. */
   item?: ItemWithState;
+  /** An item that the save raises beside `item`: a question that became one of another kind keeps an accepted problem and opens as well. */
+  also?: ItemWithState;
+  /** Of `stands`: the last day of that acceptance; null where it has none. */
+  until?: CalendarDate | null;
   /** The one question that the answer has to be asked about the decision `standing`. */
   asks?: 'worse' | 'covers';
   standing?: string;
@@ -50,32 +55,38 @@ export async function effectsOf(tx: TenantTx, projectId: string, q: LoadedQuesti
   const inputs = read ?? await readItemInputs(tx, { projectIds: [projectId], questionIds: [q.id] });
   const number = (inputs.answers.at(-1)?.number ?? 0) + 1;
   // Read once for each of the two answers that an older acceptance can stand under.
-  const stands = async (status: 'partly' | 'not_yet') => inputs.items.length === 0 && acceptanceStands(tx, { projectId, questionId: q.id, versionNumber: number, status });
-  const older = number === 1 ? { partly: false, not_yet: false } : { partly: await stands('partly'), not_yet: await stands('not_yet') };
+  const stands = async (status: 'partly' | 'not_yet') => inputs.items.length > 0 ? null : acceptanceStands(tx, { projectId, questionId: q.id, versionNumber: number, status });
+  const older = number === 1 ? { partly: null, not_yet: null } : { partly: await stands('partly'), not_yet: await stands('not_yet') };
   return Object.fromEntries(answersOf(q).map(([key, given]) => [key, effectOf(inputs, { projectId, q, number, given, at, older })]));
 }
 
 /**
  * The decision that still stands under the answer `version`, which the reply to its save names so that nobody takes the question to be open
- * again; undefined where there is none, or where another answer came since. Nobody has to be told of a decision that the save asked about.
+ * again; undefined where there is none, where the question is open beside it, or where another answer came since. Nobody has to be told of a decision that the save asked about.
  */
 export async function standsUnder(tx: TenantTx, version: Pick<DecisionVersionView, 'id' | 'projectId' | 'questionId' | 'versionNumber' | 'status'>, at: Date): Promise<DecisionVersionView['stands']> {
   const { projectId, questionId, versionNumber, status } = version;
   if (status !== 'partly' && status !== 'not_yet' && status !== 'done') return undefined;
   const inputs = await readItemInputs(tx, { projectIds: [projectId], questionIds: [questionId] });
   if (inputs.answers.at(-1)?.number !== versionNumber) return undefined;
-  if (inputs.items.length === 0) return status !== 'done' && versionNumber > 1 && await acceptanceStands(tx, { id: version.id, projectId, questionId, status }) ? { kind: 'accepted', lastDay: null } : undefined;
-  const item = itemsWithStates(inputs, at).find((i) => i.state.state === 'accepted' || i.state.state === 'not_examining');
+  if (inputs.items.length === 0) {
+    const older = status === 'done' || versionNumber === 1 ? null : await acceptanceStands(tx, { id: version.id, projectId, questionId, status });
+    return older === null ? undefined : { kind: 'accepted', lastDay: older.lastDay };
+  }
+  const items = itemsWithStates(inputs, at);
+  if (items.some((i) => i.state.state === 'open' || i.state.state === 'later')) return undefined;
+  const item = items.find((i) => i.state.state === 'accepted' || i.state.state === 'not_examining');
   return item === undefined ? undefined : { kind: item.state.state as 'accepted' | 'not_examining', lastDay: item.until };
 }
 
-type Asked = { projectId: string; q: LoadedQuestion; number: number; given: Given; at: Date; older: { partly: boolean; not_yet: boolean } };
+type Asked = { projectId: string; q: LoadedQuestion; number: number; given: Given; at: Date; older: Record<'partly' | 'not_yet', { lastDay: CalendarDate | null } | null> };
 function effectOf(inputs: ItemInputs, { projectId, q, number, given, at, older }: Asked): AnswerEffect {
   const answer: ItemAnswer = { id: '', projectId, questionId: q.id, semver: runningContent().semver, number, at: at.toISOString(), kind: ruleKindOf(q), ...given };
   const before = itemsWithStates(inputs, at).filter((i) => !isOver(i.state.state));
   const type = q.findingSentences === undefined || q.type === 'gate' ? null : itemRaisedBy(answer, statesBefore(inputs, number, at));
   // The rule of `raiseItem`: until the question has an item, an older acceptance stands against an answer that is no worse.
-  if (type !== null && type !== 'concern' && !given.waived && (given.status === 'partly' || given.status === 'not_yet') && older[given.status]) return { type: null, state: null, how: 'stands' };
+  const kept = type !== null && type !== 'concern' && !given.waived && (given.status === 'partly' || given.status === 'not_yet') ? older[given.status] : null;
+  if (kept !== null) return { type: null, state: null, how: 'stands', until: kept.lastDay };
   const raised: ItemRow | null = type === null ? null : {
     id: 'raised', findingId: '', projectId, stage: q.stage, questionId: q.id, kind: answer.kind, type, ruleBehind: type === 'required' ? q.ruleBehind ?? null : null,
     due: type === 'concern' || type === 'general' ? null : q.due ?? null, number: 1 + Math.max(0, ...inputs.items.filter((i) => i.type === type).map((i) => i.number)),
@@ -84,10 +95,11 @@ function effectOf(inputs: ItemInputs, { projectId, q, number, given, at, older }
   const after = itemsWithStates({ ...inputs, answers: [...inputs.answers, answer], items: raised === null ? inputs.items : [...inputs.items, raised] }, at).filter((i) => !isOver(i.state.state));
   const item = after.find((i) => i.type === 'concern') ?? after[0];
   if (item === undefined) return { type: before[0]?.type ?? null, state: null, how: before.length > 0 ? 'settled' : 'none' };
+  const also = raised === null || item.id === raised.id ? undefined : after.find((i) => i.id === raised.id);
   // With a waiver comes its exception, which the save records and does not ask about.
   const asked = given.waived || raised !== null ? null : askedAbout(answer, after);
   return {
-    type: item.type, state: item.state.state, how: item.id === raised?.id ? 'raised' : 'stays', item, ...(raised === null && { was: before.find((i) => i.id === item.id)?.state.state }),
+    type: item.type, state: item.state.state, how: item.id === raised?.id ? 'raised' : 'stays', item, ...(also !== undefined && { also }), ...(item.id !== raised?.id && { was: before.find((i) => i.id === item.id)?.state.state }),
     ...(asked !== null && { asks: asked.asks, standing: asked.decisionId }),
   };
 }

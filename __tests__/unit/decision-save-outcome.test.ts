@@ -1,7 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { openDraftStore, type DraftKey, type StoredDraft } from '@/lib/client/drafts';
 import { draftHeldForGate } from '@/lib/question/draft';
-import { conflictText, gateStatus, navigationForOutcome, savingStatus, statusForOutcome, withdrawOutcome, WITHDRAW_TEXT } from '@/lib/question/saveOutcome';
+import { conflictText, gateStatus, navigationForOutcome, savingStatus, statusForOutcome } from '@/lib/question/saveOutcome';
+import { withdrawOutcome, WITHDRAW_TEXT } from '@/lib/question/withdrawOutcome';
+import { WITHDRAWAL_OUTCOME_COPY } from '@/lib/decision/withdrawal/copy';
 import type { SendOutcome } from '@/lib/client/retrySafeWrite';
 import type { DecisionVersionView } from '@/types/api';
 import type { FieldError } from '@/types/record';
@@ -109,7 +111,7 @@ describe('decision save outcome', () => {
   });
 
   it('F2 FR-DEC-07 (withdrawal): no reply, a lost reply and a 2xx without a version all say it may have arrived, and Retry is safe', () => {
-    const line = DECISION_OUTCOME_COPY.withdraw.maybeArrived;
+    const line = WITHDRAWAL_OUTCOME_COPY.maybeArrived;
     expect(WITHDRAW_TEXT.maybeArrived).toBe(line);
     for (const o of [{ kind: 'not_saved', reason: 'timeout' }, { kind: 'not_saved', reason: 'network' }, { kind: 'saved', status: 200, body: {} }] as const) {
       expect(withdrawOutcome(o as SendOutcome<DecisionVersionView>)).toEqual({ kind: 'failed', text: line, retry: true });

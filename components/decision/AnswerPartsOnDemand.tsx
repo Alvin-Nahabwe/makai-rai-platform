@@ -5,7 +5,7 @@ import type { AnswerBoxesProps } from '@/components/decision/AnswerBoxes';
 import { reportClientError } from '@/lib/client/reportClientError';
 import { FORM_COPY } from '@/lib/decision/form/page/copy';
 import { boxId, isBoxField, partTarget } from '@/lib/decision/form/partTarget';
-import type { DecisionDraft } from '@/lib/question/draft';
+import { askedOf, type DecisionDraft } from '@/lib/question/draft';
 import type { QuestionPanelData } from '@/lib/question/panel';
 import type { FieldError } from '@/types/record';
 import '@/components/question/workspaceStyles';
@@ -77,7 +77,7 @@ export function AnswerPartsBlock({ parts: asked, value = NONE, ...p }: Omit<Answ
   const parts = value === NONE ? [] : asked;
   const empty = parts.length === 0 && p.decisions === undefined;
   const arrived = parts.find((x) => x.showsAfter !== undefined);
-  const said = empty ? '' : state === 'loading' ? C.loading : state === 'not_loaded' ? C.notLoaded : arrived === undefined ? '' : C.arrived(arrived.label);
+  const said = empty ? '' : state === 'loading' ? C.loading : state === 'not_loaded' ? C.notLoaded : p.decisions !== undefined && askedOf(p.decisions.draft, p.decisions.data) !== null ? C.asked : arrived === undefined ? '' : C.arrived(arrived.label);
   return (
     <>
       <p role="status" className="visually-hidden">{said}</p>

@@ -100,6 +100,7 @@ export const FINDING_ITEMS_COPY = Object.freeze({
     was: Object.freeze({
       accepted: (day: string): string => `It was accepted as a risk on ${day}.`,
       exception: (day: string): string => `An exception was recorded on ${day}.`,
+      waiver: (day: string): string => `A waiver was recorded on ${day}.`,
       not_examining: (day: string): string => `Your team decided on ${day} not to examine it.`,
     }),
     ended: Object.freeze({

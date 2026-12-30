@@ -1,10 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import type { OrgRole } from '@prisma/client';
+import { EndedSentence } from '@/components/findings/DecisionPanel';
+import { decode } from '../helpers/markup';
 import type { Identity } from '@/lib/auth/identity';
 import { runningContent } from '@/lib/content/loader';
 import { MOMENT } from '@/lib/findings/items/copy';
 import { EFFECTS_COPY as E } from '@/lib/question/effects/copy';
+import { standsUnder } from '@/lib/data/answerEffects';
 import { exceptionsOfVersions } from '@/lib/data/itemDecisions';
+import { withOrg } from '@/lib/data/tenant';
 import { loadQuestionPanel } from '@/lib/question/panel';
 import { resetDb, testDb } from '../helpers/db';
 import { useFixtureContent as publishFixtureContent } from '../helpers/content';
@@ -55,7 +61,25 @@ describe('what each answer would do', () => {
     await publishFixtureContent('0.0.8-fixture');
     expect((await panel(SAFEGUARD)).items!.says.done).toBe(`${E.none} ${E.olderStays}`);
     await addAcceptedRisk(fx, (await testDb.finding.findFirstOrThrow({ where: { projectId: p } })).id, {});
-    expect((await panel(SAFEGUARD)).items!.says).toMatchObject({ partly: E.stands, done: E.none });
+    expect((await panel(SAFEGUARD)).items!.says).toMatchObject({ partly: E.stands(null), done: E.none });
+  });
+
+  it('says the same under "Not yet" and "Does not apply" with the result of a check still chosen, which goes with them', async () => {
+    await answer(fx, p, CONCERN, { status: 'done', result: 'concern' });
+    const { says } = (await panel(CONCERN)).items!;
+    for (const status of ['not_yet', 'not_applicable']) for (const r of ['none', 'concern', 'too_little']) expect(says[`${status}:${r}`], `${status}:${r}`).toBe(says[status]);
+  });
+
+  it('a question that raises nothing says so before an answer is chosen too', async () => {
+    expect((await panel(RECORD)).items!.says['']).toBe(E.neverListed);
+    expect((await panel(SAFEGUARD)).items!.says['']).toBe(E.notChosen);
+  });
+
+  it('tells the boxes of an exception that the moment of the question has not come', async () => {
+    expect((await panel(RULE)).items!.notDue).toBeUndefined();
+    await stageIs(fx, p, 'concept');
+    expect((await panel(RULE)).items!.notDue).toBe(true);
+    expect((await panel(SAFEGUARD)).items!.notDue).toBeUndefined();
   });
 
   it('a question that raises nothing says so, and the personal data question has no such line', async () => {
@@ -114,6 +138,8 @@ describe('who may say what', () => {
   it('that a question cannot be found out: for an owner or admin, with whether people rely on the system', async () => {
     expect((await panel(RECORD, 'assessor')).items!.limit).toBeUndefined();
     expect((await panel(RECORD)).items!.limit).toEqual({ inUse: false });
+    await stageIs(fx, p, 'testing');
+    expect((await panel(RECORD)).items!.limit).toEqual({ inUse: false });
     await stageIs(fx, p, 'deployed');
     expect((await panel(RECORD)).items!.limit).toEqual({ inUse: true });
   });
@@ -133,13 +159,49 @@ describe('a waiver', () => {
     expect((await panel(DUTY)).items!.exception).toBeUndefined();
   });
 
+  it('that somebody ended opens empty, so that saving another change does not record it again; one whose last day passed opens as it was', async () => {
+    await answer(fx, p, DUTY, { status: 'not_yet', waived: true }, { extra: { exception: { ...BOXES, lastDay: '2099-03-02', noLastDay: false } } });
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2099-03-05T09:00:00.000Z') });
+    try { expect((await panel(DUTY)).items!.exception).toMatchObject({ reference: 'REC-114', lastDay: { day: '2', month: '3', year: '2099' } }); } finally { vi.useRealTimers(); }
+    await end(fx, p, (await testDb.itemDecision.findFirstOrThrow({ where: { projectId: p } })).id);
+    expect((await panel(DUTY)).items!.exception).toBeUndefined();
+  });
+
   it('that somebody ended is said to have ended, to a reader too', async () => {
     await answer(fx, p, DUTY, { status: 'not_yet', waived: true });
     expect((await panel(DUTY, 'viewer')).standing).toMatchObject({ state: 'exception', decision: { kind: 'exception' }, ended: null });
     const d = await testDb.itemDecision.findFirstOrThrow({ where: { projectId: p } });
     await end(fx, p, d.id);
-    expect((await panel(DUTY, 'viewer')).standing).toMatchObject({ state: 'open', decision: null, ended: { how: 'ended', decision: { id: d.id } } });
+    expect((await panel(DUTY, 'viewer')).standing).toMatchObject({ state: 'open', decision: null, ended: { how: 'ended', decision: { id: d.id, waiver: true } } });
+    expect(decode(renderToStaticMarkup(createElement(EndedSentence, { e: (await panel(DUTY, 'viewer')).standing!.ended! })))).toContain('A waiver was recorded on');
   });
+});
+
+describe('what the reply to a save names', () => {
+  it('the decision that still stands under the latest answer, and nothing for an older one', async () => {
+    await answer(fx, p, CONCERN, { status: 'done', result: 'concern' });
+    await decide(fx, p, CONCERN, 'accepted');
+    await answer(fx, p, CONCERN, { status: 'partly' });
+    const [v1, v2] = await testDb.decisionVersion.findMany({ where: { projectId: p, questionId: CONCERN }, orderBy: { versionNumber: 'asc' } });
+    const of = (v: typeof v1) => withOrg(ctxFor(fx, 'owner'), (tx) => standsUnder(tx, v as Parameters<typeof standsUnder>[1], new Date()));
+    expect(await of(v2)).toMatchObject({ kind: 'accepted', lastDay: '2099-06-30' });
+    expect(await of(v1)).toBeUndefined();
+  });
+});
+
+describe('a page that is read while somebody decides', () => {
+  it('shows one moment, and never fails', async () => {
+    await answer(fx, p, RULE, { status: 'partly' });
+    let writing = true;
+    const readers = Array.from({ length: 4 }, async () => { let n = 0; while (writing) { await panel(RULE); n += 1; } return n; });
+    try {
+      for (let i = 0; i < 20; i += 1) {
+        const { value: [d] } = await decide(fx, p, RULE, 'exception');
+        await end(fx, p, d.id);
+      }
+    } finally { writing = false; }
+    expect(Math.min(...await Promise.all(readers))).toBeGreaterThan(0);
+  }, 60_000);
 });
 
 describe('what stands beside the answer', () => {
@@ -153,7 +215,8 @@ describe('what stands beside the answer', () => {
 
   it('the latest record that it cannot be found out, until somebody ends it', async () => {
     await decide(fx, p, RECORD, 'cannot_establish');
-    const { value: [d] } = await decide(fx, p, RECORD, 'cannot_establish', { leavesOpen: 'Who labelled it' });
+    const first = (await panel(RECORD)).limit!.id;
+    const { value: [d] } = await decide(fx, p, RECORD, 'cannot_establish', { leavesOpen: 'Who labelled it', replaces: first });
     expect((await panel(RECORD, 'viewer')).limit).toMatchObject({ id: d.id, kind: 'cannot_establish', texts: { leavesOpen: 'Who labelled it' } });
     await end(fx, p, d.id);
     expect((await panel(RECORD, 'viewer')).limit).toBeNull();

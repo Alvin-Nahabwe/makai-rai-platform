@@ -15,17 +15,19 @@ const { DecisionForm } = await import('@/components/decision/DecisionForm');
 await (await import('@/components/decision/AnswerPartsOnDemand')).loadAnswerParts();
 const { panelQuestion } = await import('@/lib/question/panelQuestion');
 const { FORM_COPY } = await import('@/lib/decision/form/page/copy');
+const { EXCEPTION_CHECKS, EXCEPTION_COPY } = await import('@/lib/findings/exception/copy');
 const { STANDING_COPY } = await import('@/lib/question/standing/copy');
 
 const V = '0.0.8-fixture';
-const question = (() => {
+const questionOf = (id: string) => {
   const bank = JSON.parse(readFileSync(`__tests__/fixtures/content/${V}/questionBank.json`, 'utf8')) as QuestionBankFile;
   for (const [stage, s] of Object.entries(bank.stages)) for (const m of s.modules) {
-    const q = m.questions.find((x) => x.id === 'Q-PP-18');
+    const q = m.questions.find((x) => x.id === id);
     if (q !== undefined) return panelQuestion({ ...q, stage, moduleId: m.id, moduleTitle: m.title, order: 1 } as unknown as LoadedQuestion);
   }
-  throw new Error('Q-PP-18');
-})();
+  throw new Error(id);
+};
+const question = questionOf('Q-PP-18');
 const saved = (more: Partial<DecisionVersionView> = {}): DecisionVersionView => ({
   id: 'v1', projectId: 'p1', questionId: 'Q-PP-18', versionNumber: 1, status: 'done', scopeAnswer: null, optionsInPlace: [], reasonCode: null, reason: 'Compared by sex.', reasonErased: null, partTextsErased: null,
   parts: { codes: { result: 'concern' }, texts: {} }, decidedBy: { kind: 'member', user: { userId: 'u-me', name: 'Amina N.', formerMember: false } }, declaredDate: '2026-12-29', evidence: [],
@@ -106,5 +108,26 @@ describe('saving while a decision stands', () => {
     await save(user);
     await waitFor(() => expect(summary()).toContain(FORM_COPY.standingNewCopyFirst));
     expect(mocks.refresh).not.toHaveBeenCalled();
+  });
+
+  it('says aloud that the question about the decision is there', async () => {
+    const user = userEvent.setup();
+    const asked = page(true);
+    render(<DecisionForm data={{ ...asked, current: saved({ parts: { codes: { result: 'none' }, texts: {} } } as Partial<DecisionVersionView>) }} stageHref="/stage" />);
+    const said = () => screen.getAllByRole('status').map((x) => x.textContent).join(' ');
+    expect(said()).not.toContain(FORM_COPY.parts.asked);
+    await user.click(document.getElementById('decision-part-result-concern')!);
+    expect(said()).toContain(FORM_COPY.parts.asked);
+  });
+
+  it('takes the refused boxes of an exception out of the summary when the exception is removed', async () => {
+    const user = userEvent.setup();
+    const q = questionOf('Q-PP-14');
+    render(<DecisionForm data={{ ...page(false), question: q, runningQuestion: q, current: saved({ questionId: 'Q-PP-14', status: 'partly', parts: null }) }} stageHref="/stage" />);
+    await user.click(screen.getByRole('button', { name: EXCEPTION_COPY.open }));
+    await save(user);
+    expect(summary()).toContain(EXCEPTION_CHECKS.body);
+    await user.click(screen.getByRole('button', { name: EXCEPTION_COPY.remove }));
+    expect(summary() ?? '').not.toContain(EXCEPTION_CHECKS.body);
   });
 });

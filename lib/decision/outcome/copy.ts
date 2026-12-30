@@ -1,5 +1,5 @@
 /**
- * The outcome lines of a decision save and of a withdrawal (SRS 7.5.7 M-01 to M-12, reworded), and the line for evidence
+ * The outcome lines of a decision save (SRS 7.5.7 M-01 to M-12, reworded), and the line for evidence
  * a restored draft holds. They show on the question page, the stage page and the history page, through
  * lib/question/saveOutcome.ts and lib/question/draft.ts, which keep their exported names and read this module (a client
  * file imports a module of its own screens' words). "Your text" is what the person typed; "your decision" the record.
@@ -42,21 +42,6 @@ export const DECISION_OUTCOME_COPY = Object.freeze({
     // The newer version stays in the history whatever is chosen.
     other: (name: string, time: string): string => `${name} saved a newer version at ${time}. It stays in the history whichever button you select. Compare the two, then choose what happens to your version.`,
     own: (time: string): string => `You saved a newer version at ${time}. It stays in the history whichever button you select. Compare the two, then choose what happens to your version.`,
-  }),
-  withdraw: Object.freeze({
-    withdrawing: 'Withdrawing...',
-    withdrawn: 'Withdrawn. The question has no current decision.',
-    // True: the question withdrawal route (app/api/v1/orgs/[slug]/projects/[id]/questions/[questionId]/withdrawal/route.ts)
-    // replays a repeated request id (lib/data/decisions.ts idempotentWrite), so Retry cannot withdraw twice.
-    maybeArrived: 'We did not get a clear reply, so we do not know whether the decision was withdrawn. Select Retry. It will not withdraw twice.',
-    moved: 'Not withdrawn. This question has a newer version. Reload the page to see it.',
-    forbidden: 'Not withdrawn. Your role no longer allows this. Ask an Owner or Admin.',
-    /** A 403 that is the identity gate, not the role: the save path's gate lines (gate.terms, gate.password) with the outcome changed. */
-    terms: 'Not withdrawn. You have terms or privacy texts to read and accept first.',
-    password: 'Not withdrawn. Change your password first.',
-    archived: 'Not withdrawn. This project is archived. Owners and Admins can unarchive it.',
-    signedOut: 'Not withdrawn. You have been signed out. Sign in again to withdraw it.',
-    server: 'We could not confirm that the decision was withdrawn. Select Retry. It will not withdraw twice.',
   }),
   /** Evidence a restored draft holds that the evidence block cannot name: kept, and attached when the person saves. */
   keptEvidence: (n: number): string => (n === 1

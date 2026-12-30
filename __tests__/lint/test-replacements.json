@@ -4758,5 +4758,21 @@
     "replacedBy": "__tests__/integration/system-context.test.ts::NFR-SEC-09 (helper): the lane reads only its own organisation",
     "property": "The lane of another organisation reads nothing, the facts about older findings included.",
     "proof": "The rows are still compared whole, with an empty map for the new part."
+  },
+  {
+    "task": "step 2, findings by type",
+    "kind": "structure",
+    "changed": "__tests__/unit/decision-save-outcome.test.ts::(module)",
+    "replacedBy": "__tests__/unit/decision-save-outcome.test.ts::F2 FR-DEC-07 (withdrawal): no reply, a lost reply and a 2xx without a version all say it may have arrived, and Retry is safe",
+    "property": "The outcomes of a withdrawal and their words are read from their own modules, because the question page fetches them with the confirmation.",
+    "proof": "Three imports changed. The functions and the words are the same text in another file."
+  },
+  {
+    "task": "step 2, findings by type",
+    "kind": "structure",
+    "changed": "__tests__/unit/decision-save-outcome.test.ts::F2 FR-DEC-07 (withdrawal): no reply, a lost reply and a 2xx without a version all say it may have arrived, and Retry is safe",
+    "replacedBy": "__tests__/unit/decision-save-outcome.test.ts::F2 FR-DEC-07 (withdrawal): no reply, a lost reply and a 2xx without a version all say it may have arrived, and Retry is safe",
+    "property": "A withdrawal whose reply is unclear says that it may have arrived, and offers a Retry that is safe.",
+    "proof": "Only the name of the object that holds the words changed; every outcome is still compared with the same sentence."
   }
 ]

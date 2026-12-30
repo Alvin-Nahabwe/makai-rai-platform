@@ -116,6 +116,8 @@ export function parseItemDecision(json: unknown): ItemDecisionRequest {
       return r.done({
         kind: b.kind, ...decided(), questionId: r.id('questionId', M.items), answerNumber: seen as number | null, leavesOpen: r.text('leavesOpen', M.leavesOpen),
         lookAgainOn: r.date('lookAgainOn', M.lookAgainOn), goOn: b.goOn === null ? null : r.choice('goOn', ['gap_stated', 'replace', 'retire'] as const, M.goOn),
+        // The record of this question that the person saw standing, or none.
+        replaces: r.optionalId('replaces', M.itemsOutOfDate),
       });
     }
     default: throw new ValidationFailed([{ field: 'kind', message: M.kind }]);

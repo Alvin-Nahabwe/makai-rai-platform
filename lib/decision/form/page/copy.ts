@@ -74,10 +74,11 @@ export const FORM_COPY = Object.freeze({
   /** The parts of an answer, under the reason, while the code of their boxes is not here; the boxes' own words are form/parts'. */
   parts: Object.freeze({
     loading: 'Loading the boxes for this answer.',
-    notLoaded: 'The boxes for this answer did not load. What they already hold is kept. Load them again, or save now and fill them in later. If they fail again, save and then reload the page.',
+    notLoaded: 'The boxes for this answer did not load. What they already hold is kept. Load them again. If they fail again, try to save: the page then says whether a box is needed.',
     /** The same, where a save was refused because of what one of the boxes holds. */
     notLoadedRefused: 'The boxes for this answer did not load, and one of them has to be corrected before you can save. Load them again to correct it.',
     tryAgain: 'Load the boxes again',
+    asked: 'A question about an earlier decision is now below.',
     arrived: (label: string): string => `The box "${label}" is now below.`,
   }),
   dateHelp: 'Leave the day empty if you only know the month. Leave both empty if you only know the year.',
@@ -93,13 +94,13 @@ export const FORM_COPY = Object.freeze({
     /** After a failed or refused file's name in the wait card. */
     failed: ' did not upload. Remove it, or save without it. If its line has Retry upload, you can try it again.',
   }),
+  /** The save met a decision about this question that the page did not show: a risk accepted, or an exception recorded, meanwhile. */
+  standingNew: 'Not saved. A decision about this question was recorded or changed after you opened this page. The page now shows it. Answer the question about it, then save again.',
+  standingNewCopyFirst: 'Not saved. A decision about this question was recorded or changed after you opened this page. Copy your text, then reload the page: this browser cannot keep it.',
   /**
    * The link's request ended without the link while Save waited. Nothing was sent; the summary shows this.
    * "or clear the box": an address left in the box holds the next Save back too (lib/evidence/copy.ts, `typedNotAdded`).
    */
-  /** The save met a decision about this question that the page did not show: a risk accepted, or an exception recorded, meanwhile. */
-  standingNew: 'Not saved. A decision about this question was recorded or changed after you opened this page. The page now shows it. Answer the question about it, then save again.',
-  standingNewCopyFirst: 'Not saved. A decision about this question was recorded or changed after you opened this page. Copy your text, then reload the page: this browser cannot keep it.',
   linkNotAdded: 'Not saved. The link was not added. Select Add link again, or clear the box, then save.',
   saveWithout: (n: number): string => (n === 1 ? 'Save without this file' : 'Save without these files'),
   cancel: 'Cancel',

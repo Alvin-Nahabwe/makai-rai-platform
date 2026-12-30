@@ -154,7 +154,7 @@ export function DecisionFields({ data, value, errors, disabled, onChange, whoWhe
         // A reason code belongs to one status; it does not follow the person to another.
         const keep = data.reasonCodes.some((c) => c.code === value.reasonCode && c.status === status);
         // The boxes of the saved waiver belong to that answer: another one does not record it again by itself.
-        set({ status, reasonCode: keep ? value.reasonCode : null, ...(value.waived && { waived: undefined, ...(value.exception === data.items?.exception && { exception: undefined }) }) });
+        set({ status, reasonCode: keep ? value.reasonCode : null, ...(value.waived && { waived: undefined, ...(JSON.stringify(value.exception) === JSON.stringify(data.items?.exception) && { exception: undefined }) }) });
       }}
     />
   );

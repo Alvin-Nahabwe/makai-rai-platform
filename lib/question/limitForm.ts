@@ -25,9 +25,9 @@ function dayOf(p: DateParts): CalendarDate | null {
   return 'date' in d && d.precision === 'day' ? d.date : null;
 }
 
-export const limitBody = (d: LimitDraft, at: { questionId: string; answerNumber: number | null; inUse: boolean }): Record<string, unknown> => ({
+export const limitBody = (d: LimitDraft, at: { questionId: string; answerNumber: number | null; inUse: boolean; replaces: string | null }): Record<string, unknown> => ({
   kind: 'cannot_establish', questionId: at.questionId, answerNumber: at.answerNumber, leavesOpen: d.leavesOpen.trim(), reason: d.reason.trim(), decidedBy: decodeDecider(d.decidedBy),
-  lookAgainOn: dayOf(d.lookAgainOn), goOn: at.inUse ? d.goOn : null,
+  lookAgainOn: dayOf(d.lookAgainOn), goOn: at.inUse ? d.goOn : null, replaces: at.replaces,
 });
 
 /** What is missing or wrong, in the order of the boxes. `people`: who can be chosen. */

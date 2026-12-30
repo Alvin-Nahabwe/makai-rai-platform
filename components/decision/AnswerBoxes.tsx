@@ -27,7 +27,7 @@ export type AnswerBoxesProps = AnswerPartFieldsProps & { decisions?: DecisionBox
 const nameOf = (r: EvidenceItemView): string => r.fileName ?? r.label ?? r.url ?? '';
 
 /** The boxes of an exception behind the line that opens them, or open at once under the answer that a body waived it. */
-function ExceptionBlock({ draft, records, onDraft, errors, disabled }: Omit<DecisionBoxesProps, 'data'> & Pick<AnswerPartFieldsProps, 'errors' | 'disabled'>): ReactElement {
+function ExceptionBlock({ data, draft, records, onDraft, errors, disabled }: DecisionBoxesProps & Pick<AnswerPartFieldsProps, 'errors' | 'disabled'>): ReactElement {
   const waived = draft.waived === true;
   const value = draft.exception ?? EMPTY_EXCEPTION;
   const open = waived || draft.exception !== undefined;
@@ -48,7 +48,7 @@ function ExceptionBlock({ draft, records, onDraft, errors, disabled }: Omit<Deci
     );
   }
   const change = (patch: Partial<ExceptionDraft>) => onDraft({ exception: { ...value, ...patch } });
-  const will = exceptionWill(value);
+  const will = exceptionWill(value, eatDate(new Date()), data.items?.notDue);
   const letterId = boxId('exception.evidenceId');
   return (
     <div className="answer-parts" role="group" aria-labelledby="decision-exception-heading" id={boxId('exception')} tabIndex={-1}>

@@ -23,6 +23,10 @@ import { FIELD_COPY } from '@/lib/ui/field/copy';
 import { OUTSIDE_ROLES, type FieldError } from '@/types/record';
 import '@/components/question/workspaceStyles';
 
+/** What was typed and not saved, by person, question and record, so that Cancel does not lose it while the page is open. */
+const typed = new Map<string, LimitDraft>();
+export const forgetLimitDrafts = (): void => typed.clear();
+
 const BOXES = ['leavesOpen', 'decidedBy', 'reason', 'lookAgainOn', 'goOn', 'endReason'];
 
 /**
@@ -33,7 +37,8 @@ const BOXES = ['leavesOpen', 'decidedBy', 'reason', 'lookAgainOn', 'goOn', 'endR
 export function LimitForm({ close, ...p }: LimitRecordProps & { close: (said?: string) => void }): ReactElement {
   const router = useRouter();
   const id = `limit-${useId().replace(/:/g, '')}`;
-  const [draft, setDraft] = useState<LimitDraft>(() => limitDraft(p.record));
+  const [draftKey] = useState(() => [p.viewer.userId, p.projectId, p.questionId, p.record?.id ?? ''].join());
+  const [draft, setDraft] = useState<LimitDraft>(() => typed.get(draftKey) ?? limitDraft(p.record));
   const [ending, setEnding] = useState(false);
   const [endReason, setEndReason] = useState('');
   const [errors, setErrors] = useState<FieldError[]>([]);
@@ -43,17 +48,24 @@ export function LimitForm({ close, ...p }: LimitRecordProps & { close: (said?: s
   const save = useFindingWrite(url, KEPT_IN_FORM, p.record === null ? C.submit : C.submitChange, M);
   const end = useFindingWrite(`${url}/${encodeURIComponent(p.record?.id ?? '')}/end`, KEPT_IN_FORM, C.end, M);
   const w = ending ? end : save;
-  const at = { questionId: p.questionId, answerNumber: p.answerNumber, inUse: p.inUse };
+  const at = { questionId: p.questionId, answerNumber: p.answerNumber, inUse: p.inUse, replaces: p.record?.id ?? null };
   const members = p.members.some((m) => m.userId === p.viewer.userId) ? p.members : [p.viewer, ...p.members];
   const refused = (w.failure?.fields ?? []).map((e) => (ending && e.field === 'reason' ? { ...e, field: 'endReason' } : e));
+  const onPage = (field: string) => BOXES.includes(field) && (field !== 'goOn' || p.inUse);
   const all = [...errors, ...refused];
   const err = (f: string) => all.find((e) => e.field === f)?.message;
   // Something changed that the form cannot know: the page loads again beneath it.
-  const stale = w.failure !== null && (w.failure.stale === true || refused.some((e) => !BOXES.includes(e.field)));
+  const stale = w.failure !== null && (w.failure.stale === true || refused.some((e) => !onPage(e.field)));
   useEffect(() => { if (stale) router.refresh(); }, [stale, router]);
-  useEffect(() => { form.current?.querySelector<HTMLElement>('textarea')?.focus(); }, [ending]);
+  const opened = useRef(false);
+  useEffect(() => {
+    // The code can come late, when the person is writing elsewhere: the form then leaves the focus there.
+    const here = opened.current || document.activeElement === null || document.activeElement === document.body;
+    opened.current = true;
+    if (here) form.current?.querySelector<HTMLElement>('textarea')?.focus();
+  }, [ending]);
 
-  const change = (to: Partial<LimitDraft>) => { setDraft((d) => ({ ...d, ...to })); setErrors([]); w.clearFailure(); };
+  const change = (to: Partial<LimitDraft>) => { const next = { ...draft, ...to }; typed.set(draftKey, next); setDraft(next); setErrors([]); w.clearFailure(); };
   const send = async (event: FormEvent) => {
     event.preventDefault();
     const n = charCount(endReason);
@@ -62,10 +74,11 @@ export function LimitForm({ close, ...p }: LimitRecordProps & { close: (said?: s
     w.clearFailure(); setErrors(found); setAttempt((a) => a + 1);
     if (found.length > 0) return;
     if (await w.send(ending ? { reason: endReason.trim() } : limitBody(draft, at)) === null) { setAttempt((a) => a + 1); return; }
+    typed.delete(draftKey);
     close(ending ? C.ended : C.saved);
     router.refresh();
   };
-  const target = (field: string): string | null => (!BOXES.includes(field) ? null : `${id}-${field}${field === 'lookAgainOn' ? '-day' : ''}`);
+  const target = (field: string): string | null => (!onPage(field) ? null : `${id}-${field}${field === 'lookAgainOn' ? '-day' : ''}`);
   const area = (f: 'leavesOpen' | 'reason', label: string, hint: string) => (
     <TextArea id={`${id}-${f}`} name={f} label={label} hint={hint} required rows={3} maxLength={REASON_MAX} count={(k) => reasonCount(k)} error={err(f)} value={draft[f]} onChange={(e) => change({ [f]: e.target.value })} />
   );

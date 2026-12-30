@@ -1,6 +1,6 @@
 import { Fragment, type ReactElement, type ReactNode } from 'react';
 import { DecideOnItems, type DecisionOffer } from '@/components/findings/DecideOnItems';
-import { DecisionPanel, EndedSentence } from '@/components/findings/DecisionPanel';
+import { DecisionPanel, decisionWas, EndedSentence } from '@/components/findings/DecisionPanel';
 import { TierWord } from '@/components/findings/TierWord';
 import { ListLink } from '@/components/ui/ListLink';
 import { formatDay } from '@/lib/format/dates';
@@ -78,7 +78,7 @@ function Question({ d, items, i }: { d: FindingPageData; items: ItemsOfPage; i: 
       {earlier.length === 0 ? null : (
         <details className="finding-history">
           <summary>{C.earlier(earlier.length)}</summary>
-          {earlier.map((e) => <Fragment key={e.id}><p className="finding-line__state">{C.was[e.kind as keyof typeof C.was]?.(formatDay(e.receivedAt))}</p><DecisionPanel d={e} orgSlug={d.orgSlug} /></Fragment>)}
+          {earlier.map((e) => <Fragment key={e.id}><p className="finding-line__state">{decisionWas(e)}</p><DecisionPanel d={e} orgSlug={d.orgSlug} /></Fragment>)}
         </details>
       )}
       {i.href === null ? <p className="finding-line__note">{FINDINGS_COPY.areas.removedLine}</p>

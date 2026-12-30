@@ -67,11 +67,11 @@ describe('a waived answer', () => {
   it('says beside a waived answer where the exception of the saved version is, and shows what the unsaved one holds', () => {
     const html = conflict({ status: 'not_yet', waived: true, exception: BOXES });
     expect(rowsOf(html)).toContainEqual(['The waiver', EXCEPTION_ROW.inHistory]);
-    expect(rowsOf(html)).toContainEqual(['The waiver', 'Granted by: The ethics committee. Covers: The recordings of 2024. Everything that is still missing: No, only a part. Granted on 1 Feb 2026. Last day: 31 Dec 2027. Reference: REC-7.']);
+    expect(rowsOf(html)).toContainEqual(['The waiver', 'Granted by: The ethics committee. Covers: The recordings of 2024. Everything that is still missing: No, only a part. Granted on 1 Feb 2026. Last day: 31 Dec 2027. Reference: REC-7. Letter or minute: none linked.']);
   });
   it('says so of an exception beside "Partly", and names what is not filled in yet', () => {
     const html = conflict({ status: 'partly', exception: { ...BOXES, body: ' ', covers: '', decidedOn: NO_DAY, lastDay: NO_DAY, noLastDay: true, reference: '' } }, v({ status: 'partly', waived: undefined }));
-    expect(rowsOf(html)).toContainEqual(['The exception', 'Granted by: not filled in. Covers: The recordings of 2024. Everything that is still missing: not filled in. Granted on: not filled in. It has no last day.']);
+    expect(rowsOf(html)).toContainEqual(['The exception', 'Granted by: not filled in. Covers: The recordings of 2024. Everything that is still missing: not filled in. Granted on: not filled in. It has no last day. Letter or minute: none linked.']);
     expect(rowsOf(html)).toContainEqual(['The exception', EXCEPTION_ROW.notKnown]);
   });
   it('shows no such row for an answer that takes no exception, or that has none', () => {

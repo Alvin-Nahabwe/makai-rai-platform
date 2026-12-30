@@ -13,7 +13,7 @@ const FULL = {
   accepted: { kind: 'accepted', ...decided, items, bearer: 'other_people', lastDay: '2027-06-30', inCharge: 'Head', onBehalfOf: 'Patients', decidedOn: '2026-12-01', reference: 'R 1', evidenceId: 'ev-1' },
   not_examining: { kind: 'not_examining', ...decided, items, goOnWithout: 'The pilot', bringBack: 'A second site', lastDay: null },
   no_longer_applies: { kind: 'no_longer_applies', ...decided, items, code: 'recorded_by_mistake' },
-  cannot_establish: { kind: 'cannot_establish', ...decided, questionId: 'Q-1', answerNumber: null, leavesOpen: 'The labels', lookAgainOn: '2027-01-31', goOn: 'replace' },
+  cannot_establish: { kind: 'cannot_establish', ...decided, questionId: 'Q-1', answerNumber: null, replaces: null, leavesOpen: 'The labels', lookAgainOn: '2027-01-31', goOn: 'replace' },
 } as const;
 const BOXES = { body: 'Committee', coverage: 'The records', covers: 'part', reference: null, decidedOn: '2026-12-01', lastDay: '2027-12-01', noLastDay: false, evidenceId: null };
 const EXCEPTION = { requestId, items, ...BOXES };

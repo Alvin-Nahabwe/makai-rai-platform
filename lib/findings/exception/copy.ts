@@ -15,8 +15,10 @@ export const EXCEPTION_COPY = Object.freeze({
   grantedOn: 'Day it was granted', lastDay: 'Last day it holds', noLastDay: 'It has no last day', noLastDayHint: 'Then it does not end by itself.',
   /** What will happen. `reopens`: the first day on which the exception does not hold. */
   willAll: (until: string, reopens: string): string => `This will read "Under an exception until ${until}". On ${reopens} the question is open again.`,
+  willAllLater: (until: string): string => `This will read "Under an exception until ${until}". After that day the question counts as open once it is due.`,
   willAllNoDay: 'This will read "Under an exception, with no last day". An Owner or Admin can end it.',
   willPart: 'The question stays open, and the exception is shown beside it.',
+  willPartLater: 'The question counts as open once it is due, and the exception is shown beside it.',
   /** On the question page: the line that opens the boxes, and the boxes' heading. */
   open: 'A body with the authority granted an exception', remove: 'Remove the exception',
   heading: 'The exception', headingWaiver: 'The waiver',

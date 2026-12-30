@@ -10,7 +10,7 @@ import { FieldError as FieldErrorText, FieldLabel } from '@/components/ui/TextIn
 import { requestIdFor, sendWrite, type RetryState } from '@/lib/client/retrySafeWrite';
 import { REQUEST_MESSAGES, WITHDRAW_COPY, WITHDRAWAL_CODE_LABELS, WITHDRAWAL_CODES } from '@/lib/decision/copy';
 import { reasonFieldError } from '@/lib/decision/rules';
-import { WITHDRAW_TEXT, withdrawOutcome } from '@/lib/question/saveOutcome';
+import { WITHDRAW_TEXT, withdrawOutcome } from '@/lib/question/withdrawOutcome';
 import type { DecisionVersionView } from '@/types/api';
 import type { FieldError, WithdrawalCode } from '@/types/record';
 import '@/components/question/workspaceStyles';
@@ -28,7 +28,7 @@ export interface KeptWithdrawal { code: WithdrawalCode | ''; reason: string; ret
 export type WithdrawConfirmProps = Pick<WithdrawDecisionProps, 'orgSlug' | 'projectId' | 'stage' | 'questionId' | 'current'> & {
   kept: KeptWithdrawal; onKeep: (kept: KeptWithdrawal) => void;
   /** The line of the control that says how far it is (WithdrawDecision.tsx). */
-  onStatus: (text: string) => void;
+  onStatus: (text: string, withdrawn?: boolean) => void;
   /** Cancelled, or withdrawn: the button takes this form's place again. */
   close: () => void;
 };
@@ -60,7 +60,8 @@ export function WithdrawConfirm({ kept, onKeep, onStatus, close, ...p }: Withdra
   useEffect(() => { closed.current = false; return () => { closed.current = true; }; }, []);
 
   // The kit's Select takes no ref: the first field is found by its id.
-  useEffect(() => { document.getElementById(CODE_ID)?.focus(); }, []);
+  // Its code can come late, when the person is writing elsewhere: the focus then stays there.
+  useEffect(() => { const a = document.activeElement; if (a === null || a === document.body) document.getElementById(CODE_ID)?.focus(); }, []);
 
   // Focus is moved only from inside this control or from the page body: a person who went back to the decision form while
   // the withdrawal was out keeps their place (a Retry that takes focus from a field would re-send on the next Space).
@@ -109,7 +110,7 @@ export function WithdrawConfirm({ kept, onKeep, onStatus, close, ...p }: Withdra
     setRetrying(false);
     const res = withdrawOutcome(outcome, window.location.pathname);
     if (res.kind === 'withdrawn') {
-      onStatus(WITHDRAW_TEXT.withdrawn);
+      onStatus(WITHDRAW_TEXT.withdrawn, true);
       onKeep({ code: '', reason: '', retry: { requestId: null, sentBody: null } });
       close();
       router.refresh();

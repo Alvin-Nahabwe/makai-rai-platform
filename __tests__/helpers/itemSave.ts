@@ -41,7 +41,7 @@ export async function decide(fx: OrgFixture, projectId: string, questionId: stri
     accepted: { items, bearer: 'other_people', lastDay: '2099-06-30', inCharge: 'Head of the clinic', onBehalfOf: 'The patients of the clinic', decidedOn: '2026-12-01', reference: null, evidenceId: null },
     not_examining: { items, goOnWithout: 'The pilot in one clinic', bringBack: 'A second clinic joins', lastDay: null },
     no_longer_applies: { items, code: 'not_done_any_more' },
-    cannot_establish: { questionId, answerNumber: number === 0 ? null : number, leavesOpen: 'How the data was labelled in 2019', lookAgainOn: '2099-01-31', goOn: null },
+    cannot_establish: { questionId, answerNumber: number === 0 ? null : number, leavesOpen: 'How the data was labelled in 2019', lookAgainOn: '2099-01-31', goOn: null, replaces: null },
   }[kind];
   const b = { requestId: randomUUID(), kind, reason: 'The reason.', decidedBy: { kind: 'member', userId: fx.members[role].userId }, ...own, ...more } as ItemDecisionRequest;
   return recordItemDecision(ctx, actor, { ...b, projectId }, requestDigest(b));

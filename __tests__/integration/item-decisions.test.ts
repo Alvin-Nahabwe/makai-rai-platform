@@ -170,6 +170,30 @@ describe('what each kind is for', () => {
     await expect(decide(fx, p.id, 'Q-PP-13', 'cannot_establish')).rejects.toMatchObject(refused('questionId', QUESTION_DOES_NOT_APPLY));
   });
 
+  it('takes the letter of an exception only from the records of the answer it comes with', async () => {
+    const p = await addProject(fx);
+    const { id } = await addEvidence(fx, p.id, { kind: 'file' });
+    const x = { exception: { ...BOXES, evidenceId: id } };
+    await expect(answer(fx, p.id, RULE, { status: 'partly' }, { extra: x })).rejects.toMatchObject(refused('exception.evidenceId', M.letterNotLinked));
+    expect(await rows(p.id)).toEqual([]);
+    await answer(fx, p.id, RULE, { status: 'partly' }, { extra: { ...x, evidenceIds: [id] } });
+    expect((await rows(p.id)).map((d) => d.evidenceId)).toEqual([id]);
+  });
+
+  it('replaces the record that the person saw, and no other', async () => {
+    const p = await addProject(fx);
+    const { value: [first] } = await decide(fx, p.id, 'Q-PP-02', 'cannot_establish');
+    const late = { status: 409, code: 'decision_not_standing' };
+    // Somebody else recorded one while this form was open on a question without one.
+    await expect(decide(fx, p.id, 'Q-PP-02', 'cannot_establish')).rejects.toMatchObject(late);
+    const { value: [second] } = await decide(fx, p.id, 'Q-PP-02', 'cannot_establish', { replaces: first.id });
+    await expect(decide(fx, p.id, 'Q-PP-02', 'cannot_establish', { replaces: first.id })).rejects.toMatchObject(late);
+    await end(fx, p.id, second.id);
+    await expect(decide(fx, p.id, 'Q-PP-02', 'cannot_establish', { replaces: second.id })).rejects.toMatchObject(late);
+    await decide(fx, p.id, 'Q-PP-02', 'cannot_establish');
+    expect((await rows(p.id)).filter((d) => d.kind === 'cannot_establish')).toHaveLength(3);
+  });
+
   it('ends what cannot be established once, by hand', async () => {
     const p = await addProject(fx);
     const { value: [d] } = await decide(fx, p.id, 'Q-PP-02', 'cannot_establish');
@@ -439,7 +463,7 @@ describe('an exception given with an answer', () => {
     const file = await addEvidence(fx, other.id, { kind: 'file' });
     const send = (x: object) => answer(fx, p.id, RULE, { status: 'partly' }, { extra: { exception: { ...BOXES, ...x } } });
     await expect(send({ lastDay: '2020-01-01', noLastDay: false })).rejects.toMatchObject(refused('exception.lastDay', M.lastDayPast));
-    await expect(send({ evidenceId: file.id })).rejects.toMatchObject(refused('exception.evidenceId', M.evidenceId));
+    await expect(send({ evidenceId: file.id })).rejects.toMatchObject(refused('exception.evidenceId', M.letterNotLinked));
   });
 });
 

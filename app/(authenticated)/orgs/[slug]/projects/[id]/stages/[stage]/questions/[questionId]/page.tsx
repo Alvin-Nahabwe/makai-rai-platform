@@ -153,7 +153,8 @@ export function QuestionPanelRegions({ data, openWork, route, stage, arrival, di
       <SealNote seals={data.seals} nextVersionNumber={(data.current?.versionNumber ?? 0) + 1} />
     </section>
   ) : null;
-  const limitForm = doesNotApply || data.items?.limit === undefined ? null : (
+  // Of a switched-off question a record can still be ended.
+  const limitForm = (doesNotApply && limit === null) || data.items?.limit === undefined ? null : (
     <LimitRecord orgSlug={data.orgSlug} projectId={data.projectId} questionId={question.id} answerNumber={data.current?.versionNumber ?? null} inUse={data.items.limit.inUse} record={limit}
       members={data.members} viewer={data.viewer} />
   );
@@ -232,7 +233,7 @@ export function QuestionPanelRegions({ data, openWork, route, stage, arrival, di
           {standing === null ? null : <StandingBeside orgSlug={data.orgSlug} projectId={data.projectId} s={standing} />}
           <DecisionSlot data={data} next={next} stageHref={stageHref} openFindingsOnQuestion={openFindingsOnQuestion} />
           {/* After the answer's card, so that recording this is not taken for a way to save the answer. */}
-          {limit === null ? (limitForm === null ? null : <div data-region="limit" className="beside-answer">{limitForm}</div>) : <LimitBeside orgSlug={data.orgSlug} d={limit}>{limitForm}</LimitBeside>}
+          {limit === null && limitForm === null ? null : <LimitBeside orgSlug={data.orgSlug} d={limit}>{limitForm}</LimitBeside>}
         </div>
         <div className="question-workspace__guide">
           {reading === null ? null : reading.aside}

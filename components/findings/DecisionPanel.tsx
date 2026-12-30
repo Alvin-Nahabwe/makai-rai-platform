@@ -55,10 +55,14 @@ export function DecisionPanel({ d, orgSlug }: { d: ItemDecisionView; orgSlug: st
   );
 }
 
+/** What an earlier decision was, and when. */
+export const decisionWas = (d: ItemDecisionView): string =>
+  (d.kind === 'accepted' || d.kind === 'exception' || d.kind === 'not_examining' ? C.was[d.waiver ? 'waiver' : d.kind](formatDay(d.receivedAt)) : '');
+
 /** What an earlier decision was, and what ended it. */
 export function EndedSentence({ e }: { e: EndedDecision }): ReactElement {
   const { decision: d, how, on, word, row } = e;
-  const was = d.kind === 'accepted' || d.kind === 'exception' || d.kind === 'not_examining' ? C.was[d.kind](formatDay(d.receivedAt)) : '';
+  const was = decisionWas(d);
   const day = on === null ? '' : formatDay(on);
   let ended: ReactNode;
   switch (how) {

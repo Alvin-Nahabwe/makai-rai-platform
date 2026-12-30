@@ -9,7 +9,7 @@ import { withOrg } from '@/lib/data/tenant';
 import { resetDb, testDb } from '../helpers/db';
 import { useFixtureContent as publishFixtureContent } from '../helpers/content';
 import { callRoute, sessionAs } from '../helpers/routeDriver';
-import { answer, decide, end, gate, itemsOf, stageIs, type Answer } from '../helpers/itemSave';
+import { answer, decide, decideOnFinding, end, gate, itemsOf, stageIs, type Answer } from '../helpers/itemSave';
 import { addAcceptedRisk, addProject, buildOrg, ctxFor, type OrgFixture } from '../helpers/recordFixture';
 
 /**
@@ -120,6 +120,22 @@ describe('a finding from before findings had types', () => {
   });
 });
 
+describe('a question that became one of another kind', () => {
+  const Q = 'Q-IP-14';
+  it('keeps the accepted problem, and says that it goes on the list again as an ordinary question', async () => {
+    const p = (await addProject(fx)).id;
+    await answer(fx, p, Q, { status: 'partly', result: 'concern' });
+    await decide(fx, p, Q, 'accepted');
+    await publishFixtureContent('0.0.9-fixture');
+    const says = await effects(p, Q);
+    expect(says.not_yet).toMatchObject({ how: 'stays', state: 'accepted', type: 'concern', also: { type: 'general', state: { state: 'open' } } });
+    const { value } = await answer(fx, p, Q, { status: 'not_yet' });
+    expect((await listed(p, Q)).map((i) => [i.type, i.state.state]).sort()).toEqual([['concern', 'accepted'], ['general', 'open']]);
+    // The reply names no decision then: "that still stands" would hide the question that opened beside it.
+    expect(value.stands).toBeUndefined();
+  });
+});
+
 describe('what the reply to a save says', () => {
   const SAVE = 'app/api/v1/orgs/[slug]/projects/[id]/decisions/route.ts';
   let p: string;
@@ -130,6 +146,26 @@ describe('what the reply to a save says', () => {
     await decide(fx, p, SAFEGUARD, 'accepted');
     expect((await answer(fx, p, SAFEGUARD, { status: 'partly' })).value.stands).toEqual({ kind: 'accepted', lastDay: '2099-06-30' });
     expect((await answer(fx, p, SAFEGUARD, { status: 'not_yet' })).value.stands).toBeUndefined();
+  });
+
+  it('the last day of a risk that was accepted on a finding from before findings had types', async () => {
+    await publishFixtureContent('0.0.3-fixture');
+    await answer(fx, p, SAFEGUARD, { status: 'partly' });
+    await publishFixtureContent('0.0.8-fixture');
+    await decideOnFinding(fx, p, (await testDb.finding.findFirstOrThrow({ where: { projectId: p } })).id);
+    expect((await effects(p, SAFEGUARD)).partly).toMatchObject({ how: 'stands', until: '2099-06-30' });
+    expect((await answer(fx, p, SAFEGUARD, { status: 'partly' })).value.stands).toEqual({ kind: 'accepted', lastDay: '2099-06-30' });
+  });
+
+  it('that nothing changed, where the same answer comes with a reply that nobody asked for', async () => {
+    const reply = { standing: { decisionId: randomUUID(), reply: 'no' as const } };
+    for (const semver of ['0.0.8-fixture', '0.0.3-fixture'] as const) {
+      await publishFixtureContent(semver);
+      const q = (await addProject(fx)).id;
+      await answer(fx, q, SAFEGUARD, { status: 'not_yet' }, { reason: 'The same.' });
+      await expect(answer(fx, q, SAFEGUARD, { status: 'not_yet' }, { reason: 'The same.', extra: reply }), semver).rejects.toBeInstanceOf(ValidationFailed);
+      expect(await testDb.decisionVersion.count({ where: { projectId: q } })).toBe(1);
+    }
   });
 
   it('nothing after the person has replied about it, nor for an exception that came with the answer', async () => {

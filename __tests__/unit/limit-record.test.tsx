@@ -11,12 +11,15 @@ const mocks = vi.hoisted(() => ({ refresh: vi.fn(), send: vi.fn() }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: mocks.refresh, push: vi.fn() }) }));
 vi.mock('@/lib/client/retrySafeWrite', async (original) => ({ ...(await original<typeof import('@/lib/client/retrySafeWrite')>()), sendWrite: mocks.send }));
 const { LimitRecord } = await import('@/components/question/LimitRecord');
+const { LimitBeside } = await import('@/components/question/BesideAnswer');
+const { forgetLimitDrafts } = await import('@/components/question/LimitForm');
 Element.prototype.scrollIntoView = vi.fn();
 beforeEach(() => { mocks.refresh.mockReset(); mocks.send.mockReset(); mocks.send.mockResolvedValue({ kind: 'saved', status: 201, body: [] }); });
-afterEach(cleanup);
+afterEach(() => { cleanup(); forgetLimitDrafts(); });
 
 const RECORD = {
-  id: 'd9', kind: 'cannot_establish', goOn: 'replace', lookAgainOn: '2098-05-04', texts: { leavesOpen: 'Who labelled it', reason: 'The hospital closed' }, textsErased: null,
+  id: 'd9', kind: 'cannot_establish', goOn: 'replace', lookAgainOn: '2098-05-04', texts: { leavesOpen: 'Who labelled it', reason: 'The hospital closed' }, textsErased: null, evidence: null,
+  enteredBy: { userId: 'u1', name: 'Grace A.', formerMember: false }, enteredByRole: 'owner', deciderRole: null, decidedOn: null, lastDay: null, covers: null, bearer: null, code: null,
   decidedBy: { kind: 'outside_role', role: 'supervisor' }, receivedAt: '2026-12-01T08:00:00.000Z',
 } as unknown as ItemDecisionView;
 const at = (over: object = {}) => (
@@ -115,4 +118,111 @@ describe('a record that stands', () => {
     expect(sent()[2]).toMatchObject({ reason: 'We found the list' });
     expect(screen.getAllByRole('status').map((x) => x.textContent)).toContain(C.ended);
   });
+});
+
+describe('on its page, which loads again after a save', () => {
+  // As the page draws it: the same place, with a record or without one.
+  const onPage = (record: ItemDecisionView | null, over: object = {}) => <LimitBeside orgSlug="org" d={record}>{at({ record, ...over })}</LimitBeside>;
+  it('keeps the saved line and the focus when the first record arrives', async () => {
+    const page = render(onPage(null));
+    await open(B.record, C.heading);
+    fill();
+    await press(C.submit);
+    page.rerender(onPage(RECORD));
+    expect(screen.getAllByRole('status').map((x) => x.textContent)).toContain(C.saved);
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: B.change }));
+  });
+  it('and when the record ends', async () => {
+    const page = render(onPage(RECORD));
+    await open(B.change, C.headingChange);
+    await press(C.end);
+    await screen.findByRole('form', { name: C.headingEnd });
+    type(C.endWhy, 'We found the list');
+    await press(C.end);
+    page.rerender(onPage(null));
+    expect(screen.getAllByRole('status').map((x) => x.textContent)).toContain(C.ended);
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: B.record }));
+  });
+  it('keeps what is typed when somebody else recorded one meanwhile', async () => {
+    mocks.send.mockResolvedValueOnce({ kind: 'rejected', status: 409, body: { error: 'x', code: 'decision_not_standing', current: null } });
+    const page = render(onPage(null));
+    await open(B.record, C.heading);
+    fill();
+    await press(C.submit);
+    page.rerender(onPage(RECORD));
+    expect(box(C.leavesOpen).value).toBe(' Who labelled it ');
+    expect(screen.getByRole('alert').textContent).toBe(C.changed);
+    await press(C.submitChange);
+    expect(sent()[2]).toMatchObject({ replaces: 'd9' });
+  });
+});
+
+describe('what the form knows of the project and of the record', () => {
+  it('names the record that it replaces, or none', async () => {
+    const page = render(at());
+    await open(B.record, C.heading);
+    fill();
+    await press(C.submit);
+    expect(sent()[2]).toMatchObject({ replaces: null });
+    page.unmount();
+    render(at({ record: RECORD }));
+    await open(B.change, C.headingChange);
+    await press(C.submitChange);
+    expect(sent()[2]).toMatchObject({ replaces: 'd9' });
+  });
+  it('loads the page again when the system went into use meanwhile, and then asks what happens now', async () => {
+    mocks.send.mockResolvedValueOnce({ kind: 'rejected', status: 422, body: { error: 'x', code: 'validation_failed', fields: [{ field: 'goOn', message: M.goOn }] } });
+    const page = render(at());
+    await open(B.record, C.heading);
+    fill();
+    await press(C.submit);
+    expect(mocks.refresh).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('link')).toBeNull();
+    page.rerender(at({ inUse: true }));
+    fireEvent.click(screen.getByRole('radio', { name: C.goOnChoices.replace }));
+    await press(C.submit);
+    expect(sent()[2]).toMatchObject({ goOn: 'replace', leavesOpen: 'Who labelled it' });
+  });
+  it('loads the page again after a refusal about something that has no box', async () => {
+    mocks.send.mockResolvedValueOnce({ kind: 'rejected', status: 422, body: { error: 'x', code: 'validation_failed', fields: [{ field: 'questionId', message: M.notAsked }] } });
+    render(at());
+    await open(B.record, C.heading);
+    fill();
+    await press(C.submit);
+    expect(mocks.refresh).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('text that was typed', () => {
+  it('is there again after Cancel, for the same person and question only', async () => {
+    const page = render(at());
+    await open(B.record, C.heading);
+    fill();
+    await press(C.cancel);
+    await open(B.record, C.heading);
+    expect(box(C.leavesOpen).value).toBe(' Who labelled it ');
+    page.unmount();
+    const other = render(at({ viewer: { userId: 'u7', name: 'Omar B.' } }));
+    await open(B.record, C.heading);
+    expect(box(C.leavesOpen).value).toBe('');
+    other.unmount();
+    render(at({ questionId: 'Q-PP-03' }));
+    await open(B.record, C.heading);
+    expect(box(C.leavesOpen).value).toBe('');
+  });
+  it('is gone once it is saved', async () => {
+    render(at());
+    await open(B.record, C.heading);
+    fill();
+    await press(C.submit);
+    await open(B.record, C.heading);
+    expect(box(C.leavesOpen).value).toBe('');
+  });
+});
+
+it('leaves the focus with a person who moved on while the form loaded', async () => {
+  render(<><input aria-label="Elsewhere" />{at()}</>);
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: B.record })); screen.getByLabelText('Elsewhere').focus(); });
+  await screen.findByRole('form', { name: C.heading });
+  expect(document.activeElement).toBe(screen.getByLabelText('Elsewhere'));
 });

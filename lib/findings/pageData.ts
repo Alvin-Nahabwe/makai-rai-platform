@@ -799,6 +799,7 @@ export async function loadFindingPage(
   const { areaOrder: _areaOrder, folded: _folded, questionRemoved: _removed, shortLines: _short, coverage, controlCount: _count, ...placed } = placementOf(detail, states.get(detail.id) ?? [], running, new Map(newer.map((f) => [f.id, itemFindingTitle(f)])));
   const lines = detail.source === 'item' ? placed.lines : await withUnticked(ctx, detail, placed.lines, states.get(detail.id) ?? [], running);
   const typed = usesTypedFindings(running);
+  // The items' states and the decisions they rest on are read one after the other: they have to be of one moment.
   const { versions, members, viewer, closingVersion, decisions, shown, stages } = await withOrg(ctx, async (tx) => {
     const memberRows = await tx.membership.findMany({ where: { status: 'active' }, select: { userId: true, role: true } });
     const refs = await userRefs(tx, [...memberRows.map((m) => m.userId), identity.userId]);
@@ -815,7 +816,7 @@ export async function loadFindingPage(
         .sort((x, y) => x.name.localeCompare(y.name) || x.userId.localeCompare(y.userId)),
       viewer: { userId: self.userId, name: self.name },
     };
-  });
+  }, { isolationLevel: 'RepeatableRead' });
   const version = detail.decisionVersionId === null ? undefined : versions.get(detail.decisionVersionId);
   const content = runningContent();
   const cannot = new Set(cannotAct.filter((i) => i.findingId === a.findingId).map((i) => i.mitigationId));

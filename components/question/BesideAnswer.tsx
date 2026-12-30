@@ -30,13 +30,14 @@ export function StandingBeside({ orgSlug, projectId, s }: { orgSlug: string; pro
   );
 }
 
-/** The record that nobody can answer the question any more, with the button of a person who may change it. */
-export function LimitBeside({ orgSlug, d, children }: { orgSlug: string; d: ItemDecisionView; children?: ReactNode }): ReactElement {
+/**
+ * The record that nobody can answer the question any more, with the button of a person who may record, change or end it. The button keeps its
+ * place when a record arrives or ends, so that the line that says what was saved, and a form that is open, outlive the refresh.
+ */
+export function LimitBeside({ orgSlug, d, children }: { orgSlug: string; d: ItemDecisionView | null; children?: ReactNode }): ReactElement {
   return (
-    <section data-region="limit" aria-labelledby="s12-limit" className="beside-answer">
-      <h2 id="s12-limit">{C.limitHeading}</h2>
-      <p>{C.limit(formatDay(d.receivedAt))}</p>
-      <DecisionPanel d={d} orgSlug={orgSlug} />
+    <section data-region="limit" aria-labelledby={d === null ? undefined : 's12-limit'} className="beside-answer">
+      {d === null ? null : <><h2 id="s12-limit">{C.limitHeading}</h2><p>{C.limit(formatDay(d.receivedAt))}</p><DecisionPanel d={d} orgSlug={orgSlug} /></>}
       {children}
     </section>
   );

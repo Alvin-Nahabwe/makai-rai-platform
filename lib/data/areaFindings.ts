@@ -9,7 +9,7 @@ import { usesTypedFindings } from '@/lib/content/typedFindings';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { AppError } from '@/lib/http/errors';
 import type { LoadedContent } from '@/types/content';
-import type { DecisionStatus, Stage } from '@/types/record';
+import type { CalendarDate, DecisionStatus, Stage } from '@/types/record';
 
 /**
  * Area findings: one open finding per (project, stage, risk area), holding one line per
@@ -199,14 +199,18 @@ export async function lockAreasOfOldFinding(tx: TenantTx, projectId: string, fin
 }
 
 /**
- * Whether the question's latest finding from before findings had types is accepted, and the answer `version` is no reason to raise it again
- * (`raisesAfterAcceptance`). The save holds the key of the question's area and of every area whose finding holds it.
+ * The acceptance of the question's latest finding from before findings had types, where the answer `version` is no reason to raise it again
+ * (`raisesAfterAcceptance`); null where there is none. The save holds the key of the question's area and of every area whose finding holds it.
  */
-export async function acceptanceStands(tx: TenantTx, version: AnswerGiven): Promise<boolean> {
+export async function acceptanceStands(tx: TenantTx, version: AnswerGiven): Promise<{ lastDay: CalendarDate | null } | null> {
   const { projectId, questionId } = version;
   const latest = await latestByRaisingVersion(tx, projectId, questionId, await loadRecords(tx, { projectId, questionId, source: 'shortfall' }),
     await loadRecords(tx, { projectId, source: 'area', lines: { some: { questionId } } }));
-  return latest !== null && (latest.state === 'closed_accepted_risk' || latest.state === 'accepted') && !(await raisesAfterAcceptance(tx, version, latest));
+  if (latest === null || (latest.state !== 'closed_accepted_risk' && latest.state !== 'accepted') || await raisesAfterAcceptance(tx, version, latest)) return null;
+  const until = latest.state === 'accepted' ? latest.old.acceptances.at(-1) : undefined;
+  if (until === undefined) return { lastDay: null };
+  const { lastDay } = await tx.itemDecision.findUniqueOrThrow({ where: { id: until.id }, select: { lastDay: true } });
+  return { lastDay: lastDay === null ? null : lastDay.toISOString().slice(0, 10) };
 }
 
 /**

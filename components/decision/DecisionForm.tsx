@@ -765,6 +765,8 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
     // finished upload with two edits in one effect flush, and the second must build on the first, not on the old value.
     // A box that held text (typed now, or restored from a draft) stays when it is cleared.
     if (next.reason !== '' || latest.current.value.reason !== '') setReasonOpen(true);
+    // What a refused save said of the boxes of an exception goes with them.
+    if (next.exception === undefined) setErrors((e) => e.filter((x) => !x.field.startsWith('exception.')));
     latest.current = { ...latest.current, value: next, typed: true };
     setValue(next);
     // The discard line is about the version just deleted; the next edit starts a new one, so the line goes and the unsaved

@@ -1,6 +1,6 @@
 import type { OrgRole } from '@prisma/client';
 import { effectsOf, type AnswerEffect } from '@/lib/data/answerEffects';
-import { DECISION_SELECT, itemDecisionViews } from '@/lib/data/itemDecisions';
+import { DECISION_SELECT, itemDecisionViews, standingLimit } from '@/lib/data/itemDecisions';
 import { itemsOnPage } from '@/lib/data/itemPage';
 import { itemsWithStates, readItemInputs } from '@/lib/data/items';
 import { needsOwnerToSwitchOff } from '@/lib/data/itemWrites';
@@ -14,7 +14,7 @@ import { duePassed, isOver, type DuePoint } from '@/lib/findings/itemState';
 import { FindingIntegrityError } from '@/lib/findings/lines';
 import { EFFECTS_COPY as E } from '@/lib/question/effects/copy';
 import type { ExceptionDraft } from '@/lib/findings/exceptionBody';
-import type { QuestionItems, StandingDecision } from '@/lib/question/items';
+import { answerKey, type QuestionItems, type StandingDecision } from '@/lib/question/items';
 import type { ItemDecisionView } from '@/types/api';
 import type { LoadedQuestion } from '@/types/content';
 import type { CalendarDate } from '@/types/record';
@@ -44,7 +44,11 @@ function moment(due: DuePoint | null, questionId: string): string {
 /** What the save of an answer would do, in one or two sentences; null where the form asks about the decision that stands. */
 function sentenceOf(e: AnswerEffect, q: LoadedQuestion, older: boolean): string | null {
   if (e.asks !== undefined) return null;
-  if (e.how === 'stands') return E.stands;
+  if (e.how === 'stands') return E.stands(e.until == null ? null : formatDay(e.until));
+  if (e.also !== undefined) {
+    const { type, due, state: { state } } = e.also;
+    return `${sentenceOf({ ...e, also: undefined }, q, older) ?? ''} ${state === 'later' ? E.alsoLater(moment(due, q.id)) : E.also(FINDING_ITEMS_COPY.sections[type].name)}`.trim();
+  }
   if (e.item === undefined) return older ? `${e.how === 'settled' ? E.settled : E.none} ${E.olderStays}` : e.how === 'settled' ? E.settled : E.none;
   const { type, due, until, state: { state } } = e.item;
   const later = state === 'later' ? moment(due, q.id) : null;
@@ -81,8 +85,8 @@ export async function itemsOfQuestion(tx: TenantTx, a: { projectId: string; ques
     item === undefined ? undefined : itemsOnPage(tx, projectId, item.findingId, at).then((all) => all.find((i) => i.id === item.id)),
     tx.itemDecision.findMany({ where: { projectId, questionId: q.id, itemId: null }, select: DECISION_SELECT, orderBy: [{ receivedAt: 'asc' }, { number: 'asc' }] }),
   ]);
-  const last = limits.filter((l) => l.kind === 'cannot_establish').at(-1);
-  const limit = last === undefined || limits.some((l) => l.endsDecisionId === last.id) ? null : (await itemDecisionViews(tx, [last]))[0];
+  const stands = standingLimit(limits);
+  const limit = stands === undefined ? null : (await itemDecisionViews(tx, [stands]))[0];
   const standing: QuestionStanding | null = item === undefined || onPage === undefined || (onPage.decision ?? onPage.beside ?? onPage.ended) === null ? null
     : { state: onPage.state, due: onPage.due, decision: onPage.decision, beside: onPage.beside, ended: onPage.ended, findingId: item.findingId };
   return { form: a.canWrite ? await formOf() : null, standing, limit };
@@ -90,20 +94,26 @@ export async function itemsOfQuestion(tx: TenantTx, a: { projectId: string; ques
   async function formOf(): Promise<QuestionItems> {
     const effects = Object.entries(await effectsOf(tx, projectId, q, at, inputs));
     const checked = q.answerParts?.some((p) => p.id === 'result') === true;
-    const says = Object.fromEntries(effects.flatMap(([key, e]): Array<[string, string]> => {
+    const said = Object.fromEntries(effects.flatMap(([key, e]): Array<[string, string]> => {
       // The boxes of a waiver say what becomes of it, from what is typed in them.
       if (key === 'waived') return [];
       const s = key === 'done' && checked && e.how === 'none' ? E.chooseResult : sentenceOf(e, q, a.older);
       return s === null ? [] : [[key, s]];
     }));
+    // The result of a check stays chosen in the form under an answer that does not ask for it, and changes nothing there.
+    const results = effects.flatMap(([key]) => (key.startsWith('done:') ? [key.slice(5)] : []));
+    const says = { ...said, ...Object.fromEntries(['not_yet', 'not_applicable'].flatMap((status) => (said[status] === undefined ? [] : results.map((r) => [answerKey(status, r), said[status]])))) };
+    const never = effects.every(([, e]) => e.how === 'none');
     const asks = Object.fromEntries(effects.flatMap(([key, e]) => (e.asks === undefined ? [] : [[key, e.asks]])));
     const asked = effects.find(([, e]) => e.standing !== undefined)?.[1].standing;
     const d = onPage?.decision ?? null;
     if (asked !== undefined && d?.id !== asked) throw new FindingIntegrityError(`question page: the decision ${asked} that an answer to ${q.id} asks about is not the one that stands`);
     const waived = inputs.answers.at(-1)?.waived === true;
-    const waiver = onPage?.decision ?? onPage?.beside ?? onPage?.ended?.decision ?? null;
+    // One that somebody ended is not filled in: the next save would record it again.
+    const waiver = onPage?.decision ?? onPage?.beside ?? (onPage?.ended?.how === 'ended' ? null : onPage?.ended?.decision) ?? null;
     return {
-      says: { '': E.notChosen, ...says }, asks,
+      says: { '': never ? E.neverListed : E.notChosen, ...says }, asks,
+      ...(q.ruleBehind !== undefined && waits(q.due) && { notDue: true as const }),
       ...(asked !== undefined && d !== null && { standing: standingOf(d) }),
       ...(waived && waiver?.kind === 'exception' && { exception: exceptionBoxes(waiver) }),
       ...(a.role !== 'owner' && a.role !== 'admin' && await needsOwnerToSwitchOff(tx, projectId, q, at) && { notForYou: true as const }),
@@ -111,15 +121,20 @@ export async function itemsOfQuestion(tx: TenantTx, a: { projectId: string; ques
     };
   }
 
+  /** Whether the moment `due` has still to come for this project. */
+  function waits(due: DuePoint | null | undefined): boolean {
+    const project = inputs.projects.get(projectId);
+    return due != null && !duePassed(due, { stage: project?.stages.at(-1)?.value ?? null, dataCollectionStarted: project?.dataCollectionStarted ?? null });
+  }
+
   function standingOf(d: ItemDecisionView): StandingDecision {
     const kind = d.kind as StandingDecision['kind'];
     const day = d.lastDay === null ? null : formatDay(d.lastDay);
-    const project = inputs.projects.get(projectId);
     // Without the decision the question is open, or waits for its moment, as the rule of its state has it.
-    const waits = item !== undefined && item.type !== 'concern' && item.type !== 'general' && !duePassed(item.due, { stage: project?.stages.at(-1)?.value ?? null, dataCollectionStarted: project?.dataCollectionStarted ?? null });
+    const later = item !== undefined && item.type !== 'concern' && item.type !== 'general' && waits(item.due);
     return {
       id: d.id, kind, lastDay: d.lastDay, by: d.enteredBy.name, at: d.receivedAt, text: texts(d, kind === 'accepted' ? 'reason' : 'coverage'),
-      stays: kind === 'accepted' ? E.keeps.accepted(day as string) : E.keeps.exception(day), ends: `${E.ends[kind]} ${waits ? E.laterAgain(moment(item.due, q.id)) : E.openAgain}`,
+      stays: kind === 'accepted' ? E.keeps.accepted(day as string) : E.keeps.exception(day), ends: `${E.ends[kind]} ${later ? E.laterAgain(moment(item.due, q.id)) : E.openAgain}`,
     };
   }
 }

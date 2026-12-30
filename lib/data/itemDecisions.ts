@@ -38,7 +38,7 @@ import type { Actor, CalendarDate, Decider, OutsideRole, Stage, WriteOutcome } f
 export const DECISION_SELECT = {
   id: true, projectId: true, stage: true, questionId: true, itemId: true, findingId: true, number: true, kind: true, code: true, endsDecisionId: true, bearer: true, covers: true,
   goOn: true, decidedByUserId: true, decidedByRole: true, deciderRole: true, decidedOn: true, lastDay: true, lookAgainOn: true, texts: true, evidenceId: true,
-  enteredById: true, enteredByRole: true, receivedAt: true,
+  enteredById: true, enteredByRole: true, receivedAt: true, answerVersion: { select: { answerCode: true } },
 } satisfies Prisma.ItemDecisionSelect;
 type DecisionRow = Prisma.ItemDecisionGetPayload<{ select: typeof DECISION_SELECT }>;
 
@@ -60,7 +60,7 @@ export async function itemDecisionViews(tx: TenantTx, rows: readonly DecisionRow
   return rows.map((r): ItemDecisionView => {
     const decidedBy: DeciderView | null = r.decidedByUserId !== null ? { kind: 'member', user: person(r.id, r.decidedByUserId) }
       : r.decidedByRole !== null ? { kind: 'outside_role', role: r.decidedByRole as OutsideRole } : null;
-    const { decidedByUserId: _user, decidedByRole: _role, evidenceId, enteredById, receivedAt, texts, ...same } = r;
+    const { decidedByUserId: _user, decidedByRole: _role, evidenceId, enteredById, receivedAt, texts, answerVersion, ...same } = r;
     const linked: EvidenceItemView | null | undefined = evidenceId === null ? null : evidence.get(evidenceId);
     if (linked === undefined) throw new Error(`item decisions: decision ${r.id} links evidence ${evidenceId}, which has no evidence row`);
     return {
@@ -68,6 +68,7 @@ export async function itemDecisionViews(tx: TenantTx, rows: readonly DecisionRow
       decidedBy, decidedOn: dayOf(r.decidedOn), lastDay: dayOf(r.lastDay), lookAgainOn: dayOf(r.lookAgainOn),
       texts: texts === null ? null : JSON.parse(texts) as Record<string, string>, textsErased: erasedMark(erased.get(r.id), 'texts'),
       evidence: linked, enteredBy: person(r.id, enteredById), receivedAt: receivedAt.toISOString(),
+      ...(r.kind === 'exception' && answerVersion?.answerCode === 'waived' && { waiver: true as const }),
     };
   });
 }
@@ -293,6 +294,12 @@ async function acceptFinding(tx: TenantTx, ctx: OrgContext, actor: Actor, projec
   return (await itemDecisionViews(tx, [row]))[0];
 }
 
+/** The record that a question cannot be found out that stands: the last one, unless somebody ended it. `rows` in the order of their numbers. */
+export function standingLimit<R extends { id: string; kind: string; endsDecisionId: string | null }>(rows: readonly R[]): R | undefined {
+  const last = rows.filter((l) => l.kind === 'cannot_establish').at(-1);
+  return last === undefined || rows.some((l) => l.endsDecisionId === last.id) ? undefined : last;
+}
+
 /** A question whose answer cannot be found out: it changes no state and is printed as a limit. */
 async function recordLimit(tx: TenantTx, ctx: OrgContext, actor: Actor, projectId: string, req: Extract<ItemDecisionRequest, { kind: 'cannot_establish' }>, today: CalendarDate, request: Request): Promise<ItemDecisionView> {
   const content = runningContent();
@@ -307,6 +314,8 @@ async function recordLimit(tx: TenantTx, ctx: OrgContext, actor: Actor, projectI
   if ((answer?.number ?? null) !== req.answerNumber) {
     throw new AppError(409, 'answer_moved', DECISION_REFUSALS.answerMoved, { current: { questionId: q.id, answerNumber: answer?.number ?? 0 } satisfies AnswerMovedConflict });
   }
+  const limits = await tx.itemDecision.findMany({ where: { projectId, questionId: q.id, itemId: null }, select: { id: true, kind: true, endsDecisionId: true, number: true }, orderBy: { number: 'asc' } });
+  if ((standingLimit(limits)?.id ?? null) !== req.replaces) throw new AppError(409, 'decision_not_standing', DECISION_REFUSALS.notStanding);
   if (req.lookAgainOn < today) throw new ValidationFailed([{ field: 'lookAgainOn', message: M.lookAgainPast }]);
   if (req.goOn === null && stageNow(inputs, projectId) === 'deployed') throw new ValidationFailed([{ field: 'goOn', message: M.goOn }]);
   const role = await roleOfDecider(tx, req.decidedBy);
@@ -394,7 +403,9 @@ export async function endItemDecision(ctx: OrgContext, actor: Actor, a: EndDecis
 export type WithAnswer = { exception?: ExceptionBoxes; standing?: { decisionId: string; reply: 'yes' | 'no' | 'not_sure' } };
 
 /** The checks of an exception that comes with an answer, before anything is stored. */
-export async function checkExceptionOfAnswer(tx: TenantTx, projectId: string, x: ExceptionBoxes): Promise<void> {
+export async function checkExceptionOfAnswer(tx: TenantTx, projectId: string, x: ExceptionBoxes, evidenceIds: readonly string[]): Promise<void> {
+  // The letter stands among the records of the answer, where a reader of the answer looks for it.
+  if (x.evidenceId !== null && !evidenceIds.includes(x.evidenceId)) throw new ValidationFailed([{ field: 'exception.evidenceId', message: M.letterNotLinked }]);
   checkDays(x, eatDate(new Date()), M.grantedOnLater, 'exception.');
   await assertEvidenceLinkable(tx, projectId, x.evidenceId, 'exception.evidenceId');
 }
@@ -410,6 +421,13 @@ export function askedAbout(answer: RuleAnswer, onList: readonly ItemWithState[])
   const decisionId = item.state.by?.decision;
   if (decisionId === undefined) throw new Error(`item decisions: the state of item ${item.id} rests on no decision`);
   return { item, asks: worse !== undefined ? 'worse' : 'covers', decisionId };
+}
+
+/** Whether the question's latest answer has to say something about a decision that stands under it now. */
+export async function asksAboutDecision(tx: TenantTx, projectId: string, questionId: string): Promise<boolean> {
+  const inputs = await readItemInputs(tx, { projectIds: [projectId], questionIds: [questionId] });
+  const latest = inputs.answers.at(-1);
+  return latest !== undefined && askedAbout(latest, itemsWithStates(inputs, new Date()).filter((i) => !isOver(i.state.state))) !== null;
 }
 
 /**

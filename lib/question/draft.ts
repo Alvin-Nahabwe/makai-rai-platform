@@ -183,12 +183,14 @@ export function adoptDraft(
 
 /**
  * The draft once `sent` is saved: the person has checked it against today's question, so it no longer says what changed. When the
- * questions changed while the save was out, what `adoptDraft` found then is about the new ones and stays.
+ * questions changed while the save was out, what `adoptDraft` found then is about the new ones and stays. An exception that went with it is
+ * recorded: the next save does not record it again, but for a waiver, whose answer always brings it.
  */
-export function answerSaved(d: DecisionDraft, sent: Pick<DecisionDraft, 'contentSemver'>): DecisionDraft {
+export function answerSaved(d: DecisionDraft, sent: Pick<DecisionDraft, 'contentSemver' | 'exception'>): DecisionDraft {
   if (d.contentSemver !== sent.contentSemver) return d;
   const saved = { ...d };
   delete saved.sinceTyped;
+  if (!d.waived && JSON.stringify(d.exception) === JSON.stringify(sent.exception)) delete saved.exception;
   return saved;
 }
 
@@ -246,7 +248,7 @@ export function toSaveBody(
   const gate = data.question.type === 'gate';
   const parsed = declaredDateFromParts(d.date);
   const parts = gate ? undefined : partsToSend(d.parts, d.status, data.missingAfter ?? missingAfter(data.runningQuestion ?? {}));
-  const exception = d.waived ? d.exception ?? EMPTY_EXCEPTION : d.status === 'partly' || d.status === 'not_yet' ? d.exception : undefined;
+  const exception = d.waived ? d.exception ?? EMPTY_EXCEPTION : (d.status === 'partly' || d.status === 'not_yet') && (data.items === undefined || data.runningQuestion?.ruleBehind === 'exception') ? d.exception : undefined;
   // "Save all" has no list of findings: it sends the reply as it was given, and the server says whether it still fits.
   const stands = data.items === undefined || (askedOf(d, { items: data.items, runningQuestion: data.runningQuestion ?? {} }) !== null && d.standing?.decisionId === data.items.standing?.id);
   return {

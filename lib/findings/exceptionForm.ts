@@ -35,10 +35,14 @@ export function exceptionErrors(x: ExceptionDraft, today: CalendarDate): FieldEr
   return errors;
 }
 
-/** What the page will say once the exception is saved, and from which day the question is open again; null while the person has not said enough. */
-export function exceptionWill(x: Pick<ExceptionDraft, 'covers' | 'lastDay' | 'noLastDay'>): string | null {
+/**
+ * What the page will say once the exception is saved, and from which day the question is open again; null while the person has not said enough
+ * or a day cannot be saved. `notDue`: the moment of the question has not come, so it is not open without the exception either.
+ */
+export function exceptionWill(x: Pick<ExceptionDraft, 'covers' | 'lastDay' | 'noLastDay'>, today: CalendarDate, notDue = false): string | null {
   if (x.covers === '') return null;
-  if (x.covers !== 'all') return C.willPart;
+  if (x.covers !== 'all') return notDue ? C.willPartLater : C.willPart;
   const last = exceptionDay(x.lastDay);
-  return x.noLastDay ? C.willAllNoDay : last === null ? null : C.willAll(formatDay(last), formatDay(new Date(Date.parse(`${last}T00:00:00.000Z`) + 86_400_000).toISOString().slice(0, 10)));
+  if (x.noLastDay) return untouched(x.lastDay) ? C.willAllNoDay : null;
+  return last === null || last < today ? null : notDue ? C.willAllLater(formatDay(last)) : C.willAll(formatDay(last), formatDay(new Date(Date.parse(`${last}T00:00:00.000Z`) + 86_400_000).toISOString().slice(0, 10)));
 }

@@ -169,7 +169,7 @@ export type ItemDecisionRequest =
   )
   | Decided & { kind: 'not_examining'; items: ItemSeen[]; goOnWithout: string; bringBack: string; lastDay: CalendarDate | null }
   | Decided & { kind: 'no_longer_applies'; items: ItemSeen[]; code: 'not_done_any_more' | 'recorded_by_mistake' }
-  | Decided & { kind: 'cannot_establish'; questionId: string; answerNumber: number | null; leavesOpen: string; lookAgainOn: CalendarDate; goOn: 'gap_stated' | 'replace' | 'retire' | null };
+  | Decided & { kind: 'cannot_establish'; questionId: string; answerNumber: number | null; leavesOpen: string; lookAgainOn: CalendarDate; goOn: 'gap_stated' | 'replace' | 'retire' | null; replaces: string | null };
 /** The body of POST .../exceptions. */
 export type ExceptionRequest = ExceptionBoxes & { requestId: string; items: ItemSeen[] };
 /** The body of POST .../item-decisions/[decisionId]/end. */
@@ -181,6 +181,8 @@ export interface ItemDecisionView {
   decidedBy: DeciderView | null; deciderRole: OrgRole | null; decidedOn: CalendarDate | null; lastDay: CalendarDate | null; lookAgainOn: CalendarDate | null;
   texts: Record<string, string> | null; textsErased: ErasedMark | null; evidence: EvidenceItemView | null;
   enteredBy: UserRef; enteredByRole: OrgRole; receivedAt: UtcInstant;
+  /** The exception came with the answer that a body waived what is missing. */
+  waiver?: true;
 }
 /** `ApiErrorBody.current` of 409 `item_over`: what became of the item. Of 409 `answer_moved`: the question's latest answer. */
 export interface ItemOverConflict { itemId: string; state: ItemStateName }

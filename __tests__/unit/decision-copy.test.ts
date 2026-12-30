@@ -6,6 +6,7 @@ import {
 } from '@/lib/decision/copy';
 import { DECISION_FORM_COPY } from '@/lib/decision/form/copy';
 import { DECISION_OUTCOME_COPY } from '@/lib/decision/outcome/copy';
+import { WITHDRAWAL_OUTCOME_COPY } from '@/lib/decision/withdrawal/copy';
 import { QUESTION_COPY } from '@/lib/question/copy';
 import { TERM_STATUS, TERM_DONE, TERM_NOT_APPLICABLE, TERM_NOT_YET, TERM_PARTLY, TERM_PERSONAL_DATA_QUESTION_SCOPE_QUESTION } from '@/lib/vocabulary/terms';
 
@@ -177,7 +178,7 @@ describe('lib/decision/outcome/copy.ts', () => {
   });
 
   it('the withdrawal lines', () => {
-    expect(DECISION_OUTCOME_COPY.withdraw).toEqual({
+    expect(WITHDRAWAL_OUTCOME_COPY).toEqual({
       withdrawing: 'Withdrawing...',
       withdrawn: 'Withdrawn. The question has no current decision.',
       maybeArrived: 'We did not get a clear reply, so we do not know whether the decision was withdrawn. Select Retry. It will not withdraw twice.',

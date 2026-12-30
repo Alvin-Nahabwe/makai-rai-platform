@@ -127,12 +127,13 @@ export async function loadQuestionPanel(
   const canWrite = can(ctx.role, 'decision:write') && !archived;
   const [history, { link, about }] = await Promise.all([
     decisionHistory(ctx, p.projectId, p.questionId),
+    // Everything as it was at one moment: a decision recorded between two of these reads would make them contradict each other.
     withOrg(ctx, async (tx) => {
       const link = await linkOf(tx);
       return { link, about: !usesTypedFindings(running) ? null : await itemsOfQuestion(tx, {
         projectId: p.projectId, question: runningQuestion, role: ctx.role, canWrite, older: link !== null && link.kind !== 'item', at: new Date(),
       }) };
-    }),
+    }, { isolationLevel: 'RepeatableRead' }),
   ]);
   async function linkOf(tx: TenantTx): Promise<{ kind: 'area'; findingId: string; areaName: string } | { kind: 'item'; findingId: string } | { kind: 'earlier'; findingId: string; closable: boolean } | null> {
     const found = await questionFindingLink(tx, p.projectId, p.questionId);

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WithdrawConfirm } from '@/components/decision/WithdrawConfirm';
 import { WithdrawDecision, type WithdrawDecisionProps } from '@/components/decision/WithdrawDecision';
 import { FORM_ON_DEMAND_COPY as D, WITHDRAW_COPY as C } from '@/lib/decision/copy';
-import { WITHDRAW_TEXT } from '@/lib/question/saveOutcome';
+import { WITHDRAW_TEXT } from '@/lib/question/withdrawOutcome';
 import type { DecisionVersionView } from '@/types/api';
 
 /** The withdrawal's confirmation is fetched when somebody asks for it (FR-DEC-08, NFR-PERF-01): the button, what it says while it waits, and where the focus goes. */

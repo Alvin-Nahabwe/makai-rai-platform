@@ -19,7 +19,7 @@ import { assertHeldWhole } from '@/lib/data/lostParts';
 import { idempotentWrite } from '@/lib/data/idempotency';
 import { isUniqueViolation, uniqueViolationIndex } from '@/lib/data/pgErrors';
 import { onShortfallSaved, type RaisedFinding } from '@/lib/data/findings';
-import { checkExceptionOfAnswer, decideWithAnswer, logDecisions } from '@/lib/data/itemDecisions';
+import { asksAboutDecision, checkExceptionOfAnswer, decideWithAnswer, logDecisions } from '@/lib/data/itemDecisions';
 import { logRaised as logItemsRaised, needsOwnerToSwitchOff, raiseItem, raiseSwitchedOn, type RaisedItem } from '@/lib/data/itemWrites';
 import { standsUnder } from '@/lib/data/answerEffects';
 import { usesTypedFindings } from '@/lib/content/typedFindings';
@@ -282,7 +282,7 @@ async function checkSave(
     if (a.exception !== undefined) {
       if (question.ruleBehind !== 'exception') errors.push({ field: 'exception', message: DECISION_FIELDS_COPY.noException });
       else if (a.status !== 'partly' && a.status !== 'not_yet') errors.push({ field: 'exception', message: DECISION_FIELDS_COPY.exception });
-      else await intoErrors(errors, () => checkExceptionOfAnswer(tx, a.projectId, a.exception as ExceptionBoxes));
+      else await intoErrors(errors, () => checkExceptionOfAnswer(tx, a.projectId, a.exception as ExceptionBoxes, a.evidenceIds));
     }
     const parsed = parseParts(a.parts, question, a.status);
     if ('errors' in parsed) errors.push(...parsed.errors);
@@ -322,10 +322,10 @@ const sameSet = (x: readonly string[], y: readonly string[]) => x.length === y.l
  * FR-DEC-01: the save repeats version `cur` in every field, the declared date and the content version included. The
  * evidence is compared last, and read only then: a save that differs in any other field never needs it.
  */
-async function repeats(tx: TenantTx, cur: VersionColumns, a: SaveDecisionRequest, parts: AnswerParts | null, contentVersionId: string): Promise<boolean> {
+async function repeats(tx: TenantTx, projectId: string, cur: VersionColumns, a: SaveDecisionRequest, parts: AnswerParts | null, contentVersionId: string): Promise<boolean> {
   const decider = a.decidedBy.kind === 'member' ? { user: a.decidedBy.userId, role: null } : { user: null, role: a.decidedBy.role };
-  // An exception, or a reply that ends a decision, is something new even beside the same answer.
-  if (a.exception !== undefined || a.standing !== undefined) return false;
+  // An exception is something new even beside the same answer, and so is a reply about a decision that the answer has to be asked about.
+  if (a.exception !== undefined || (a.standing !== undefined && await asksAboutDecision(tx, projectId, a.questionId))) return false;
   const othersRepeat = cur.status === a.status && (cur.answerCode === 'waived') === (a.waived === true) && cur.scopeAnswer === a.scopeAnswer && sameSet(cur.optionsInPlace, a.optionsInPlace)
     && cur.reasonCode === a.reasonCode && cur.reason === storedReason(a.reason)
     && canonicalJson(cur.partCodes) === canonicalJson(parts === null ? null : parts.codes) && cur.partTexts === (parts === null ? null : partTextsJson(parts.texts))
@@ -377,7 +377,7 @@ export async function saveDecision(
       }
       if (current !== null) await assertHeldWhole(tx, current, content);
       if (parts === 'absent') throw new ValidationFailed([{ field: 'form', message: REQUEST_MESSAGES.parts }]);
-      if (current !== null && current.status !== 'withdrawn' && await repeats(tx, current, a, parts, content.contentVersionId)) {
+      if (current !== null && current.status !== 'withdrawn' && await repeats(tx, a.projectId, current, a, parts, content.contentVersionId)) {
         throw new ValidationFailed([{ field: 'form', message: M11.unchanged(current.versionNumber) }]);
       }
       const loaded = loadContent(content.semver);

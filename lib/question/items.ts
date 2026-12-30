@@ -24,6 +24,8 @@ export interface QuestionItems {
   standing?: StandingDecision;
   /** What the boxes open with on an answer that a body waived. */
   exception?: ExceptionDraft;
+  /** The moment from which the question counts has not come: without an exception it would wait, and not be open. */
+  notDue?: true;
   /** This person may not say that the question does not apply: only an owner or admin may. */
   notForYou?: true;
   /** This person may record that the question cannot be found out. `inUse`: people rely on the system, so the form asks what happens. */

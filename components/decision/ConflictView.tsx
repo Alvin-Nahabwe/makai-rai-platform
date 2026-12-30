@@ -97,10 +97,12 @@ const rowsOfParts = (v: Parameters<typeof partRows>[0], question: ConflictViewPr
 /** An exception in one row, each box by its name; an empty required box says so. */
 function exceptionText(x: ExceptionDraft): string {
   const [granted, last] = [exceptionDay(x.decidedOn), exceptionDay(x.lastDay)];
+  const typed = (d: ExceptionDraft['lastDay']): string => [d.day, d.month, d.year].map((t) => t.trim() || '?').join('/').replace('?/?/?', X.empty);
   const covers = { all: EXCEPTION_COPY.coversAll, part: EXCEPTION_COPY.coversPart, not_sure: EXCEPTION_COPY.coversNotSure, '': X.empty }[x.covers];
   return [
-    `${X.body}: ${x.body.trim() || X.empty}`, `${X.coverage}: ${x.coverage.trim() || X.empty}`, `${X.covers}: ${covers}`, granted === null ? `${X.noGranted}: ${X.empty}` : X.granted(formatDay(granted)),
-    x.noLastDay ? X.noLastDay : `${X.lastDay}: ${last === null ? X.empty : formatDay(last)}`, ...(x.reference.trim() === '' ? [] : [`${X.reference}: ${x.reference.trim()}`]),
+    `${X.body}: ${x.body.trim() || X.empty}`, `${X.coverage}: ${x.coverage.trim() || X.empty}`, `${X.covers}: ${covers}`, granted === null ? `${X.noGranted}: ${typed(x.decidedOn)}` : X.granted(formatDay(granted)),
+    x.noLastDay ? X.noLastDay : `${X.lastDay}: ${last === null ? typed(x.lastDay) : formatDay(last)}`, ...(x.reference.trim() === '' ? [] : [`${X.reference}: ${x.reference.trim()}`]),
+    `${X.letter}: ${x.evidenceId === null ? X.notLinked : X.linked}`,
   ].map((t) => (t.endsWith('.') ? t : `${t}.`)).join(' ');
 }
 

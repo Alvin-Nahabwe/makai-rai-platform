@@ -5,6 +5,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { useLayoutEffect, useState, type ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { panelQuestion } from '@/lib/question/panelQuestion';
+import { EXCEPTION_COPY } from '@/lib/findings/exception/copy';
+import { exceptionErrors, exceptionWill } from '@/lib/findings/exceptionForm';
 import type { ExceptionDraft } from '@/lib/findings/exceptionBody';
 import type { QuestionItems } from '@/lib/question/items';
 import type { DecisionDraft } from '@/lib/question/draft';
@@ -19,7 +21,7 @@ const { DecisionFields, fieldTarget } = await import('@/components/decision/Deci
 const OnDemand = await import('@/components/decision/AnswerPartsOnDemand');
 await OnDemand.loadAnswerParts();
 const { answerDiffers, consequenceOf } = await import('@/components/decision/DecisionForm');
-const { draftErrors, draftFromCurrent, isDraftValue, patchDraft, toSaveBody } = await import('@/lib/question/draft');
+const { answerSaved, draftErrors, draftFromCurrent, isDraftValue, patchDraft, toSaveBody } = await import('@/lib/question/draft');
 
 const V = '0.0.8-fixture';
 const bank = JSON.parse(readFileSync(`__tests__/fixtures/content/${V}/questionBank.json`, 'utf8')) as QuestionBankFile;
@@ -41,6 +43,7 @@ const panel = (id: string, more: Partial<QuestionPanelData> = {}): QuestionPanel
     openFinding: null, consequence: { kind: 'none' }, gateAnswer: null, contentSemver: V, orgId: 'o1', items: ITEMS, ...more,
   };
 };
+const TODAY_DATE = '2026-12-30';
 const TODAY = { day: '30', month: '12', year: '2026' };
 const NOW = new Date('2026-12-30T12:00:00Z');
 const LETTER = { id: 'e1', kind: 'file', fileName: 'waiver.pdf', url: null, label: null } as unknown as DecisionVersionView['evidence'][number];
@@ -250,4 +253,61 @@ it('content whose findings have no types draws the form without any of this', ()
   const data = panel('Q-PP-13', { items: undefined });
   const html = renderToStaticMarkup(<DecisionFields data={data} value={draft(data, { status: 'partly' })} errors={[]} disabled={false} onChange={() => {}} whoWhenOpen={false} onOpenWhoWhen={() => {}} />);
   for (const no of ['waived', 'exception', 'standing', 'Owner or Admin']) expect(html).not.toContain(no);
+});
+
+describe('an exception that belongs to another answer or was saved already', () => {
+  const data = panel('Q-PP-13', { current: saved({ waived: true }), items: { ...ITEMS, exception: X } });
+  it('the saved waiver\'s boxes stay behind also after the page loaded again, or a kept draft came back', () => {
+    const again = JSON.parse(JSON.stringify(data)) as QuestionPanelData;
+    render(<Host data={again} start={draft(data)} />);
+    fireEvent.click(document.getElementById('decision-status-partly')!);
+    expect(latest.exception).toBeUndefined();
+  });
+  it('boxes that the person changed go with them', () => {
+    render(<Host data={data} start={{ ...draft(data), exception: { ...X, body: 'Another body' } }} />);
+    fireEvent.click(document.getElementById('decision-status-partly')!);
+    expect(latest.exception?.body).toBe('Another body');
+  });
+  it('is not sent for a question that takes none any more', () => {
+    expect(toSaveBody(draft(PLAIN, { status: 'partly', exception: X }), PLAIN, 1).exception).toBeUndefined();
+    expect(toSaveBody(draft(SAFEGUARD, { status: 'partly', exception: X }), SAFEGUARD, 1).exception).toBeDefined();
+  });
+  it('is not recorded a second time by what was typed while it was saved', () => {
+    const sent = draft(SAFEGUARD, { status: 'partly', exception: X });
+    expect(answerSaved({ ...sent, reason: 'More.' }, sent).exception).toBeUndefined();
+    expect(answerSaved({ ...sent, exception: { ...X, body: 'Another' } }, sent).exception?.body).toBe('Another');
+    // The answer that a body waived it always comes with its waiver.
+    expect(answerSaved({ ...sent, status: 'not_yet', waived: true, reason: 'More.' }, sent).exception).toEqual(X);
+  });
+});
+
+describe('what the boxes say will happen', () => {
+  const will = (x: Partial<ExceptionDraft>, notDue = false) => exceptionWill({ ...X, ...x }, TODAY_DATE, notDue);
+  it('for a question that is due', () => {
+    expect(will({})).toBe(EXCEPTION_COPY.willAll('31 Jan 2028', '1 Feb 2028'));
+    expect(will({ covers: 'part' })).toBe(EXCEPTION_COPY.willPart);
+  });
+  it('for one whose moment has not come: it does not call it open', () => {
+    expect(will({}, true)).toBe(EXCEPTION_COPY.willAllLater('31 Jan 2028'));
+    expect(will({ covers: 'part' }, true)).toBe(EXCEPTION_COPY.willPartLater);
+    expect(will({ noLastDay: true, lastDay: { day: '', month: '', year: '' } }, true)).toBe(EXCEPTION_COPY.willAllNoDay);
+  });
+  it('nothing while the days cannot be saved', () => {
+    expect(will({ lastDay: { day: '1', month: '3', year: '2024' } })).toBeNull();
+    expect(will({ noLastDay: true })).toBeNull();
+  });
+  it('a last day that has passed is refused in the form', () => {
+    expect(exceptionErrors({ ...X, lastDay: { day: '1', month: '3', year: '2026' } }, TODAY_DATE).map((e) => e.field)).toEqual(['lastDay']);
+  });
+  it('is said on the question page by what the server knows of the moment', () => {
+    render(<Host data={panel('Q-PP-14', { items: { ...ITEMS, notDue: true } })} start={draft(SAFEGUARD, { status: 'partly', exception: { ...X, covers: 'part' } })} />);
+    expect(screen.getByText(EXCEPTION_COPY.willPartLater)).toBeTruthy();
+  });
+});
+
+it('sends a reply only about the decision that stands now', () => {
+  const data = panel('Q-PP-18', { items: { says: {}, asks: { partly: 'worse' }, standing: { id: 'new' } as never } });
+  const d = draft(data, { status: 'partly' });
+  expect(toSaveBody({ ...d, standing: { decisionId: 'old', reply: 'no' } }, data, 1).standing).toBeUndefined();
+  expect(toSaveBody({ ...d, standing: { decisionId: 'new', reply: 'no' } }, data, 1).standing).toEqual({ decisionId: 'new', reply: 'no' });
 });

@@ -42,7 +42,7 @@ export async function raiseItem(tx: TenantTx, ctx: OrgContext, version: Version,
   // Until the question has an item, an acceptance from before findings had types stands against an answer that is no worse. A problem that
   // was found, and a "Yes" that says too little, are news whatever was accepted; and an exception that comes with the answer needs an item to
   // stand on, which it then keeps from being open.
-  if (inputs.items.length === 0 && !withException && type !== 'concern' && own.status !== 'done' && await acceptanceStands(tx, { ...version, status: own.status })) return null;
+  if (inputs.items.length === 0 && !withException && type !== 'concern' && own.status !== 'done' && await acceptanceStands(tx, { ...version, status: own.status }) !== null) return null;
   return insertItem(tx, ctx, { ...version, type, area: q.primaryArea, kind: ruleKindOf(q), ruleBehind: q.ruleBehind ?? null, due: q.due ?? null }, inputs, own, request);
 }
 

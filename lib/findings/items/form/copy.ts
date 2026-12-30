@@ -17,7 +17,7 @@ export const DECIDE_COPY = Object.freeze({
   replaces: (standing: string): string => `${standing}. What you record here replaces that decision.`,
   fixed: 'Have you fixed it? Then do not use this form.',
   fixedLink: 'Answer the question again',
-  comesBack: 'Your last answer does not say what the check showed, so the question is then listed under "Not examined, or no clear result".',
+  comesBack: 'Your last answer gives no clear result, so the question is then listed under "Not examined, or no clear result".',
   affected: 'Who is affected if it goes wrong? (required)',
   project: 'Our own project', projectHint: 'For example, lost time or a model that has to be trained again. This ends when people start to use the system.',
   others: 'Other people', othersHint: 'For example, patients or the people in the data. Somebody in charge has to have accepted it for them.',
@@ -57,8 +57,8 @@ export const DECIDE_COPY = Object.freeze({
   cancel: 'Cancel',
   confirm: Object.freeze({ title: 'End this for good?', consequence: 'You cannot undo it.', action: 'End it for good' }),
   saving: 'Saving...', slow: 'Still saving. No reply yet. What you typed is still in the form.',
-  /** What the form was about is not open any more. */
   /** The project's form changed, and this decision is not possible any more. */
   barredNow: 'Not saved. Your project form changed, and this decision is not possible any more. The page says why. You can copy your text, then cancel.',
+  /** What the form was about is not open any more. */
   nothingLeft: 'Not saved. Nothing in this form is open any more. The page now shows what became of it. You can copy your text, then cancel.',
 });

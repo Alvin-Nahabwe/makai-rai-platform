@@ -4,7 +4,6 @@ import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { FormOnDemand } from '@/components/decision/FormOnDemand';
 import type { KeptWithdrawal, WithdrawConfirmProps } from '@/components/decision/WithdrawConfirm';
 import { WITHDRAW_COPY } from '@/lib/decision/copy';
-import { WITHDRAW_TEXT } from '@/lib/question/saveOutcome';
 import type { DecisionVersionView } from '@/types/api';
 import type { Stage } from '@/types/record';
 import '@/components/question/workspaceStyles';
@@ -26,7 +25,9 @@ const fetchConfirm: NonNullable<WithdrawDecisionProps['load']> = () => import('@
  * `role="status"`.
  */
 export function WithdrawDecision({ load = fetchConfirm, ...p }: WithdrawDecisionProps): ReactElement | null {
-  const [status, setStatus] = useState('');
+  // `done`: the line says that the decision was withdrawn.
+  const [{ text: status, done }, setLine] = useState({ text: '', done: false });
+  const setStatus = (text: string, withdrawn = false): void => setLine({ text, done: withdrawn });
   const [kept, setKept] = useState<KeptWithdrawal>({ code: '', reason: '', retry: { requestId: null, sentBody: null } });
   const [seenCurrentId, setSeenCurrentId] = useState(p.current.id);
   const result = useRef<HTMLParagraphElement | null>(null);
@@ -40,14 +41,14 @@ export function WithdrawDecision({ load = fetchConfirm, ...p }: WithdrawDecision
   // focused without a scroll and brought into view at once (instant), above the save bar by the page's scroll padding,
   // and again on the next frame in case layout moved after this commit.
   useEffect(() => {
-    if (status !== WITHDRAW_TEXT.withdrawn) return;
+    if (!done) return;
     const line = result.current;
     if (line === null) return;
     line.focus({ preventScroll: true });
     const show = () => { if (document.activeElement === line) line.scrollIntoView({ block: 'nearest', behavior: 'instant' }); };
     show();
     requestAnimationFrame(show);
-  }, [status, p.current.id]);
+  }, [done, p.current.id]);
 
   // A later version that is not a withdrawal (a new decision saved after one) makes the last result stale.
   if (p.current.id !== seenCurrentId) {

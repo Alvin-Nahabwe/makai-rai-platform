@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { loadContent } from '@/lib/content/loader';
 import { heldBeyond, PARTS_NOT_HELD } from '@/lib/decision/heldBeyond';
-import { statusForOutcome, withdrawOutcome } from '@/lib/question/saveOutcome';
+import { statusForOutcome } from '@/lib/question/saveOutcome';
+import { withdrawOutcome } from '@/lib/question/withdrawOutcome';
 
 /** An answer that the running questions cannot hold whole must not be replaced, withdrawn or sealed (FR-DEC-01). */
 const of = (v: string, q: string) => ({ semver: v, question: loadContent(v).questions.get(q) });
