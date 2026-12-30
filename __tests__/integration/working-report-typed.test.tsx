@@ -166,11 +166,10 @@ describe('what is open', () => {
     await stageIs(fx, p, 'testing');
     await answer(fx, p, 'Q-PP-04', { status: 'done', result: 'concern' });
     const first = await report();
-    expect(first.paper).not.toContain('appear here');
-    expect(first.html).not.toContain('appear here');
+    for (const text of [first.paper, plain(first.html)]) expect(text).not.toContain('once experts approve');
     await answer(fx, p, 'Q-PP-15', { status: 'partly' });
     const next = await report();
-    expect(plain(next.html)).toMatch(/controls.*risk areas/i);
+    for (const text of [next.paper, plain(next.html)]) expect(text).toContain('once experts approve');
     expect(undefinedTerms(next.summary, htmlOf)).toEqual([]);
   });
 });
@@ -180,11 +179,12 @@ it('what is open stands above the questions that nobody answered, on page 1 and 
   await answer(fx, p, 'Q-PP-04', { status: 'done', result: 'concern' });
   const { summary: s, html, paper } = await report();
   expect(s.notDue).toBeGreaterThan(0);
-  for (const text of [plain(html), paper, plain(endOf(s, 'pre-processing'))]) {
+  const end = plain(endOf(s, 'pre-processing'));
+  for (const text of [plain(html), paper, end]) {
     const [open, due, later] = [text.indexOf('Problems found'), text.indexOf('should be answered by now'), text.indexOf('not due yet')];
     expect(open).toBeGreaterThan(-1);
     expect(due).toBeGreaterThan(open);
-    if (later > -1) expect(later).toBeGreaterThan(due);
+    if (text !== end) expect(later).toBeGreaterThan(due);
   }
   expect(paper.indexOf('not due yet')).toBeLessThan(paper.indexOf('Recorded as done'));
 });
