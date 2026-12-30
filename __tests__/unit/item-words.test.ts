@@ -4,7 +4,7 @@ import type { FindingItemView } from '@/types/api';
 
 /** What the findings pages say about how an open question stands (FR-FND-01), from the state that the rule gave it. */
 const item = (over: Partial<FindingItemView> & { state: FindingItemView['state'] }): FindingItemView =>
-  ({ id: 'i', questionId: 'Q', sentence: 'S.', raisedBy: 1, due: null, until: null, found: null, ...over });
+  ({ id: 'i', questionId: 'Q', sentence: 'S.', raisedBy: 1, due: null, until: null, found: null, endedAlone: null, ...over });
 
 describe('how a question stands, in words', () => {
   it.each([

@@ -1,3 +1,4 @@
+import type { StandingKind } from '@/lib/findings/decisionEnds';
 import type { DuePoint } from '@/lib/findings/itemState';
 import type { SectionKey } from '@/lib/findings/sections';
 
@@ -30,13 +31,22 @@ export const FINDING_ITEMS_COPY = Object.freeze({
     general: { name: 'Not finished', what: 'Each of these questions asks about several things together, so a finding here can mean any of them.' },
     before: { name: 'Open findings from an earlier version', what: 'These were listed before findings were sorted by what is the matter. When you answer one of their questions again and something is still missing, the question moves to a new finding.' },
     team: { name: 'Raised by the team', what: 'Your team wrote these down itself.' },
-    again: { name: 'Accepted risks to check again', what: 'These still count as closed. Each has no last day, or its day to check again has come. Accept it again with a last day, or reopen it.' },
+    again: { name: 'Decisions to check again', what: null },
     accepted: { name: 'Accepted as a risk', what: 'These are not solved. Your team decided to live with each risk until the day shown.' },
     exception: { name: 'Under an exception', what: 'A body with the authority decided that your project may go on without what is missing here. When an exception ends, its question is open again.' },
     not_examining: { name: 'Decided not to examine', what: 'Your team does not know these, and decided to go on without finding out for now.' },
     later: { name: 'Not due yet', what: 'These count as open once your project form says that their moment has come.' },
     closed: { name: 'Closed', what: null },
   } satisfies Record<SectionKey, { name: string; what: string | null }>),
+  /** The two groups of "Decisions to check again", and how a decision ended that nobody ended. */
+  check: Object.freeze({
+    ending: { name: 'Ending soon, or just ended', what: 'Each of these ends within 30 days, or ended in the last 30. When one ends, what it was about comes back on your list.' },
+    undated: { name: 'Accepted before every risk had a last day', what: 'These still count as closed. Each has no last day, or its day to check again has come. Accept it again with a last day, or reopen it.' },
+    ended: (kind: StandingKind, how: 'last_day' | 'first_use', day: string): string => {
+      const what = { accepted: 'The acceptance', exception: 'The exception', not_examining: 'The decision not to examine it' }[kind];
+      return how === 'last_day' ? `${what} ended after ${day}, its last day.` : `${what} ended on ${day}, when your project form said that the system is in use.`;
+    },
+  }),
   /** How a question stands, said before or beside its sentence. */
   state: Object.freeze({
     open: 'Open',

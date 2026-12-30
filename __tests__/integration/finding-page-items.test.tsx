@@ -100,7 +100,7 @@ describe('a decision on the page', () => {
     await answer(fx, p, 'Q-PP-13', { status: 'not_yet', waived: true });
     await answer(fx, p, 'Q-PP-13', { status: 'withdrawn' });
     const t = text(await load({ q: 'Q-PP-13' }));
-    expect(t).toMatch(/An exception was recorded on .+?\. That ended on .+?, when the answer was withdrawn\./);
+    expect(t).toMatch(/A waiver was recorded on .+?\. That ended on .+?, when the answer was withdrawn\./);
     expect(t).not.toContain('Withdrawn"');
   });
   it('that ended can still be read: who carried it, who decided, why and until when', async () => {

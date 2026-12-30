@@ -187,8 +187,11 @@ async function findingViews(tx: TenantTx, records: readonly FindingRecord[], tod
   if (records.length === 0) return [];
   const person = await people(tx, records.map((r) => r.finding.raisedById));
   const areas = await areaSummaries(tx, records);
-  return records.map(({ finding: f, current, state, items }): FindingView => {
+  return records.map((r): FindingView => {
+    const { finding: f, current, state, items } = r;
     const open = current.filter(isOpenWork);
+    const last = r.old.acceptances.at(-1);
+    const ended = state === 'open' && last !== undefined && last.findingSeq > reopenedAt(r) ? last.endedAlone : null;
     const area = areas.get(f.id);
     return {
       id: f.id, projectId: f.projectId, stage: f.stage as Stage, source: parseFindingSource(f.source), questionId: f.questionId,
@@ -197,7 +200,8 @@ async function findingViews(tx: TenantTx, records: readonly FindingRecord[], tod
       openMitigations: open.length, hasNoMitigation: open.length === 0,
       overdueMitigations: current.filter((m) => isOverdue({ status: m.status as MitigationStatus, dueDate: day(m.dueDate) }, state, today)).length,
       ...(area === undefined ? {} : { area }),
-      ...(items.length === 0 ? {} : { items: { type: items[0].type, list: items.map((i) => ({ id: i.id, questionId: i.questionId, sentence: itemSentence(i), state: i.state, raisedBy: i.raisedBy, due: i.due, until: i.until, found: i.found })) } }),
+      ...(items.length === 0 ? {} : { items: { type: items[0].type, list: items.map((i) => ({ id: i.id, questionId: i.questionId, sentence: itemSentence(i), state: i.state, raisedBy: i.raisedBy, due: i.due, until: i.until, found: i.found, endedAlone: i.endedAlone })) } }),
+      ...(last === undefined || (state !== 'accepted' && ended === null) ? {} : { acceptance: { until: state === 'accepted' ? last.lastDay : null, endedAlone: ended } }),
     };
   });
 }
@@ -797,6 +801,10 @@ export async function listFindings(
     tx, await loadRecords(tx, stage === undefined ? { projectId } : { projectId, stage }), today ?? eatDate(new Date()),
   ));
 }
+
+/** The findings with these ids, as the lists show them, in the caller's transaction. */
+export const findingViewsOf = async (tx: TenantTx, ids: readonly string[], today: CalendarDate): Promise<FindingView[]> =>
+  findingViews(tx, await loadRecords(tx, { id: { in: [...ids] } }), today);
 
 /** The findings of the project with these ids, as the list shows them. */
 export async function findingsById(ctx: OrgContext, projectId: string, ids: readonly string[]): Promise<FindingView[]> {

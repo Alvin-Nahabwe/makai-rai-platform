@@ -5,6 +5,8 @@ import type { OrgRole } from '@prisma/client';
 import type { Identity } from '@/lib/auth/identity';
 import { addMitigation, listFindings } from '@/lib/data/findings';
 import { loadFindingsPage, type FindingsPageData } from '@/lib/findings/pageData';
+import { eatDate } from '@/lib/followup/overdue';
+import { formatDay } from '@/lib/format/dates';
 import type { Stage } from '@/types/record';
 import { decode } from '@/__tests__/helpers/markup';
 import { firstUseProblems } from '../helpers/firstUseMarkup';
@@ -135,4 +137,36 @@ describe('the findings page, sorted by what is the matter', () => {
     await addMitigation(ctxFor(fx, 'owner'), { userId: fx.members.owner.userId, role: 'owner' }, { ...b, projectId: p.id, findingId: f.id }, 'digest');
     expect(parts(markup(await load())).not_in_place).toContain('A mitigation is done, but the question has not been answered again');
   });
+});
+
+describe('decisions to check again', () => {
+  const soon = (n: number) => eatDate(new Date(Date.now() + n * 86_400_000));
+  it('lists what ends soon above what somebody decided, each with its end and a link to its finding', async () => {
+    const q = await addProject(fx);
+    await stageIs(fx, q.id, 'testing');
+    await answer(fx, q.id, 'Q-IP-05', { status: 'not_yet' });
+    await decide(fx, q.id, 'Q-IP-05', 'accepted', { lastDay: soon(5) });
+    await answer(fx, q.id, 'Q-PP-14', { status: 'partly' }, { extra: { exception: { ...BOXES, lastDay: soon(3), noLastDay: false } } });
+    const d = await load({ projectId: q.id });
+    expect(d.toCheck.map((x) => [x.kind, x.until])).toEqual([['exception', soon(3)], ['accepted', soon(5)]]);
+    const html = markup(d);
+    const again = parts(html).again;
+    expect(again).toMatch(/^Decisions to check again Accepted risk/);
+    expect(again).toContain('Ending soon, or just ended Each of these ends within 30 days, or ended in the last 30.');
+    expect(again).toContain(`Under an exception until ${formatDay(soon(3))}`);
+    expect(again).toContain(`Accepted as a risk until ${formatDay(soon(5))}`);
+    expect(html.slice(html.indexOf('id="s-again"'), html.indexOf('id="s-accepted"'))).toContain(`/findings/${d.toCheck[0].findingId}"`);
+    expect(html.indexOf('id="s-again"')).toBeLessThan(html.indexOf('id="s-accepted"'));
+    expect((await load({ projectId: q.id, stage: 'in-processing' })).toCheck.map((x) => x.kind)).toEqual(['accepted']);
+  });
+  it('says how one ended that nobody ended', async () => {
+    const q = await addProject(fx);
+    await stageIs(fx, q.id, 'testing');
+    await answer(fx, q.id, 'Q-IP-07', { status: 'not_yet' });
+    await decide(fx, q.id, 'Q-IP-07', 'not_examining');
+    await stageIs(fx, q.id, 'deployed');
+    expect(parts(markup(await load({ projectId: q.id }))).again)
+      .toContain(`The decision not to examine it ended on ${formatDay(soon(0))}, when your project form said that the system is in use.`);
+  });
+  it('has no such section while nothing ends', async () => { expect(parts(markup(await load())).again).toBeUndefined(); });
 });

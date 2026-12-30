@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import type { ReactElement } from 'react';
 import type { FindingView, FollowUpItem, StageReviewView, UserRef } from '@/types/api';
 import type { ChangeGroup, HomeBase, HomeData, NextStep, StageOpen } from '@/lib/home/types';
+import type { DecisionToCheck } from '@/lib/findings/decisionEnds';
 import type { StatusMarkKind } from '@/components/ui/types';
 import { HOME_COPY } from '@/lib/home/copy';
 import { PROJECT_COPY } from '@/lib/project/copy';
@@ -95,7 +96,7 @@ const RECORDER: HomeData = {
 };
 const RECORDER_WITH_LEAD: HomeData = {
   ...RECORDER, base: base({ role: 'owner' }),
-  lead: { overdue: [item({ mitigationId: 'm7', owner: JOSEPH, overdue: true, dueDate: '2026-09-30', what: 'Retrain the labellers' })], withoutMitigation: [finding()], multiProject: false },
+  lead: { toCheck: [], overdue: [item({ mitigationId: 'm7', owner: JOSEPH, overdue: true, dueDate: '2026-09-30', what: 'Retrain the labellers' })], withoutMitigation: [finding()], multiProject: false },
 };
 const review = (over: Partial<StageReviewView> = {}): StageReviewView => ({
   id: 'r1', projectId: P1, stage: 'pre-processing', numberInStage: 1, name: 'Pre-processing review 1', preparedFor: null, openedBy: JOSEPH,
@@ -175,6 +176,31 @@ describe('recorder (spec 9.1, sketch home.png)', () => {
     expect(textOf(h)).toContain('Peter Ssemwogerere (former member) made 2 seals on reviews of In-processing.');
   });
 
+  it('says what ended by itself without naming anybody, and who recorded decisions about findings', () => {
+    const h = textOf(home({ ...RECORDER, since: { ...RECORDER.since!, groups: [
+      group({ kind: 'ended', who: null, count: 1 }), group({ kind: 'ended', who: null, count: 2, stage: 'pre-processing' }), group({ kind: 'finding_decisions', count: 2 }), group({ kind: 'finding_decisions', count: 1, day: '2026-11-07' }),
+    ] } }));
+    expect(h).toContain('A decision about a finding ended by itself in In-processing.');
+    expect(h).toContain('2 decisions about findings ended by themselves in Pre-processing.');
+    expect(h).toContain('Joseph Mugisha recorded or ended 2 decisions about findings in In-processing.');
+    expect(h).toContain('Joseph Mugisha recorded or ended a decision about a finding in In-processing.');
+  });
+
+  it('lists for an owner the decisions to check again: the sentence as the link, then the stage and how it ends or ended', () => {
+    const row = (over: Partial<DecisionToCheck> = {}): DecisionToCheck =>
+      ({ findingId: 'f3', projectId: P1, stage: 'post-processing', itemId: 'i1', kind: 'accepted', words: 'Nobody can stop the system.', until: '2026-12-20', ended: null, ...over });
+    const lead = { ...RECORDER_WITH_LEAD.lead!, toCheck: [row({ itemId: 'i2', kind: 'exception', until: null, ended: { kind: 'exception', how: 'last_day', at: '2026-11-09T21:00:00.000Z', day: '2026-11-09' } }), row()] };
+    const h = home({ ...RECORDER_WITH_LEAD, lead });
+    const part = h.slice(h.indexOf(HOME_COPY.leadToCheckHeading), h.indexOf(HOME_COPY.leadOverdueHeading));
+    expect(headings(h)).toContain('h2 Decisions to check again');
+    expect(textOf(part)).toContain('Accepted as a risk until 20 Dec 2026');
+    expect(textOf(part)).toContain('The exception ended after 9 Nov 2026, its last day.');
+    expect((part.match(/class="home-row"/g) ?? []).length).toBe(2);
+    expect(part).toContain(`/orgs/${ORG}/projects/${P1}/findings/f3"`);
+    const many = home({ ...RECORDER_WITH_LEAD, lead: { ...lead, toCheck: [1, 2, 3, 4].map((n) => row({ itemId: `i${n}` })) } });
+    expect(linksNamed(many, [HOME_COPY.leadToCheckAll(4)])).toEqual([[HOME_COPY.leadToCheckAll(4), `/orgs/${ORG}/projects/${P1}/findings`]]);
+  });
+
   it('gap 5: the project\'s three stage plates, open items first, then the tally in words with a mark per kind, then "Next:"', () => {
     const h = home(RECORDER);
     expect(headings(h)).toContain('h2 Antenatal Risk Triage Model');
@@ -234,7 +260,7 @@ describe('recorder (spec 9.1, sketch home.png)', () => {
     expect(textOf(erased)).not.toContain('Untitled');
     // An assessor's Home has no lead lists; an empty list is never shown as a heading over nothing.
     expect(textOf(home(RECORDER))).not.toContain(HOME_COPY.leadOverdueHeading);
-    expect(textOf(home({ ...RECORDER_WITH_LEAD, lead: { overdue: [], withoutMitigation: [], multiProject: false } }))).not.toMatch(/Overdue mitigations|Findings with no open mitigation/);
+    expect(textOf(home({ ...RECORDER_WITH_LEAD, lead: { toCheck: [], overdue: [], withoutMitigation: [], multiProject: false } }))).not.toMatch(/Overdue mitigations|Findings with no open mitigation/);
   });
 
   it('several projects: "You have N other active projects." and All projects; an item names its project when there is more than one', () => {
@@ -383,7 +409,7 @@ describe('fix round 1 (lane lead, 15 November)', () => {
   it('owner/admin lists stop at 3 rows and then link to the full list, with no cross-stage count (FR-RM-04)', () => {
     const overdue = Array.from({ length: 7 }, (_, i) => item({ mitigationId: `m${i}`, owner: JOSEPH, overdue: true, dueDate: '2026-09-30', what: `Overdue ${i}` }));
     const findings = Array.from({ length: 82 }, (_, i) => finding({ id: `f${i}`, title: `Gap ${i}` }));
-    const one = home({ ...RECORDER_WITH_LEAD, lead: { overdue, withoutMitigation: findings, multiProject: false } });
+    const one = home({ ...RECORDER_WITH_LEAD, lead: { toCheck: [], overdue, withoutMitigation: findings, multiProject: false } });
     const rows = (h: string, heading: string, next: string) => (h.slice(h.indexOf(heading), h.indexOf(next)).match(/class="home-row"/g) ?? []).length;
     expect(rows(one, HOME_COPY.leadOverdueHeading, HOME_COPY.leadNoMitigationHeading)).toBe(3);
     expect(rows(one, HOME_COPY.leadNoMitigationHeading, HOME_COPY.stagesLead)).toBe(3);
@@ -395,13 +421,13 @@ describe('fix round 1 (lane lead, 15 November)', () => {
     expect(HOME_COPY.leadOverdueAll(1)).toBe('See the overdue mitigation');
     // Several projects: the link is the rail's Findings entry, in its own words (no count it cannot show).
     const many = base({ role: 'owner', projects: [{ id: P1, name: 'Antenatal Risk Triage Model' }, { id: 'p2', name: 'Maize' }] });
-    const h = home({ ...RECORDER_WITH_LEAD, base: many, otherProjects: 1, lead: { overdue, withoutMitigation: findings, multiProject: true } });
+    const h = home({ ...RECORDER_WITH_LEAD, base: many, otherProjects: 1, lead: { toCheck: [], overdue, withoutMitigation: findings, multiProject: true } });
     expect(linksNamed(h, [PROJECT_COPY.chooseForFindings])).toEqual([
       [PROJECT_COPY.chooseForFindings, `/orgs/${ORG}/projects?for=findings`], [PROJECT_COPY.chooseForFindings, `/orgs/${ORG}/projects?for=findings`],
     ]);
     expect(textOf(h)).not.toContain(HOME_COPY.leadNoMitigationAll(82));
     // Three or fewer: every row, no link.
-    const few = home({ ...RECORDER_WITH_LEAD, lead: { overdue: overdue.slice(0, 3), withoutMitigation: findings.slice(0, 3), multiProject: false } });
+    const few = home({ ...RECORDER_WITH_LEAD, lead: { toCheck: [], overdue: overdue.slice(0, 3), withoutMitigation: findings.slice(0, 3), multiProject: false } });
     expect(textOf(few)).not.toMatch(/See (all|the)|Choose a project/);
   });
 

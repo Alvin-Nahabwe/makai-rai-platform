@@ -1,13 +1,10 @@
 import { Fragment, type ReactElement, type ReactNode } from 'react';
-import type { FindingView, UserRef } from '@/types/api';
+import type { UserRef } from '@/types/api';
 import type { Stage } from '@/types/record';
 import type { HomeBase } from '@/lib/home/types';
 import type { DefinedEntry } from '@/lib/vocabulary/types';
 import { HOME_COPY } from '@/lib/home/copy';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
-import { areaFindingTitle, itemFindingTitle, unknownFindingSource } from '@/lib/findings/labels';
-import { FindingIntegrityError } from '@/lib/findings/lines';
-import { runningContent } from '@/lib/content/loader';
 import { PROJECT_COPY } from '@/lib/project/copy';
 import { TERM_FINDING, TERM_MITIGATION, TERM_SEAL, TERM_STAGE_1, TERM_STAGE_2, TERM_STAGE_3 } from '@/lib/vocabulary/terms';
 import { Icon } from '@/components/ui/Icon';
@@ -16,8 +13,7 @@ import { STAGE_NAME } from '@/components/project/StageColumn';
 import type { FirstUses, UseTerm } from '@/components/home/firstUse';
 
 /**
- * Small pieces every Home variant shares. Server only: the finding label reads the running content,
- * and nothing here has state or a handler.
+ * Small pieces every Home variant shares. Nothing here has state or a handler.
  */
 
 /** Stand where a sentence of HOME_COPY takes a value that is rendered as an element; never shown. */
@@ -116,26 +112,6 @@ export function projectNameIfMany(base: HomeBase, projectId: string): string | n
   // not is a mismatch between the loader's reads, which must not be hidden by leaving the name off.
   if (project === undefined) throw new Error(`Home: an item names project ${projectId}, which is not among the active projects read`);
   return project.name;
-}
-
-/**
- * A finding as the findings list names it (lib/findings/pageData.ts `titleOf`): a team finding by its title, a shortfall
- * by its question's words. A team finding cannot be raised without a title, so a null title is an erased one (the
- * erasure instruction blanks it) and says so, in the words Home uses for an erased mitigation. Home has no content
- * version to hand, so a shortfall's words are the running content's; a question the running content no longer holds is
- * named by its code, as titleOf does without a version.
- */
-export function findingLabel(f: Pick<FindingView, 'id' | 'source' | 'title' | 'questionId' | 'area' | 'items'>): string {
-  switch (f.source) {
-    case 'team': return f.title ?? PROJECT_COPY.followUp.erased;
-    // An area finding by its area's name, never "Untitled finding".
-    case 'area': return areaFindingTitle(f);
-    case 'item': return itemFindingTitle(f);
-    case 'shortfall':
-      if (f.questionId === null) throw new FindingIntegrityError(`Home: shortfall finding ${f.id} names no question`);
-      return runningContent().questions.get(f.questionId)?.text ?? f.questionId;
-    default: return unknownFindingSource(f.source, 'Home findingLabel');
-  }
 }
 
 /** The red word (red only on an overdue date and the word "Overdue"), with the clock drawn in the same red. */

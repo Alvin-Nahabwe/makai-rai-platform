@@ -4,11 +4,14 @@ import type { HomeBase, TeamLead } from '@/lib/home/types';
 import { HOME_COPY } from '@/lib/home/copy';
 import { PROJECT_COPY } from '@/lib/project/copy';
 import { formatDay } from '@/lib/format/dates';
+import type { DecisionToCheck } from '@/lib/findings/decisionEnds';
+import { checkWords } from '@/lib/findings/itemWords';
+import { findingName } from '@/lib/findings/findingName';
 import { findingsHref } from '@/lib/shell/nav';
 import { ListLink } from '@/components/ui/ListLink';
 import type { FirstUses } from '@/components/home/firstUse';
 import { LEAD_CAP } from '@/components/home/limits';
-import { MetaLine, OverdueDue, SLOT, StageName, TermHeading, findingLabel, personName, projectNameIfMany, withSlot } from '@/components/home/parts';
+import { MetaLine, OverdueDue, SLOT, StageName, TermHeading, personName, projectNameIfMany, withSlot } from '@/components/home/parts';
 
 const F = PROJECT_COPY.followUp;
 
@@ -18,7 +21,7 @@ export function FindingPlate({ base, finding }: { base: HomeBase; finding: Findi
   return (
     <li className="home-plate">
       <ListLink className="home-plate__title" href={`/orgs/${base.orgSlug}/projects/${finding.projectId}/findings/${finding.id}`}>
-        <bdi>{findingLabel(finding)}</bdi>
+        <bdi>{findingName(finding)}</bdi>
       </ListLink>
       <MetaLine parts={[<StageName key="stage" stage={finding.stage} />, project === null ? null : <bdi>{project}</bdi>]} />
     </li>
@@ -44,10 +47,23 @@ function OverdueRow({ base, item }: { base: HomeBase; item: FollowUpItem }): Rea
   );
 }
 
+/** One decision that ends soon or has just ended as a compact row: what it is about as the link to its finding, then its stage and how it ends. */
+function ToCheckRow({ base, d }: { base: HomeBase; d: DecisionToCheck }): ReactElement {
+  const project = projectNameIfMany(base, d.projectId);
+  return (
+    <li className="home-row">
+      <ListLink className="home-row__title" href={`/orgs/${base.orgSlug}/projects/${d.projectId}/findings/${d.findingId}`}>
+        <bdi title={d.words}>{d.words}</bdi>
+      </ListLink>
+      <MetaLine parts={[<StageName key="stage" stage={d.stage} />, checkWords(d), project === null ? null : <bdi>{project}</bdi>]} />
+    </li>
+  );
+}
+
 /** One finding with no mitigation as a compact row: its name as the link on one line, then its stage and project. */
 function FindingRow({ base, finding }: { base: HomeBase; finding: FindingView }): ReactElement {
   const project = projectNameIfMany(base, finding.projectId);
-  const words = findingLabel(finding);
+  const words = findingName(finding);
   return (
     <li className="home-row">
       <ListLink className="home-row__title" href={`/orgs/${base.orgSlug}/projects/${finding.projectId}/findings/${finding.id}`}>
@@ -71,15 +87,24 @@ function WholeList({ base, total, words }: { base: HomeBase; total: number; word
 }
 
 /**
- * An Owner's or Admin's addition, above the stages: the overdue mitigations, each with who it is assigned to in
+ * An Owner's or Admin's addition, above the stages: the decisions that end soon or have just ended by themselves, the overdue mitigations, each with who it is assigned to in
  * ink and its due date (the word "Overdue" and the date red), and the findings with no open mitigation. Each list is
  * compact rows, its first LEAD_CAP, then one link to the whole list. A list with nothing
  * in it is not shown: no heading stands over nothing.
  */
 export function TeamLeadAdditions({ base, lead, uses }: { base: HomeBase; lead: TeamLead; uses: FirstUses }): ReactElement | null {
-  if (lead.overdue.length === 0 && lead.withoutMitigation.length === 0) return null;
+  if (lead.toCheck.length === 0 && lead.overdue.length === 0 && lead.withoutMitigation.length === 0) return null;
   return (
     <>
+      {lead.toCheck.length > 0 ? (
+        <section className="home-section">
+          <h2>{HOME_COPY.leadToCheckHeading}</h2>
+          <ul className="home-rows" role="list">
+            {lead.toCheck.slice(0, LEAD_CAP).map((d) => <ToCheckRow key={d.itemId ?? d.findingId} base={base} d={d} />)}
+          </ul>
+          <WholeList base={base} total={lead.toCheck.length} words={HOME_COPY.leadToCheckAll} />
+        </section>
+      ) : null}
       {lead.overdue.length > 0 ? (
         <section className="home-section">
           <TermHeading uses={uses} where="terms:lead-overdue" text={HOME_COPY.leadOverdueHeading} />

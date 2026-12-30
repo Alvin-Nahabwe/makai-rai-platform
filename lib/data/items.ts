@@ -4,6 +4,7 @@ import { ruleKindOf, usesTypedFindings } from '@/lib/content/typedFindings';
 import { itemState, stateOfItems, type ItemState, type RuleAnswer, type RuleDecision, type RuleItem, type RuleKind, type StageFact } from '@/lib/findings/itemState';
 import { FindingIntegrityError } from '@/lib/findings/lines';
 import { gateQuestionId } from '@/lib/project/applicability';
+import { endDay, type EndedAlone } from '@/lib/findings/decisionEnds';
 import type { LoadedContent } from '@/types/content';
 import type { CalendarDate, ItemFindingState, ScopeAnswer, Stage, StoredDecisionStatus } from '@/types/record';
 
@@ -31,9 +32,10 @@ export interface ItemInputs { readAt: string; items: readonly ItemRow[]; answers
 export type ItemFilter = { projectIds?: readonly string[]; stage?: Stage; questionIds?: readonly string[]; findingIds?: readonly string[] };
 /**
  * `until`: the last day of the decision that its state names, the exception beside an open one included; null where there is no decision or it
- * has none. `found`: when a check first and last recorded the problem; null for every other type.
+ * has none. `found`: when a check first and last recorded the problem; null for every other type. `endedAlone`: the last decision on it, where
+ * that one ended without a person ending it and the question has been open or waiting since.
  */
-export type ItemWithState = ItemRow & { state: ItemState; until: CalendarDate | null; found: { first: string; last: string } | null };
+export type ItemWithState = ItemRow & { state: ItemState; until: CalendarDate | null; found: { first: string; last: string } | null; endedAlone: EndedAlone | null };
 
 const iso = (d: Date): string => d.toISOString();
 const isoOrNull = (d: Date | null): string | null => (d === null ? null : d.toISOString());
@@ -152,10 +154,21 @@ export function itemsWithStates(inputs: ItemInputs, at: Date): ItemWithState[] {
     const named = state.by?.decision ?? state.beside?.decision;
     const found = item.type !== 'concern' ? [] : (answers.get(k) ?? []).filter((a) => a.number >= item.raisedBy && a.result === 'concern').map((a) => a.at);
     return {
-      ...item, state, until: named === undefined ? null : decisions.get(k)?.find((d) => d.id === named)?.lastDay ?? null,
+      ...item, state, endedAlone: endedAloneOf(state, decisions.get(k) ?? [], p.stages), until: named === undefined ? null : decisions.get(k)?.find((d) => d.id === named)?.lastDay ?? null,
       found: found.length === 0 ? null : { first: found[0], last: found[found.length - 1] },
     };
   });
+}
+
+function endedAloneOf(state: ItemState, decisions: readonly ItemDecision[], stages: readonly StageFact[]): EndedAlone | null {
+  const { after } = state;
+  if (after === undefined || (after.how !== 'last_day' && after.how !== 'first_use')) return null;
+  const d = decisions.find((x) => x.id === after.decision);
+  const ended = after.how === 'last_day' ? d?.endsAt : stages.find((s) => s.number === after.fact)?.at;
+  if (d === undefined || ended == null || (d.kind !== 'accepted' && d.kind !== 'exception' && d.kind !== 'not_examining')) {
+    throw new FindingIntegrityError(`items: decision ${after.decision} ended by ${after.how}, which its rows do not show`);
+  }
+  return { kind: d.kind, how: after.how, at: ended, day: endDay(after.how, ended) };
 }
 
 /** What a finding of items is called by (`stateOfItems`, the rule that the seal and its check share). */

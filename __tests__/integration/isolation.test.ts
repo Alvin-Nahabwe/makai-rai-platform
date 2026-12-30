@@ -477,7 +477,7 @@ it("Home's changes and loader (plan 1B Task 9): changesSince and loadHome under 
   const inB = await changesSince(ctx(b.org.id, 'viewer'), { since, excludeUserId: null, limitGroups: 10 });
   expect(inB.groups.map((g) => g.kind).sort()).toEqual(['decisions', 'decisions', 'finding', 'seal']);
   const inA = await changesSince(ctx(a.org.id, 'viewer'), { since, excludeUserId: null, limitGroups: 10 });
-  expect(inA.groups.map((g) => [g.projectId, g.who.userId])).toEqual([[pa.id, a.members.owner.userId]]);
+  expect(inA.groups.map((g) => [g.projectId, g.who?.userId])).toEqual([[pa.id, a.members.owner.userId]]);
   expect(namesB(inA)).toBe(false);
   for (const role of ['owner', 'admin', 'assessor', 'reviewer', 'viewer'] as const) {
     const userId = role === 'assessor' ? u.userId : a.members[role].userId;

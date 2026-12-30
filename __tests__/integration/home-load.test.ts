@@ -398,6 +398,7 @@ describe('loadHome', () => {
       if (data.variant !== 'recorder') throw new Error(`expected recorder, got ${data.variant}`);
       expect(data.lead?.overdue.map((m) => m.mitigationId), role).toEqual([lateMitigation.mitigationId]);
       expect(data.lead?.withoutMitigation.map((f) => f.id), role).toEqual([bare.id]);
+      expect(data.lead?.toCheck, role).toEqual([]);
       expect(data.lead?.multiProject, role).toBe(false);
     }
     const assessor = await home('assessor');
@@ -499,7 +500,7 @@ describe('loadHome', () => {
     if (data.variant !== 'recorder') throw new Error(`expected recorder, got ${data.variant}`);
     expect(data.next).toMatchObject({ projectId: pa.id, stage: PP });
     expect(await lastSavedBy(ctxFor(fx, 'assessor'), u.userId)).toMatchObject({ projectId: pa.id });
-    expect(data.since?.groups.map((g) => [g.projectId, g.who.userId])).toEqual([[pa.id, fx.members.owner.userId]]);
+    expect(data.since?.groups.map((g) => [g.projectId, g.who?.userId])).toEqual([[pa.id, fx.members.owner.userId]]);
     const text = JSON.stringify(data);
     for (const s of [pb.id, 'Beta project of B', b.org.id, b.org.name, b.members.owner.userId, b.members.owner.name]) expect(text).not.toContain(s);
   });

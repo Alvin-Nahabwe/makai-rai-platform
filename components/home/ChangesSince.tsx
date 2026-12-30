@@ -5,7 +5,7 @@ import { formatDay } from '@/lib/format/dates';
 import { STAGES } from '@/types/record';
 import { Term } from '@/components/ui/Definition';
 import type { FirstUses } from '@/components/home/firstUse';
-import { SLOT, SLOT_2, StageName, TERM_OF, TermList, personName, withSlots } from '@/components/home/parts';
+import { SLOT, SLOT_2, StageName, TERM_OF, TermList, personName, withSlot, withSlots } from '@/components/home/parts';
 
 /** Every kind named, so a kind the query starts returning fails here instead of reading as a seal. */
 function wordsOf(g: ChangeGroup): string {
@@ -13,7 +13,9 @@ function wordsOf(g: ChangeGroup): string {
     case 'decisions': return HOME_COPY.sinceDecisions(SLOT, g.count, SLOT_2);
     case 'finding': return HOME_COPY.sinceFindings(SLOT, g.count, SLOT_2);
     case 'added_to_finding': return HOME_COPY.sinceAddedToFindings(SLOT, g.count, SLOT_2);
+    case 'finding_decisions': return HOME_COPY.sinceFindingDecisions(SLOT, g.count, SLOT_2);
     case 'seal': return HOME_COPY.sinceSeals(SLOT, g.count, SLOT_2);
+    case 'ended': throw new Error('Home: a change of kind ended names a person');
     default: {
       const unknown: never = g.kind;
       throw new Error(`Home: no sentence for a change of kind ${String(unknown)}`);
@@ -23,12 +25,13 @@ function wordsOf(g: ChangeGroup): string {
 
 /**
  * One group of changes as a sentence: who did what, how many, in which stage (the count agrees in number). The stage is
- * marked as a use of its term; a sentence about findings (raised or added to) is a use of "finding", a count of seals one of "seal".
+ * marked as a use of its term; a sentence about findings (raised, added to or decided about) is a use of "finding", a count of seals one of "seal".
  */
 function sentenceOf(g: ChangeGroup): ReactNode {
   if (!STAGES.includes(g.stage)) throw new Error(`Home: a change names stage ${String(g.stage)}, which is not a stage`);
-  const sentence = withSlots(wordsOf(g), [personName(g.who), <StageName key="stage" stage={g.stage} />]);
-  if (g.kind === 'finding' || g.kind === 'added_to_finding') return <Term of={TERM_OF.finding}>{sentence}</Term>;
+  const stage = <StageName key="stage" stage={g.stage} />;
+  const sentence = g.who === null ? withSlot(HOME_COPY.sinceEnded(g.count, SLOT), stage) : withSlots(wordsOf(g), [personName(g.who), stage]);
+  if (g.kind === 'finding' || g.kind === 'added_to_finding' || g.kind === 'finding_decisions' || g.kind === 'ended') return <Term of={TERM_OF.finding}>{sentence}</Term>;
   // "made 2 seals" is a use of "seal"; "sealed a review" is not.
   return g.kind === 'seal' && g.count > 1 ? <Term of={TERM_OF.seal}>{sentence}</Term> : sentence;
 }
@@ -52,7 +55,7 @@ export function ChangesSince({ base, heading, groups, more, none, uses, terms }:
           {groups.map((g) => {
             const project = base.projects.length > 1 ? g.projectName : null;
             return (
-              <li key={`${g.day}:${g.who.userId}:${g.kind}:${g.projectId}:${g.stage}`} className="home-changes__row">
+              <li key={`${g.day}:${g.who?.userId ?? ''}:${g.kind}:${g.projectId}:${g.stage}`} className="home-changes__row">
                 <time className="home-changes__day" dateTime={g.day}>{formatDay(g.day)}</time>
                 <div className="home-changes__what">
                   <p>{sentenceOf(g)}</p>

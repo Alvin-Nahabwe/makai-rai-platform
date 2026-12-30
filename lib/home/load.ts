@@ -1,3 +1,4 @@
+import { checkWindow, decisionsToCheck } from '@/lib/data/decisionsToCheck';
 import { can } from '@/lib/authz/policy';
 import { questionApplies, questionsInStage, runningContent } from '@/lib/content/loader';
 import { currentDecisionRows } from '@/lib/data/decisions';
@@ -185,8 +186,9 @@ async function recorderHome(
   };
 }
 
-/** The Owner's and Admin's addition, from every active project: overdue mitigations, and open findings with no mitigation. */
+/** The Owner's and Admin's addition, from every active project: decisions to check again, overdue mitigations, and open findings with no mitigation. */
 async function teamLeadOf(ctx: OrgContext, active: readonly ProjectRow[], today: CalendarDate): Promise<TeamLead> {
+  const toCheck = await decisionsToCheck(ctx, checkWindow(new Date()));
   const per = await eachInTurn(active, async (p) => {
     const [followUp, findings] = await Promise.all([projectFollowUp(ctx, p.id, today), listFindings(ctx, p.id, undefined, today)]);
     return {
@@ -194,7 +196,7 @@ async function teamLeadOf(ctx: OrgContext, active: readonly ProjectRow[], today:
       withoutMitigation: findings.filter((f) => f.state === 'open' && f.hasNoMitigation),
     };
   });
-  return { overdue: per.flatMap((x) => x.overdue), withoutMitigation: per.flatMap((x) => x.withoutMitigation), multiProject: active.length > 1 };
+  return { toCheck, overdue: per.flatMap((x) => x.overdue), withoutMitigation: per.flatMap((x) => x.withoutMitigation), multiProject: active.length > 1 };
 }
 
 /**

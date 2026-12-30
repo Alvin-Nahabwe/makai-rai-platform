@@ -16,7 +16,7 @@ import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { loadStagePage } from '@/lib/question/stagePage';
 import { loadQuestionOpenWork } from '@/lib/question/openWork';
 import { loadQuestionPanel } from '@/lib/question/panel';
-import { findingLabel } from '@/components/home/parts';
+import { findingName } from '@/lib/findings/findingName';
 import { changesSince } from '@/lib/home/queries';
 import { loadHome } from '@/lib/home/load';
 import { resetDb, testDb } from '../helpers/db';
@@ -120,7 +120,7 @@ describe('names: never "Untitled finding" for an area finding (design §6.9)', (
     const { area } = await acProject();
     const view = (await listFindings(ctxFor(fx, 'viewer'), project.id, stage)).find((f) => f.id === area.id);
     expect(view?.area).toEqual({ name: 'Historical & Societal Bias', retired: false, questionIds: ['Q-PP-04', 'Q-PP-05', 'Q-PP-06'] });
-    expect(findingLabel(view!)).toBe('Historical & Societal Bias');
+    expect(findingName(view!)).toBe('Historical & Societal Bias');
     const work = await loadQuestionOpenWork(ctxFor(fx, 'viewer'), { projectId: project.id, stage, questionId: 'Q-PP-05', today: TODAY });
     expect(work.findings).toEqual([{ findingId: area.id, title: 'Historical & Societal Bias', mitigations: [] }]);
   });
@@ -263,7 +263,7 @@ describe('Home (rulings T5-R1, T5-R2)', () => {
     await decide('Q-PP-05', 'not_yet', 'owner');
     await decide('Q-PP-06', 'partly', 'owner');
     const { groups } = await changesSince(ctxFor(fx, 'viewer'), { since, excludeUserId: null, limitGroups: 10 });
-    const of = (kind: string) => groups.filter((g) => g.kind === kind).map((g) => [g.who.userId, g.count]);
+    const of = (kind: string) => groups.filter((g) => g.kind === kind).map((g) => [g.who?.userId, g.count]);
     // No person raises an area finding: its first line is a question added to it, by its saver; never "raised a finding".
     expect(of('finding')).toEqual([]);
     // Two lines on one area finding by one person count one finding added to.

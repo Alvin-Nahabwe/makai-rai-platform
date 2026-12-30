@@ -1,3 +1,4 @@
+import type { EndedAlone } from '@/lib/findings/decisionEnds';
 import type { DuePoint, ItemState, ItemStateName, ItemType, RuleDecision } from '@/lib/findings/itemState';
 import type { OrgRole } from '@prisma/client';
 import type {
@@ -106,6 +107,11 @@ export interface FindingView {
   area?: AreaFindingSummary;
   /** Set for `source = 'item'` only, with `area`: the type of its open items, and each item with what became of it, in the order they were raised. */
   items?: FindingItems;
+  /**
+   * Of a finding from before findings had types, or raised by hand, that is accepted until a last day (`until`), or that is open since such an
+   * acceptance ended by itself (`endedAlone`).
+   */
+  acceptance?: { until: CalendarDate | null; endedAlone: EndedAlone | null };
 }
 /**
  * An item of a finding: one question, in the finding's type. `sentence` says what is the matter, in the words of the question. `until`: the last
@@ -113,6 +119,8 @@ export interface FindingView {
  */
 export interface FindingItemView {
   id: string; questionId: string; sentence: string; state: ItemState; raisedBy: number; due: DuePoint | null; until: CalendarDate | null; found: { first: UtcInstant; last: UtcInstant } | null;
+  /** The last decision on it, where that one ended without a person ending it and the question has been open or waiting since. */
+  endedAlone: EndedAlone | null;
 }
 export interface FindingItems { type: ItemType; list: FindingItemView[] }
 /** An area finding's name and line questions; lines carry no person. `moved`: those of them that stand on a newer finding now, where any does. */

@@ -1,5 +1,6 @@
 import type { OrgRole } from '@prisma/client';
 import type { ScopeAnswer, StatusMarkKind } from '@/components/ui/types';
+import type { DecisionToCheck } from '@/lib/findings/decisionEnds';
 import type { Tally } from '@/lib/ui/marks';
 import type { FindingView, FollowUpItem, StageReviewView, UserRef } from '@/types/api';
 import type { CalendarDate, Stage, UtcInstant } from '@/types/record';
@@ -19,12 +20,13 @@ export type ContinueTarget = { stage: Stage; questionId: string | null; label: '
 /**
  * Saved changes of one person, of one kind, in one project's stage, on one day: `decisions` counts the questions decided
  * (a withdrawal included), `finding` the team and earlier findings raised, `added_to_finding` the area findings a line
- * was added to, the first line included, `seal` the seals made. `day` is the East Africa date of the
+ * was added to, the first line included, `seal` the seals made, `finding_decisions` the decisions about findings recorded or ended, and
+ * `ended` those that ended by themselves, the one kind with nobody beside it (`who` is null). `day` is the East Africa date of the
  * changes, as "today" is; `latestAt` the newest of them.
  */
 /** The kinds of change Home lists. */
-export type ChangeKind = 'decisions' | 'finding' | 'added_to_finding' | 'seal';
-export type ChangeGroup = { day: CalendarDate; latestAt: UtcInstant; who: UserRef; kind: ChangeKind;
+export type ChangeKind = 'decisions' | 'finding_decisions' | 'finding' | 'added_to_finding' | 'seal' | 'ended';
+export type ChangeGroup = { day: CalendarDate; latestAt: UtcInstant; who: UserRef | null; kind: ChangeKind;
   count: number; projectId: string; projectName: string; stage: Stage };
 
 /**
@@ -58,5 +60,5 @@ export type HomeBase = {
   projects: ReadonlyArray<{ id: string; name: string }>;
 };
 
-/** The Owner's and Admin's addition: overdue mitigations and open findings with no mitigation, of active projects. */
-export type TeamLead = { overdue: FollowUpItem[]; withoutMitigation: FindingView[]; multiProject: boolean };
+/** The Owner's and Admin's addition, of active projects: the decisions that end soon or have just ended, overdue mitigations, and open findings with no mitigation. */
+export type TeamLead = { toCheck: DecisionToCheck[]; overdue: FollowUpItem[]; withoutMitigation: FindingView[]; multiProject: boolean };

@@ -34,7 +34,7 @@ const data = (over: Partial<FindingsPageData> = {}): FindingsPageData => ({
   orgSlug: 'o', orgId: 'org', projectId: 'p', projectName: 'Triage model', archived: false, userId: 'u', stageFilter: null,
   canRaise: true, canClose: true, canMitigate: true, canAccept: true, usesAreas: false, notApplying: [], shown: null, empty: false, decisionDone: [], decisionWithdrawn: [], gateNo: [], areaHeadings: [],
   stages: [{ stage: 'pre-processing', name: 'Pre-processing', count: 1, noMitigation: [row()], overdue: [], other: [] }],
-  lookAgain: [], closed: [], withdrawn: [],
+  lookAgain: [], toCheck: [], closed: [], withdrawn: [],
   raise: { areas: { 'pre-processing': [{ id: 'RA-01', name: 'Unfair results' }], 'in-processing': [], 'post-processing': [] }, asksReport: false, prefill: null },
   sections: null, openCount: { findings: 1, questions: 0 }, ...over,
 });

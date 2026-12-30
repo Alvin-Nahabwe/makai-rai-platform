@@ -36,6 +36,10 @@ export const HOME_COPY = Object.freeze({
    */
   sinceAddedToFindings: (who: string, n: number, stage: string) => (n === 1 ? `${who} added to a finding in ${stage}.` : `${who} added to ${n} findings in ${stage}.`),
   sinceSeals: (who: string, n: number, stage: string) => (n === 1 ? `${who} sealed a review of ${stage}.` : `${who} made ${n} seals on reviews of ${stage}.`),
+  sinceFindingDecisions: (who: string, n: number, stage: string) => (n === 1
+    ? `${who} recorded or ended a decision about a finding in ${stage}.` : `${who} recorded or ended ${n} decisions about findings in ${stage}.`),
+  /** Nobody did it: a last day passed, or the system came into use. */
+  sinceEnded: (n: number, stage: string) => (n === 1 ? `A decision about a finding ended by itself in ${stage}.` : `${n} decisions about findings ended by themselves in ${stage}.`),
   sinceNone: 'Since then, nobody else has saved or withdrawn a decision, raised a finding or sealed a review in an active project.',
   sinceMore: 'Only the 10 newest rows are shown.',
   /** A person who left: the vocabulary's "former member", as the question page writes it. */
@@ -51,12 +55,14 @@ export const HOME_COPY = Object.freeze({
   nextFirstOf: (n: number) => (n === 1 ? 'the one question with no decision' : `the first of ${n} questions with no decision`),
   /** After the red word "Overdue" (red only on the word), the count in ink. */
   overdueCount: (n: number) => (n === 1 ? ': 1 mitigation' : `: ${n} mitigations`),
+  leadToCheckHeading: 'Decisions to check again',
   leadOverdueHeading: 'Overdue mitigations',
   leadNoMitigationHeading: 'Findings with no open mitigation',
   /** A lead row's owner, in ink; the reader's own item says "you". */
   assignedToName: (name: string) => `Assigned to ${name}`,
   assignedToReader: 'Assigned to you',
   /** Each lead list shows its first rows, then this link to the whole list. */
+  leadToCheckAll: (n: number) => (n === 1 ? 'See the decision to check again' : 'See all decisions to check again'),
   leadOverdueAll: (n: number) => (n === 1 ? 'See the overdue mitigation' : 'See all overdue mitigations'),
   leadNoMitigationAll: (n: number) => (n === 1 ? 'See the finding with no open mitigation' : 'See all findings with no open mitigation'),
   reviewerUnsealed: 'Reviews not sealed yet',

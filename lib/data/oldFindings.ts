@@ -2,12 +2,13 @@ import type { TenantTx } from '@/lib/data/tenant';
 import { runningContent } from '@/lib/content/loader';
 import { usesTypedFindings } from '@/lib/content/typedFindings';
 import { acceptanceEnd, type StageFact } from '@/lib/findings/itemState';
+import { endDay, type EndedAlone } from '@/lib/findings/decisionEnds';
 import { FindingIntegrityError, lineStatus } from '@/lib/findings/lines';
 import { movedTo, questionsMoved } from '@/lib/findings/state';
 import { unknownFindingSource } from '@/lib/findings/source';
 import type { LoadedContent } from '@/types/content';
 import type { FindingView } from '@/types/api';
-import type { FindingSource, StoredDecisionStatus } from '@/types/record';
+import type { CalendarDate, FindingSource, StoredDecisionStatus } from '@/types/record';
 
 /**
  * What the state of a finding from before findings had types, or of one raised by hand, depends on beside its events, actions and
@@ -19,7 +20,11 @@ import type { FindingSource, StoredDecisionStatus } from '@/types/record';
  * A decision to accept the finding as a whole. `endedAt`: the moment from which it does not count, in ISO 8601, or null while it does.
  * `waits`: only the project's empty stage keeps it from counting, so it counts again when a stage is given.
  */
-export type Acceptance = { id: string; findingSeq: number; at: string; enteredById: string; endedAt: string | null; waits: boolean };
+export type Acceptance = {
+  id: string; findingSeq: number; at: string; enteredById: string; endedAt: string | null; waits: boolean;
+  /** Its last day, where it has one, and how it ended, where no person ended it. */
+  lastDay: CalendarDate | null; endedAlone: EndedAlone | null;
+};
 /** `acceptances` by `findingSeq`. `movedTo`: the newer finding each question stands on now, where it has moved. `allMoved`: every question has. */
 export type OldFindingFacts = { acceptances: Acceptance[]; moved: boolean; allMoved: boolean; movedTo: Array<{ questionId: string; findingId: string }> };
 
@@ -59,7 +64,7 @@ export async function readOldFacts(tx: TenantTx, findings: readonly OldFinding[]
   const [decisions, lines] = await Promise.all([
     tx.itemDecision.findMany({
       where: { findingId: { in: ids } }, orderBy: { findingSeq: 'asc' },
-      select: { id: true, findingId: true, findingSeq: true, projectId: true, kind: true, bearer: true, endsAt: true, stageFact: true, endsDecisionId: true, enteredById: true, receivedAt: true },
+      select: { id: true, findingId: true, findingSeq: true, projectId: true, kind: true, bearer: true, endsAt: true, lastDay: true, stageFact: true, endsDecisionId: true, enteredById: true, receivedAt: true },
     }),
     oldLines(tx, ids),
   ]);
@@ -96,9 +101,12 @@ export async function readOldFacts(tx: TenantTx, findings: readonly OldFinding[]
           ends, stages: given, at, archivedAt: archived.get(f.projectId) ?? null,
         });
         const endedAt = end(stages);
+        const waits = endedAt !== null && end(stages.filter((s) => s.value !== null)) === null;
+        const how = d.endsAt?.toISOString() === endedAt ? 'last_day' as const : 'first_use' as const;
+        const alone = endedAt !== null && !waits && !ends.some((e) => e.endsDecision === d.id && e.at === endedAt);
         return {
-          id: d.id, findingSeq: d.findingSeq as number, at: d.receivedAt.toISOString(), enteredById: d.enteredById, endedAt,
-          waits: endedAt !== null && end(stages.filter((s) => s.value !== null)) === null,
+          id: d.id, findingSeq: d.findingSeq as number, at: d.receivedAt.toISOString(), enteredById: d.enteredById, endedAt, waits,
+          lastDay: d.lastDay === null ? null : d.lastDay.toISOString().slice(0, 10), endedAlone: alone ? { kind: 'accepted', how, at: endedAt, day: endDay(how, endedAt) } : null,
         };
       }),
       moved: questionsMoved({ lines: ls.map((l) => ({ status: status.get(l.questionId) ?? null, movedAt: l.moved?.at ?? null })), reopenedAt: ls[0]?.reopenedAt ?? null }),

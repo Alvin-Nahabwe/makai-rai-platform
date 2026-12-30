@@ -4774,5 +4774,13 @@
     "replacedBy": "__tests__/unit/decision-save-outcome.test.ts::F2 FR-DEC-07 (withdrawal): no reply, a lost reply and a 2xx without a version all say it may have arrived, and Retry is safe",
     "property": "A withdrawal whose reply is unclear says that it may have arrived, and offers a Retry that is safe.",
     "proof": "Only the name of the object that holds the words changed; every outcome is still compared with the same sentence."
+  },
+  {
+    "task": "step 2, findings by type",
+    "kind": "structure",
+    "changed": "__tests__/integration/isolation.test.ts::Home's changes and loader (plan 1B Task 9): changesSince and loadHome under ctx A return no row, id or name of B, whose changes are newer",
+    "replacedBy": "__tests__/integration/isolation.test.ts::Home's changes and loader (plan 1B Task 9): changesSince and loadHome under ctx A return no row, id or name of B, whose changes are newer",
+    "property": "A person of one organisation is told of no change in another one, whichever of the two they were a member of first.",
+    "proof": "One property read became optional, because a change that nobody made names no person. The expected value is the same."
   }
 ]

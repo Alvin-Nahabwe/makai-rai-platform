@@ -8,7 +8,8 @@ import { ListLink } from '@/components/ui/ListLink';
 import { ShowMoreLink } from '@/components/ui/ShowMoreLink';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { FINDING_ITEMS_COPY } from '@/lib/findings/items/copy';
-import { decidedElsewhere, lineOrder, stateWords } from '@/lib/findings/itemWords';
+import type { DecisionToCheck } from '@/lib/findings/decisionEnds';
+import { checkWords, decidedElsewhere, lineOrder, stateWords } from '@/lib/findings/itemWords';
 import { STAGE_NAMES } from '@/lib/findings/labels';
 import type { FindingListItem, FindingsPageData } from '@/lib/findings/pageData';
 import { SECTION_ORDER, type SectionKey } from '@/lib/findings/sections';
@@ -110,6 +111,32 @@ function Before({ d, items }: { d: FindingsPageData; items: readonly FindingList
   );
 }
 
+/** What ends soon or has just ended, each with the finding it is about; then the older acceptances that have to be renewed. */
+function Again({ d, items }: { d: FindingsPageData; items: readonly FindingListItem[] }): ReactElement {
+  const { ending, undated } = C.check;
+  return (
+    <>
+      {d.toCheck.length === 0 ? null : (
+        <div className="finding-subgroup">
+          <h3>{ending.name}</h3>
+          <p className="finding-group__what">{ending.what}</p>
+          <ul className="finding-list">
+            {d.toCheck.map((x) => (
+              <li key={x.itemId ?? x.findingId} className="finding-row">
+                <ListLink href={findingHref(d, x.findingId)} className="finding-row__title"><bdi>{x.words}</bdi></ListLink>
+                <p className="finding-row__meta">{STAGE_NAMES[x.stage]}{S}{checkWords(x)}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {items.length === 0 ? null : (
+        <div className="finding-subgroup"><h3>{undated.name}</h3><p className="finding-group__what">{undated.what}</p><Rows d={d} sectionKey="again" items={items} level={4} /></div>
+      )}
+    </>
+  );
+}
+
 function Elsewhere({ d, found }: { d: FindingsPageData; found: ReturnType<typeof decidedElsewhere> }): ReactElement | null {
   if (found.questions === 0) return null;
   return (
@@ -131,10 +158,11 @@ export function FindingSections({ d, moreHref }: { d: FindingsPageData; moreHref
   const all = d.sections.flatMap((s) => s.items);
   const shown = SECTION_ORDER.map((key) => ({
     key, items: by.get(key) ?? [], elsewhere: key === 'accepted' || key === 'exception' || key === 'not_examining' ? decidedElsewhere(all, key) : NONE,
-  })).filter((s) => s.items.length > 0 || s.elsewhere.questions > 0);
+  })).filter((s) => s.items.length > 0 || s.elsewhere.questions > 0 || (s.key === 'again' && d.toCheck.length > 0));
   // Each of the two terms is explained where the page first uses it.
-  const risk = shown.find((s) => s.key === 'again' || s.key === 'accepted')?.key;
-  const exception = shown.find((s) => s.key === 'required' || s.key === 'exception')?.key;
+  const checks = (kind: DecisionToCheck['kind']): boolean => d.toCheck.some((x) => x.kind === kind);
+  const risk = shown.find((s) => (s.key === 'again' && (s.items.length > 0 || checks('accepted'))) || s.key === 'accepted')?.key;
+  const exception = shown.find((s) => s.key === 'required' || (s.key === 'again' && checks('exception')) || s.key === 'exception')?.key;
   const stages = STAGES.filter((st) => all.some((f) => f.stage === st));
   return (
     <>
@@ -147,10 +175,10 @@ export function FindingSections({ d, moreHref }: { d: FindingsPageData; moreHref
       {shown.map(({ key, items, elsewhere }) => {
         const { name, what } = C.sections[key];
         const page = pageOf(items, d.shown, LIST_PAGE_SIZE);
-        const heading = items.length === 0 ? name : C.list.heading(name, items.length);
+        const heading = items.length === 0 || key === 'again' ? name : C.list.heading(name, items.length);
         const rows = (
           <>
-            {key === 'before' ? <Before d={d} items={page.items} /> : <Rows d={d} sectionKey={key} items={page.items} level={3} />}
+            {key === 'before' ? <Before d={d} items={page.items} /> : key === 'again' ? <Again d={d} items={page.items} /> : <Rows d={d} sectionKey={key} items={page.items} level={3} />}
             <Elsewhere d={d} found={elsewhere} />
             {page.hasMore ? <ShowMoreLink href={moreHref(String(page.nextShown))} label={FINDINGS_COPY.list.showMore} /> : null}
           </>
@@ -165,8 +193,8 @@ export function FindingSections({ d, moreHref }: { d: FindingsPageData; moreHref
         }
         return (
           <section key={key} aria-labelledby={`s-${key}`} className="finding-group">
-            <h2 id={`s-${key}`}>{key === risk ? <Term of={TERM_ACCEPTED_RISK}>{heading}</Term> : heading}</h2>
-            {key === risk ? <Definition of={TERM_ACCEPTED_RISK} as="p" /> : null}
+            <h2 id={`s-${key}`}>{key === risk && key === 'accepted' ? <Term of={TERM_ACCEPTED_RISK}>{heading}</Term> : heading}</h2>
+            {key !== risk ? null : key === 'accepted' ? <Definition of={TERM_ACCEPTED_RISK} as="p" /> : <TermLeadLine of={TERM_ACCEPTED_RISK} />}
             {key === exception ? <TermLeadLine of={TERM_EXCEPTION} /> : null}
             {key === 'before' && items.some(namesControls) ? <TermLeadLine of={TERM_CONTROL} /> : null}
             {what === null ? null : <p className="finding-group__what">{what}</p>}

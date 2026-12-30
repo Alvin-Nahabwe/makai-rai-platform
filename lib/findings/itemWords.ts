@@ -1,4 +1,5 @@
 import { formatDay } from '@/lib/format/dates';
+import type { DecisionToCheck } from '@/lib/findings/decisionEnds';
 import type { ItemStateName } from '@/lib/findings/itemState';
 import { FINDING_ITEMS_COPY } from '@/lib/findings/items/copy';
 import type { FindingItems, FindingItemView } from '@/types/api';
@@ -26,6 +27,13 @@ export function standingWords({ id, state, partly, until, due }: Standing): stri
   }
 }
 export const stateWords = (i: FindingItemView): string => standingWords({ id: i.id, state: i.state.state, partly: i.state.beside !== undefined, until: i.until, due: i.due });
+
+/** Of a decision to check again: until when it holds, or how it ended. */
+export function checkWords({ kind, until, ended }: Pick<DecisionToCheck, 'kind' | 'until' | 'ended'>): string {
+  if (ended !== null) return FINDING_ITEMS_COPY.check.ended(ended.kind, ended.how, formatDay(ended.day));
+  if (until === null) throw new Error('decisions to check again: one neither ends nor has ended');
+  return S[kind](formatDay(until));
+}
 
 const PLACE: Readonly<Record<Exclude<ItemStateName, 'earlier'>, number>> = { open: 0, accepted: 1, exception: 1, not_examining: 1, later: 2, settled: 3, ended: 3, withdrawn: 3 };
 /** The items a page lists, open ones first; an item whose question has a later one of the same type is not among them. */

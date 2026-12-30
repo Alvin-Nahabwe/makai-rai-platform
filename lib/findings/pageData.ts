@@ -1,5 +1,7 @@
 import type { OrgRole } from '@prisma/client';
 import type { Identity } from '@/lib/auth/identity';
+import type { DecisionToCheck } from '@/lib/findings/decisionEnds';
+import { checkWindow, decisionsToCheck } from '@/lib/data/decisionsToCheck';
 import { itemLine, FindingIntegrityError, areaTier, controlChoice, controlCoverage, offeredControls, placeEarlierFinding, shownLine, type ControlCoverage } from '@/lib/findings/lines';
 import { isOver, type ItemStateName } from '@/lib/findings/itemState';
 import { sectionsOf, type SectionKey } from '@/lib/findings/sections';
@@ -156,6 +158,8 @@ export interface FindingsPageData {
   raise: RaiseFormData | null;
   /** Once findings have types, the page's sections in their order, in place of the groups above; null before. */
   sections: Array<{ key: SectionKey; items: FindingListItem[] }> | null;
+  /** The decisions that end soon or have just ended by themselves, under the page's filter; none before findings have types. */
+  toCheck: DecisionToCheck[];
   /** The open findings and the open questions on findings of open items, under the page's filter. */
   openCount: { findings: number; questions: number };
 }
@@ -589,7 +593,7 @@ export async function loadFindingsPage(
       ...items(groups.lookAgain), ...items(groups.closed), ...items(groups.withdrawn),
     ], new Map(listed.map((f) => [f.id, f.questionId])), running),
     raise: canRaise ? await raiseFormData(ctx, a.projectId, a.raise) : null,
-    sections, openCount: { findings: open.length, questions: new Set(open.flatMap(openQuestions)).size },
+    sections, toCheck: typed ? inScope(await decisionsToCheck(ctx, { projectId: a.projectId, ...checkWindow(new Date()) })) : [], openCount: { findings: open.length, questions: new Set(open.flatMap(openQuestions)).size },
   };
 }
 

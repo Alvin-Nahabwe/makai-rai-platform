@@ -47,7 +47,7 @@ type Plates = ReadonlyArray<{ openFindings: number; overdueMitigations: number }
 
 /** An empty list reads a sentence that says "finding" and "sealed" (HOME_COPY.sinceNone, viewerRecentNone). */
 const changeTerms = (groups: Changes): UseTerm[] => (groups.length === 0 ? ['finding', 'seal'] : [
-  ...(groups.some((g) => g.kind === 'finding' || g.kind === 'added_to_finding') ? ['finding' as const] : []),
+  ...(groups.some((g) => g.kind !== 'decisions' && g.kind !== 'seal') ? ['finding' as const] : []),
   ...(groups.some((g) => g.kind === 'seal') ? ['seal' as const] : []),
 ]);
 const plateTerms = (stages: Plates): UseTerm[] => [
