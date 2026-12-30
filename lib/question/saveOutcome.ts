@@ -84,7 +84,7 @@ export function statusForOutcome(o: SendOutcome<DecisionVersionView>, ctx: { vie
   // "Save all" read this text from the browser's storage. The form words its own summary, and shows this only for a reply with no message.
   if (status === 422) return { id: 'M-11', text: problemSummary(Math.max(1, o.body.fields?.length ?? 0)), live: 'assertive', next: 'fix' };
   if (status === 409 && code === 'project_archived') return failure('M-12', 'none');
-  if (status === 409 && code === 'question_does_not_apply') return { id: 'DOES_NOT_APPLY', text: o.body.error, live: 'assertive', next: 'none' };
+  if (status === 409 && (code === 'question_does_not_apply' || code === 'parts_not_held')) return { id: 'DOES_NOT_APPLY', text: o.body.error, live: 'assertive', next: 'none' };
   if (status === 409 && code === 'base_version_moved') {
     const current = conflictCurrent(o);
     if (current !== null) return { id: 'M-10', text: conflictText(current, ctx.viewerId, ctx.timeText), live: 'assertive', next: 'conflict' };
@@ -179,5 +179,6 @@ export function withdrawOutcome(o: SendOutcome<DecisionVersionView>, here = ''):
   }
   if (status === 409 && body.code === 'base_version_moved') return { kind: 'failed', text: WITHDRAW_TEXT.moved, retry: false };
   if (status === 409 && body.code === 'project_archived') return { kind: 'failed', text: WITHDRAW_TEXT.archived, retry: false };
+  if (status === 409 && body.code === 'parts_not_held') return { kind: 'failed', text: body.error, retry: false };
   return { kind: 'failed', text: WITHDRAW_TEXT.server, retry: true };
 }

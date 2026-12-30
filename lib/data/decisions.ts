@@ -14,6 +14,7 @@ import { assertEvidenceAttachable } from '@/lib/data/evidenceGuard';
 import { erasedMark, erasureDates, evidenceViews, memberHistory, userRefs, userRefsFrom } from '@/lib/data/views';
 import { lookupUserNames } from '@/lib/data/identity';
 import { contentRefById, resolveRunningContentVersion } from '@/lib/data/framework';
+import { assertHeldWhole } from '@/lib/data/lostParts';
 import { idempotentWrite } from '@/lib/data/idempotency';
 import { isUniqueViolation, uniqueViolationIndex } from '@/lib/data/pgErrors';
 import { onShortfallSaved, type RaisedFinding } from '@/lib/data/findings';
@@ -346,6 +347,7 @@ export async function saveDecision(
       if (current !== null && a.baseVersionNumber !== current.versionNumber) {
         throw new ConflictError('base_version_moved', await viewOf(tx, await withEvidence(tx, current)));
       }
+      if (current !== null) await assertHeldWhole(tx, current, content);
       if (parts === 'absent') throw new ValidationFailed([{ field: 'form', message: REQUEST_MESSAGES.parts }]);
       if (current !== null && current.status !== 'withdrawn' && await repeats(tx, current, a, parts, content.contentVersionId)) {
         throw new ValidationFailed([{ field: 'form', message: M11.unchanged(current.versionNumber) }]);
@@ -466,6 +468,7 @@ export async function withdrawDecision(
       if (actor.role !== 'owner' && actor.role !== 'admin' && current.enteredById !== actor.userId) {
         throw new ForbiddenError('decision:withdraw', actor.role);
       }
+      await assertHeldWhole(tx, current, content);
       const created = await tx.decisionVersion.create({
         data: {
           orgId: ctx.orgId, projectId: a.projectId, stage: current.stage, questionId: a.questionId,

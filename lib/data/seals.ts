@@ -9,7 +9,9 @@ import { idempotentWrite } from '@/lib/data/idempotency';
 import { assertProjectWritable } from '@/lib/data/projectGuard';
 import { isSerializationFailure, uniqueViolationIndex } from '@/lib/data/pgErrors';
 import { userRefs } from '@/lib/data/views';
+import { currentDecisionRows } from '@/lib/data/decisions';
 import { resolveRunningContentVersion } from '@/lib/data/framework';
+import { assertStageHeldWhole } from '@/lib/data/lostParts';
 import { loadContent } from '@/lib/content/loader';
 import { logSecurityEvent } from '@/lib/security-logger';
 import { canonicalManifestBytes, fingerprintHex } from '@/lib/integrity/canonical.mjs';
@@ -63,6 +65,7 @@ async function writeSeal(tx: TenantTx, ctx: OrgContext, actor: Actor, a: { proje
 
   const [{ at }] = await tx.$queryRaw<{ at: Date }[]>`SELECT date_trunc('milliseconds', transaction_timestamp()) AS at`;
   const running = await resolveRunningContentVersion(tx);
+  await assertStageHeldWhole(tx, await currentDecisionRows(tx, a.projectId, stage), running);
   const rows = await readStageRows(tx, a.projectId, stage);
   // Tombstones of the same snapshot: a field erased before sealing is sealed with its tombstone digest.
   const tombstones = (await tx.$queryRawUnsafe<{ r: TombstoneRow }[]>(SEAL_SOURCE_SQL.tombstones, ctx.orgId)).map((x) => x.r);
