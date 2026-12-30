@@ -25,7 +25,7 @@ import { resetDb, testDb } from '../helpers/db';
 import { withTriggersDisabled } from '../helpers/triggers';
 import { useFixtureContent as publishFixtureContent } from '../helpers/content';
 import { answer, decide, decideOnFinding, end, gate, stageIs, type Answer } from '../helpers/itemSave';
-import { addProject, addStageReview, buildOrg, ctxFor, type OrgFixture } from '../helpers/recordFixture';
+import { addEvidence, addProject, addStageReview, buildOrg, ctxFor, type OrgFixture } from '../helpers/recordFixture';
 
 /**
  * Seals of stages with open items (FR-REV-02, 03, 05, 06): what each names and says is what the application says of the same rows at that
@@ -116,6 +116,13 @@ describe('a seal of open items says what the application says', () => {
     expect(s.manifest.decisions.find((d) => d.question === 'Q-PP-13')).toMatchObject({ code: 'waived' });
     expect(Buffer.from(s.row.manifest).toString('utf8')).not.toMatch(/Research ethics|REC-114|The reason|Head of the clinic|patients/);
   });
+  it('a record that only a decision links', async () => {
+    await release();
+    const file = await addEvidence(fx, p, { kind: 'file' });
+    await say({ 'Q-PP-21': { status: 'partly' } });
+    await decide(fx, p, 'Q-PP-21', 'exception', { evidenceId: file.id });
+    expect((await seal()).manifest.itemDecisions.map((d) => d.evidence.map((e) => e.id))).toEqual([[file.id]]);
+  });
   it('the whole history of an answer: a problem found, looked at again, back, and a decision ended by hand', async () => {
     await release();
     await say({ 'Q-PP-05': { status: 'not_yet' } });
@@ -200,6 +207,17 @@ describe('a seal of open items says what the application says', () => {
     await say({ 'Q-PP-04': { status: 'done', result: 'none' }, 'Q-PP-02': { status: 'not_yet' } });
     await seal();
     await seal('in-processing');
+  });
+  it('an item raised from an answer of an earlier version keeps the kind it was raised with, when a later version changes the question', async () => {
+    await publishFixtureContent('0.0.3-fixture');
+    await say({ 'Q-PO-03': { status: 'not_yet' } });
+    const f = await testDb.finding.findFirstOrThrow({ where: { projectId: p, source: 'area' } });
+    await release();
+    await act(f.id, 'done');
+    await publishFixtureContent('0.0.9-fixture');
+    const s = await seal('post-processing');
+    expect(itemStates(s)).toEqual(['Q-PO-03 not_in_place 1: open']);
+    expect(s.manifest.answers.map((x) => x.kind)).toEqual(['safeguard']);
   });
   it('a stage that holds an item is never sealed in the second format, whatever the running questions are', async () => {
     await release();

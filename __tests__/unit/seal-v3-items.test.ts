@@ -162,6 +162,51 @@ describe('what a seal holds of the open items', () => {
   });
 });
 
+describe('what the project\'s facts and the order of things do to a state', () => {
+  /** A seal of 2 November, when the last day of the acceptances has passed. */
+  const late = (facts: Row[]): SealManifestV3 => {
+    const r = change(base(), 'seals', SEAL, { sealedAt: '2026-11-02T08:00:00+00:00' });
+    const p = plan();
+    return build({ ...r, project_facts: [...r.project_facts, ...facts] }, { ...p, ids: { ...p.ids, facts: [...p.ids.facts!, ...facts.map((f) => f.id as string)].sort() } });
+  };
+  it('time stands still from the day the project was archived, and goes on when it is taken back', () => {
+    expect(states(late([]))['i-2']).toBe('open');
+    expect(states(late([fact('archived', 1, 'true', 15)]))['i-2']).toBe('accepted');
+    expect(states(late([fact('archived', 1, 'true', 15), fact('archived', 2, 'false', 16)]))['i-2']).toBe('open');
+    expect(findingStates(late([fact('archived', 1, 'false', 14), fact('archived', 2, 'true', 15)]))['f-hand']).toBe('accepted');
+  });
+  it('an ordinary "Not yet" after a waiver ends the exception', () => {
+    const r = base();
+    const p = plan();
+    const m = build({ ...r, decision_versions: [...r.decision_versions, answer('Q-2', 2, 'not_yet', 8)] }, {
+      ...p, questions: p.questions.map((q) => (q.question === 'Q-2' ? { ...q, version: 'Q-2/2' } : q)), answers: [...p.answers!, { id: 'Q-2/2', kind: 'rule' as never }],
+      ids: { ...p.ids, decisionVersions: p.ids.decisionVersions.map((x) => (x === 'Q-2/1' ? 'Q-2/2' : x)), history: [...p.ids.history!, 'Q-2/2'].sort() },
+    });
+    expect(m.items.find((i) => i.id === 'i-3')!.state).toMatchObject({ state: 'open', after: { decision: 'd-2', how: 'answer', number: 2 } });
+  });
+  it('an older finding that was opened again after a question had moved stays open, by its latest reopening', () => {
+    const r = change(base(), 'decision_versions', 'Q-4/1', { status: 'done' });
+    const p = plan();
+    const reopened = (...days: number[]) => {
+      const finding_events = days.map((d, n) => ({ ...v1.rows.finding_events[0], id: `e-${n}`, findingId: 'f-area', kind: 'reopened', findingSeq: n + 2, at: day(d) }));
+      return findingStates(build({ ...r, finding_events }, { ...p, ids: { ...p.ids, findingEvents: finding_events.map((e) => e.id) } }))['f-area'];
+    };
+    expect([reopened(), reopened(5), reopened(10), reopened(5, 10)]).toEqual(['moved', 'moved', 'open', 'open']);
+  });
+  it('the questions that moved stand in one order, whatever the order of the rows', () => {
+    const r = base();
+    const p = plan();
+    const second = item('i-7', 'f-general', 'Q-4', 1, 9, { type: 'general', kind: 'general', due: null });
+    const two = (rows: Row[]) => build({ ...r, finding_lines: rows }, {
+      ...p, items: [...p.items!, { id: 'i-7', gate: null }], answers: [...p.answers!, { id: 'Q-4/1', kind: 'general' as never }],
+      ids: { ...p.ids, items: [...p.ids.items!, 'i-7'].sort(), history: [...p.ids.history!, 'Q-4/1'].sort() },
+    });
+    const [there, back] = [two([...r.finding_lines, second]), two([...r.finding_lines, second].reverse())];
+    expect(there.findings.find((f) => f.id === 'f-area')!.moved.map((x) => x.question).sort()).toEqual(['Q-4', 'Q-5']);
+    expect(sealed(back).fingerprint).toBe(sealed(there).fingerprint);
+  });
+});
+
 /** Each value that a state rests on, changed in the database after the seal: the check names where. */
 describe('a value that changed after the seal', () => {
   it.each<[string, keyof Rows, string, Row, string]>([
@@ -244,6 +289,8 @@ describe('a stored value that no correct row holds', () => {
     ['a last moment that is no time', 'item_decisions', 'd-1', { endsAt: 'infinity' }],
     ['a decision about an answer that the seal does not name', 'item_decisions', 'd-1', { answerVersionId: 'Q-9/1' }],
     ['a decision about an item that the seal does not name', 'item_decisions', 'd-1', { itemId: 'i-9' }],
+    ['a decision that links a record that the seal does not name', 'item_decisions', 'd-1', { evidenceId: 'ev-9' }],
+    ['a decision about an answer from before the question had an item', 'item_decisions', 'd-1', { questionId: 'Q-5', itemId: 'i-5', answerVersionId: 'Q-5/1' }],
     ['an end of a decision that the seal does not name', 'item_decisions', 'd-1', { kind: 'ended', code: 'by_hand', endsDecisionId: 'd-9' }],
     ['a time of an answer that is no time', 'decision_versions', 'Q-1/2', { receivedAt: '-infinity' }],
     ['the number of an item left out', 'finding_lines', 'i-4', { number: null }],
@@ -336,5 +383,9 @@ describe('the formats beside it', () => {
     const bytes = canonicalManifestBytes(m);
     expect(checkSealRows({ sealId: SEAL, manifestBytes: bytes, fingerprint: fingerprintHex(bytes), rows: old as never, tombstones: [] })).toMatchObject({ kind: 'valid' });
     expect(Object.keys(m).sort()).toEqual(['content', 'decisions', 'findings', 'format', 'lines', 'organisation', 'project', 'seal']);
+    // And one that has their lists is not of the second format.
+    const kind = (x: unknown) => { const b = canonicalManifestBytes(x as never); return trustedManifest({ sealId: SEAL, manifestBytes: b, fingerprint: fingerprintHex(b) }).kind; };
+    expect(kind(m)).toBe('trusted');
+    for (const k of ['items', 'answers', 'itemDecisions', 'facts']) expect(kind({ ...m, [k]: [] }), k).toBe('mismatch');
   });
 });

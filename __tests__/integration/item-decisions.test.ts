@@ -15,6 +15,7 @@ import { useFixtureContent as publishFixtureContent, type FixtureSemver } from '
 import { captureLogs } from '../helpers/logCapture';
 import { answer, BOXES, decide, end, gate, itemsOf, onList, stageIs, type Answer } from '../helpers/itemSave';
 import { ALL_ORG_ROLES } from '@/lib/authz/roles';
+import { QUESTION_DOES_NOT_APPLY } from '@/lib/decision/copy';
 import { addEvidence, addProject, buildOrg, ctxFor, type OrgFixture } from '../helpers/recordFixture';
 
 /** Decisions on open items (FR-FND-05, FR-FND-06), through the services that the pages call. */
@@ -164,9 +165,9 @@ describe('what each kind is for', () => {
     await answer(fx, p.id, SAFEGUARD, { status: 'done' });
     await decide(fx, p.id, SAFEGUARD, 'cannot_establish');
     expect((await rows(p.id)).map((d) => [d.questionId, d.answerVersionId === null])).toEqual([['Q-PP-02', true], [SAFEGUARD, false]]);
-    await expect(decide(fx, p.id, 'Q-PP-GATE-SENSITIVE', 'cannot_establish')).rejects.toMatchObject(refused('questionId', M.itemsOutOfDate));
+    await expect(decide(fx, p.id, 'Q-PP-GATE-SENSITIVE', 'cannot_establish')).rejects.toMatchObject(refused('questionId', M.notAsked));
     await gate(fx, p.id, 'no');
-    await expect(decide(fx, p.id, 'Q-PP-13', 'cannot_establish')).rejects.toMatchObject(refused('questionId', M.itemsOutOfDate));
+    await expect(decide(fx, p.id, 'Q-PP-13', 'cannot_establish')).rejects.toMatchObject(refused('questionId', QUESTION_DOES_NOT_APPLY));
   });
 
   it('ends what cannot be established once, by hand', async () => {
@@ -380,6 +381,12 @@ describe('an answer that a body waived what the question asks', () => {
     expect((await answer(fx, p.id, 'Q-PP-13', { status: 'done' })).value.waived).toBeUndefined();
   });
 
+  it('ends when the question is answered again with an ordinary "Not yet"', async () => {
+    const p = await open('Q-PP-13', { status: 'not_yet', waived: true });
+    await answer(fx, p.id, 'Q-PP-13', { status: 'not_yet' });
+    expect(await stateOf(p.id)).toMatchObject({ state: 'open', after: { how: 'answer', number: 2 } });
+  });
+
   it('is refused without its boxes, on another question, with another status, and with a reason code', async () => {
     const p = await addProject(fx);
     await gate(fx, p.id, 'yes');
@@ -422,7 +429,7 @@ describe('an exception given with an answer', () => {
     for (const [q, status, ok] of [[RULE, 'partly', true], [RULE, 'not_yet', true], [RULE, 'done', false], [RULE, 'not_applicable', false], ['Q-PO-22', 'partly', false], [SAFEGUARD, 'partly', false]] as const) {
       const p = await addProject(fx);
       const r = answer(fx, p.id, q, { status }, { extra: { exception: BOXES } });
-      if (ok) await r; else await expect(r, `${q} ${status}`).rejects.toMatchObject({ extra: { fields: [{ field: 'exception', message: M.exception }] } });
+      if (ok) await r; else await expect(r, `${q} ${status}`).rejects.toMatchObject({ extra: { fields: [{ field: 'exception', message: q === RULE ? M.exception : M.noException }] } });
       expect((await rows(p.id)).map((d) => d.kind)).toEqual(ok ? ['exception'] : []);
     }
   });

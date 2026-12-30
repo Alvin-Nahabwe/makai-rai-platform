@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import cases from '@/__tests__/fixtures/findings/item-rule-cases.json';
-import { duePassed, isOver, itemRaisedBy, itemState, settles, unknownAfterEnding } from '@/lib/findings/itemState';
-import type { ItemState, ItemStateInput, ItemType, RuleAnswer, RuleDecision, RuleItem, RuleKind, StageFact } from '@/lib/findings/itemState';
+import { duePassed, isOver, itemRaisedBy, itemState, settles, stateOfItems, unknownAfterEnding } from '@/lib/findings/itemState';
+import type { ItemState, ItemStateInput, ItemStateName, ItemType, RuleAnswer, RuleDecision, RuleItem, RuleKind, StageFact } from '@/lib/findings/itemState';
 
 /**
  * The state of an open item (FR-FND-01, FR-FND-06). `item-rule-cases.json` holds 102 outcomes that were written by hand from the
@@ -219,4 +219,11 @@ it('each state names what it rests on', () => {
   expect(new Question().answer('safeguard', { status: 'not_yet' }).decide('no_longer_applies').of('not_in_place')).toEqual({ state: 'ended', by: { decision: 'd1' } });
   const worse = new Question().answer('safeguard', { status: 'partly' }).decide('accepted').answer('safeguard', { status: 'not_yet' });
   expect(worse.of('not_in_place')).toEqual({ state: 'open', after: { decision: 'd1', how: 'answer', number: 2 } });
+});
+
+describe('what a finding of items is called by', () => {
+  it.each<[string, ItemStateName[]]>([
+    ['open', ['settled', 'accepted', 'open', 'later']], ['accepted', ['later', 'exception', 'accepted']], ['exception', ['not_examining', 'exception']], ['not_examining', ['later', 'not_examining']],
+    ['later', ['settled', 'later']], ['settled', ['ended', 'withdrawn', 'settled']], ['ended', ['withdrawn', 'ended']], ['answer_withdrawn', ['withdrawn', 'earlier']], ['settled', ['earlier']],
+  ])('%s', (want, states) => { expect(stateOfItems(states)).toBe(want); });
 });

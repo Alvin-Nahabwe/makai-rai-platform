@@ -1,11 +1,15 @@
 import { randomUUID } from 'node:crypto';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { Client } from 'pg';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { OrgRole } from '@prisma/client';
 import { requestDigest } from '@/lib/data/idempotency';
 import {
   acceptRisk, acceptedRisksToLookAgain, addMitigation, closeByDecision, findingDetail, findingLineStates, listFindings, questionFindingLink, reopenFinding, updateMitigation,
 } from '@/lib/data/findings';
+import { lockArea } from '@/lib/data/areaFindings';
 import { withdrawDecision } from '@/lib/data/decisions';
+import { assertProjectWritable } from '@/lib/data/projectGuard';
+import { runningContent } from '@/lib/content/loader';
 import { openMitigationsByStage } from '@/lib/data/followup';
 import { raiseTeamFinding } from '@/lib/data/teamFindings';
 import { ForbiddenError, NotFoundError, systemContext, withOrg } from '@/lib/data/tenant';
@@ -157,6 +161,21 @@ describe('the personal data answer switches a question on again', () => {
     await gate(fx, p.id, 'no');
     await gate(fx, p.id, 'yes');
     expect((await itemsOf(fx, p.id)).map((i) => [i.number, i.state.state])).toEqual([[1, 'ended']]);
+  });
+
+  it('and waits for a save of another question that is still running', async () => {
+    const p = await addProject(fx);
+    await release();
+    const order: string[] = [];
+    let saved: Promise<unknown> = Promise.resolve();
+    await withOrg(ctxFor(fx, 'owner'), async (tx) => {
+      await assertProjectWritable(tx, p.id);
+      saved = gate(fx, p.id, 'no').then(() => order.push('saved'));
+      await new Promise((r) => { setTimeout(r, 400); });
+      order.push('released');
+    });
+    await saved;
+    expect(order).toEqual(['released', 'saved']);
   });
 
   it('does the same when the "No" is taken back', async () => {
@@ -362,6 +381,35 @@ describe('an old finding that a done action closes', () => {
     expect((await itemsOf(fx, p.id)).map((i) => [i.questionId, i.type, i.kind, i.ruleBehind, i.due])).toEqual([['Q-PP-14', 'required', 'rule', 'exception', 'before_data'], [RULE, 'required', 'rule', 'exception', 'before_data']]);
   });
 
+  it('puts it in the area where the question stands now, and waits for a save there and for one where its item stood', async () => {
+    const p = await addProject(fx);
+    await before(p.id, { 'Q-PP-20': 'not_yet' });
+    const f = await old(p.id);
+    await publishFixtureContent('0.0.9-fixture');
+    const now = runningContent().questions.get('Q-PP-20')!.primaryArea!;
+    expect(f.riskArea).not.toBe(now);
+    /** Whether `write` waits while somebody holds the key of `area`. */
+    const waits = async (area: string, write: () => Promise<unknown>) => {
+      const order: string[] = [];
+      let written: Promise<unknown> = Promise.resolve();
+      await withOrg(ctxFor(fx, 'owner'), async (tx) => {
+        await lockArea(tx, p.id, 'pre-processing', area);
+        written = write().then(() => order.push('written'));
+        await new Promise((r) => { setTimeout(r, 400); });
+        order.push('released');
+      });
+      await written;
+      return order[0] === 'released';
+    };
+    expect(await waits(now, () => act(p.id, f.id, 'done'))).toBe(true);
+    const item = await testDb.finding.findFirstOrThrow({ where: { projectId: p.id, source: 'item' } });
+    expect(item.riskArea).toBe(now);
+    // Under content that has the question in its first area again, its item still stands in the other one.
+    await release();
+    await reopen(p.id, f.id).catch(() => null);
+    expect(await waits(now, () => act(p.id, f.id, 'planned').catch(() => null))).toBe(true);
+  });
+
   it('does it for a finding of one question, and when the last planned action is cancelled after one was done', async () => {
     await publishFixtureContent('0.0.2-fixture');
     const p = await addProject(fx);
@@ -475,6 +523,16 @@ describe('opening an old finding again', () => {
 });
 
 describe('work on an old finding whose questions have moved', () => {
+  it('names the person whose answer moved the last question', async () => {
+    const p = await addProject(fx);
+    await before(p.id, { [EXAMINATION]: 'not_yet', [EXAMINATION_2]: 'not_yet' });
+    const f = await old(p.id);
+    await release();
+    await answer(fx, p.id, EXAMINATION, { status: 'not_yet' }, { by: 'admin' });
+    await answer(fx, p.id, EXAMINATION_2, { status: 'not_yet' }, { by: 'assessor' });
+    await expect(act(p.id, f.id, 'planned')).rejects.toMatchObject({ status: 409, code: 'finding_not_open', extra: { current: { state: 'moved', by: { userId: fx.members.assessor.userId } } } });
+  });
+
   it('takes no new action, lets a planned one end, and stays in the follow-up lists until then', async () => {
     const p = await addProject(fx);
     await before(p.id, { [SAFEGUARD]: 'not_yet' });
@@ -668,6 +726,25 @@ describe('accepting an old finding or one raised by hand', () => {
     expect(await stateOf(p.id, f.id)).toBe('accepted');
   });
 
+  it('is refused while an earlier finding of its area is open', async () => {
+    const p = await addProject(fx);
+    await publishFixtureContent('0.0.2-fixture');
+    await before(p.id, { [EXAMINATION]: 'not_yet' });
+    await publishFixtureContent('0.0.3-fixture');
+    await before(p.id, { [EXAMINATION_2]: 'not_yet' });
+    const area = await testDb.finding.findFirstOrThrow({ where: { projectId: p.id, source: 'area' } });
+    await release();
+    await expect(decideOnFinding(fx, p.id, area.id)).rejects.toMatchObject({ status: 409, code: 'earlier_finding_open' });
+  });
+
+  it('names the exception as a way out only where the rule has one', async () => {
+    const p = await addProject(fx);
+    await before(p.id, { 'Q-PO-22': 'not_yet' });
+    const f = await old(p.id);
+    await release();
+    await expect(decideOnFinding(fx, p.id, f.id)).rejects.toMatchObject({ status: 422, extra: { fields: [{ field: 'findingId', message: M.ruleWithoutException }] } });
+  });
+
   it('is refused on a finding that is closed, moved, or follows its items, and on another project’s', async () => {
     const { p, f } = await opened(SAFEGUARD);
     await answer(fx, p.id, SAFEGUARD, { status: 'not_yet' });
@@ -722,6 +799,21 @@ describe('the readers of an old finding’s state', () => {
     for (const [id, state] of want) {
       expect([await stateOf(p.id, id), (await findingDetail(ctxFor(fx, 'viewer'), p.id, id)).state, job.get(id)]).toEqual([state, state, state]);
     }
+  });
+
+  it('need no more statements for many projects with a partly moved finding than for one', async () => {
+    const partlyMoved = async () => { const p = await addProject(fx); await publishFixtureContent('0.0.3-fixture'); await before(p.id, { [EXAMINATION]: 'not_yet', [EXAMINATION_2]: 'not_yet' }); await release(); await answer(fx, p.id, EXAMINATION, { status: 'not_yet' }); return old(p.id); };
+    const statements = async () => {
+      const spy = vi.spyOn(Client.prototype, 'query');
+      try { return [findingStates(await systemContext(fx.org.id, 'reminders', (lane) => lane.followUpRows())), spy.mock.calls.length] as const; } finally { spy.mockRestore(); }
+    };
+    const one = await partlyMoved();
+    const [, first] = await statements();
+    const [two, three] = [await partlyMoved(), await partlyMoved()];
+    const [states, now] = await statements();
+    expect(first).toBeGreaterThan(5);
+    expect(now).toBe(first);
+    expect([one, two, three].map((f) => states.get(f.id))).toEqual(['open', 'open', 'open']);
   });
 
   it('answers a repeated raise by hand with the finding as it stands', async () => {

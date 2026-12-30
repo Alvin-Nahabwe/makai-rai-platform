@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { deriveFindingState } from '@/lib/findings/state';
+import { deriveFindingState, movedTo, questionsMoved } from '@/lib/findings/state';
 import { acceptanceEnd, type StageFact } from '@/lib/findings/itemState';
 
 /** The state of a finding from before findings had types, or raised by hand, with an acceptance that ends (FR-FND-05, FR-FND-06). */
@@ -45,4 +45,27 @@ describe('the end of an acceptance of a whole finding', () => {
     expect([end({ bearer: 'project' }, { stages }), end({}, { stages }), end({ bearer: 'project' }, { stages: [...stages, { number: 3, value: 'development', at: T(5) }] }), end({ bearer: 'project' }, { stages: [] })]).toEqual([T(4), null, null, T(1)]);
   });
   it('does not pass in an archived project', () => { expect(end({}, { at: T(23), archivedAt: T(19) })).toBeNull(); });
+});
+
+describe('where a question of an older finding stands now', () => {
+  const of = (id: string, raisedBy: number, d: number, finding = `f-${id}`) => ({ id, finding, raisedBy, at: T(d) });
+  it('is nowhere else without an item from its own answer or a later one', () => {
+    expect(movedTo(2, [])).toBeNull();
+    expect(movedTo(2, [of('a', 1, 1)])).toBeNull();
+    expect(movedTo(2, [of('a', 2, 3)])).toEqual({ finding: 'f-a', at: T(3) });
+  });
+  it('is the finding of its latest item, since the day of its first', () => {
+    expect(movedTo(1, [of('b', 3, 5), of('a', 2, 4), of('c', 4, 6)])).toEqual({ finding: 'f-c', at: T(4) });
+    // Two items of one answer: the later one, and of one moment the last by name, so that every reader takes the same.
+    expect(movedTo(1, [of('b', 2, 5), of('a', 2, 4)])!.finding).toBe('f-b');
+    expect([movedTo(1, [of('b', 2, 4), of('a', 2, 4)])!.finding, movedTo(1, [of('a', 2, 4), of('b', 2, 4)])!.finding]).toEqual(['f-b', 'f-b']);
+  });
+  it('makes the finding a moved one when all questions have moved, or the rest is in place and nobody opened it again since', () => {
+    const line = (status: string | null, moved: number | null) => ({ status, movedAt: moved === null ? null : T(moved) });
+    expect(questionsMoved({ lines: [line('short', null)], reopenedAt: null })).toBe(false);
+    expect(questionsMoved({ lines: [line(null, 3), line(null, 4)], reopenedAt: T(9) })).toBe(true);
+    expect(questionsMoved({ lines: [line(null, 3), line('short', null)], reopenedAt: null })).toBe(false);
+    for (const status of ['in_place', 'withdrawn']) expect(questionsMoved({ lines: [line(null, 3), line(status, null)], reopenedAt: null })).toBe(true);
+    expect([2, 3, 4].map((d) => questionsMoved({ lines: [line(null, 3), line('in_place', null)], reopenedAt: T(d) }))).toEqual([true, false, false]);
+  });
 });
