@@ -95,6 +95,9 @@ describe('where the boxes are offered', () => {
     expect(await asks()).toBe(true);
     await publishFixtureContent('0.0.3-fixture');
     expect(await asks()).toBe(false);
+    const { status, body } = await raise({ by: 'A doctor', how: null, on: null });
+    expect([status, body.code]).toEqual([409, 'not_offered']);
+    expect((await raise(undefined)).status).toBe(201);
   });
 });
 

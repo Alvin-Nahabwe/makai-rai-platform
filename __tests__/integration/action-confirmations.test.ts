@@ -67,12 +67,22 @@ describe('an action that waits on somebody outside the team', () => {
     const w = await openFinding();
     await expect(add(w, { held: { by: 'The hospital', askedOn: '2099-01-01' } })).rejects.toMatchObject(fields('askedOn', A.askedOnLater));
   });
-  it('says who held it on the version that the acceptance of an old finding cancels', async () => {
+  it('takes neither under questions whose findings have no types, because a seal of those cannot hold them', async () => {
+    const w = await openFinding();
+    const done = await add(w, { status: 'done', closureNote: 'It was done.' });
     await publishFixtureContent('0.0.3-fixture');
+    const refused = { status: 409, code: 'not_offered', message: ACTION_REFUSALS.notOffered };
+    await expect(add(w, { held: { by: 'The hospital', askedOn: null } })).rejects.toMatchObject(refused);
+    await expect(confirm(w, done, 'reviewer')).rejects.toMatchObject(refused);
+    expect([await testDb.mitigationVersion.count(), await testDb.actionConfirmation.count()]).toEqual([1, 0]);
+    await add(w);
+  });
+  it('says who held it on the version that the acceptance of an old finding cancels', async () => {
     const p = await addProject(fx);
     const f = await addFinding(fx, p.id, { stage: 'pre-processing', source: 'team', riskArea: 'PP-01' });
     const w = { projectId: p.id, findingId: f.id };
     await add(w, { held: { by: 'The hospital', askedOn: '2026-12-01' } });
+    await publishFixtureContent('0.0.3-fixture');
     const b = { requestId: randomUUID(), mode: 'accept' as const, acceptedBy: { kind: 'member' as const, userId: fx.members.owner.userId }, reason: 'We live with it.', lookAgainOn: null, lookAgainNote: null };
     await acceptRisk(...at('owner'), { ...b, ...w }, requestDigest(b));
     expect((await findingDetail(ctxFor(fx, 'viewer'), p.id, f.id)).mitigations[0].current).toMatchObject({ status: 'cancelled', heldBy: 'The hospital', askedOn: '2026-12-01' });

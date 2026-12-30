@@ -1,5 +1,6 @@
 import { parseFindingSource } from '@/lib/findings/source';
 import type { Prisma } from '@prisma/client';
+import { assertTypedFindings } from '@/lib/data/typedOnly';
 import { assertCan, type OrgContext, type TenantTx } from '@/lib/data/tenant';
 import { STAGES, type Actor, type CalendarDate, type FieldError, type MitigationStatus, type Stage, type WriteOutcome } from '@/types/record';
 import type { FindingView, RaiseTeamFindingRequest } from '@/types/api';
@@ -154,6 +155,7 @@ export async function raiseTeamFinding(
     table: 'findings', requestId: req.requestId, digest, actorUserId: actor.userId, replay: teamFindingView,
     write: async (tx) => {
       await assertProjectWritable(tx, a.projectId);
+      if (req.reported != null) assertTypedFindings();
       await checkLinks(tx, a.projectId, req);
       const data: Prisma.FindingUncheckedCreateInput = {
         orgId: ctx.orgId, projectId: a.projectId, stage: req.stage, source: 'team', questionId: req.questionId,

@@ -1,4 +1,5 @@
 import { AppError, ConflictError } from '@/lib/http/errors';
+import { assertTypedFindings } from '@/lib/data/typedOnly';
 import { NotFoundError, assertCan, type OrgContext, type TenantTx } from '@/lib/data/tenant';
 import { idempotentWrite } from '@/lib/data/idempotency';
 import { assertEvidenceLinkable } from '@/lib/data/evidenceGuard';
@@ -33,6 +34,7 @@ export async function confirmAction(
     replay: async (tx, id) => viewOfVersion(tx, (await tx.actionConfirmation.findUniqueOrThrow({ where: { id }, select: { versionId: true } })).versionId),
     write: async (tx) => {
       await assertProjectWritable(tx, a.projectId);
+      assertTypedFindings();
       await lockFinding(tx, a.findingId);
       const versions = await tx.mitigationVersion.findMany({
         where: { mitigationId: a.mitigationId, findingId: a.findingId, finding: { projectId: a.projectId } },

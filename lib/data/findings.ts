@@ -1,6 +1,7 @@
 import { parseFindingSource } from '@/lib/findings/source';
 import { randomUUID } from 'node:crypto';
 import type { OrgRole, Prisma } from '@prisma/client';
+import { assertTypedFindings } from '@/lib/data/typedOnly';
 import { assertCan, withOrg, ForbiddenError, NotFoundError, type OrgContext, type TenantTx } from '@/lib/data/tenant';
 import type {
   Actor, CalendarDate, FieldError, FindingEventKind, FindingState, MitigationKind, MitigationStatus, OutsideRole, Stage,
@@ -407,6 +408,7 @@ async function writeMitigation(ctx: OrgContext, actor: Actor, w: MitigationWrite
         if (current !== null && w.update?.changeNote === null && req.dueDate > day(current.dueDate)) {
           errors.push({ field: 'changeNote', message: FINDING_MESSAGES.changeNote });
         }
+        if (req.held != null) assertTypedFindings();
         if (req.held?.askedOn != null && req.held.askedOn > eatDate(new Date())) errors.push({ field: 'askedOn', message: ACTION_FIELDS_COPY.askedOnLater });
         if (errors.length > 0) throw new ValidationFailed(errors);
         await assertEvidenceAttachable(tx, w.projectId, req.evidenceIds);

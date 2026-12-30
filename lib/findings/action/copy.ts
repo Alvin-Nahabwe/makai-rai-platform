@@ -12,6 +12,7 @@ export const ACTION_REFUSALS = Object.freeze({
   own: 'This mitigation was assigned to you, or you marked it as done. Somebody else has to confirm it.',
   notDone: 'Only a mitigation that is marked as done can be confirmed.',
   already: 'Somebody has confirmed this mitigation already.',
+  notOffered: 'The questions in use now do not ask for this. Reload the page.',
 } as const);
 
 /** The boxes of the mitigation form. */
