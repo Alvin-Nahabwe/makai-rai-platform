@@ -131,7 +131,7 @@ describe('what a seal holds of the open items', () => {
   });
   it('the answers with the kind of their question, the decisions, the facts, and no typed text', () => {
     const m = build(base());
-    expect(m.answers.find((a) => a.id === 'Q-1/3')).toEqual({ id: 'Q-1/3', question: 'Q-1', number: 3, at: iso(3), status: 'partly', code: null, result: 'concern', kind: 'examination' });
+    expect(m.answers.find((a) => a.id === 'Q-1/3')).toEqual({ id: 'Q-1/3', question: 'Q-1', number: 3, at: iso(3), status: 'partly', code: null, result: 'concern', kind: 'examination', content: m.content });
     expect(m.answers.map((a) => a.id)).toEqual(HISTORY);
     expect(m.decisions.find((d) => d.question === 'Q-2')).toMatchObject({ code: 'waived' });
     expect(m.itemDecisions.find((d) => d.id === 'd-1')).toEqual({

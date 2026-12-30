@@ -40,7 +40,7 @@ export interface AnswerEffect {
 
 type Given = Pick<ItemAnswer, 'status' | 'waived' | 'result'>;
 /** Every answer that the form of the question offers, by its key. */
-function answersOf(q: LoadedQuestion): Array<[string, Given]> {
+export function answersOf(q: LoadedQuestion): Array<[string, Given]> {
   const plain = (status: 'done' | 'partly' | 'not_yet' | 'not_applicable'): [string, Given] => [status, { status, waived: false, result: null }];
   const results = q.answerParts?.find((p) => p.id === 'result')?.choices?.flatMap((c) => c.meaning ?? []) ?? [];
   return [

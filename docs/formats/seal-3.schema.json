@@ -62,7 +62,7 @@
       "items": {
         "$ref": "#/$defs/answer"
       },
-      "description": "Every answer that the state of an item rests on."
+      "description": "Every answer that the state of an item rests on, and those to a question recorded as impossible to find out, from the one that the person saw."
     },
     "itemDecisions": {
       "type": "array",
@@ -1444,6 +1444,7 @@
       "required": [
         "at",
         "code",
+        "content",
         "id",
         "kind",
         "number",
@@ -1503,9 +1504,13 @@
             "general"
           ],
           "description": "The kind of the question that the answer was given to. It comes from the content; the check of a seal takes it as written here."
+        },
+        "content": {
+          "$ref": "#/$defs/content",
+          "description": "The version of the questions whose words the answer was given in."
         }
       },
-      "description": "An answer that the state of an item rests on: every version of a question with an item, from the one that raised its first."
+      "description": "An answer that the state of an item rests on: every version of a question with an item, from the one that raised its first, and of one recorded as impossible to find out, from the one that the person saw."
     },
     "itemDecision": {
       "type": "object",

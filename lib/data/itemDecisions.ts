@@ -15,7 +15,7 @@ import { QUESTION_DOES_NOT_APPLY } from '@/lib/decision/copy';
 import { DECISION_FIELDS_COPY as M, DECISION_REFUSALS } from '@/lib/findings/decisionCopy';
 import { parseEndDecision, parseException, parseItemDecision } from '@/lib/findings/itemDecisionRules';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
-import { isOver, raisedType, type ItemType, type RuleAnswer } from '@/lib/findings/itemState';
+import { isOver, raisedType, standingLimit, type ItemType, type RuleAnswer } from '@/lib/findings/itemState';
 import { parseFindingSource } from '@/lib/findings/source';
 import { eatDate } from '@/lib/followup/overdue';
 import { AppError, ConflictError, ValidationFailed } from '@/lib/http/errors';
@@ -38,7 +38,7 @@ import type { Actor, CalendarDate, Decider, OutsideRole, Stage, WriteOutcome } f
 export const DECISION_SELECT = {
   id: true, projectId: true, stage: true, questionId: true, itemId: true, findingId: true, number: true, kind: true, code: true, endsDecisionId: true, bearer: true, covers: true,
   goOn: true, decidedByUserId: true, decidedByRole: true, deciderRole: true, decidedOn: true, lastDay: true, lookAgainOn: true, texts: true, evidenceId: true,
-  enteredById: true, enteredByRole: true, receivedAt: true, answerVersion: { select: { answerCode: true } },
+  enteredById: true, enteredByRole: true, receivedAt: true, answerVersion: { select: { answerCode: true, versionNumber: true } },
 } satisfies Prisma.ItemDecisionSelect;
 type DecisionRow = Prisma.ItemDecisionGetPayload<{ select: typeof DECISION_SELECT }>;
 
@@ -294,10 +294,17 @@ async function acceptFinding(tx: TenantTx, ctx: OrgContext, actor: Actor, projec
   return (await itemDecisionViews(tx, [row]))[0];
 }
 
-/** The record that a question cannot be found out that stands: the last one, unless somebody ended it. `rows` in the order of their numbers. */
-export function standingLimit<R extends { id: string; kind: string; endsDecisionId: string | null }>(rows: readonly R[]): R | undefined {
-  const last = rows.filter((l) => l.kind === 'cannot_establish').at(-1);
-  return last === undefined || rows.some((l) => l.endsDecisionId === last.id) ? undefined : last;
+/**
+ * The record that the question cannot be found out, while it stands (`standingLimit`), and whether an answer given now would end it. `inputs`
+ * holds the question's answers.
+ */
+export async function limitOf(tx: TenantTx, inputs: ItemInputs, at: { projectId: string; questionId: string }): Promise<{ row: DecisionRow; endsWith: (a: Pick<RuleAnswer, 'status' | 'result' | 'kind'>) => boolean } | undefined> {
+  const rows = await tx.itemDecision.findMany({ where: { ...at, itemId: null }, select: DECISION_SELECT, orderBy: { number: 'asc' } });
+  const own = inputs.answers.filter((a) => a.projectId === at.projectId && a.questionId === at.questionId);
+  const records = rows.map((r) => ({ id: r.id, kind: r.kind as ItemDecisionKind, answerSeen: r.answerVersion?.versionNumber ?? 0, endsDecision: r.endsDecisionId }));
+  const id = standingLimit(records, own)?.id;
+  const row = rows.find((r) => r.id === id);
+  return row === undefined ? undefined : { row, endsWith: (a) => standingLimit(records, [...own, { ...a, number: (own.at(-1)?.number ?? 0) + 1 }]) === undefined };
 }
 
 /** A question whose answer cannot be found out: it changes no state and is printed as a limit. */
@@ -314,8 +321,7 @@ async function recordLimit(tx: TenantTx, ctx: OrgContext, actor: Actor, projectI
   if ((answer?.number ?? null) !== req.answerNumber) {
     throw new AppError(409, 'answer_moved', DECISION_REFUSALS.answerMoved, { current: { questionId: q.id, answerNumber: answer?.number ?? 0 } satisfies AnswerMovedConflict });
   }
-  const limits = await tx.itemDecision.findMany({ where: { projectId, questionId: q.id, itemId: null }, select: { id: true, kind: true, endsDecisionId: true, number: true }, orderBy: { number: 'asc' } });
-  if ((standingLimit(limits)?.id ?? null) !== req.replaces) throw new AppError(409, 'decision_not_standing', DECISION_REFUSALS.notStanding);
+  if (((await limitOf(tx, inputs, { projectId, questionId: q.id }))?.row.id ?? null) !== req.replaces) throw new AppError(409, 'decision_not_standing', DECISION_REFUSALS.notStanding);
   if (req.lookAgainOn < today) throw new ValidationFailed([{ field: 'lookAgainOn', message: M.lookAgainPast }]);
   if (req.goOn === null && stageNow(inputs, projectId) === 'deployed') throw new ValidationFailed([{ field: 'goOn', message: M.goOn }]);
   const role = await roleOfDecider(tx, req.decidedBy);
@@ -375,9 +381,10 @@ export async function endItemDecision(ctx: OrgContext, actor: Actor, a: EndDecis
       // item_decisions_target_check: what is about neither a finding nor an item names its question, and so does what is about an item.
       if (d.questionId === null) throw new Error(`item decisions: decision ${decisionId} names no question`);
       if (d.item === null) {
-        // What cannot be established has no item and no state: it stands until somebody ends it.
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`decisions:${projectId}:${d.questionId}`}, 0))`;
-        if (await tx.itemDecision.count({ where: { endsDecisionId: decisionId } }) > 0) throw new AppError(409, 'decision_not_standing', DECISION_REFUSALS.notStanding);
+        const at = { projectId, questionId: d.questionId };
+        const inputs = await readItemInputs(tx, { projectIds: [projectId], questionIds: [d.questionId] });
+        if ((await limitOf(tx, inputs, at))?.row.id !== decisionId) throw new AppError(409, 'decision_not_standing', DECISION_REFUSALS.notStanding);
         return viewById(tx, (await insertDecision(tx, ctx, actor, { projectId, stage: d.stage, questionId: d.questionId, itemId: null, answerVersionId: null }, details, request)).id);
       }
       await lockArea(tx, projectId, d.stage as Stage, d.item.areaFinding.riskArea as string);

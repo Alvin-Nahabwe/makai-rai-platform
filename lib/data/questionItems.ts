@@ -1,11 +1,12 @@
 import type { OrgRole } from '@prisma/client';
-import { effectsOf, type AnswerEffect } from '@/lib/data/answerEffects';
-import { DECISION_SELECT, itemDecisionViews, standingLimit } from '@/lib/data/itemDecisions';
+import { answersOf, effectsOf, type AnswerEffect } from '@/lib/data/answerEffects';
+import { itemDecisionViews, limitOf } from '@/lib/data/itemDecisions';
 import { itemsOnPage } from '@/lib/data/itemPage';
 import { itemsWithStates, readItemInputs } from '@/lib/data/items';
 import { needsOwnerToSwitchOff } from '@/lib/data/itemWrites';
 import type { TenantTx } from '@/lib/data/tenant';
 import { can } from '@/lib/authz/policy';
+import { ruleKindOf } from '@/lib/content/typedFindings';
 import type { DateParts } from '@/lib/decision/rules';
 import { formatDay } from '@/lib/format/dates';
 import { FINDING_ITEMS_COPY, MOMENT } from '@/lib/findings/items/copy';
@@ -25,7 +26,7 @@ export interface ItemsOfQuestion {
   /** For the form; null for a person who may not answer. */
   form: QuestionItems | null;
   standing: QuestionStanding | null;
-  /** The record that the question cannot be found out, until somebody ends it. */
+  /** The record that the question cannot be found out, until somebody ends it or an answer says what could not be found out. */
   limit: ItemDecisionView | null;
 }
 
@@ -81,12 +82,11 @@ export async function itemsOfQuestion(tx: TenantTx, a: { projectId: string; ques
   const items = itemsWithStates(inputs, at);
   const open = items.filter((i) => !isOver(i.state.state));
   const item = open.find((i) => i.type === 'concern') ?? open[0];
-  const [onPage, limits] = await Promise.all([
+  const [onPage, stands] = await Promise.all([
     item === undefined ? undefined : itemsOnPage(tx, projectId, item.findingId, at).then((all) => all.find((i) => i.id === item.id)),
-    tx.itemDecision.findMany({ where: { projectId, questionId: q.id, itemId: null }, select: DECISION_SELECT, orderBy: [{ receivedAt: 'asc' }, { number: 'asc' }] }),
+    limitOf(tx, inputs, { projectId, questionId: q.id }),
   ]);
-  const stands = standingLimit(limits);
-  const limit = stands === undefined ? null : (await itemDecisionViews(tx, [stands]))[0];
+  const limit = stands === undefined ? null : (await itemDecisionViews(tx, [stands.row]))[0];
   const standing: QuestionStanding | null = item === undefined || onPage === undefined || (onPage.decision ?? onPage.beside ?? onPage.ended) === null ? null
     : { state: onPage.state, due: onPage.due, decision: onPage.decision, beside: onPage.beside, ended: onPage.ended, findingId: item.findingId };
   return { form: a.canWrite ? await formOf() : null, standing, limit };
@@ -94,11 +94,12 @@ export async function itemsOfQuestion(tx: TenantTx, a: { projectId: string; ques
   async function formOf(): Promise<QuestionItems> {
     const effects = Object.entries(await effectsOf(tx, projectId, q, at, inputs));
     const checked = q.answerParts?.some((p) => p.id === 'result') === true;
+    const ending = new Set(stands === undefined ? [] : answersOf(q).filter(([, a]) => stands.endsWith({ ...a, kind: ruleKindOf(q) })).map(([key]) => key));
     const said = Object.fromEntries(effects.flatMap(([key, e]): Array<[string, string]> => {
       // The boxes of a waiver say what becomes of it, from what is typed in them.
       if (key === 'waived') return [];
       const s = key === 'done' && checked && e.how === 'none' ? E.chooseResult : sentenceOf(e, q, a.older);
-      return s === null ? [] : [[key, s]];
+      return s === null ? [] : [[key, ending.has(key) ? `${s} ${E.endsLimit}` : s]];
     }));
     // The result of a check stays chosen in the form under an answer that does not ask for it, and changes nothing there.
     const results = effects.flatMap(([key]) => (key.startsWith('done:') ? [key.slice(5)] : []));

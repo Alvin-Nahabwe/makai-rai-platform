@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import cases from '@/__tests__/fixtures/findings/item-rule-cases.json';
-import { duePassed, isOver, itemRaisedBy, itemState, settles, stateOfItems, unknownAfterEnding } from '@/lib/findings/itemState';
+import { duePassed, isOver, itemRaisedBy, itemState, settles, standingLimit, stateOfItems, unknownAfterEnding } from '@/lib/findings/itemState';
 import type { ItemState, ItemStateInput, ItemStateName, ItemType, RuleAnswer, RuleDecision, RuleItem, RuleKind, StageFact } from '@/lib/findings/itemState';
 
 /**
@@ -219,6 +219,36 @@ it('each state names what it rests on', () => {
   expect(new Question().answer('safeguard', { status: 'not_yet' }).decide('no_longer_applies').of('not_in_place')).toEqual({ state: 'ended', by: { decision: 'd1' } });
   const worse = new Question().answer('safeguard', { status: 'partly' }).decide('accepted').answer('safeguard', { status: 'not_yet' });
   expect(worse.of('not_in_place')).toEqual({ state: 'open', after: { decision: 'd1', how: 'answer', number: 2 } });
+});
+
+describe('the record that a question cannot be found out', () => {
+  const said = (...answers: Array<Partial<RuleAnswer> & { kind?: RuleKind }>): RuleAnswer[] => answers.map((a, i) => ({ number: i + 1, at: START, status: 'done', waived: false, result: null, kind: 'examination', ...a }));
+  const limit = (id: string, answerSeen: number) => ({ id, kind: 'cannot_establish' as const, answerSeen, endsDecision: null });
+  const ended = (id: string) => ({ id: `end-${id}`, kind: 'ended' as const, answerSeen: 0, endsDecision: id });
+  const [short, clean] = [{ status: 'not_yet' as const }, { result: 'none' as const }];
+
+  it('stands until somebody ends it, and the later of two stands', () => {
+    expect(standingLimit([], said(short))).toBeUndefined();
+    expect(standingLimit([limit('a', 1)], said(short))?.id).toBe('a');
+    expect(standingLimit([limit('a', 1), limit('b', 1)], said(short))?.id).toBe('b');
+    expect(standingLimit([limit('a', 1), ended('a')], said(short))).toBeUndefined();
+    // The one before does not come back.
+    expect(standingLimit([limit('a', 1), limit('b', 1), ended('b')], said(short))).toBeUndefined();
+  });
+  it.each<[string, Partial<RuleAnswer>]>([
+    ['a clean check', clean], ['a problem that was dealt with', { result: 'fixed' }], ['"Not applicable"', { status: 'not_applicable' }], ['"Yes" where no result is asked', { kind: 'record' }],
+    ['"Yes" to a check whose form asks for no result', { kind: 'examination_without_result' }],
+  ])('ends with %s given after it, for good', (_what, a) => {
+    expect(standingLimit([limit('a', 1)], said(short, a))).toBeUndefined();
+    expect(standingLimit([limit('a', 0)], said(a))).toBeUndefined();
+    expect(standingLimit([limit('a', 1)], said(short, a, { status: 'withdrawn' }))).toBeUndefined();
+  });
+  it.each<[string, Partial<RuleAnswer>]>([
+    ['"Yes" without a result', {}], ['a problem found', { result: 'concern' }], ['too little information', { result: 'too_little' }], ['"Partly"', { status: 'partly', kind: 'record' }], ['a withdrawal', { status: 'withdrawn' }],
+  ])('stands after %s', (_what, a) => { expect(standingLimit([limit('a', 1)], said(short, a))?.id).toBe('a'); });
+  it('stands when the same "Yes" is saved again: it was recorded beside that answer', () => {
+    expect(standingLimit([limit('a', 1)], said(clean, { result: 'none' }))?.id).toBe('a');
+  });
 });
 
 describe('what a finding of items is called by', () => {

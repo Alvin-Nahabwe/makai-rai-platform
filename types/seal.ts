@@ -77,11 +77,16 @@ export interface ManifestItem {
   answer: ManifestAnswerRef; at: UtcInstant; gate: { id: string; scopeAnswer: ScopeAnswer | null } | null;
   state: { state: ItemState['state']; by: ItemState['by'] | null; after: ItemState['after'] | null; beside: ItemState['beside'] | null };
 }
-/** An answer that a state rests on: every version of a question with an item, from the one that raised its first. */
+/**
+ * An answer that a state rests on: every version of a question with an item, from the one that raised its first, and of one recorded as
+ * impossible to find out, from the one that the person saw.
+ */
 export interface ManifestAnswer {
   id: string; question: string; number: number; at: UtcInstant; status: RuleAnswer['status']; code: 'waived' | null; result: string | null;
   /** Of the question in the version that the answer was given under: from the content, which the check does not read. */
   kind: RuleKind;
+  /** The version whose words the answer was given in. */
+  content: ManifestContent;
 }
 /** A decision about an item, about a whole older finding, or about a question; and a row that ended one. */
 export interface ManifestItemDecision {

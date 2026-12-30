@@ -87,7 +87,8 @@ export function sealFormatFor(content: LoadedContent, hasItems = false): typeof 
  *   conditional question, its gate's current version among the decision versions: the inputs of the
  *   status the seal carries for it. Each question's own version is named in the plan (`version`),
  *   since the named versions then hold more than one version of a question;
- * - in the third format, open items: every one of the stage, with every answer of its question from the first item on (and the kind of
+ * - in the third format, open items: every one of the stage, with every answer of its question from the first item on, or from the answer
+ *   that a person saw who recorded that the question cannot be found out (and the kind of
  *   question each was given to), every decision of the stage, and the project's facts. `history` names those answers, the ones that a
  *   decision was made on, and the one that raised each older finding of a single question.
  *
@@ -194,6 +195,11 @@ export function withoutQuestions<T extends Pick<StagePlanRows, 'decision_version
 function itemPlan(rows: StagePlanRows, a: { items: readonly Row[]; versions: readonly Row[]; current: ReadonlyMap<string, Row>; content: LoadedContent; stage: Stage }) {
   const semver = new Map(rows.framework_versions.map((r) => [str(r, 'id'), str(r, 'semver')]));
   const byId = new Map(a.versions.map((r) => [str(r, 'id'), r]));
+  const seenBy = (d: Row): Row => {
+    const r = byId.get(str(d, 'answerVersionId'));
+    if (r === undefined) throw new Error(`stagePlan: decision ${str(d, 'id')} was made on an answer that is not in ${a.stage}`);
+    return r;
+  };
   const first = new Map<string, number>();
   const raisedKind = new Map<string, RuleKind>();
   for (const i of a.items) {
@@ -203,12 +209,13 @@ function itemPlan(rows: StagePlanRows, a: { items: readonly Row[]; versions: rea
     first.set(q, Math.min(first.get(q) ?? Infinity, num(raising, 'versionNumber')));
     raisedKind.set(str(raising, 'id'), str(i, 'kind') as RuleKind);
   }
+  const decisions = rows.item_decisions.filter((r) => str(r, 'stage') === a.stage);
+  for (const d of decisions) if (d.kind === 'cannot_establish') first.set(str(d, 'questionId'), Math.min(first.get(str(d, 'questionId')) ?? Infinity, d.answerVersionId === null ? 1 : num(seenBy(d), 'versionNumber')));
   const answers = a.versions.filter((r) => num(r, 'versionNumber') >= (first.get(str(r, 'questionId')) ?? Infinity)).map((r) => {
     const own = semver.get(str(r, 'contentVersionId'));
     if (own === undefined) throw new Error(`stagePlan: answer ${str(r, 'id')} is of no known content version`);
     return { id: str(r, 'id'), kind: kindOfAnswer(str(r, 'questionId'), own, raisedKind.get(str(r, 'id')), a.content) };
   }).sort((x, y) => (x.id < y.id ? -1 : 1));
-  const decisions = rows.item_decisions.filter((r) => str(r, 'stage') === a.stage);
   const text = (r: Row, k: string): string[] => (r[k] === null ? [] : [str(r, k)]);
   // Every stage and archiving, because a decision can rest on an earlier one; of the other two facts only the latest counts.
   const last = latestBy(rows.project_facts, (r) => str(r, 'fact'), 'number');

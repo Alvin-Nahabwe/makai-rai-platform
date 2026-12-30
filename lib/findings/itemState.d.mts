@@ -57,6 +57,7 @@ export function acceptanceEnd(input: {
   decision: Pick<RuleDecision, 'id' | 'at' | 'kind' | 'bearer' | 'endsAt' | 'stageFact'>; ends: readonly Pick<RuleDecision, 'id' | 'at' | 'endsDecision'>[];
   stages: readonly StageFact[]; at: string; archivedAt: string | null;
 }): string | null;
+export function standingLimit<R extends Pick<RuleDecision, 'id' | 'kind' | 'answerSeen' | 'endsDecision'>>(rows: readonly R[], answers: readonly Pick<RuleAnswer, 'number' | 'status' | 'result' | 'kind'>[]): R | undefined;
 export function isOver(state: ItemStateName): boolean;
 export function stateOfItems(states: readonly ItemStateName[]): 'open' | 'accepted' | 'exception' | 'not_examining' | 'later' | 'settled' | 'ended' | 'answer_withdrawn';
 export function itemRaisedBy(answer: Pick<RuleAnswer, 'status' | 'result' | 'kind'>, before: Partial<Record<ItemType, ItemStateName>>): ItemType | null;

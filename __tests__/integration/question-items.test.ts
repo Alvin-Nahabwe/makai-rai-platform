@@ -12,6 +12,7 @@ import { standsUnder } from '@/lib/data/answerEffects';
 import { exceptionsOfVersions } from '@/lib/data/itemDecisions';
 import { withOrg } from '@/lib/data/tenant';
 import { loadQuestionPanel } from '@/lib/question/panel';
+import { EFFECTS_COPY } from '@/lib/question/effects/copy';
 import { resetDb, testDb } from '../helpers/db';
 import { useFixtureContent as publishFixtureContent } from '../helpers/content';
 import { answer, BOXES, decide, end, gate, stageIs } from '../helpers/itemSave';
@@ -219,6 +220,16 @@ describe('what stands beside the answer', () => {
     const { value: [d] } = await decide(fx, p, RECORD, 'cannot_establish', { leavesOpen: 'Who labelled it', replaces: first });
     expect((await panel(RECORD, 'viewer')).limit).toMatchObject({ id: d.id, kind: 'cannot_establish', texts: { leavesOpen: 'Who labelled it' } });
     await end(fx, p, d.id);
+    expect((await panel(RECORD, 'viewer')).limit).toBeNull();
+  });
+  it('and until an answer says what could not be found out, which the form says before the save', async () => {
+    await answer(fx, p, RECORD, { status: 'not_yet' });
+    expect((await panel(RECORD)).items!.says.done).not.toContain(EFFECTS_COPY.endsLimit);
+    await decide(fx, p, RECORD, 'cannot_establish');
+    const { says } = (await panel(RECORD)).items!;
+    expect([says.done, says.not_applicable].map((s) => s.endsWith(EFFECTS_COPY.endsLimit))).toEqual([true, true]);
+    expect([says.partly, says.not_yet].some((s) => s.includes(EFFECTS_COPY.endsLimit))).toBe(false);
+    await answer(fx, p, RECORD, { status: 'done' });
     expect((await panel(RECORD, 'viewer')).limit).toBeNull();
   });
 

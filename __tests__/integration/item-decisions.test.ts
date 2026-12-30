@@ -203,6 +203,17 @@ describe('what each kind is for', () => {
     expect((await rows(p.id)).filter((d) => d.kind === 'cannot_establish')).toHaveLength(3);
   });
 
+  it('is over once an answer says what could not be found out: nothing is left to end or to replace', async () => {
+    const p = await addProject(fx);
+    await answer(fx, p.id, 'Q-PP-02', { status: 'not_yet' });
+    const { value: [d] } = await decide(fx, p.id, 'Q-PP-02', 'cannot_establish');
+    await answer(fx, p.id, 'Q-PP-02', { status: 'done' });
+    const late = { status: 409, code: 'decision_not_standing' };
+    await expect(end(fx, p.id, d.id)).rejects.toMatchObject(late);
+    await expect(decide(fx, p.id, 'Q-PP-02', 'cannot_establish', { replaces: d.id })).rejects.toMatchObject(late);
+    await decide(fx, p.id, 'Q-PP-02', 'cannot_establish');
+  });
+
   it('ends what cannot be established once, by hand', async () => {
     const p = await addProject(fx);
     const { value: [d] } = await decide(fx, p.id, 'Q-PP-02', 'cannot_establish');

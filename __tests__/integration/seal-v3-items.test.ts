@@ -375,6 +375,28 @@ describe('changed since the seal: what one thing alone says', () => {
     await publishFixtureContent('0.0.5-fixture');
     expect(await changedAfter(s)).toEqual({ questions: ['Q-IP-25'], findings: [findingOf(s, 'Q-IP-25')] });
   });
+  it('a question that cannot be found out has its answers in the seal from the one that the person saw, also where it raises nothing', async () => {
+    await release();
+    await say({ 'Q-PP-02': { status: 'not_yet' } });
+    await say({ 'Q-PP-02': { status: 'partly' } });
+    await decide(fx, p, 'Q-PP-02', 'cannot_establish');
+    await say({ 'Q-PP-02': { status: 'done' } });
+    await decide(fx, p, 'Q-PP-03', 'cannot_establish');
+    await say({ 'Q-PP-03': { status: 'not_yet' } });
+    const s = await seal();
+    expect(s.manifest.items).toEqual([]);
+    expect(s.manifest.answers.map((a) => [a.question, a.number, a.status, a.kind]).sort()).toEqual([['Q-PP-02', 2, 'partly', 'record'], ['Q-PP-02', 3, 'done', 'record'], ['Q-PP-03', 1, 'not_yet', 'record']]);
+    expect(await check(s)).toMatchObject({ kind: 'valid' });
+  });
+  it('every answer names the version of the questions that it was given under', async () => {
+    await say({ 'Q-PP-13': { status: 'partly' } });
+    await release();
+    await say({ 'Q-PP-13': { status: 'not_yet' }, 'Q-PP-05': { status: 'not_yet' } });
+    await say({ 'Q-PP-05': { status: 'done', result: 'concern' } });
+    const { manifest } = await seal();
+    expect(manifest.answers.length).toBe(3);
+    expect(manifest.answers.every((a) => a.content.semver === '0.0.8-fixture' && a.content.contentHash === manifest.content.contentHash)).toBe(true);
+  });
   it('what a team goes on without, after it could not establish something, is in the seal', async () => {
     await release();
     await say({ 'Q-PP-04': { status: 'not_yet' } });
