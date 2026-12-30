@@ -4,6 +4,7 @@ import { TierWord } from '@/components/findings/TierWord';
 import { lineWords } from '@/components/findings/AreaFindingParts';
 import { ListLink } from '@/components/ui/ListLink';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
+import { FINDING_ITEMS_COPY } from '@/lib/findings/items/copy';
 import type { AreaHeading, FindingListItem, FindingsPageData, LineItem } from '@/lib/findings/pageData';
 import '@/components/ui/buttonStyles';
 
@@ -40,11 +41,12 @@ export function blocksOf(items: readonly FindingListItem[], headings: readonly A
 
 const findingHref = (d: FindingsPageData, id: string) => `/orgs/${d.orgSlug}/projects/${d.projectId}/findings/${id}`;
 
-function Line({ l }: { l: LineItem }): ReactElement {
+function Line({ d, l }: { d: FindingsPageData; l: LineItem }): ReactElement {
   return (
     <li className="finding-line" data-line={l.questionId}>
       <span className="finding-line__gap">{lineWords(l)}</span>
-      {l.answerWord === null ? null : <span className="finding-line__answer">{l.answerWord}</span>}
+      {l.movedTo !== null ? <span className="finding-line__note">{FINDING_ITEMS_COPY.movedTo} <ListLink href={findingHref(d, l.movedTo.id)}><bdi>{l.movedTo.title}</bdi></ListLink></span>
+        : l.answerWord === null ? null : <span className="finding-line__answer">{l.answerWord}</span>}
       {l.noControlCovers ? <span className="finding-line__note">{A.noControlCovers}</span> : null}
     </li>
   );
@@ -66,7 +68,7 @@ function AreaFinding({ d, f, h, single, ways }: { d: FindingsPageData; f: Findin
           <bdi className="status-label">{f.stateLabel}</bdi>{S}<ListLink href={href} aria-label={A.namedAction(A.openFinding, `${f.title}, ${f.stateLabel}`)}>{A.openFinding}</ListLink>
         </p>
       )}
-      {f.lines.length === 0 ? null : <ul className="finding-lines">{f.lines.map((l) => <Line key={l.questionId} l={l} />)}</ul>}
+      {f.lines.length === 0 ? null : <ul className="finding-lines">{f.lines.map((l) => <Line key={l.questionId} d={d} l={l} />)}</ul>}
       {ways}
       {d.canClose && open && f.closeReason === 'area_in_place' && f.closeLines !== null ? (
         <CloseByDecisionButton orgSlug={d.orgSlug} projectId={d.projectId} findingId={f.id} lines={f.closeLines} findingTitle={f.title} />

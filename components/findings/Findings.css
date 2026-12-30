@@ -451,6 +451,52 @@
   color: var(--color-ink);
 }
 
+/* The page sorted by type: what a section means, how a question stands, and what is closed, folded. */
+.finding-group > h2:has(+ .finding-group__what) {
+  margin-block-end: var(--space-1);
+}
+
+.finding-group > h2:has(+ .ui-definition) + .ui-definition:has(+ .finding-group__what) {
+  margin-block-end: var(--space-1);
+}
+
+.finding-group__what,
+.finding-elsewhere,
+.finding-counting {
+  max-inline-size: var(--measure-reading);
+  color: var(--color-ink-muted);
+}
+
+.finding-group__what {
+  margin: 0 0 var(--space-3);
+}
+
+.finding-elsewhere {
+  margin-block: var(--space-3) 0;
+}
+
+.finding-counting {
+  margin-block: var(--space-8) var(--space-6);
+  font-size: var(--font-size-small);
+}
+
+.finding-row > .finding-lines {
+  gap: var(--space-1);
+}
+
+.finding-line__state {
+  font-weight: var(--font-weight-semibold);
+}
+
+.finding-closed > summary {
+  margin-block-end: var(--space-3);
+  cursor: pointer;
+}
+
+.finding-closed > summary > h2 {
+  display: inline;
+}
+
 /* S-15: the lines as their own region, a checklist's unticked options, and "Use this control". */
 .finding-lines--page .finding-line {
   padding-block: var(--space-3);

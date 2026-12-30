@@ -789,6 +789,12 @@ export async function listFindings(
   ));
 }
 
+/** The findings of the project with these ids, as the list shows them. */
+export async function findingsById(ctx: OrgContext, projectId: string, ids: readonly string[]): Promise<FindingView[]> {
+  if (ids.length === 0) return [];
+  return withOrg(ctx, async (tx) => findingViews(tx, await loadRecords(tx, { projectId, id: { in: [...ids] } }), eatDate(new Date())));
+}
+
 /** Active members whose current role holds `mitigation:write`, sorted by name (UX-16), for the owner select. */
 export async function mitigationOwnerCandidates(ctx: OrgContext): Promise<UserRef[]> {
   return withOrg(ctx, async (tx) => {

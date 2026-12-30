@@ -34,7 +34,7 @@ const TWO_LABEL_TERMS = [
 ];
 /** The product terms a new reader would not know: the concepts with defineOnFirstUse true. */
 const PLAN_DEFINE_ON_FIRST_USE = [
-  'finding', 'mitigation', 'accepted-risk', 'stage-review', 'seal', 'control', 'risk-area', 'fingerprint',
+  'finding', 'mitigation', 'accepted-risk', 'exception', 'waiver', 'stage-review', 'seal', 'control', 'risk-area', 'fingerprint',
   'version-of-a-decision', 'stage-1', 'stage-2', 'stage-3', 'done', 'partly', 'not-yet', 'not-applicable',
   'does-not-apply', 'personal-data-question-scope-question', 'data-card', 'model-card', 'mitigation-plan', 'working-report',
   'owner', 'admin', 'assessor', 'reviewer', 'viewer',
@@ -70,10 +70,10 @@ function tree(edit?: (root: string) => void) {
 const snapshot = (root: string) => OUTPUTS.map((f) => (existsSync(join(root, f)) ? read(join(root, f)) : null));
 
 describe('the committed vocabulary', () => {
-  it('116 concepts, ids unique, legal-name and the historical flag present', () => {
+  it('118 concepts, ids unique, legal-name and the historical flag present', () => {
     const ids = (COMMITTED.concepts as Concept[]).map((c) => c.id);
-    expect(ids).toHaveLength(116);
-    expect(new Set(ids).size).toBe(116);
+    expect(ids).toHaveLength(118);
+    expect(new Set(ids).size).toBe(118);
     expect(byId('legal-name').term).toBe('legal name');
     expect(byId('organisation-agreement').historical).toBe(true);
     expect(byId('organisation-agreement-record-of-signing').historical).toBe(true);
@@ -139,9 +139,9 @@ describe('the committed vocabulary', () => {
     expect(TWO_LABEL_IDS.map((id) => byId(id).term)).toEqual(TWO_LABEL_TERMS);
   });
 
-  it('exactly the 27 concepts named in this test have defineOnFirstUse true; plain words have it false', () => {
+  it('exactly the 29 concepts named in this test have defineOnFirstUse true; plain words have it false', () => {
     const listed: string[] = PLAN_DEFINE_ON_FIRST_USE;
-    expect(listed).toHaveLength(27);
+    expect(listed).toHaveLength(29);
     const trues = (COMMITTED.concepts as Concept[]).filter((c) => c.defineOnFirstUse).map((c) => c.id).sort();
     expect(trues).toEqual([...listed].sort());
     for (const id of ['project', 'organisation', 'question', 'decision', 'member', 'team', 'download-all-records-team-export']) {

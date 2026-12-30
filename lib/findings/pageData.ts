@@ -2,14 +2,16 @@ import type { OrgRole } from '@prisma/client';
 import type { Identity } from '@/lib/auth/identity';
 import { itemLine, FindingIntegrityError, areaTier, controlChoice, controlCoverage, offeredControls, placeEarlierFinding, shownLine, type ControlCoverage } from '@/lib/findings/lines';
 import { isOver, type ItemStateName } from '@/lib/findings/itemState';
+import { sectionsOf, type SectionKey } from '@/lib/findings/sections';
 import { usesAreaFindings } from '@/lib/content/findingFields';
+import { usesTypedFindings } from '@/lib/content/typedFindings';
 import { questionOfAnswer } from '@/lib/question/changedSince';
 import { can } from '@/lib/authz/policy';
 import { NotFoundError, withOrg, type OrgContext, type TenantTx } from '@/lib/data/tenant';
 import { loadRecords } from '@/lib/data/findingRecords';
 import type { LineState } from '@/lib/data/oldFindings';
 import {
-  acceptedRisksToLookAgain, decisionClosureOf, findingDetail, findingLineStates, findingsToCloseByDecision, isShortfallClosure, listFindings,
+  acceptedRisksToLookAgain, decisionClosureOf, findingDetail, findingsById, findingLineStates, findingsToCloseByDecision, isShortfallClosure, listFindings,
   mitigationHistory, mitigationOwnerCandidates,
 } from '@/lib/data/findings';
 import { ownerCannotAct } from '@/lib/data/followup';
@@ -26,7 +28,7 @@ import {
 } from '@/lib/findings/labels';
 import { eatDate, isOverdue } from '@/lib/followup/overdue';
 import { STAGES, type CalendarDate, type FindingState, type MitigationKind, type MitigationStatus, type OutsideRole, type Stage, type StoredDecisionStatus } from '@/types/record';
-import type { AcceptedRiskView, AreaLineRef, FindingDetailView, FindingView, MitigationVersionView, UserRef } from '@/types/api';
+import type { AcceptedRiskView, AreaLineRef, FindingDetailView, FindingItems, FindingView, MitigationVersionView, UserRef } from '@/types/api';
 
 /**
  * What S-14 and S-15 show, loaded once for the page (SRS 7.4.2 S-14 and S-15 rows, W-5, W-6). Each loader is one read path:
@@ -61,6 +63,8 @@ export interface LineItem {
   noControlCovers: boolean;
   /** A checklist line's options its current answer leaves unticked; null for any other line, and on S-14. */
   unticked: string[] | null;
+  /** Of a line that stands on a newer finding now: that finding. */
+  movedTo: { id: string; title: string } | null;
 }
 
 /** One row of S-14: what a finding is called, where it came from and how it stands, as text. */
@@ -104,6 +108,10 @@ export interface FindingListItem {
    * null for the others, and while running content does not use area findings.
    */
   gapSentence: string | null;
+  /** A finding of open items: their type and each with its state; null for the others. */
+  items: FindingItems | null;
+  /** A mitigation is done and the finding is still open: the work closes nothing until the question is answered again. */
+  doneNotAnswered: boolean;
 }
 
 /**
@@ -140,6 +148,10 @@ export interface FindingsPageData {
   /** S-14: the area headings per stage, in stage order, then area order in running content; "Question removed" last. */
   areaHeadings: AreaHeading[];
   raise: RaiseFormData | null;
+  /** Once findings have types, the page's sections in their order, in place of the groups above; null before. */
+  sections: Array<{ key: SectionKey; items: FindingListItem[] }> | null;
+  /** The open findings and the open questions on findings of open items, under the page's filter. */
+  openCount: { findings: number; questions: number };
 }
 
 interface VersionInfo { versionNumber: number; status: StoredDecisionStatus | null; contentSemver: string }
@@ -217,10 +229,18 @@ function itemStateWord(s: ItemStateName): string | null {
   return FINDINGS_COPY.items.state[s === 'withdrawn' ? 'answer_withdrawn' : s];
 }
 
+function movedLine(l: LineState, called: ReadonlyMap<string, string>): LineItem['movedTo'] {
+  if (l.movedTo === undefined) return null;
+  const title = called.get(l.movedTo);
+  if (title === undefined) throw new FindingIntegrityError(`findings page: the newer finding ${l.movedTo} of ${l.questionId} was not read`);
+  return { id: l.movedTo, title };
+}
+
 /** Where a finding shows and sorts, from its view, its live lines and running content. */
 type Placement = Pick<FindingListItem, 'kind' | 'area' | 'questionRemoved' | 'tier' | 'lines' | 'shortLines' | 'folded' | 'gapSentence' | 'coverage' | 'controlCount'> & { areaOrder: number };
 
-function placementOf(f: FindingView, states: readonly LineState[], running: LoadedContent, lookAgain = false): Placement {
+/** `called`: what the newer findings that lines moved to are called, by id. */
+function placementOf(f: FindingView, states: readonly LineState[], running: LoadedContent, called: ReadonlyMap<string, string>, lookAgain = false): Placement {
   const areas = usesAreaFindings(running);
   const keys = [...running.areas.keys()];
   const areaOrder = (id: string | null) => (id === null || !keys.includes(id) ? keys.length : keys.indexOf(id));
@@ -239,6 +259,7 @@ function placementOf(f: FindingView, states: readonly LineState[], running: Load
           questionId, gapSentence: words?.gapSentence ?? null, tier: q?.tier ?? null, removed: l.removed, questionText: words?.text ?? null,
           answer: l.currentStatus, status: l.status,
           answerWord: l.currentStatus === null ? null : decisionStatusWord(l.currentStatus, answeredQuestionOf(l)), noControlCovers: q?.noControlCovers === true, unticked: null,
+          movedTo: movedLine(l, called),
         };
       });
       // A question counted once; a removed question carries no tier; content without area findings has no tiers.
@@ -286,7 +307,7 @@ function placementOf(f: FindingView, states: readonly LineState[], running: Load
         const q = running.questions.get(i.questionId);
         return {
           questionId: i.questionId, gapSentence: i.sentence, tier: q?.tier ?? null, removed: q === undefined, questionText: q?.text ?? null, answer: null,
-          status: i.state.state === 'withdrawn' ? 'withdrawn' : isOver(i.state.state) ? 'in_place' : 'short', answerWord: itemStateWord(i.state.state), noControlCovers: q?.noControlCovers === true, unticked: null,
+          status: i.state.state === 'withdrawn' ? 'withdrawn' : isOver(i.state.state) ? 'in_place' : 'short', answerWord: itemStateWord(i.state.state), noControlCovers: q?.noControlCovers === true, unticked: null, movedTo: null,
         };
       });
       const held = [...new Set(lines.filter((l) => !l.removed).map((l) => l.questionId))];
@@ -313,7 +334,7 @@ type ClosingInfo = { reason: 'decision_done' | 'decision_withdrawn' | 'gate_no';
 
 function itemOf(
   f: FindingView, version: VersionInfo | undefined, accepted: Pick<AcceptedRiskView, 'acceptedBy' | 'accepterRole'> | null,
-  closing: ClosingInfo | undefined, closedByRecord: boolean, placement: Placement,
+  closing: ClosingInfo | undefined, closedByRecord: boolean, placement: Placement, doneNotAnswered: boolean,
 ): FindingListItem {
   const { areaOrder: _areaOrder, ...placed } = placement;
   return {
@@ -324,7 +345,7 @@ function itemOf(
     sourceStatus: f.source === 'shortfall' && version !== undefined ? version.status : null,
     stateLabel: closedByRecord ? FINDINGS_COPY.labels.closed : findingStateLabel(f.state, accepted),
     openMitigations: f.openMitigations, overdueMitigations: f.overdueMitigations, raisedAt: f.raisedAt, hasNoMitigation: f.hasNoMitigation,
-    ...placed,
+    ...placed, items: f.source === 'item' ? itemsOf(f) : null, doneNotAnswered,
   };
 }
 
@@ -412,6 +433,16 @@ async function closedByRecords(ctx: OrgContext, closed: readonly FindingView[]):
   });
 }
 
+/** Those of the open findings that hold a mitigation which is done: the work alone closes nothing. One read. */
+async function withWorkDone(ctx: OrgContext, ids: readonly string[]): Promise<Set<string>> {
+  if (ids.length === 0) return new Set();
+  const rows = await withOrg(ctx, (tx) => tx.mitigationVersion.findMany({
+    where: { findingId: { in: [...ids] } }, orderBy: { versionNumber: 'asc' }, select: { findingId: true, mitigationId: true, status: true },
+  }));
+  const latest = new Map(rows.map((r) => [r.mitigationId, r]));
+  return new Set([...latest.values()].filter((r) => r.status === 'done').map((r) => r.findingId));
+}
+
 /** The current accepted risk of each finding (the highest findingSeq above its latest reopen, 5.3 item 11 rule 2) as the S-14 label needs it, in one read. */
 async function currentAcceptedRisks(ctx: OrgContext, ids: readonly string[]): Promise<Map<string, Pick<AcceptedRiskView, 'acceptedBy' | 'accepterRole'> | null>> {
   const out = new Map<string, Pick<AcceptedRiskView, 'acceptedBy' | 'accepterRole'> | null>();
@@ -488,8 +519,9 @@ export async function loadFindingsPage(
   const running = runningContent();
   // Live lines of area findings and of open earlier findings only: a closed earlier finding counts no short line, so its rows are not read.
   const states = await findingLineStates(ctx, a.projectId, listed.filter((f) => needsLines(f, running)));
+  const called = new Map(listed.filter((f) => f.source === 'item').map((f) => [f.id, itemFindingTitle(f)]));
   const lookAgainIds = new Set(lookAgain.map((f) => f.id));
-  const placement = new Map(listed.map((f) => [f.id, placementOf(f, states.get(f.id) ?? [], running, lookAgainIds.has(f.id))]));
+  const placement = new Map(listed.map((f) => [f.id, placementOf(f, states.get(f.id) ?? [], running, called, lookAgainIds.has(f.id))]));
   const rank = new Map<string, FindingRank>([...placement].map(([id, p]) => [id, { team: p.kind === 'team', tier: p.tier, shortLines: p.shortLines, areaOrder: p.areaOrder }]));
   // The `rank` order applies to content that uses area findings; under earlier content S-14 keeps UX-15's oldest-first order.
   const groups = groupFindings({ findings: all, toClose, lookAgain, ...(usesAreaFindings(running) ? { rank } : {}) });
@@ -503,8 +535,10 @@ export async function loadFindingsPage(
   const accepted = await currentAcceptedRisks(ctx, all.filter((f) => f.state === 'closed_accepted_risk').map((f) => f.id));
   // The label "Closed" for a finding its "Close finding" record closed, read as `currentAcceptedRisks` reads the accepter.
   const byRecord = await closedByRecords(ctx, all.filter((f) => f.state === 'closed_mitigation'));
+  const typed = usesTypedFindings(running);
+  const done = typed ? await withWorkDone(ctx, all.filter((f) => f.source === 'item' && f.state === 'open').map((f) => f.id)) : new Set<string>();
   const item = (f: FindingView) => itemOf(f, versions.get(raisedFrom.get(f.id) ?? ''), accepted.get(f.id) ?? null, closing.get(f.id), byRecord.has(f.id),
-    placement.get(f.id) as Placement);
+    placement.get(f.id) as Placement, done.has(f.id));
   const items = (fs: readonly FindingView[]) => fs.map(item);
 
   const stages: StageGroupData[] = STAGES.map((stage) => {
@@ -513,6 +547,20 @@ export async function loadFindingsPage(
     return { stage, name: STAGE_NAMES[stage], count,
       noMitigation: items(g.noMitigation), overdue: items(g.overdue), other: items(g.other) };
   }).filter((g) => g.count > 0);
+
+  const byId = new Map(listed.map((f) => [f.id, f]));
+  // A question of an earlier finding that has moved is counted where it stands now.
+  const openQuestions = (f: FindingView): string[] => (f.state !== 'open' ? [] : f.source === 'item' ? itemsOf(f).list.filter((i) => i.state.state === 'open').map((i) => i.questionId)
+    : (states.get(f.id) ?? []).filter((l) => l.status === 'short').map((l) => l.questionId));
+  const openItems = (f: FindingView) => (f.source === 'item' ? itemsOf(f).list.filter((i) => i.state.state === 'open').length : 0);
+  const sections = !typed ? null : sectionsOf(listed.map((f) => {
+    const p = placement.get(f.id) as Placement;
+    return {
+      id: f.id, kind: p.kind, state: f.state, raisedAt: f.raisedAt, tier: p.tier, openQuestions: f.source === 'item' ? openItems(f) : p.shortLines, areaOrder: p.areaOrder, overdue: f.overdueMitigations > 0,
+      type: f.source === 'item' ? itemsOf(f).type : null, again: lookAgainIds.has(f.id),
+    };
+  })).map(({ key, ids }) => ({ key, items: items(ids.map((id) => byId.get(id) as FindingView)) }));
+  const open = listed.filter((f) => f.state === 'open');
 
   const canRaise = can(ctx.role, 'finding:raise') && !project.archived;
   // Findings never read applicability; the page only says why a stage that does not apply holds some.
@@ -534,6 +582,7 @@ export async function loadFindingsPage(
       ...items(groups.lookAgain), ...items(groups.closed), ...items(groups.withdrawn),
     ], new Map(listed.map((f) => [f.id, f.questionId])), running),
     raise: canRaise ? await raiseFormData(ctx, a.projectId, a.raise) : null,
+    sections, openCount: { findings: open.length, questions: new Set(open.flatMap(openQuestions)).size },
   };
 }
 
@@ -698,7 +747,8 @@ export async function loadFindingPage(
   const areaClosing = toClose !== null && !isShortfallClosure(toClose) ? toClose : undefined;
   const running = runningContent();
   const [states, areaEarlier] = await Promise.all([findingLineStates(ctx, a.projectId, needsLines(detail, running) ? [detail] : []), earlierInArea(ctx, detail, running)]);
-  const { areaOrder: _areaOrder, folded: _folded, questionRemoved: _removed, shortLines: _short, coverage, controlCount: _count, ...placed } = placementOf(detail, states.get(detail.id) ?? [], running);
+  const newer = await findingsById(ctx, a.projectId, [...new Set((states.get(detail.id) ?? []).flatMap((l) => l.movedTo ?? []))]);
+  const { areaOrder: _areaOrder, folded: _folded, questionRemoved: _removed, shortLines: _short, coverage, controlCount: _count, ...placed } = placementOf(detail, states.get(detail.id) ?? [], running, new Map(newer.map((f) => [f.id, itemFindingTitle(f)])));
   const lines = detail.source === 'item' ? placed.lines : await withUnticked(ctx, detail, placed.lines, states.get(detail.id) ?? [], running);
   const { versions, members, viewer, closingVersion, decisions } = await withOrg(ctx, async (tx) => {
     const memberRows = await tx.membership.findMany({ where: { status: 'active' }, select: { userId: true, role: true } });

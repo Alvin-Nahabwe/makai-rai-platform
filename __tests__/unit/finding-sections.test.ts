@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { SECTION_ORDER, sectionsOf, type Sectioned } from '@/lib/findings/sections';
 
 /** Where the findings page puts a finding once findings have types (FR-FND-01): what is open first, by what is the matter. */
-const f = (id: string, over: Partial<Sectioned>): Sectioned => ({ id, kind: 'item', type: 'unknown', state: 'open', tier: null, openQuestions: 1, areaOrder: 0, raisedAt: '2027-01-01T00:00:00Z', again: false, ...over });
+const f = (id: string, over: Partial<Sectioned>): Sectioned => ({ id, kind: 'item', type: 'unknown', state: 'open', tier: null, openQuestions: 1, areaOrder: 0, raisedAt: '2027-01-01T00:00:00Z', overdue: false, again: false, ...over });
 const place = (over: Partial<Sectioned>) => sectionsOf([f('x', over)])[0].key;
 
 describe('the section of a finding', () => {
@@ -22,10 +22,10 @@ describe('the page', () => {
     const all = [f('a', { state: 'settled' }), f('b', { kind: 'team', type: null }), f('c', { type: 'concern' }), f('d', { state: 'later' }), f('e', { kind: 'area', type: null }), f('g', { state: 'accepted' })];
     expect(sectionsOf(all).map((s) => [s.key, s.ids])).toEqual([['concern', ['c']], ['before', ['e']], ['team', ['b']], ['accepted', ['g']], ['later', ['d']], ['closed', ['a']]]);
   });
-  it('orders a section by must-have, then more open questions, then the area\'s place, then the oldest', () => {
-    const all = [f('last', { tier: null, openQuestions: 9 }), f('good', { tier: 'good-practice', openQuestions: 9 }), f('second-area', { tier: 'must-have', areaOrder: 1 }), f('newer', { tier: 'must-have', raisedAt: '2027-02-01T00:00:00Z' }),
+  it('orders a section by overdue, then must-have, then more open questions, then the area\'s place, then the oldest', () => {
+    const all = [f('last', { tier: null, openQuestions: 9 }), f('late', { tier: null, overdue: true }), f('good', { tier: 'good-practice', openQuestions: 9 }), f('second-area', { tier: 'must-have', areaOrder: 1 }), f('newer', { tier: 'must-have', raisedAt: '2027-02-01T00:00:00Z' }),
       f('older', { tier: 'must-have' }), f('more', { tier: 'must-have', openQuestions: 2, areaOrder: 5 })];
-    expect(sectionsOf(all)[0].ids).toEqual(['more', 'older', 'newer', 'second-area', 'good', 'last']);
+    expect(sectionsOf(all)[0].ids).toEqual(['late', 'more', 'older', 'newer', 'second-area', 'good', 'last']);
   });
   it('has a place for each section', () => { expect(new Set(SECTION_ORDER).size).toBe(13); });
 });

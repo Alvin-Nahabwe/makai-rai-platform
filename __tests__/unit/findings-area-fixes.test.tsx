@@ -19,7 +19,7 @@ const user = { userId: 'u1', name: 'Grace A.', formerMember: false };
 const controls = [{ id: 'C-03', name: 'Bias Detection' }, { id: 'C-04', name: 'Data Audit' }];
 const line = (over: Partial<LineItem> = {}): LineItem => ({
   questionId: 'Q-PP-04', questionText: 'Have you checked the data for bias?', gapSentence: 'No bias check of the data yet.', tier: 'good-practice',
-  removed: false, answer: 'partly', status: 'short', answerWord: 'Partly', noControlCovers: false, unticked: null, ...over,
+  removed: false, answer: 'partly', status: 'short', answerWord: 'Partly', noControlCovers: false, unticked: null, movedTo: null, ...over,
 });
 const finding = (over: Partial<FindingPageData> = {}, detail: Partial<FindingPageData['detail']> = {}): FindingPageData => ({
   orgSlug: 'o', orgId: 'org', projectId: 'p', projectName: 'Triage model', archived: false, viewer: { userId: 'u1', name: 'Grace A.' },

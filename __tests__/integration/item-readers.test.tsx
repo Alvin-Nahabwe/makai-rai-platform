@@ -102,7 +102,7 @@ describe('lists and pages', () => {
     const titles = await Promise.all(['concern', 'unknown', 'general', 'required'].map(async (type) =>
       (await loadFindingPage(ctxFor(fx, 'viewer'), identity('viewer'), { projectId: p.id, findingId: (await itemFinding(type)).id })).title));
     const area = (await TITLES())[1][1];
-    expect(titles).toEqual([expect.stringMatching(/Q-PP-04|\.$/), `${area}: not examined, or no clear result`, `${area}: not done, or only partly done`, expect.stringMatching(/: not settled yet$/)]);
+    expect(titles).toEqual([expect.stringMatching(/Q-PP-04|\.$/), `${area}: not examined, or no clear result`, `${area}: not finished`, expect.stringMatching(/: not settled yet$/)]);
   });
 
   it('counts each finding once on every surface', async () => {

@@ -99,11 +99,11 @@ describe('who checked the suggestions (owner ruling F4: the owner signs alone)',
   });
 });
 
-describe('the vocabulary\'s "raise" and "finding" cover area findings (F12, T8-R1)', () => {
-  it('a finding is a gap for a question or for a risk area', () => {
-    expect(TERM_FINDING.definition).toBe('Something to deal with: practices in a risk area recorded Partly or Not yet, or a concern a member raised.');
+describe('the vocabulary\'s "raise" and "finding" hold whatever kind a finding is', () => {
+  it('a finding is a problem, a question that is not settled, or a member\'s concern', () => {
+    expect(TERM_FINDING.definition).toBe('Something to deal with: a problem a check found, questions not settled yet, or a concern a member raised.');
   });
-  it('a save of Partly or Not yet raises a finding for the question\'s risk area', () => {
-    expect(TERM_RAISE_A_FINDING.definition).toBe('Saving Partly or Not yet can raise a risk area\'s finding. Anyone except a Viewer can raise one too.');
+  it('an answer raises a finding: a problem that was found comes with a "Yes"', () => {
+    expect(TERM_RAISE_A_FINDING.definition).toBe('Saving an answer can raise a finding. Anyone except a Viewer can raise one too.');
   });
 });

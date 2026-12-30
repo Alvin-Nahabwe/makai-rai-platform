@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
 import { ArchivedBanner } from '@/components/project/ArchivedBanner';
 import { AreaBlocks } from '@/components/findings/AreaBlocks';
+import { FindingSections } from '@/components/findings/FindingSections';
 import { FindingItem } from '@/components/findings/FindingRow';
 import { RaiseFindingForm } from '@/components/findings/RaiseFindingForm';
 import { ListLink } from '@/components/ui/ListLink';
@@ -8,6 +9,7 @@ import { ShowMoreLink } from '@/components/ui/ShowMoreLink';
 import { LIST_PAGE_SIZE, pageOf } from '@/lib/ui/showMore';
 import { STAGE_NAMES } from '@/lib/findings/labels';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
+import { FINDING_ITEMS_COPY } from '@/lib/findings/items/copy';
 import { Definition, Term } from '@/components/ui/Definition';
 import { TermList, termListId, type TermListItem } from '@/components/review/TermList';
 import { STAGE_TERMS, STATUS_TERMS } from '@/lib/vocabulary/maps';
@@ -92,6 +94,8 @@ const TERMS_ID = 'findings-term';
  * says it; and "control" when an area's "Suggested controls" line shows (AreaBlocks.tsx). Each is listed only when the page shows it.
  */
 function listTerms(d: FindingsPageData): TermListItem[] {
+  // Sorted by type, the page explains every other term at the section that uses it.
+  if (d.sections !== null) return [{ of: TERM_FINDING, marked: false }, { of: TERM_MITIGATION, marked: true }];
   const rows = [
     ...d.decisionDone, ...d.decisionWithdrawn, ...d.gateNo, ...d.stages.flatMap((g) => [...g.noMitigation, ...g.overdue, ...g.other]),
     ...d.lookAgain, ...d.closed, ...d.withdrawn,
@@ -109,40 +113,10 @@ function listTerms(d: FindingsPageData): TermListItem[] {
   ];
 }
 
-export function FindingsPageView({ data }: { data: FindingsPageData }): ReactElement {
-  const d = data;
-  const hasAny = d.decisionDone.length + d.decisionWithdrawn.length + d.gateNo.length + d.stages.length + d.lookAgain.length + d.closed.length + d.withdrawn.length > 0;
-  const allStages = `/orgs/${d.orgSlug}/projects/${d.projectId}/findings`;
+/** The groups of the page while findings have no types (UX-15's order). */
+function ByStage({ d }: { d: FindingsPageData }): ReactElement {
   return (
-    <div className="page-content finding-page">
-      <ArchivedBanner archived={d.archived} />
-      <div className="ui-page-header">
-        <div>
-          <ListLink href={`/orgs/${d.orgSlug}/projects/${d.projectId}`} className="finding-back">{L.backTo} <bdi>{d.projectName}</bdi></ListLink>
-          <h1 className="ui-page-header__title" aria-describedby={termListId(TERMS_ID, TERM_FINDING)}><Term of={TERM_FINDING}>{FINDINGS_COPY.titles.findings}</Term></h1>
-          {/* The lead line, under content that uses area findings. */}
-          {d.usesAreas ? <p className="finding-lead">{FINDINGS_COPY.areas.lead}</p> : null}
-        </div>
-        <TermList idPrefix={TERMS_ID} items={listTerms(d)} />
-      </div>
-      <nav aria-label={L.filter} className="finding-filter">
-        <ul>
-          <li><ListLink href={allStages} aria-current={d.stageFilter === null ? 'page' : undefined}>{L.allStages}</ListLink></li>
-          {STAGES.map((s: Stage) => (
-            <li key={s}>
-              <ListLink href={`${allStages}?stage=${s}`} aria-current={d.stageFilter === s ? 'page' : undefined}>{STAGE_NAMES[s]}</ListLink>
-            </li>
-          ))}
-        </ul>
-      </nav>
-      {d.empty ? (
-        <p className="finding-empty">{L.emptyProject}</p>
-      ) : !hasAny ? (
-        <p className="finding-empty">{L.emptyStage}</p>
-      ) : null}
-      {/* S-14: the not-applying line stands with its stage; here only for a stage whose
-          findings are all in the cross-stage groups, so it has no section of its own. */}
-      {d.notApplying.filter((st) => !d.stages.some((g) => g.stage === st)).map((st) => <NotApplying key={st} stage={st} />)}
+    <>
       <Group id="g-done" heading={L.decisionDone} d={d} items={d.decisionDone} />
       <Group id="g-withdrawn-decision" heading={L.decisionWithdrawn} d={d} items={d.decisionWithdrawn} />
       <Group id="g-gate-no" heading={L.gateNo} d={d} items={d.gateNo} />
@@ -168,6 +142,50 @@ export function FindingsPageView({ data }: { data: FindingsPageData }): ReactEle
       <Group id="g-look-again" heading={L.lookAgain} d={d} items={d.lookAgain} />
       <Group id="g-closed" heading={L.closed} d={d} items={d.closed} />
       <Group id="g-withdrawn" heading={L.withdrawn} d={d} items={d.withdrawn} />
+    </>
+  );
+}
+
+export function FindingsPageView({ data }: { data: FindingsPageData }): ReactElement {
+  const d = data;
+  const hasAny = (d.sections ?? []).length > 0 || d.decisionDone.length + d.decisionWithdrawn.length + d.gateNo.length + d.stages.length + d.lookAgain.length + d.closed.length + d.withdrawn.length > 0;
+  const allStages = `/orgs/${d.orgSlug}/projects/${d.projectId}/findings`;
+  return (
+    <div className="page-content finding-page">
+      <ArchivedBanner archived={d.archived} />
+      <div className="ui-page-header">
+        <div>
+          <ListLink href={`/orgs/${d.orgSlug}/projects/${d.projectId}`} className="finding-back">{L.backTo} <bdi>{d.projectName}</bdi></ListLink>
+          <h1 className="ui-page-header__title" aria-describedby={termListId(TERMS_ID, TERM_FINDING)}><Term of={TERM_FINDING}>{FINDINGS_COPY.titles.findings}</Term></h1>
+          {/* The lead line, under content that uses area findings. */}
+          {d.sections !== null ? (
+            <>
+              <p className="finding-lead">{FINDING_ITEMS_COPY.list.lead}</p>
+              {d.empty ? null : <p className="finding-lead">{d.openCount.findings === 0 ? FINDING_ITEMS_COPY.list.nothingOpen : FINDING_ITEMS_COPY.list.count(d.openCount.findings, d.openCount.questions)}</p>}
+            </>
+          ) : d.usesAreas ? <p className="finding-lead">{FINDINGS_COPY.areas.lead}</p> : null}
+        </div>
+        <TermList idPrefix={TERMS_ID} items={listTerms(d)} />
+      </div>
+      <nav aria-label={L.filter} className="finding-filter">
+        <ul>
+          <li><ListLink href={allStages} aria-current={d.stageFilter === null ? 'page' : undefined}>{L.allStages}</ListLink></li>
+          {STAGES.map((s: Stage) => (
+            <li key={s}>
+              <ListLink href={`${allStages}?stage=${s}`} aria-current={d.stageFilter === s ? 'page' : undefined}>{STAGE_NAMES[s]}</ListLink>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      {d.empty ? (
+        <p className="finding-empty">{d.sections === null ? L.emptyProject : FINDING_ITEMS_COPY.list.empty}</p>
+      ) : !hasAny ? (
+        <p className="finding-empty">{L.emptyStage}</p>
+      ) : null}
+      {/* S-14: the not-applying line stands with its stage; here only for a stage whose
+          findings are all in the cross-stage groups, so it has no section of its own. */}
+      {d.notApplying.filter((st) => !d.stages.some((g) => g.stage === st)).map((st) => <NotApplying key={st} stage={st} />)}
+      {d.sections !== null ? <FindingSections d={d} moreHref={(shown) => listUrl(d, { shown })} /> : <ByStage d={d} />}
       {/* The lists first, then the raise form (it keeps id="raise", where S-12's link lands). */}
       {d.raise === null ? null : <RaiseFindingForm orgSlug={d.orgSlug} projectId={d.projectId} data={d.raise} />}
     </div>

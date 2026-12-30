@@ -73,6 +73,8 @@ export const VOCABULARY_IDS = [
   "due-date",
   "overdue",
   "accepted-risk",
+  "exception",
+  "waiver",
   "check-again-date",
   "reminder-emails",
   "follow-up-list",

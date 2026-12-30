@@ -1017,7 +1017,7 @@
       "group": "Findings and follow-up",
       "concept": "Finding",
       "term": "finding",
-      "definition": "Something to deal with: practices in a risk area recorded Partly or Not yet, or a concern a member raised.",
+      "definition": "Something to deal with: a problem a check found, questions not settled yet, or a concern a member raised.",
       "ownerDecision": true,
       "defineOnFirstUse": true,
       "retired": [
@@ -1039,7 +1039,7 @@
       "group": "Findings and follow-up",
       "concept": "Raise a finding",
       "term": "raise",
-      "definition": "Saving Partly or Not yet can raise a risk area's finding. Anyone except a Viewer can raise one too.",
+      "definition": "Saving an answer can raise a finding. Anyone except a Viewer can raise one too.",
       "ownerDecision": false,
       "defineOnFirstUse": false,
       "retired": [
@@ -1060,7 +1060,7 @@
       "group": "Findings and follow-up",
       "concept": "Close a finding",
       "term": "close",
-      "definition": "A finding closes when mitigations are done, the risk is accepted, or someone closes it after decisions behind it change.",
+      "definition": "A finding closes when nothing its questions ask for is missing. An earlier one can close with its mitigations.",
       "ownerDecision": false,
       "defineOnFirstUse": false,
       "retired": [
@@ -1203,7 +1203,27 @@
       "group": "Findings and follow-up",
       "concept": "Accepted risk",
       "term": "accepted risk",
-      "definition": "A decision to live with a finding's risk. It records who accepted it and why, and can be reopened.",
+      "definition": "A decision to live with a risk until a set day. It records who accepted it and why.",
+      "ownerDecision": false,
+      "defineOnFirstUse": true,
+      "retired": []
+    },
+    {
+      "id": "exception",
+      "group": "Findings and follow-up",
+      "concept": "Exception",
+      "term": "exception",
+      "definition": "Permission from a body with authority, such as an ethics committee, to go on without what a question asks for.",
+      "ownerDecision": false,
+      "defineOnFirstUse": true,
+      "retired": []
+    },
+    {
+      "id": "waiver",
+      "group": "Findings and follow-up",
+      "concept": "Waiver",
+      "term": "waiver",
+      "definition": "An exception from asking people for their consent.",
       "ownerDecision": false,
       "defineOnFirstUse": true,
       "retired": []

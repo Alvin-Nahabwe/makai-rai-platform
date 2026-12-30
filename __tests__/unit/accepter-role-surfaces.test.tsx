@@ -69,7 +69,7 @@ describe.each(DIRECTION_NAMES)('a name holding %s', (_what, stored, shown) => {
     const item = (id: string): FindingListItem => ({
       id, stage: 'pre-processing', title: 'Historical Bias', sourceLabel: '', stateLabel: findingStateLabel('closed_accepted_risk', risk(called(stored))),
       state: 'closed_accepted_risk', sourceStatus: null, decisionVersionId: null, closeReason: null, closeLines: null, openMitigations: 0, overdueMitigations: 0,
-      raisedAt: '2026-11-15T07:00:00.000Z', hasNoMitigation: true, kind: 'area', area: { id: 'PP-03', name: 'Historical Bias', retired: false },
+      raisedAt: '2026-11-15T07:00:00.000Z', hasNoMitigation: true, items: null, doneNotAnswered: false, kind: 'area', area: { id: 'PP-03', name: 'Historical Bias', retired: false },
       questionRemoved: false, tier: 'must-have', gapSentence: null, lines: [], shortLines: 0, coverage: 'covered', controlCount: 0, folded: false,
     });
     const items = [item('f1'), item('f2')];   // two in one block, so each says its own state

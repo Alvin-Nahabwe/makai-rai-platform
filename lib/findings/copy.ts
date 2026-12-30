@@ -152,10 +152,10 @@ export const FINDINGS_COPY = Object.freeze({
   /** Findings of open items, by the type of the items and by what became of them. */
   items: Object.freeze({
     type: Object.freeze({
-      concern: 'Problem found', required: 'Not settled yet', not_in_place: 'Not in place', unknown: 'Not examined, or no clear result', general: 'Not done, or only partly done',
+      concern: 'Problem found', required: 'Not settled yet', not_in_place: 'Not in place', unknown: 'Not examined, or no clear result', general: 'Not finished',
     } satisfies Record<ItemType, string>),
     title: (area: string, type: Exclude<ItemType, 'concern'>): string => `${area}: ${({
-      required: 'not settled yet', not_in_place: 'not in place', unknown: 'not examined, or no clear result', general: 'not done, or only partly done',
+      required: 'not settled yet', not_in_place: 'not in place', unknown: 'not examined, or no clear result', general: 'not finished',
     } satisfies Record<Exclude<ItemType, 'concern'>, string>)[type]}`,
     state: Object.freeze({
       accepted: 'Accepted as a risk', exception: 'Under an exception', not_examining: 'Decided not to examine', later: 'Not due yet',
