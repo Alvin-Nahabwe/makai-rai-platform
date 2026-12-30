@@ -234,6 +234,12 @@ export function savedArrivalBack(questionNumber: number): string {
   return `Back to question ${questionNumber}`;
 }
 
+/** Beside a button whose form is fetched when it is pressed (components/decision/FormOnDemand.tsx). */
+export const FORM_ON_DEMAND_COPY = Object.freeze({
+  loading: 'The form is loading.',
+  notLoaded: (button: string): string => `The form did not load. Check your connection, then select "${button}" again.`,
+});
+
 /**
  * UX-29: the inline confirmation of a withdrawal names the object and the consequence; its button repeats the action. Its
  * fields' and buttons' words too: the control shows on the question page and the history page.
