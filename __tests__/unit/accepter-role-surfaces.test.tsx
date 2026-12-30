@@ -94,7 +94,7 @@ const pageOf = (current: AcceptedRiskView, all: AcceptedRiskView[] = [current]):
   title: 'Labels are inconsistent', sourceLabel: FINDINGS_COPY.labels.raisedByTeam, stateLabel: findingStateLabel('closed_accepted_risk', current), questionText: null,
   version: null, contentSemver: '0.0.1-fixture', mitigations: [], closingRecords: [], closure: null, questionHref: null, ownerCannotAct: [],
   owners: [], members: [], controls: [], controlNames: [], riskAreaName: null, closeByDecision: null, closeBlocked: false,
-  canMitigate: false, canAccept: false, canReopen: false, canWithdraw: false,
+  canMitigate: false, canAccept: false, canReopen: false, canWithdraw: false, mayConfirm: false,
 });
 
 describe('the finding page header', () => {

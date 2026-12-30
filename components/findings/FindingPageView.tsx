@@ -4,14 +4,16 @@ import { CloseByDecisionButton } from '@/components/findings/CloseByDecisionButt
 import { FindingActions } from '@/components/findings/FindingActions';
 import { AcceptRiskForm } from '@/components/findings/AcceptRiskForm';
 import { LocalTime } from '@/components/ui/LocalTime';
-import { MitigationStatusWord } from '@/components/findings/MitigationForm';
+import { MitigationStatusWord } from '@/components/findings/MitigationStatusWord';
+import { ConfirmAction } from '@/components/findings/ConfirmAction';
 import { MitigationFormToggle } from '@/components/findings/MitigationFormToggle';
-import { VersionEvidenceList } from '@/components/evidence/VersionEvidenceList';
+import { VersionEvidenceList, evidenceDisplayName } from '@/components/evidence/VersionEvidenceList';
 import { FindingSuggestions, findingSuggestionCount } from '@/components/suggestions/FindingSuggestions';
 import { AreaCloseBox, AreaEarlier, AreaLines, UseControlLinks, usesControlLinks } from '@/components/findings/AreaFindingParts';
 import { DecideOnItems } from '@/components/findings/DecideOnItems';
 import { DecisionPanel, EndedSentence } from '@/components/findings/DecisionPanel';
 import { DecideSection, FindingQuestions, formBase } from '@/components/findings/FindingQuestions';
+import { ACTION_CARD_COPY as A } from '@/lib/findings/action/copy';
 import { FINDING_ITEMS_COPY } from '@/lib/findings/items/copy';
 import { DECIDE_COPY } from '@/lib/findings/items/form/copy';
 import { historyOf } from '@/components/findings/findingHistory';
@@ -72,11 +74,14 @@ const canChange = (d: FindingPageData): boolean => d.items !== null || d.takesWo
 /** Its questions are over or have moved: what is left of the work can only be ended. */
 const onlyEnding = (d: FindingPageData): boolean => !d.takesWork && (d.items !== null || d.detail.state === 'moved') && d.mitigations.some((m) => m.current.status === 'planned' || m.current.status === 'in_progress');
 
+/** Whether findings have types under the content that runs: every page of one then has its items or how it stands as a whole. */
+const hasTypes = (d: FindingPageData): boolean => d.items !== null || d.whole !== null;
+
 /** What every mitigation form needs from the page (the draft key's account and organisation, the owners who can act, the controls). */
 function formProps(d: FindingPageData) {
   return {
     orgSlug: d.orgSlug, projectId: d.projectId, findingId: d.detail.id, owners: d.owners, controls: d.controls, controlNames: d.controlNames,
-    userId: d.viewer.userId, orgId: d.orgId,
+    userId: d.viewer.userId, orgId: d.orgId, asksHeld: hasTypes(d),
     // Where focus goes when a save removes the toggle that held it (Done closes the finding; Cancelled ends the card).
     leaveFocusTo: MITIGATIONS_HEADING,
   };
@@ -109,6 +114,19 @@ function DoneNote({ d, v }: { d: FindingPageData; v: MitigationOnPage['current']
   );
 }
 
+/** Who confirmed a version, in which role, when, and what they looked at. */
+function Confirmed({ v }: { v: MitigationOnPage['current'] }): ReactElement | null {
+  const c = v.confirmation;
+  if (c === null) return null;
+  const record = v.evidence.find((e) => e.id === c.evidenceId);
+  return (
+    <>
+      {A.confirmedBy} <bdi>{c.by.name}</bdi>{accepterClause('member', c.byRole)}{A.confirmedOn(formatDay(c.receivedAt))}
+      {c.evidenceId === null ? null : <> {A.lookedAt} {record === undefined ? A.anotherRecord : <bdi>{evidenceDisplayName(record)}</bdi>}.</>}
+    </>
+  );
+}
+
 function Mitigation({ d, m, controlName }: { d: FindingPageData; m: MitigationOnPage; controlName: (id: string) => string }): ReactElement {
   const v = m.current;
   const overdue = overdueLabel(v.dueDate);
@@ -121,10 +139,18 @@ function Mitigation({ d, m, controlName }: { d: FindingPageData; m: MitigationOn
         <MitigationStatusWord status={v.status} noArtefactNote={v.evidence.length === 0 ? v.closureNote : null} />{SEP}{M.version(v.versionNumber)}
       </p>
       {d.ownerCannotAct.includes(v.mitigationId) ? <p>{M.cannotAct}</p> : null}
+      {v.heldBy === null && v.askedOn === null && !v.erasedFields.includes('heldBy') ? null : (
+        <p>{A.depends} {v.heldBy === null ? A.dependsErased : <bdi>{v.heldBy}</bdi>}{v.askedOn === null ? '' : A.asked(formatDay(v.askedOn))}</p>
+      )}
       {v.followsControl === null ? null : <p>{M.controlUsed} <bdi>{named(v.followsControl, controlName(v.followsControl))}</bdi></p>}
       {v.cancelReason === null ? null : <p>{M.cancelReason} <bdi>{cancelReasonText(v.cancelReason)}</bdi></p>}
       <VersionEvidenceList orgSlug={d.orgSlug} items={v.evidence} />
       <DoneNote d={d} v={v} />
+      {v.confirmation !== null ? <p><Confirmed v={v} /></p> : hasTypes(d) && v.status === 'done' ? <p>{A.notConfirmed}</p> : null}
+      {!d.mayConfirm ? null : (
+        <ConfirmAction url={`/api/v1/orgs/${encodeURIComponent(d.orgSlug)}/projects/${encodeURIComponent(d.projectId)}/findings/${encodeURIComponent(d.detail.id)}/mitigations/${encodeURIComponent(v.mitigationId)}/confirmation`}
+          about={v.what ?? ''} versionNumber={v.versionNumber} offered={m.canConfirm} records={v.evidence.map((e) => ({ id: e.id, name: evidenceDisplayName(e) }))} />
+      )}
       {d.canMitigate && canChange(d) && v.status !== 'cancelled' ? (
         <MitigationFormToggle label={F.updateMitigation} {...formProps(d)} controls={withStoredControl(d, v.followsControl)} base={v} />
       ) : null}
@@ -135,6 +161,7 @@ function Mitigation({ d, m, controlName }: { d: FindingPageData; m: MitigationOn
             <li key={h.id}>
               {M.historyVersion(h.versionNumber)} <LocalTime at={h.receivedAt} /> {M.by} <bdi>{h.enteredBy.name}</bdi>{M.assignedToClause} <bdi>{h.owner.name}</bdi>{M.dueClause(formatDay(h.dueDate))}
               {h.changeNote === null ? null : <> {M.changeNote} <bdi>{h.changeNote}</bdi></>}
+              {h.confirmation === null || h.id === v.id ? null : <> <Confirmed v={h} /></>}
             </li>
           ))}
         </ol>

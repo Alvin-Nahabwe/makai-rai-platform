@@ -132,7 +132,7 @@ const finding = (over: Partial<FindingPageData> = {}, detail: Partial<FindingPag
   title: 'Labels are inconsistent', sourceLabel: FINDINGS_COPY.labels.raisedByTeam, stateLabel: FINDINGS_COPY.labels.open, questionText: null,
   version: null, contentSemver: '0.0.1-fixture', mitigations: [], closingRecords: [], closure: null, questionHref: null, ownerCannotAct: [],
   owners: [user], members: [{ ...user, role: 'owner' }], controls: [], controlNames: [], riskAreaName: null, closeByDecision: null, closeBlocked: false,
-  canMitigate: false, canAccept: false, canReopen: false, canWithdraw: false, ...over,
+  canMitigate: false, canAccept: false, canReopen: false, canWithdraw: false, mayConfirm: false, ...over,
 });
 const findingPage = (d: FindingPageData) => renderToStaticMarkup(<FindingPageView data={d} />);
 /** The title the team typed: the browser spec skips a node that is wholly team text. */
@@ -228,7 +228,7 @@ describe('S-15 first-use definitions', () => {
 
 describe('F7: the cancel reason an acceptance writes', () => {
   it('shows the stored "risk accepted" of earlier rows in the new words, and the new words as they are', () => {
-    const card = (cancelReason: string) => findingPage(finding({ mitigations: [{ current: mitigation({ status: 'cancelled', cancelReason }), versions: 2, history: [], overdue: false }] }));
+    const card = (cancelReason: string) => findingPage(finding({ mitigations: [{ current: mitigation({ status: 'cancelled', cancelReason }), versions: 2, history: [], overdue: false, canConfirm: false }] }));
     const shown = `${FINDINGS_COPY.mitigation.cancelReason} <bdi>${esc(FINDINGS_COPY.mitigation.riskAcceptedCancel)}</bdi>`;
     expect(card(STORED_CANCEL_REASONS.riskAcceptedBeforeLd25)).toContain(shown);
     expect(card(STORED_CANCEL_REASONS.riskAccepted)).toContain(shown);

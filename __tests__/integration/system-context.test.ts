@@ -83,6 +83,7 @@ describe('withOrg options, systemContext and the identity-lane reads', () => {
         currentMitigations: [expect.objectContaining({ mitigationId: ids.mitigation, findingId: ids.finding, ownerUserId: ids.assessorA,
           dueDate: '2026-11-12', status: 'in_progress', findingSeq: 2 })],
         archivedProjectIds: [ids.archivedProject],
+        old: new Map([[ids.finding, { acceptances: [], moved: false, allMoved: false, movedTo: [] }]]),
       });
       expect(Object.isFrozen(lane)).toBe(true);
     });
@@ -91,7 +92,7 @@ describe('withOrg options, systemContext and the identity-lane reads', () => {
 
   it('NFR-SEC-09 (helper): the lane reads only its own organisation', async () => {
     await systemContext(ids.orgB, 'reminders', async (lane) => {
-      expect(await lane.followUpRows()).toEqual({ findings: [], events: [], acceptedRisks: [], currentMitigations: [], archivedProjectIds: [] });
+      expect(await lane.followUpRows()).toEqual({ findings: [], events: [], acceptedRisks: [], currentMitigations: [], archivedProjectIds: [], old: new Map() });
       expect(await lane.reminderLogRows([ids.mitigation])).toEqual([]);
     });
   });

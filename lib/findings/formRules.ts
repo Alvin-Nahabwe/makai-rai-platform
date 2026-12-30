@@ -2,7 +2,9 @@ import { draftKey, type DraftKey, type DraftStore } from '@/lib/client/drafts';
 import type { RetryState, SendOutcome } from '@/lib/client/retrySafeWrite';
 import { formatTime } from '@/lib/format/dates';
 import { OUTSIDE_ROLE_LABELS } from '@/lib/decision/copy';
+import { ACTION_FIELDS_COPY, ACTION_REFUSALS } from '@/lib/findings/action/copy';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
+import { eatDate } from '@/lib/followup/overdue';
 import { STAGES, type CalendarDate, type Decider, type FieldError, type MitigationStatus } from '@/types/record';
 import type { EvidenceItemView, FindingClosedConflict, MitigationVersionView } from '@/types/api';
 
@@ -111,6 +113,9 @@ export function writeFailure(outcome: SendOutcome<unknown>, kept: string, timeZo
     if (body.code === 'finding_moved') return { ...base, text: FINDINGS_COPY.failures.moved, stale: true };
     if (body.code === 'item_over' || body.code === 'answer_moved' || body.code === 'decision_not_standing') return { ...base, text: FINDINGS_COPY.failures.changedMeanwhile, stale: true };
     if (body.code === 'accept_form_changed') return { ...base, text: FINDINGS_COPY.failures.acceptFormChanged };
+    if (body.code === 'own_action') return { ...base, text: ACTION_REFUSALS.own, stale: true };
+    if (body.code === 'already_confirmed') return { ...base, text: ACTION_REFUSALS.already, stale: true };
+    if (body.code === 'action_not_done') return { ...base, text: ACTION_REFUSALS.notDone, stale: true };
     if (body.code === 'area_already_open') return { ...base, text: FINDINGS_COPY.failures.areaAlreadyOpen };
   }
   if (status === 422 && body.code === 'area_needs_new_save') {
@@ -172,7 +177,10 @@ export interface MitigationFormValue {
   what: string; ownerUserId: string; due: { day: string; month: string; year: string }; status: MitigationStatus;
   followsControl: string | null; evidence: EvidenceItemView[]; uploading: string[]; noArtefact: boolean;
   closureNote: string; cancelReason: string; changeNote: string;
+  /** Who outside the team has to act first. Absent in a draft from before the form asked it, which leaves what is stored as it is. */
+  held?: HeldValue;
 }
+export interface HeldValue { on: boolean; by: string; askedOn: { day: string; month: string; year: string } }
 
 /** A new mitigation's form: planned, nothing chosen. */
 export function emptyMitigationValue(base: MitigationVersionView | null): MitigationFormValue {
@@ -182,11 +190,28 @@ export function emptyMitigationValue(base: MitigationVersionView | null): Mitiga
     : valueOf(base);
 }
 
+function boxesOf(d: CalendarDate | null | undefined): { day: string; month: string; year: string } {
+  if (d == null) return { day: '', month: '', year: '' };
+  const [year, month, day] = d.split('-');
+  return { day: String(Number(day)), month: String(Number(month)), year };
+}
+/** The stored party with its day. An erased name leaves an empty box that nobody has to fill. */
+const heldOf = (v: MitigationVersionView): HeldValue =>
+  ({ on: v.heldBy != null || v.askedOn != null || v.erasedFields?.includes('heldBy') === true, by: v.heldBy ?? '', askedOn: boxesOf(v.askedOn) });
+/** What the form says of the party, when that differs from `base`: null once it was taken off, undefined for no change. */
+function heldChange(v: MitigationFormValue, base: MitigationVersionView | null): HeldValue | null | undefined {
+  const [now, was] = [v.held ?? NOBODY, base === null || v.held === undefined ? NOBODY : heldOf(base)];
+  if (!now.on) return was.on ? null : undefined;
+  return JSON.stringify([was.on, was.by, was.askedOn]) === JSON.stringify([true, now.by, now.askedOn]) ? undefined : now;
+}
+export const NOBODY: HeldValue = { on: false, by: '', askedOn: { day: '', month: '', year: '' } };
+const isEmptyDay = (d: HeldValue['askedOn']): boolean => d.day === '' && d.month === '' && d.year === '';
+export const HELD_BY_MAX = 200;
+
 /** The form's value starting from a stored version (an update opens from the current one; W-5 note 3). */
 export function valueOf(v: MitigationVersionView): MitigationFormValue {
-  const [year, month, day] = v.dueDate.split('-');
   return {
-    what: v.what ?? '', ownerUserId: v.owner.userId, due: { day: String(Number(day)), month: String(Number(month)), year }, status: v.status,
+    what: v.what ?? '', ownerUserId: v.owner.userId, due: boxesOf(v.dueDate), held: heldOf(v), status: v.status,
     followsControl: v.followsControl, evidence: v.evidence, uploading: [], noArtefact: v.closureNote !== null && v.evidence.length === 0,
     closureNote: v.closureNote ?? '', cancelReason: v.cancelReason ?? '', changeNote: '',
   };
@@ -206,7 +231,7 @@ export function dueDateOf(due: { day: string; month: string; year: string }): Ca
  * `base` is the version being updated, or null for a new mitigation. A file still uploading is not an error here:
  * `saveGate` holds the save for it (UX-30).
  */
-export function mitigationFormErrors(v: MitigationFormValue, base: MitigationVersionView | null): FieldError[] {
+export function mitigationFormErrors(v: MitigationFormValue, base: MitigationVersionView | null, today: CalendarDate = eatDate(new Date())): FieldError[] {
   const errors: FieldError[] = [];
   const text = (field: string, value: string, missing: string, max: number) => {
     const n = charCount(value);
@@ -224,6 +249,12 @@ export function mitigationFormErrors(v: MitigationFormValue, base: MitigationVer
   }
   if (v.status === 'cancelled') text('cancelReason', v.cancelReason, FINDINGS_COPY.fields.cancelReason, TEXT_MAX);
   if (base !== null && due !== null && due > base.dueDate) text('changeNote', v.changeNote, FINDINGS_COPY.fields.changeNote, CHANGE_NOTE_MAX);
+  const held = heldChange(v, base);
+  if (held != null) {
+    text('heldBy', held.by, ACTION_FIELDS_COPY.heldBy, HELD_BY_MAX);
+    const asked = dueDateOf(held.askedOn);
+    if (asked === null ? !isEmptyDay(held.askedOn) : asked > today) errors.push({ field: 'askedOn', message: asked === null ? ACTION_FIELDS_COPY.askedOn : ACTION_FIELDS_COPY.askedOnLater });
+  }
   return errors;
 }
 
@@ -252,6 +283,9 @@ export function isNewerVersion(v: unknown): v is MitigationVersionView {
     && typeof o.owner === 'object' && o.owner !== null && typeof o.owner.name === 'string' && typeof o.receivedAt === 'string';
 }
 
+const isHeld = (h: Partial<HeldValue> | null): boolean => typeof h === 'object' && h !== null && typeof h.on === 'boolean' && typeof h.by === 'string'
+  && typeof h.askedOn === 'object' && h.askedOn !== null && typeof h.askedOn.day === 'string' && typeof h.askedOn.month === 'string' && typeof h.askedOn.year === 'string';
+
 /** The shape of a stored form value (a draft written by another build or by hand is not trusted). */
 export function isFormValue(v: unknown): v is MitigationFormValue {
   const o = v as Partial<MitigationFormValue> | null;
@@ -259,7 +293,7 @@ export function isFormValue(v: unknown): v is MitigationFormValue {
   return typeof o === 'object' && o !== null && typeof o.what === 'string' && typeof o.ownerUserId === 'string'
     && typeof o.due === 'object' && o.due !== null && typeof o.due.day === 'string' && typeof o.due.month === 'string' && typeof o.due.year === 'string'
     && statuses.includes(o.status) && Array.isArray(o.evidence) && Array.isArray(o.uploading)
-    && typeof o.noArtefact === 'boolean' && typeof o.closureNote === 'string' && typeof o.cancelReason === 'string' && typeof o.changeNote === 'string';
+    && (o.held === undefined || isHeld(o.held)) && typeof o.noArtefact === 'boolean' && typeof o.closureNote === 'string' && typeof o.cancelReason === 'string' && typeof o.changeNote === 'string';
 }
 
 export type RestoredDraft =
@@ -312,11 +346,13 @@ export function mitigationSavedText(v: Pick<MitigationVersionView, 'versionNumbe
  * (the server refuses either on another status), and, for an update, the version it starts from and its change note.
  */
 export function mitigationRequestBody(v: MitigationFormValue, base: MitigationVersionView | null): Record<string, unknown> {
+  const held = heldChange(v, base);
   const body: Record<string, unknown> = {
     what: v.what.trim(), ownerUserId: v.ownerUserId, dueDate: dueDateOf(v.due), status: v.status, followsControl: v.followsControl,
     closureNote: v.status === 'done' && v.noArtefact ? v.closureNote.trim() : null,
     cancelReason: v.status === 'cancelled' ? v.cancelReason.trim() : null,
     evidenceIds: v.evidence.map((e) => e.id),
+    ...(held !== undefined && { held: held === null ? null : { by: held.by.trim(), askedOn: dueDateOf(held.askedOn) } }),
   };
   if (base === null) return body;
   const dueDate = body.dueDate as CalendarDate | null;

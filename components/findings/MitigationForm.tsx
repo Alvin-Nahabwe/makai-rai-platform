@@ -5,18 +5,20 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactEle
 import { EvidenceBlock } from '@/components/evidence/EvidenceBlock';
 import { EVIDENCE_COPY } from '@/lib/evidence/copy';
 import { DateBoxes, ErrorSummary, FailureText, Field, SelectBox, StatusLine } from '@/components/findings/FindingActions';
+import { MitigationStatusWord } from '@/components/findings/MitigationStatusWord';
 import { Button } from '@/components/ui/Button';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { LocalTime } from '@/components/ui/LocalTime';
 import { Select } from '@/components/ui/Select';
 import { FieldError as KitFieldError } from '@/components/ui/TextInput';
+import { ACTION_FIELDS_COPY, ACTION_FORM_COPY as AF } from '@/lib/findings/action/copy';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { onDraftsChanged } from '@/lib/client/draftEvents';
 import { openDraftStore, type DraftKey, type DraftStore } from '@/lib/client/drafts';
 import { heldStorage } from '@/lib/client/heldStorage';
 import { requestIdFor, sendWrite, type RetryState } from '@/lib/client/retrySafeWrite';
 import {
-  characterCount, charCount, conflictAction, dueDateOf, emptyMitigationValue, isNewerVersion, KEPT_IN_FORM, KEPT_ON_DEVICE, mitigationDraftTarget,
+  characterCount, charCount, conflictAction, dueDateOf, emptyMitigationValue, isNewerVersion, NOBODY, KEPT_IN_FORM, KEPT_ON_DEVICE, mitigationDraftTarget,
   addFormControl, controlOptions, controlPickerKept, mitigationFormErrors, mitigationRequestBody, mitigationSavedText, activeUpload, formSummary, restoreMitigationDraft, saveGate, TEXT_MAX, writeFailure, writeMitigationDraft,
   type AddFormNotice, type ConflictChoice, type MitigationFormValue,
 } from '@/lib/findings/formRules';
@@ -27,6 +29,8 @@ import './Findings.css';
 
 const MF = FINDINGS_COPY.mitigationForm;
 
+export { MitigationStatusWord };
+
 export type MitigationFormProps = {
   orgSlug: string; projectId: string; findingId: string; base: MitigationVersionView | null;
   owners: UserRef[]; controls: ReadonlyArray<{ id: string; name: string }>; userId: string; orgId: string;
@@ -34,29 +38,12 @@ export type MitigationFormProps = {
   controlNames?: ReadonlyArray<{ id: string; name: string }>;
   /** "Use this control" (S-15): a new mitigation's form opens with this control chosen, over a restored draft's. */
   initialControl?: string | null;
+  /** Whether the form asks who outside the team has to act first: where findings have types. */
+  asksHeld?: boolean;
   /** Called after a save, so the toggle that holds the form can close it. */
   onSaved?: (text: ReactNode) => void;
   onClose?: () => void;
 };
-
-/**
- * A mitigation's status word (7.5.6): "Planned", "In progress", "Done", "Cancelled", and "Done, nothing attached: <note>" for a done
- * version with no evidence (`noArtefactNote`). This is the one place the words are written: the mitigation form's radios use it
- * too (`plain`: no `status-label` class, because a radio's label is not a status shown in a list). "In progress" is exempt from the
- * claims lint (FR-PUB-01 flags "progress" in any form) by its entry in __tests__/lint/claim-allowlist.json: it is the status
- * word of one mitigation of the team, not a statement about the platform or a stage.
- */
-export function MitigationStatusWord({ status, noArtefactNote = null, plain = false }: { status: MitigationStatus; noArtefactNote?: string | null; plain?: boolean }): ReactElement {
-  return (
-    <span className={plain ? undefined : 'status-label'}>
-      {status === 'planned' ? 'Planned'
-        : status === 'in_progress'
-          ? 'In progress'
-        : status === 'cancelled' ? 'Cancelled'
-        : noArtefactNote !== null ? <>{MF.doneNothingAttached} <bdi>{noArtefactNote}</bdi></> : 'Done'}
-    </span>
-  );
-}
 
 /** "Not attached: a.pdf, b.pdf." with each file name inside <bdi>, so a name with direction controls cannot reorder the sentence (UX-30). */
 export function NotAttached({ names }: { names: readonly string[] }): ReactElement {
@@ -238,7 +225,7 @@ export function MitigationForm(p: MitigationFormProps): ReactElement | null {
       const outcome = await sendWrite<MitigationVersionView>(url, 'POST', { requestId: next.requestId, ...body }, {
         onSlow: () => (retrying ? setAlert({ text: MF.slow(kept), retry: true }) : setStatus(MF.slow(kept))),
       });
-      const failed = writeFailure(outcome, kept);
+      const failed = writeFailure(outcome, kept, undefined, undefined, ACTION_FIELDS_COPY);
       if (failed === null && outcome.kind === 'saved') {
         store.current?.remove(key); retry.current = NO_RETRY; savePressedAt.current = null;
         const line = savedLine(mitigationSavedText(outcome.body, formatTime(outcome.body.receivedAt)), left);
@@ -321,6 +308,7 @@ export function MitigationForm(p: MitigationFormProps): ReactElement | null {
   if (picker !== pickerShown) setPickerShown(picker);
   // The unadded address is said at its box, inside the evidence group, by the evidence block: not a second time under the group.
   const closureError = err('closureNote') === EVIDENCE_COPY.link.typedNotAdded ? null : err('closureNote');
+  const party = value.held ?? NOBODY;
   const due = dueDateOf(value.due);
   const later = base !== null && due !== null && due > base.dueDate;
   const gate = saveGate(upload);
@@ -381,6 +369,19 @@ export function MitigationForm(p: MitigationFormProps): ReactElement | null {
         <p role="status" className="finding-control-notice">
           {controlNotice.kind === 'applied' ? FINDINGS_COPY.areas.draftControlApplied : FINDINGS_COPY.areas.draftControlDropped} <bdi>{controlNotice.control}</bdi>
         </p>
+      )}
+      {p.asksHeld !== true ? null : (
+        <div className="finding-held-by">
+          <Checkbox id={id('depends')} name="depends" label={AF.depends} checked={party.on} onChange={(e) => change({ held: { ...party, on: e.target.checked } })} />
+          {!party.on ? null : (
+            <>
+              <Field id={id('heldBy')} label={AF.heldBy} help={AF.heldByHint} error={err('heldBy')}
+                render={(a) => <input {...a} type="text" className={err('heldBy') ? 'ui-input ui-input--invalid' : 'ui-input'} name="heldBy" value={party.by} onChange={(e) => change({ held: { ...party, by: e.target.value } })} />} />
+              <DateBoxes id={id('askedOn')} boxId={(part) => id(`asked-${part}`)} legend={AF.askedOn} value={party.askedOn}
+                onChange={(part, v) => change({ held: { ...party, askedOn: { ...party.askedOn, [part]: v } } })} error={err('askedOn')} errorId={id('asked-error')} />
+            </>
+          )}
+        </div>
       )}
       {value.status === 'done' ? (
         <fieldset id={id('closureNote')} aria-describedby={closureError ? id('closure-error') : undefined}>

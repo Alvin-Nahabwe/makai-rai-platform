@@ -594,6 +594,8 @@ export async function loadFindingsPage(
 
 export interface MitigationOnPage {
   current: MitigationVersionView; versions: number; history: MitigationVersionView[]; overdue: boolean;
+  /** The viewer may confirm the current version: it is done and nobody confirmed it, and the work was never theirs. */
+  canConfirm: boolean;
 }
 
 /** A closing record, kept out of the cards; in the history it reads "Finding closed by" when it closed the finding. */
@@ -644,6 +646,8 @@ export interface FindingPageData {
    */
   closeBlocked: boolean;
   canMitigate: boolean; canAccept: boolean; canReopen: boolean; canWithdraw: boolean;
+  /** The viewer may confirm the work of others at all, where findings have types. */
+  mayConfirm: boolean;
   /** An area finding, an earlier (shortfall) finding, or a team finding. */
   kind: FindingListItem['kind'];
   /** As on S-14, where it shows, its tier and an area finding's lines. */
@@ -819,6 +823,7 @@ export async function loadFindingPage(
   const raisedByMe = detail.raisedBy.userId === identity.userId;
   const writable = !project.archived;
   const mayClose = writable && can(ctx.role, 'mitigation:write');
+  const mayConfirm = typed && writable && can(ctx.role, 'mitigation:confirm');
   const pages = detail.mitigations.map((m, i) => ({ m, history: histories[i] }));
   const othersThan = (mitigationId: string) => pages.filter((o) => o.m.mitigationId !== mitigationId).map((o) => o.history);
   const closedBy = closureOf({ state: detail.state, source: detail.source, questionId: detail.questionId, reopenedAt: reopenedAt(detail.events), mitigations: detail.mitigations, decisions });
@@ -843,6 +848,8 @@ export async function loadFindingPage(
     mitigations: pages.filter(({ m }) => !isClosingRecord(m)).map(({ m, history }) => ({
       current: m.current, versions: m.versions, history,
       overdue: isOverdue(m.current, detail.state, today),
+      canConfirm: mayConfirm && m.current.status === 'done' && m.current.confirmation === null
+        && !history.some((v) => v.owner.userId === identity.userId || (v.status === 'done' && v.enteredBy.userId === identity.userId)),
     })),
     closingRecords: pages.filter(({ m }) => isClosingRecord(m)).map(({ m }) => ({
       current: m.current,
@@ -877,7 +884,7 @@ export async function loadFindingPage(
       countsAs: countsAsWord(closingVersion.status as StoredDecisionStatus | null, closingVersion.ownQuestion ?? {}),
       status: closingVersion.status as StoredDecisionStatus | null,
     },
-    canMitigate: can(ctx.role, 'mitigation:write') && writable,
+    canMitigate: can(ctx.role, 'mitigation:write') && writable, mayConfirm,
     // A finding of open items follows them (`finding_follows_items`).
     canAccept: can(ctx.role, 'risk:accept') && writable && detail.source !== 'item',
     canReopen: can(ctx.role, 'finding:reopen') && writable && detail.source !== 'item',

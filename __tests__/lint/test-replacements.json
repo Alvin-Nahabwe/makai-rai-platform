@@ -4734,5 +4734,29 @@
     "replacedBy": "__tests__/integration/trigger-enumeration.test.ts::ruling T4-R8: lockAreasForDecisionSave is called by lib/data/decisions.ts (the save and the withdrawal), and by lib/data/itemWrites.ts for the project form",
     "property": "The keys of a save are also taken when the project's form answers the personal data question, because that raises or settles items as a save does.",
     "proof": "The list is still read from disk and compared whole; the count of two in lib/data/decisions.ts is unchanged."
+  },
+  {
+    "task": "step 2, findings by type",
+    "kind": "rule",
+    "changed": "__tests__/integration/render-reads.test.ts::NFR-SEC-02 NFR-PERF-04 FIX-12: another organisation reads none of the project's plan rows, reviews or seal comparisons",
+    "replacedBy": "__tests__/integration/render-reads.test.ts::NFR-SEC-02 NFR-PERF-04 FIX-12: another organisation reads none of the project's plan rows, reviews or seal comparisons",
+    "property": "Another organisation reads no row of the project. The plan now also reads the published content versions, which belong to no organisation.",
+    "proof": "Every other table is still compared with an empty list, by name. Of the content versions the test allows an id and a name and no other column."
+  },
+  {
+    "task": "step 2, findings by type",
+    "kind": "rule",
+    "changed": "__tests__/integration/system-context.test.ts::NFR-SEC-09 ADR-C5: the lane exposes exactly its five members and no transaction",
+    "replacedBy": "__tests__/integration/system-context.test.ts::NFR-SEC-09 ADR-C5: the lane exposes exactly its five members and no transaction",
+    "property": "The lane still has its five members and no transaction. Its rows carry how older findings stand (acceptances, questions moved), which the state of a finding is derived from.",
+    "proof": "The rows are still compared whole; the new part is written out for the one finding."
+  },
+  {
+    "task": "step 2, findings by type",
+    "kind": "rule",
+    "changed": "__tests__/integration/system-context.test.ts::NFR-SEC-09 (helper): the lane reads only its own organisation",
+    "replacedBy": "__tests__/integration/system-context.test.ts::NFR-SEC-09 (helper): the lane reads only its own organisation",
+    "property": "The lane of another organisation reads nothing, the facts about older findings included.",
+    "proof": "The rows are still compared whole, with an empty map for the new part."
   }
 ]

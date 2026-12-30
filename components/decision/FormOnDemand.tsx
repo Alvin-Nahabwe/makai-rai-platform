@@ -2,17 +2,9 @@
 
 import { useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { Button } from '@/components/ui/Button';
+import { inTime } from '@/lib/client/inTime';
 import { reportClientError } from '@/lib/client/reportClientError';
 import { FORM_ON_DEMAND_COPY as C } from '@/lib/decision/copy';
-
-const LOAD_MS = 10_000;
-
-/** Fetches a form's code; fails when it does not come in time. */
-async function fetched<M>(load: () => Promise<M>): Promise<M> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const late = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(Object.assign(new Error('a form did not load in time'), { name: 'FormLate' })), LOAD_MS); });
-  try { return await Promise.race([load(), late]); } finally { clearTimeout(timer); }
-}
 
 /**
  * A button and the form it opens in its place. The form's code is fetched at the first press: few visits need it, and the question page is
@@ -45,7 +37,7 @@ export function FormOnDemand<M>({ label, load, onOpen, children }: {
     setState('loading');
     onOpen?.();
     try {
-      const code = await fetched(load);
+      const code = await inTime(load, 'FormLate');
       if (gone.current) return;
       setState('idle');
       setForm({ code });

@@ -1,4 +1,4 @@
-/** The words of a mitigation that waits on somebody outside the team, and of a second person's confirmation that it was done (S-15). */
+/** The words of a mitigation that depends on somebody outside the team, and of a second person's confirmation that it was done (S-15). */
 
 /** Beside a box, and the server's 422 for it. */
 export const ACTION_FIELDS_COPY = Object.freeze({
@@ -12,4 +12,34 @@ export const ACTION_REFUSALS = Object.freeze({
   own: 'This mitigation was assigned to you, or you marked it as done. Somebody else has to confirm it.',
   notDone: 'Only a mitigation that is marked as done can be confirmed.',
   already: 'Somebody has confirmed this mitigation already.',
+} as const);
+
+/** The boxes of the mitigation form. */
+export const ACTION_FORM_COPY = Object.freeze({
+  depends: 'This depends on somebody outside the team',
+  heldBy: 'Who has to act (required)',
+  heldByHint: "Give a role or the name of a body, for example the ethics committee. Never write a person's name.",
+  askedOn: 'Day they were asked (optional)',
+} as const);
+
+/** What the card of a mitigation says. */
+export const ACTION_CARD_COPY = Object.freeze({
+  depends: 'Depends on:',
+  dependsErased: 'somebody outside the team, whose name was erased',
+  asked: (day: string): string => `, asked on ${day}`,
+  notConfirmed: 'Not confirmed by a second person.',
+  confirmedBy: 'Confirmed by',
+  confirmedOn: (day: string): string => `, on ${day}.`,
+  lookedAt: 'They looked at',
+  anotherRecord: 'another record of this project',
+} as const);
+
+/** The form in which a second person confirms that a mitigation was done. */
+export const ACTION_CONFIRM_COPY = Object.freeze({
+  open: 'Confirm that this was done',
+  lead: 'Confirm only what you have checked yourself. Your name and the day appear with this mitigation. The finding stays as it is.',
+  record: 'What you looked at (optional)', noRecord: 'No record',
+  submit: 'Confirm', cancel: 'Cancel',
+  saved: 'Saved. You confirmed this mitigation.',
+  moved: 'Not saved. Somebody changed this mitigation meanwhile. The page now shows the new version. Read it, then confirm it or cancel.',
 } as const);

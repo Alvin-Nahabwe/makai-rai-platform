@@ -6,6 +6,7 @@ import { StatusLine } from '@/components/findings/FindingActions';
 import type { DecisionFormProps, FormQuestion } from '@/components/findings/DecisionOnItemsForm';
 import { ACCEPT_OPENER } from '@/components/findings/FocusAcceptOnArrival';
 import { Button } from '@/components/ui/Button';
+import { inTime } from '@/lib/client/inTime';
 import { reportClientError } from '@/lib/client/reportClientError';
 import type { DecisionFormKind } from '@/lib/findings/decisionForm';
 import { DECIDE_OPEN_COPY as C } from '@/lib/findings/items/open/copy';
@@ -25,7 +26,6 @@ export type DecideOnItemsProps = Pick<DecisionFormProps, 'orgSlug' | 'projectId'
 
 type Boxes = (p: DecisionFormProps) => ReactElement;
 type Load = () => Promise<{ DecisionOnItemsForm: Boxes }>;
-const LOAD_MS = 10_000;
 /** Kept for the page once it is here, so that a second press shows a form at once. */
 let loaded: Boxes | null = null;
 const fetchForm: Load = () => import('@/components/findings/DecisionOnItemsForm');
@@ -33,13 +33,7 @@ const fetchForm: Load = () => import('@/components/findings/DecisionOnItemsForm'
 /** Fetches the code of the forms; fails when it does not come in time. */
 async function loadForm(load: Load): Promise<Boxes> {
   if (loaded !== null) return loaded;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const late = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(Object.assign(new Error('the form of a decision did not load in time'), { name: 'DecisionFormLate' })), LOAD_MS); });
-  try {
-    return (loaded = (await Promise.race([load(), late])).DecisionOnItemsForm);
-  } finally {
-    clearTimeout(timer);
-  }
+  return (loaded = (await inTime(load, 'DecisionFormLate')).DecisionOnItemsForm);
 }
 
 /**
