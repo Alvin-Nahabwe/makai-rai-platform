@@ -1,3 +1,4 @@
+import { BESIDE_COPY } from '@/lib/question/beside/copy';
 import { SCOPE_COPY } from '@/lib/question/scope/copy';
 import { isValidElement, type ReactElement, type ReactNode } from 'react';
 import { readFileSync } from 'node:fs';
@@ -137,6 +138,24 @@ describe('R7: the question page of the personal data question', () => {
     const data = regions.props.data as Record<string, unknown>;
     expect(Object.keys(data)).not.toContain('personalDataDiffers');
     expect(Object.keys(data)).not.toContain('projectName');
+  });
+});
+
+describe('an answer that the system will not be used beyond the study, while the form says that it is in use', () => {
+  const page = async (role: OrgRole, inUseBeside: boolean, over: Partial<QuestionPanelData> = {}) => {
+    loadQuestionPanel.mockResolvedValue({ ...panelFor('Q-PP-13', role, { gateAnswer: null, ...over }), projectName: 'P', personalDataDiffers: false, stillAsked: false, inUseBeside });
+    return renderToStaticMarkup(await QuestionPage({ params: Promise.resolve({ slug: 'acme-health', id: 'p1', stage: 'pre-processing', questionId: 'Q-PP-13' }), searchParams: Promise.resolve({}) }));
+  };
+  const lineOf = (html: string) => /<p class="beside-answer" data-in-use="true">([^<]*)<\/p>/.exec(html)?.[1];
+  it('is said once, after the answer, and only who may answer is told what to do', async () => {
+    const writer = await page('assessor', true);
+    expect(lineOf(writer)).toBe(`${BESIDE_COPY.systemInUse} ${BESIDE_COPY.sayInReason}`);
+    expect(lineOf(await page('viewer', true))).toBe(BESIDE_COPY.systemInUse);
+    expect(writer.split('data-in-use')).toHaveLength(2);
+  });
+  it('is not said where the two do not meet, nor on a question that is switched off', async () => {
+    expect(await page('assessor', false)).not.toContain('data-in-use');
+    expect(await page('assessor', true, { gateAnswer: 'no' })).not.toContain('data-in-use');
   });
 });
 

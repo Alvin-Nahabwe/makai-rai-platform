@@ -32,7 +32,7 @@ export const PROJECT_FORM_COPY = Object.freeze({
     institution: 'Institution',
     department: 'Department',
     country: 'Country',
-    targetPopulation: 'Target population',
+    targetPopulation: 'Who the system is for',
     /** Shown only while AI system type is Other. */
     aiSystemTypeOther: 'Describe the type of AI system',
   }),
@@ -45,7 +45,11 @@ export const PROJECT_FORM_COPY = Object.freeze({
     regulatoryContext: 'For example: your country\'s data protection law',
     institution: 'For example: your university or research centre',
     department: 'For example: computer science',
-    targetPopulation: 'For example: older adults in rural areas',
+    targetPopulation: 'For example: adults in rural districts who speak Runyankole or Swahili',
+  }),
+  /** Under a field whose text other pages and a document show. */
+  help: Object.freeze({
+    targetPopulation: 'Name the languages and places too. The model card prints this, so name no group so small that people could be recognised.',
   }),
   /** The first option of every select, with the empty value. */
   notChosen: 'Not chosen',

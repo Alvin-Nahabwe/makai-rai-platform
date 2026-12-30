@@ -617,7 +617,7 @@ Stage of its own: in-processing. Version of the template: 5.4.0.
 | MC-07 | Model details | Date | what the team types when it makes the document | no | typed |
 | MC-08 | Model details | Licence | what the team types when it makes the document | no | typed |
 | MC-09 | Intended use | Primary use case | the answer to Q-PP-02 "Have you defined the problem your system will solve, with its objectives and success measures?": the status, the reason | no | record; questionId "Q-PP-02"; parts status, reason |
-| MC-10 | Intended use | Intended users, others the system affects, and the sector | (1) the answer to Q-PP-03 "Have you listed the groups your system affects, directly or indirectly, and how it affects each of them?": the status, the reason (2) "Sector" from the project form | no | (1) record; questionId "Q-PP-03"; parts status, reason (2) project; field "deploymentSector" |
+| MC-10 | Intended use | Intended users, others the system affects, and the sector | (1) the answer to Q-PP-03 "Have you listed the groups your system affects, directly or indirectly, and how it affects each of them?": the status, the reason (2) "Who the system is for" from the project form (3) "Sector" from the project form | no | (1) record; questionId "Q-PP-03"; parts status, reason (2) project; field "targetPopulation" (3) project; field "deploymentSector" |
 | MC-11 | Intended use | Out-of-scope uses | the whole answer to Q-IP-20 "Have you written down your model's known limits, the errors it makes and when it should not be used?" | no | record; questionId "Q-IP-20"; parts status, reason, evidence |
 | MC-12 | Training and evaluation data | Dataset name | (1) what the team types when it makes the document (2) the answer to Q-PP-08 "Have you written down where your data comes from, how it was collected and why you chose it?": the status | no | (1) typed (2) record; questionId "Q-PP-08"; parts status, evidence |
 | MC-13 | Training and evaluation data | Dataset size | (1) what the team types when it makes the document (2) "Dataset size" from the project form | no | (1) typed (2) project; field "datasetSize" |
@@ -665,4 +665,4 @@ Stage of its own: review. Version of the template: 5.4.0.
 | MP-09 | Notes and stage seal | Team note to the reader | what the team types when it makes the document | no | typed |
 | MP-10 | Notes and stage seal | Sealed by, seal number and date | the seals the document was made from: who sealed, the number and the date | no | meta; item "seals" |
 
-Batch `other-content` sha256: `4cf7fbad6a2798e1eeb18907c7ac23d311ffbe2bb697c7b9483b355753f53559`
+Batch `other-content` sha256: `f71fbb87aaed4ff2aeb8e1d5be202637bf8e49679b02e08d46870635eb8b9710`

@@ -17,3 +17,8 @@ export const SCOPE_COPY = Object.freeze({
   askedAllTheSame: 'Your team answered No to the personal data question, and the project form says that the system uses personal data. While the form says so, this question is asked.',
   seePersonalDataQuestion: 'See the personal data question',
 });
+
+/** Under the hint of the boxes on groups that the content names: whom the system is for, in the words of the project form. The team compares. */
+export const WHO_FOR_COPY = Object.freeze({
+  line: (who: string): string => `The project form says that the system is for: ${who}`,
+});

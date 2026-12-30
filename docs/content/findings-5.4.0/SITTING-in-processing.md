@@ -709,6 +709,6 @@ You sign content 5.4.0 in nine groups. Nothing is signed yet. Each group below h
 | Group | Code (hash) |
 |---|---|
 | `question-set:in-processing` | `6ac1091435ffeac964d7b68dae32ba0b02d19ec5bc2f1ea492c3b1670af0f756` |
-| `in-processing` | `07bf9fe0c444c3b44166733fa7656cec10bb411b22ab6447d2cb5ed61e6b3d33` |
+| `in-processing` | `83ed600fcd8c80c71176e4da16459549cdda9e8eea62a8b9d8b1734c5481ebd3` |
 | `risk-mapping` | `3434558bdc4eba3d299239138e65c5883d82f7f699c1a4f984ddeb22704477bd` |
-| `other-content` | `4cf7fbad6a2798e1eeb18907c7ac23d311ffbe2bb697c7b9483b355753f53559` |
+| `other-content` | `f71fbb87aaed4ff2aeb8e1d5be202637bf8e49679b02e08d46870635eb8b9710` |

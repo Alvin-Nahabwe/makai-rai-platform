@@ -91,6 +91,7 @@
       "section": "Intended use",
       "sources": [
         {"kind": "record", "questionId": "Q-PP-03", "parts": ["status", "reason"]},
+        {"kind": "project", "field": "targetPopulation"},
         {"kind": "project", "field": "deploymentSector"}
       ],
       "typedAddition": false

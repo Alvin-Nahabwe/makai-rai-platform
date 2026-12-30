@@ -885,7 +885,8 @@
                   "type": "text",
                   "label": "Which groups did you compare with the people you will serve?",
                   "hint": "The number is the people in the data from the group. As the figure, write both shares: of the data, and of the people where the model will be used. For a group you could not measure, give no figure. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write \"fewer than 10\" without giving a rate or a total from which the exact number can be worked out. Never write names or case details.",
-                  "readingLabel": "Groups compared"
+                  "readingLabel": "Groups compared",
+                  "besideForm": "targetPopulation"
                 },
                 {
                   "id": "basis",
@@ -3246,7 +3247,8 @@
                   "type": "text",
                   "label": "Which groups did you compare?",
                   "hint": "The figure is the model's main result for that group; write the measure with it. For a group you could not measure, or that your data does not identify, add a row with no figure. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write \"fewer than 10\" without giving a rate or a total from which the exact number can be worked out. Never write names or case details.",
-                  "readingLabel": "Groups compared"
+                  "readingLabel": "Groups compared",
+                  "besideForm": "targetPopulation"
                 },
                 {
                   "id": "basis",

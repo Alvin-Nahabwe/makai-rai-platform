@@ -1603,7 +1603,8 @@
                   "type": "text",
                   "label": "Which groups did you compare?",
                   "hint": "Do not name people.",
-                  "readingLabel": "Groups compared"
+                  "readingLabel": "Groups compared",
+                  "besideForm": "targetPopulation"
                 },
                 {
                   "id": "basis",

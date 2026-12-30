@@ -218,6 +218,7 @@
 | Part before (choice), choice `not_decided`, a document prints | It had not decided this when it saw the results. |
 | Part groups (text), on the form | Which groups did you compare? |
 | Part groups (text), hint | The figure is the model's main result for that group; write the measure with it. For a group you could not measure, or that your data does not identify, add a row with no figure. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
+| Part groups (text), after the hint | The project form says that the system is for: the text under "Who the system is for" in the project form |
 | Part groups (text), where it is read | Groups compared |
 | Part basis (choice), on the form | What does this answer rest on? |
 | Part basis (choice), where it is read | What this answer rests on |
@@ -1060,4 +1061,4 @@
 | Evidence example 1 | results by time period, small counts grouped or left out |
 | Evidence example 2 | the evaluation report with a split by time, small counts grouped or left out |
 
-Batch `in-processing` sha256: `07bf9fe0c444c3b44166733fa7656cec10bb411b22ab6447d2cb5ed61e6b3d33`
+Batch `in-processing` sha256: `83ed600fcd8c80c71176e4da16459549cdda9e8eea62a8b9d8b1734c5481ebd3`

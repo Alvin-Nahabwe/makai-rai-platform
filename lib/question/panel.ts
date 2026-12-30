@@ -9,6 +9,7 @@ import { can } from '@/lib/authz/policy';
 import { loadContent, questionApplies, questionsInStage, reasonLabels, runningContent } from '@/lib/content/loader';
 import { SCOPE_COPY } from '@/lib/question/scope/copy';
 import { scopeThatCounts } from '@/lib/question/scopeThatCounts';
+import { studyOnlyInUse } from '@/lib/question/studyOnly';
 import { gateQuestionId } from '@/lib/project/applicability';
 import { personalDataMismatch } from '@/lib/project/personalDataMismatch';
 import { decisionHistory } from '@/lib/data/decisions';
@@ -78,6 +79,8 @@ export type QuestionPanelExtras = {
   projectName: string; personalDataDiffers: boolean;
   /** The recorded "No" to the personal data question does not count, because the form contradicts it: on that question's page, and on those of the questions that are asked all the same. */
   stillAsked: boolean;
+  /** The answer says that the system will not be used beyond the study, and the project's form that it is in use. Both can be true. */
+  inUseBeside: boolean;
   /** Under content whose findings have types: the decision that stands on the question or that ended, and the record that it cannot be found out. */
   standing: QuestionStanding | null; limit: ItemDecisionView | null;
 };
@@ -121,7 +124,7 @@ export async function loadQuestionPanel(
       gateId === null ? null : tx.decisionVersion.findFirst({
         where: { projectId: p.projectId, questionId: gateId }, select: { status: true, scopeAnswer: true }, orderBy: { versionNumber: 'desc' },
       }),
-      tx.projectMetadata.findFirst({ where: { projectId: p.projectId }, select: { processesPersonalData: true } }),
+      tx.projectMetadata.findFirst({ where: { projectId: p.projectId }, select: { processesPersonalData: true, developmentStage: true, targetPopulation: true } }),
     ]);
     const names = await userRefs(tx, [identity.userId, ...memberships.map((m) => m.userId)]);
     return { project, memberships, lastOwn, gate, formDetails, names };
@@ -170,7 +173,7 @@ export async function loadQuestionPanel(
   const formerDeciders = formerDecidersOf(history.slice(1));
   const dropped = Object.entries(reasonLabels()).filter(([code]) => !running.reasonCodes.some((c) => c.code === code));
   // One object for both when the versions are the same: React writes an object it has already written as a reference.
-  const shown = panelQuestion(runningQuestion);
+  const shown = panelQuestion(runningQuestion, read.formDetails?.targetPopulation ?? null);
 
   // R7: the form's answer is the stored boolean, or null with no form details. On the personal data question's own page the answer is the
   // one this page shows, `current`'s (none with no version or after a withdrawal), not `gateAnswer`: that one was read in an earlier
@@ -181,7 +184,7 @@ export async function loadQuestionPanel(
   const stillAsked = isGate ? shownAnswer !== scopeThatCounts(running, shownAnswer, formSays) : runningQuestion.condition !== undefined && gateAnswer !== recorded;
 
   return {
-    personalDataDiffers, stillAsked, standing: about?.standing ?? null, limit: about?.limit ?? null,
+    personalDataDiffers, stillAsked, inUseBeside: usesTypedFindings(running) && current !== null && studyOnlyInUse(current, read.formDetails?.developmentStage ?? null), standing: about?.standing ?? null, limit: about?.limit ?? null,
     orgSlug: read.project.org.slug, projectId: p.projectId, projectName: read.project.name, projectArchived: archived, stage: p.stage,
     question: answeredAgainst === undefined ? shown : panelQuestion(answeredAgainst), runningQuestion: shown,
     position: { index: inStage.findIndex((q) => q.id === p.questionId), total: inStage.length, previousId: ordered[at - 1]?.id ?? null, nextId: ordered[at + 1]?.id ?? null },

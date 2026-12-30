@@ -30,6 +30,11 @@ export function StandingBeside({ orgSlug, projectId, s }: { orgSlug: string; pro
   );
 }
 
+/** The project form says that the system is in use, under an answer that it will not be used beyond the study. Only who may answer is told what to do. */
+export function InUseBeside({ canWrite }: { canWrite: boolean }): ReactElement {
+  return <p className="beside-answer" data-in-use>{canWrite ? `${C.systemInUse} ${C.sayInReason}` : C.systemInUse}</p>;
+}
+
 /**
  * The record that nobody can answer the question any more, with the button of a person who may record, change or end it. The button keeps its
  * place when a record arrives or ends, so that the line that says what was saved, and a form that is open, outlive the refresh.

@@ -445,7 +445,7 @@ describe('per-question wording in the working report and the documents (D4)', ()
   it('Task 6 Step 1 (silent M-4, ts M-3): a not applicable line for a question its own content lacks is refused by name, as extract refuses it', () => {
     const d = decision('Q-PP-09', 'not_applicable');
     d.row.questionId = 'Q-PP-99';
-    expect(() => notApplicableLine(d, plain)).toThrow(/documents: question Q-PP-99 is not in its own content 0\.0\.1-fixture/);
+    expect(() => notApplicableLine(d, plain, stage('pre-processing'))).toThrow(/documents: question Q-PP-99 is not in its own content 0\.0\.1-fixture/);
   });
 
   it('review M-2: an open item whose question its own content lacks stops the report by name, as the "In place" list does', () => {

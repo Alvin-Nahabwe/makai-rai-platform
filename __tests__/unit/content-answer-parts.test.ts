@@ -88,6 +88,8 @@ describe('FR-CNT-01: the content check refuses a broken part of an answer', () =
       `a character that cannot be seen, U+${c.charCodeAt(0).toString(16)}`, (q) => { part(q, 'result').choices[0].label = `No${c} concern`; }, 'label has a line break, a double space or a character that cannot be seen',
     ]),
     ['what was missing, shown always', (q) => { delete part(q, 'missing').showsAfter; }, 'answerParts.missing has to show after a result that means too_little'],
+    ['a line of the form beside another box', (q) => { part(q, 'missing').besideForm = 'targetPopulation'; }, 'answerParts.missing: only groups has besideForm'],
+    ['a line of another field of the form', (q) => { delete q.heldParts; q.answerParts.splice(4, 0, { id: 'groups', type: 'text', label: 'Which groups?', readingLabel: 'Groups', besideForm: 'country' }); }, 'answerParts.groups: besideForm is not targetPopulation'],
     ['another part shown late', (q) => { part(q, 'basis').showsAfter = { part: 'result', meaning: 'too_little' }; }, 'answerParts.basis: only missing has showsAfter'],
     ['a yes or no about a threshold nobody asks for', (q) => { q.answerParts.splice(2, 1); }, 'asks whether the threshold was set before, and not for the threshold'],
     ['a kind with no source', (q) => { for (const k of ['source', 'answerParts', 'heldParts']) delete q[k]; }, 'has a kind and no source, or a source and no kind'],
@@ -166,6 +168,7 @@ function changes(): Array<[string, (q: Json) => void]> {
   const q = EXAMINATION();
   for (const f of ['kind', 'source', 'answerParts', 'heldParts']) walk(q[f], [f]);
   out.push(['heldParts.0.none in place of its sentence', (x) => { x.heldParts[0] = { part: 'groups', none: true }; }]);
+  out.push(['answerParts.0.besideForm added', (x) => { x.answerParts[0].besideForm = 'targetPopulation'; }]);
   return out;
 }
 

@@ -381,7 +381,7 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
         const why = view?.toConfirm.find((c) => c.questionId === d.row.questionId)?.why;
         inPlace.push({ ...row, ...(why !== 'result' && resultOf(d, q)), ...(why !== undefined && { toConfirm: CONFIRM_COPY.why[why] }) });
       }
-      else doesNotApply.push({ ...row, why: notApplicableReasonLine(d, own) });
+      else doesNotApply.push({ ...row, why: notApplicableReasonLine(d, own, stage) });
     }
     for (const questionId of stage.derived.keys()) {
       const q = content.questions.get(questionId);

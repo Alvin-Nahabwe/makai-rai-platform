@@ -108,7 +108,7 @@ const isStage = (v: string): v is Stage => (STAGES as readonly string[]).include
  * texts and the help text and example (`null` when absent, because `canonicalJson` refuses `undefined`); the help
  * lines in `DOCUMENT_TYPES` order and the reason codes in file order; or a stage's ids and stems. Every field is copied
  * by name, so the payload holds exactly the typed fields, with one exception: `answerParts` and `heldParts` are copied whole
- * (each part's label, hint, readingLabel and choices, each choice's label, sentence, help and meaning, each held part's sentence),
+ * (each part's label, hint, readingLabel, `besideForm` and choices, each choice's label, sentence, help and meaning, each held part's sentence),
  * because the content check refuses a field it does not know there. Throws for a batch name that is none of these.
  */
 export function signOffPayload(c: LoadedContent, batch: SignOffBatch): SignOffPayload {

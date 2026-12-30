@@ -33,6 +33,7 @@ import { DOCUMENT_TITLES } from '@/lib/documents/copy';
 import { contentWithFieldMaps } from '@/lib/documents/fieldMaps';
 import { firstFields } from '@/lib/documents/resolve';
 import { PROJECT_FORM_COPY } from '@/lib/project/form/copy';
+import { WHO_FOR_COPY } from '@/lib/question/scope/copy';
 import { ANSWER_KEYS, type AnswerPart, type LoadedContent, type QuestionText } from '@/types/content';
 import type { FieldMap, FieldMapEntry, FieldSource, RecordPart, SourceStage, StageShow } from '@/types/documents';
 import { DOCUMENT_TYPES, type Stage } from '@/types/record';
@@ -303,6 +304,7 @@ function partRows(a: AnswerPart): string[] {
   const at = `Part ${a.id} (${a.type}${a.showsAfter === undefined ? '' : `, shown after a ${a.showsAfter.part} that means ${a.showsAfter.meaning}`})`;
   const rows = [`| ${at}, on the form | ${cell(String(a.label))} |`];
   if (a.hint !== undefined) rows.push(`| ${at}, hint | ${cell(a.hint)} |`);
+  if (a.besideForm !== undefined) rows.push(`| ${at}, after the hint | ${cell(WHO_FOR_COPY.line(`the text under "${PROJECT_FORM_COPY.labels.targetPopulation}" in the project form`))} |`);
   rows.push(`| ${at}, where it is read | ${cell(String(a.readingLabel))} |`);
   if (a.choices !== undefined && a.choices.length === 0) rows.push(`| ${at}, choices | none |`);
   for (const c of a.choices ?? []) {

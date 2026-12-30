@@ -157,6 +157,12 @@ export function stageView(s: SnapshotStage): StageView | null {
   return { at, daysAsOf: project.archivedAt ?? at, project, questions, findings, limits, ...unansweredOf(s, record, project, questions) };
 }
 
+/** The development stage that the project's form gave when the stage was sealed, or gives now in a draft; null where the seal's format holds no such facts. */
+export function stageOfForm({ manifest: m }: Pick<SnapshotStage, 'manifest'>): string | null {
+  if (!formatHasItems(m.format)) return null;
+  return (m as SealManifestV3).facts.filter((f) => f.fact === 'development_stage').sort((a, b) => a.number - b.number).at(-1)?.value ?? null;
+}
+
 function projectOf(s: SnapshotStage, record: StageRecord): PaperProject {
   const of = (fact: RecordedFact['fact']) => record.facts.filter((f) => f.fact === fact);
   const yes = (f: RecordedFact | undefined) => (f === undefined || f.value === null ? null : f.value === 'true');

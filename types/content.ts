@@ -50,6 +50,8 @@ export interface AnswerPart {
   choices?: readonly PartChoice[];
   /** On `missing` only: it shows once the chosen result has this meaning. */
   showsAfter?: { part: 'result'; meaning: 'too_little' };
+  /** On `groups` only: what the project's form says here stands under the hint, so that the team can compare the two. */
+  besideForm?: 'targetPopulation';
 }
 /**
  * A part of the question's kind that a version does not ask for: the sentence that a document prints in its place, or `none`, where the

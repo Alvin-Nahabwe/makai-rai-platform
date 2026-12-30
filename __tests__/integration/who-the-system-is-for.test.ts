@@ -1,0 +1,57 @@
+import { readFileSync } from 'node:fs';
+import { beforeEach, describe, expect, it } from 'vitest';
+import type { Identity } from '@/lib/auth/identity';
+import { buildLoadedContent } from '@/lib/content/loader';
+import { PROJECT_FORM_COPY } from '@/lib/project/form/copy';
+import { loadQuestionPanel } from '@/lib/question/panel';
+import { WHO_FOR_COPY } from '@/lib/question/scope/copy';
+import { resetDb, testDb } from '../helpers/db';
+import { useFixtureContent as publishFixtureContent } from '../helpers/content';
+import { addProject, buildOrg, ctxFor, type OrgFixture } from '../helpers/recordFixture';
+
+/** FR-PRJ-01, FR-DEC-01: whom the system is for, as the project form names them, stands beside the groups that a team compared. The team compares the two. */
+let fx: OrgFixture;
+let p: string;
+const WHO = 'Adults in Uganda who speak Luganda or "Runyankole"';
+const form = (targetPopulation: string | null) => testDb.projectMetadata.upsert({ where: { orgId_projectId: { orgId: fx.org.id, projectId: p } }, create: { orgId: fx.org.id, projectId: p, targetPopulation }, update: { targetPopulation } });
+const parts = async (questionId: string, stage: 'pre-processing' | 'in-processing' = 'pre-processing') => {
+  const d = await loadQuestionPanel(ctxFor(fx, 'owner'), { userId: fx.members.owner.userId } as Identity, { projectId: p, stage, questionId });
+  return new Map((d.runningQuestion.answerParts ?? []).map((x) => [x.id, x]));
+};
+
+beforeEach(async () => { await resetDb(); await publishFixtureContent('0.0.8-fixture'); fx = await buildOrg(); p = (await addProject(fx)).id; });
+
+describe('the line under the hint of the group rows', () => {
+  it('gives the form\'s own text, and only on the box that the content names', async () => {
+    const before = await parts('Q-PP-18');
+    await form(` ${WHO} `);
+    const now = await parts('Q-PP-18');
+    expect(now.get('groups')!.hint).toBe(`${before.get('groups')!.hint} ${WHO_FOR_COPY.line(WHO)}`);
+    expect(now.get('missing')).toEqual(before.get('missing'));
+    expect([...(await parts('Q-PP-16')).values()].some((x) => x.hint?.includes(WHO))).toBe(false);
+  });
+  it.each([[null], [''], ['  ']])('says nothing for a form that names nobody (%j)', async (empty) => {
+    const before = await parts('Q-PP-18');
+    await form(empty);
+    expect(await parts('Q-PP-18')).toEqual(before);
+  });
+  it('the content\'s key does not reach the page', async () => {
+    await form(WHO);
+    expect((await parts('Q-PP-18')).get('groups')).not.toHaveProperty('besideForm');
+  });
+});
+
+describe('content 5.4.0', () => {
+  const file = (f: string) => readFileSync(`data/content/5.4.0/${f}`);
+  it('names the two boxes, and prints the text on the model card', () => {
+    const c = buildLoadedContent('5.4.0', file);
+    const named = [...c.questions.values()].flatMap((q) => (q.answerParts ?? []).filter((x) => x.besideForm !== undefined).map((x) => [q.id, x.id, x.besideForm]));
+    expect(named).toEqual([['Q-PP-09', 'groups', 'targetPopulation'], ['Q-IP-04', 'groups', 'targetPopulation']]);
+    const card = JSON.parse(file('fieldmaps/model_card.json').toString()) as { fields: Array<{ fieldId: string; sources: unknown[] }> };
+    expect(card.fields.filter((f) => f.sources.some((s) => (s as { field?: string }).field === 'targetPopulation')).map((f) => f.fieldId)).toEqual(['MC-10']);
+  });
+  it('the form says that the card prints it', () => {
+    expect(PROJECT_FORM_COPY.labels.targetPopulation).toBe('Who the system is for');
+    expect(PROJECT_FORM_COPY.help.targetPopulation).toContain('The model card prints this');
+  });
+});

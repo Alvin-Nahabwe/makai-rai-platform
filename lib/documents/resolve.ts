@@ -17,7 +17,8 @@ import { outsideRoleSentence, ROLE_LABEL } from './outsideRole';
 import { besideLines, day, mitigationNotes, problemLine, sentences, workLine, type Lines, type Paper } from './open/block';
 import { OPEN_COPY } from './open/copy';
 import { otherStageLines, stageField, type StageTools } from './open/fields';
-import { stageView, type StageView } from './stageView';
+import { stageOfForm, stageView, type StageView } from './stageView';
+import { studyOnlyInUse } from '@/lib/question/studyOnly';
 import { accepterLine } from '@/lib/findings/labels';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { usesAreaFindings } from '@/lib/content/findingFields';
@@ -34,7 +35,7 @@ import { REVIEW_COPY } from '@/lib/review/copy';
 import { formatHasLines } from '@/lib/integrity/sealCheck.mjs';
 import { formatFingerprint } from '@/lib/seal/format';
 import {
-  CLOSED_NO_LONGER_APPLIES, CONTROLS_AFTER_APPROVAL, ETHICS_APPROVED, ETHICS_NOT_REQUIRED, ETHICS_SUBMITTED, FILE_NAME_ERASED, FINDING_CLOSED, GATE_DERIVED_NA, assignedToLine, closedByLine,
+  CLOSED_NO_LONGER_APPLIES, CONTROLS_AFTER_APPROVAL, ETHICS_APPROVED, ETHICS_NOT_REQUIRED, ETHICS_SUBMITTED, FILE_NAME_ERASED, FINDING_CLOSED, GATE_DERIVED_NA, SYSTEM_IN_USE, assignedToLine, closedByLine,
   noDecisionLine, checkAgainLine, decidedByLine, decidedInLine, decisionSource,
   doneEvidenceLine, evidenceFileLine, fileErasedLine, findingOnQuestion, findingOnRemovedQuestion, findingStatusLine, formatUtcDay, fromQuestion, lastCheckNoteLine, personalDataAnswerLine,
   questionSource, reviewLineText, docTextErasedLine, draftReviewLine, utcSecond, wordsThenCode, AREA_FINDING_SOURCE, LINE_STATUS_WORD, TIER_WORD, areaLineText, shortLineText,
@@ -347,8 +348,8 @@ function evidenceItem(e: EvidenceItemView, snap: DocumentSnapshot): string {
  * D2: "Not applicable (<the code's label>). Reason: '<reason>'", the reason read from the decision's own content; an erased reason
  * prints the SRS 7.5.6 line without quotes. A reason that was never typed (NULL, not erased) prints no "Reason:" part at all.
  */
-export function notApplicableLine(d: SealedDecision, content: LoadedContent): string {
-  return notApplicableParts(d, content, (label, codeLabel) => `${label} (${codeLabel}).`);
+export function notApplicableLine(d: SealedDecision, content: LoadedContent, stage: SnapshotStage): string {
+  return notApplicableParts(d, content, stage, (label, codeLabel) => `${label} (${codeLabel}).`);
 }
 
 /**
@@ -356,11 +357,11 @@ export function notApplicableLine(d: SealedDecision, content: LoadedContent): st
  * answer's label on its own "Answer:" line, so this line leaves it out rather than say it
  * twice; the reason part reads as `notApplicableLine`'s.
  */
-export function notApplicableReasonLine(d: SealedDecision, content: LoadedContent): string {
-  return notApplicableParts(d, content, (_label, codeLabel) => `${codeLabel}.`);
+export function notApplicableReasonLine(d: SealedDecision, content: LoadedContent, stage: SnapshotStage): string {
+  return notApplicableParts(d, content, stage, (_label, codeLabel) => `${codeLabel}.`);
 }
 
-function notApplicableParts(d: SealedDecision, content: LoadedContent, stemOf: (label: string, codeLabel: string) => string): string {
+function notApplicableParts(d: SealedDecision, content: LoadedContent, stage: SnapshotStage, stemOf: (label: string, codeLabel: string) => string): string {
   const code = content.reasonCodes.find((c) => c.code === d.row.reasonCode);
   if (code === undefined) throw new Error(`documents: reason code ${String(d.row.reasonCode)} of ${d.row.id} is not in content ${content.semver}`);
   // The question's own word for the answer, read from the decision's own content (D4); the shared word when it names none.
@@ -368,8 +369,8 @@ function notApplicableParts(d: SealedDecision, content: LoadedContent, stemOf: (
   const own = content.questions.get(d.row.questionId);
   if (own === undefined) throw new Error(`documents: question ${d.row.questionId} is not in its own content ${content.semver}`);
   const stem = stemOf(answerLabel(own, 'not_applicable'), code.label);
-  if (d.reasonErased !== null) return `${stem} Reason: ${docTextErasedLine(d.reasonErased.erasedOn)}`;
-  return d.row.reason === null ? stem : `${stem} Reason: '${d.row.reason}'`;
+  const line = d.reasonErased !== null ? `${stem} Reason: ${docTextErasedLine(d.reasonErased.erasedOn)}` : d.row.reason === null ? stem : `${stem} Reason: '${d.row.reason}'`;
+  return studyOnlyInUse(d.row, stageOfForm(stage)) ? `${line} ${SYSTEM_IN_USE}` : line;
 }
 
 function evidenceLine(d: SealedDecision, snap: DocumentSnapshot): string {
@@ -400,7 +401,7 @@ function extract(d: SealedDecision, sealed: SnapshotStage, snap: DocumentSnapsho
   const sources: RowRef[] = [];
   const wantsReason = parts.has('reason') || parts.has('status');
   if (d.row.status === 'not_applicable' && wantsReason) {
-    lines.push(notApplicableLine(d, content));
+    lines.push(notApplicableLine(d, content, sealed));
     sources.push({ sourceTable: 'decision_versions', sourceId: d.row.id, field: 'reason' });
   } else {
     if (parts.has('status') && d.row.status !== null) {
@@ -1300,7 +1301,7 @@ function notApplicableList(snap: DocumentSnapshot): ResolvedPart {
   for (const d of decided) {
     const content = snap.contents.get(d.row.contentVersionId);
     if (content === undefined) throw new Error(`documents: content ${d.row.contentVersionId} is not in the snapshot`);
-    lines.push(`${d.row.questionId}: ${notApplicableLine(d, content)}`);
+    lines.push(`${d.row.questionId}: ${notApplicableLine(d, content, s)}`);
     provenance.push(provenanceOf(d));
     sources.push({ sourceTable: 'decision_versions', sourceId: d.row.id, field: 'reason' });
   }

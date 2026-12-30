@@ -104,6 +104,8 @@ export const PROJECT_FIELDS: readonly string[] = ['name', 'description', ...META
 export { AT_ORGANISATION_REQUEST, AT_YOUR_ORGANISATION_REQUEST, FILE_NAME_ERASED, docTextErasedLine, fileErasedLine, partTextsErasedLine, textErasedLine } from '@/lib/erasure/copy';
 /** The gate-derived line (SRS 7.5.6 "Gate-derived N/A", FR-CNT-04). */
 export const GATE_DERIVED_NA = 'Does not apply: the team answered No to the personal data question';
+/** After the reason of an answer that the system will not be used beyond the study, while the project form says that it is in use. */
+export const SYSTEM_IN_USE = 'The project form says that the system is in use.';
 
 // The lines a document prints around the record (they keep FR-DOC-02's four items).
 /** A decision's source, first sentence of its provenance: "Source: question <Q-id>, version <n> of the decision." */

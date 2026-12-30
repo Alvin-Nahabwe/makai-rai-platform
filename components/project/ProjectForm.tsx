@@ -11,7 +11,7 @@ import { ErrorSummary } from '@/components/ui/ErrorSummary';
 import { Icon } from '@/components/ui/Icon';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { StatusRegion } from '@/components/ui/StatusRegion';
-import { FieldError, FieldLabel } from '@/components/ui/TextInput';
+import { FieldError, FieldHint, FieldLabel } from '@/components/ui/TextInput';
 import { requestIdFor, sendWrite, type RetryState } from '@/lib/client/retrySafeWrite';
 import { DATASET_SIZE_WORDS, LIFECYCLE_STAGE_WORDS, PERSONAL_DATA_WORDS } from '@/lib/project/labels';
 import { PROJECT_FORM_COPY } from '@/lib/project/form/copy';
@@ -112,10 +112,11 @@ export function summaryTargetOf(field: string): string {
  * placeholder, a number or date type, no count line, the absent `aria-invalid` and `name` the form had), so the field is
  * composed here.
  */
-function Field({ id, label, required = false, error, children }: { id: string; label: string; required?: boolean; error?: string; children: ReactNode }): ReactElement {
+function Field({ id, label, required = false, error, hint, children }: { id: string; label: string; required?: boolean; error?: string; hint?: string; children: ReactNode }): ReactElement {
   return (
     <div className="ui-field">
       <FieldLabel htmlFor={id} label={label} required={required} />
+      {hint === undefined ? null : <FieldHint id={`${id}-hint`}>{hint}</FieldHint>}
       {children}
       {error ? <FieldError id={`${id}-error`} message={error} /> : null}
     </div>
@@ -246,14 +247,17 @@ export default function NewProjectForm(p: Mode) {
   }
 
   /** The error linked to its control, so a screen reader reads it with the field (WCAG 3.3.1). */
-  const fieldA = (name: string) => (fieldErrors[name] ? { 'aria-invalid': true as const, 'aria-describedby': `${name}-error` } : {});
+  const fieldA = (name: string, hint?: string) => ({
+    ...(fieldErrors[name] && { 'aria-invalid': true as const }),
+    ...((fieldErrors[name] || hint !== undefined) && { 'aria-describedby': [hint === undefined ? '' : `${name}-hint`, fieldErrors[name] ? `${name}-error` : ''].join(' ').trim() }),
+  });
   const inputClass = (name: string) => (fieldErrors[name] ? 'ui-input ui-input--invalid' : 'ui-input');
   const selectClass = (name: string) => (fieldErrors[name] ? 'ui-select ui-select--invalid' : 'ui-select');
   /** A one-line text field: the label, the native input in the kit's classes, the error. */
-  const text = (name: Exclude<TextFieldName, 'description'>, label: string, placeholder?: string) => (
-    <Field id={name} label={label} error={fieldErrors[name]}>
+  const text = (name: Exclude<TextFieldName, 'description'>, label: string, placeholder?: string, hint?: string) => (
+    <Field id={name} label={label} error={fieldErrors[name]} hint={hint}>
       <input
-        id={name} className={inputClass(name)} {...fieldA(name)} type="text" placeholder={placeholder}
+        id={name} className={inputClass(name)} {...fieldA(name, hint)} type="text" placeholder={placeholder}
         value={form[name]} onChange={(e) => updateField(name, e.target.value)}
       />
     </Field>
@@ -380,7 +384,7 @@ export default function NewProjectForm(p: Mode) {
 
             <div className="form-row">
               {text('country', L.country)}
-              {text('targetPopulation', L.targetPopulation, P.targetPopulation)}
+              {text('targetPopulation', L.targetPopulation, P.targetPopulation, C.help.targetPopulation)}
             </div>
           </section>
 
