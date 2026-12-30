@@ -1,6 +1,7 @@
 // FR-DEC-07 NFR-INT-02 replay case for app/api/v1/orgs/[slug]/projects/[id]/item-decisions/route.ts
 import { randomUUID } from 'node:crypto';
 import type { ReplayCase } from '../../helpers/replayCases';
+import { useFixtureContent as publishFixtureContent } from '../../helpers/content';
 import { testDb } from '../../helpers/db';
 import { idsOf, validRequestFor } from '../../helpers/routeDriver';
 
@@ -11,6 +12,7 @@ export const replayCase: ReplayCase = {
   method: 'POST',
   async prepare(fx) {
     const ids = await idsOf(fx, ROUTE);
+    await publishFixtureContent('0.0.8-fixture');   // such a record is only taken under questions that raise findings by type
     const body = { ...(validRequestFor(ROUTE, 'POST', ids).body as Record<string, unknown>), requestId: randomUUID() };
     return {
       role: 'owner',

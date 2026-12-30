@@ -14,11 +14,27 @@
 | Answer label, partly | Partly, checks not all set up or written |
 | Answer label, not_yet | Not yet checked in use |
 | Answer label, not_applicable | It will never be used outside the study |
-| Answer prompt, done | Say what is checked, how often, the thresholds and who acts, by role. This prints in the model card. |
-| Answer prompt, partly | Say which checks are set so far, with their thresholds and who acts, by role, and what is still missing. This prints in the model card. |
+| Answer prompt, done | Say why the checks you run and their thresholds fit your project. This prints in the model card. |
+| Answer prompt, partly | Say what is still missing, and what the present checks do not cover. This prints in the model card. |
 | Answer prompt, not_yet | Say when your system will be in use, if it is not yet, then what you will check and how often, the thresholds, who will act, by role, and when the checks start. This prints in the model card. |
 | Answer prompt, not_applicable | Explain why your system will stay within the study. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
+| Kind (not on a page) | safeguard |
+| Source (not on a page) | NIST, AI Risk Management Framework 1.0 (NIST AI 100-1), MEASURE 2.4. Keeping Medical AI Healthy and Trustworthy (review of detection and correction methods), arXiv:2506.17442, sections II-C, X-A1 and X-B2, on thresholds, false alarms, late or missing true outcomes and harmless shifts. |
+| An open item can wait | until the system is in use |
+| Open item, not in place | No complete, written set of scheduled checks on performance and input data. |
+| Part in_place (text), on the form | Which checks are in place, and which role runs them? |
+| Part in_place (text), hint | Say what is checked, how often, the threshold for each check, which role runs it, and which role acts when a threshold is crossed. Name a general job function (for example, "a designated triage nurse" or "the clinical lead on duty"), not a person's name. If only one person at a single named site holds that role, leave out the site name or broaden the role so it does not point to one individual. |
+| Part in_place (text), where it is read | Checks in place, and who runs them |
+| Part basis (choice), on the form | What does this answer rest on? |
+| Part basis (choice), where it is read | What this answer rests on |
+| Part basis (choice), choice `statement` | Our own statement |
+| Part basis (choice), choice `statement`, a document prints | The team's own statement. |
+| Part basis (choice), choice `record` | A record someone else can check |
+| Part basis (choice), choice `record`, help | Add it, or a link to it, under Evidence below. |
+| Part basis (choice), choice `record`, a document prints | A record that someone else can check. |
+| Part basis (choice), choice `independent` | A check by someone who did not do the work |
+| Part basis (choice), choice `independent`, a document prints | A check by someone who did not do the work. |
 | Controls not suggested | C-23 A/B Testing & Canary Deployment |
 | Evidence example 1 | the monitoring plan |
 | Evidence example 2 | a link to the log of past checks, or to the dashboard if only those who need it can open it |
@@ -36,11 +52,27 @@
 | Answer label, partly | Partly, more to set or write down |
 | Answer label, not_yet | Not yet set |
 | Answer label, not_applicable | No retraining of the model ever applies |
-| Answer prompt, done | Name the triggers and the thresholds you set, then the steps and who decides, by role. This prints in the model card. |
-| Answer prompt, partly | Name the triggers and steps set so far, who decides, by role, and what is still to set or write down. This prints in the model card. |
+| Answer prompt, done | Name what triggers retraining, with any threshold or date you set. This prints in the model card. |
+| Answer prompt, partly | Name the triggers set so far, with any threshold or date, and what is still to set or write down. This prints in the model card. |
 | Answer prompt, not_yet | Say when your system will be in use, if it is not yet, then name the triggers you expect to use and when you will write down the steps. This prints in the model card. |
 | Answer prompt, not_applicable | Explain why your system needs no plan for retraining its model. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
+| Kind (not on a page) | safeguard |
+| Source (not on a page) | Keeping Medical AI Healthy and Trustworthy (review of detection and correction methods), arXiv:2506.17442, sections VIII-B1, VIII-D, VIII-E and X-A3, on recalibration and on the harm of too many updates. Google Cloud Architecture Center, MLOps: Continuous delivery and automation pipelines in machine learning, on validation of the new model. |
+| An open item can wait | until the system is in use |
+| Open item, not in place | No complete written plan for when and how to retrain the model and who decides. |
+| Part in_place (text), on the form | Which steps for retraining are in place, and which role decides to retrain? |
+| Part in_place (text), hint | Name the written steps, and how the new model is checked before it is used. If no such check is planned, say so. Name a general job function (for example, "a designated triage nurse" or "the clinical lead on duty"), not a person's name. If only one person at a single named site holds that role, leave out the site name or broaden the role so it does not point to one individual. |
+| Part in_place (text), where it is read | Steps for retraining, and who decides |
+| Part basis (choice), on the form | What does this answer rest on? |
+| Part basis (choice), where it is read | What this answer rests on |
+| Part basis (choice), choice `statement` | Our own statement |
+| Part basis (choice), choice `statement`, a document prints | The team's own statement. |
+| Part basis (choice), choice `record` | A record someone else can check |
+| Part basis (choice), choice `record`, help | Add it, or a link to it, under Evidence below. |
+| Part basis (choice), choice `record`, a document prints | A record that someone else can check. |
+| Part basis (choice), choice `independent` | A check by someone who did not do the work |
+| Part basis (choice), choice `independent`, a document prints | A check by someone who did not do the work. |
 | Evidence example 1 | the retraining procedure |
 | Evidence example 2 | the monitoring plan with its thresholds |
 | Evidence example 3 | the record of a past retraining |
@@ -63,6 +95,10 @@
 | Answer prompt, not_applicable | Explain why your system's outputs need no review by a person. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Marked as changed since 5.0.0 | for every answer: the question |
+| Kind (not on a page) | safeguard |
+| Source (not on a page) | NIST AI 100-1, AI Risk Management Framework 1.0, MAP 3.5 (oversight processes defined, assessed and documented) and Appendix C (some systems may need no oversight). |
+| An open item can wait | until testing begins |
+| Open item, not in place | No complete, written way to review and overrule outputs before anyone acts. |
 | Evidence example 1 | the workflow showing the review step |
 | Evidence example 2 | a summary of overrides, with names and case details taken out |
 | Evidence example 3 | the user guide section on overriding |
@@ -84,6 +120,7 @@
 | Answer prompt, not_yet | Say who will agree the roles, by role, and when. |
 | Answer prompt, not_applicable | Explain why no one needs to be responsible for your system's outcomes. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
+| Open item, open | No complete, agreed record of who is responsible for each part of the system's outcomes. |
 | Evidence example 1 | a governance and accountability matrix (C-26) |
 | Evidence example 2 | a memorandum of understanding naming the roles |
 | Evidence example 3 | minutes of the meeting where the roles were agreed, with people's names taken out |
@@ -105,6 +142,10 @@
 | Answer prompt, not_yet | Say who will write the plan, by role, and when. |
 | Answer prompt, not_applicable | Explain why your system will never be used where it could affect people. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
+| Kind (not on a page) | safeguard |
+| Source (not on a page) | NIST SP 800-61r3, 2025, section 2.3, bullets on authority and on ranking incidents; NIST AI 100-1, AI Risk Management Framework 1.0, MANAGE 4.3, on affected communities. |
+| An open item can wait | until testing begins |
+| Open item, not in place | No complete written plan for when the system causes or may cause harm. |
 | Evidence example 1 | the incident response plan |
 | Evidence example 2 | the record of an exercise or a real incident, with names and case details taken out |
 | Evidence example 3 | the contact route shown to users |
@@ -126,6 +167,7 @@
 | Answer prompt, not_yet | Say who you will train, by role, and when. |
 | Answer prompt, not_applicable | Explain why the people who use your system's outputs need no training or guidance. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
+| Open item, open | No complete, suitable training or guidance for all the people who use the system. |
 | Evidence example 1 | the training materials or user guide |
 | Evidence example 2 | a record of the training sessions, by role and number |
 | Evidence example 3 | feedback from trained users, by role |
@@ -147,6 +189,7 @@
 | Answer prompt, not_yet | Say what users will see with each output, and when you will check that they read it correctly. |
 | Answer prompt, not_applicable | Explain why no user sees your system's outputs. |
 | Practice same as | 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
+| Open item, open | No complete explanation, checked with users, of each output, its confidence and its limits. |
 | Evidence example 1 | screenshots of the output screen, made with test cases |
 | Evidence example 2 | results of testing with users, without names, small counts grouped or left out |
 | Evidence example 3 | the user guide section on reading outputs |
@@ -169,6 +212,10 @@
 | Answer prompt, not_applicable | Explain why your system does not need to be introduced in stages. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Marked as changed since 5.0.0 | for every answer: the question |
+| Kind (not on a page) | safeguard |
+| Source (not on a page) | Google, Site Reliability Workbook, Canarying Releases (sre.google/workbook/canarying-releases), on choosing metrics and defining acceptable behaviour for each. The guide does not say that the level must be set before the start; that part is the platform's own standard; NIST AI 100-1, AI Risk Management Framework 1.0, Core, MANAGE 1.1. |
+| An open item can wait | until the system is in use |
+| Open item, not in place | No complete introduction in stages, with outcomes compared before the system is used more widely. |
 | Evidence example 1 | the rollout plan |
 | Evidence example 2 | results from the first site, small counts grouped or left out |
 | Evidence example 3 | the decision note to expand or to stop |
@@ -191,6 +238,10 @@
 | Answer prompt, not_applicable | Explain why your system will never be used outside the study, or why its inputs and outputs involve no groups of people. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Marked as changed since 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 | for an answer not_yet: the help for not_applicable |
+| Kind (not on a page) | safeguard |
+| Source (not on a page) | NIST AI 100-1, AI Risk Management Framework 1.0, Core, MANAGE 4.1 and MEASURE 2.11. |
+| An open item can wait | until the system is in use |
+| Open item, not in place | No complete, written set of scheduled checks of results for each group. |
 | Controls not suggested | C-15 Bias Mitigation Techniques; C-23 A/B Testing & Canary Deployment |
 | Evidence example 1 | the monitoring plan with its group measures |
 | Evidence example 2 | a link to the monitoring dashboard, open only to those who need it |
@@ -214,6 +265,10 @@
 | Answer prompt, not_applicable | Explain why your system will never run where a drop in performance could affect people. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Marked as changed since 5.0.0, 5.1.0 | for every answer: the question |
+| Kind (not on a page) | safeguard |
+| Source (not on a page) | NIST AI 100-1, AI Risk Management Framework 1.0, MANAGE 2.4 and 4.1; Davis et al. 2022, https://doi.org/10.3389/fdgth.2022.958284, on acceptable ranges and on deciding when to pause; Davis et al. 2024, https://doi.org/10.1093/jamia/ocae036. |
+| An open item can wait | until testing begins |
+| Open item, not in place | No complete written plan, with thresholds, for when to review or stop the system. |
 | Evidence example 1 | the monitoring plan with the stop thresholds |
 | Evidence example 2 | the fallback procedure |
 | Evidence example 3 | the alert settings, described or linked |
@@ -235,6 +290,10 @@
 | Answer prompt, not_yet | Say which channels you will set up, who will receive reports, by role, and when. |
 | Answer prompt, not_applicable | Explain why no one needs a way to report problems with your system. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
+| Kind (not on a page) | safeguard |
+| Source (not on a page) | UN Guiding Principle 31 as restated by IPIECA (web page); Kagwanja et al. 2024, https://doi.org/10.1371/journal.pgph.0002814 (35 interviews and 4 group discussions, Kilifi County, Kenya); NIST AI 100-1, AI Risk Management Framework 1.0, GOVERN 5.1. |
+| An open item can wait | until testing begins |
+| Open item, not in place | No complete way, with records, for users and people affected to report problems. |
 | Evidence example 1 | a description of the feedback channels |
 | Evidence example 2 | a summary, by type and without case details, of the reports received and the actions taken |
 | Evidence example 3 | the notice telling people how to give feedback |
@@ -256,6 +315,10 @@
 | Answer prompt, not_yet | Say how people will be able to ask for a review, who will review, by role, and when. |
 | Answer prompt, not_applicable | Explain why your system supports no decision about a person. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
+| Kind (not on a page) | safeguard |
+| Source (not on a page) | Lyons, Velloso and Miller 2021, arXiv:2103.01774; UN Guiding Principle 31 as restated by IPIECA (web page). |
+| An open item can wait | until testing begins |
+| Open item, not in place | No complete way, with records, for people affected to challenge decisions the system supports. |
 | Evidence example 1 | the review procedure |
 | Evidence example 2 | the notice to the people affected |
 | Evidence example 3 | a summary, by type and without case details, of requests and outcomes |
@@ -278,6 +341,8 @@
 | Answer prompt, not_applicable | Explain why no one will need documentation to run your system. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Marked as changed since 5.0.0, 5.1.0, 5.2.0 | for every answer: the question |
+| Kind (not on a page) | record |
+| Source (not on a page) | A review of 12 studies (2022), https://doi.org/10.3389/fdgth.2022.1014375, for power, connectivity and staff loss. |
 | Evidence example 1 | the deployment document (C-28) |
 | Evidence example 2 | a link to the documentation in the repository |
 
@@ -298,6 +363,10 @@
 | Answer prompt, not_yet | Name the measures your setting needs, and when you will put them in place. |
 | Answer prompt, not_applicable | Explain why your system needs none of these governance measures. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
+| Kind (not on a page) | safeguard |
+| Source (not on a page) | NIST AI 100-1, AI Risk Management Framework 1.0, GOVERN 1.1; Raji, Xu et al. 2022, https://doi.org/10.1145/3514094.3534181, who argue that audits need access, standards and follow-up. |
+| An open item can wait | until data collection has started or development begins |
+| Open item, not in place | No complete, written set of the governance measures the system needs in its setting. |
 | Evidence example 1 | the terms of reference of the governance or ethics body |
 | Evidence example 2 | the access control policy |
 | Evidence example 3 | approval letters or registrations with their references, private contact details taken out |
@@ -314,12 +383,34 @@
 | Answer label, partly | Partly, more to compare, write or act on |
 | Answer label, not_yet | Not yet compared |
 | Answer label, not_applicable | No comparison of settings applies |
-| Answer prompt, done | Name the settings compared, your findings, any change or stated limit, and where it is recorded. |
-| Answer prompt, partly | Name the settings compared, what you found, and what is still to compare, write down or act on. |
+| Answer prompt, done | Name the settings compared, any difference you found, any change or stated limit, and where this is recorded. |
+| Answer prompt, partly | Name the settings compared, any difference you found, and what is still to compare, write down or act on. |
 | Answer prompt, not_yet | Name the settings you will compare, and when. |
 | Answer prompt, not_applicable | Explain why your system's results need no comparison across places, languages or kinds of user. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Marked as changed since 5.0.0, 5.1.0 | for every answer: the question |
+| Kind (not on a page) | examination |
+| Source (not on a page) | Mitchell et al., Model Cards for Model Reporting, arXiv:1810.03993, sections 4.3.2 (devices) and 4.3.3 (place of use). AfriSpeech-200, arXiv:2310.00274, sections 5.7 to 6, for accents. Wilson et al. 2024, npj Digital Medicine 7:173, a systematic review, https://doi.org/10.1038/s41746-024-01177-7, for digital literacy and schooling. |
+| An open item can wait | until the system is in use |
+| Open item, not known yet | Not fully known yet: whether results differ across places, languages and kinds of user. |
+| Open item, a check found a problem | A check found that results are worse for some place, language or kind of user. |
+| Part result (choice), on the form | What did the comparison of places, languages and users show? |
+| Part result (choice), hint | If more than one fits, choose the one that names a problem. |
+| Part result (choice), where it is read | What the comparison of places and users showed |
+| Part result (choice), choice `none` | No difference that concerns us |
+| Part result (choice), choice `none`, a document prints | The team saw no difference that concerns it between the places, languages or kinds of user it compared. |
+| Part result (choice), choice `none`, means | none |
+| Part result (choice), choice `concern` | Worse results for some place, language or user, and that concerns us |
+| Part result (choice), choice `concern`, a document prints | The team found worse results that concern it, for at least one place, language or kind of user. |
+| Part result (choice), choice `concern`, means | concern |
+| Part result (choice), choice `too_little` | Too little information to say |
+| Part result (choice), choice `too_little`, a document prints | The team had too little information to say whether results differ across places, languages or kinds of user. |
+| Part result (choice), choice `too_little`, means | too_little |
+| Part missing (text, shown after a result that means too_little), on the form | What was missing for a firm answer? |
+| Part missing (text, shown after a result that means too_little), hint | For example, there were too few cases in one language, or nobody recorded which device was used. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
+| Part missing (text, shown after a result that means too_little), where it is read | What was missing |
+| Not asked, threshold: a document prints | The questions used here did not ask what would have concerned the team. |
+| Not asked, groups: a document prints | The questions used here did not ask which groups were compared. |
 | Evidence example 1 | results by setting, small counts grouped or left out |
 | Evidence example 2 | notes from field testing at different sites, with names and identifying details taken out |
 | Evidence example 3 | results of testing with users in each language, without names, small counts grouped or left out |
@@ -341,6 +432,10 @@
 | Answer prompt, not_yet | Say who will plan the retirement, by role, and when. |
 | Answer prompt, not_applicable | Explain why your system needs no plan for when and how it is retired. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
+| Kind (not on a page) | safeguard |
+| Source (not on a page) | Glerean, Fundamentals of Secure AI Systems with Personal Data, chapter 9; RAND, AI security guide, Retire; Luccioni et al. 2024, arXiv:2311.16863; Frimpong 2026, arXiv:2606.12432 (an unreviewed preprint), on duties that outlast the system; NIST AI 100-1, GOVERN 2.1, for the person who decides. |
+| An open item can wait | until the system is in use |
+| Open item, not in place | No complete written plan for when and how the system will be retired or replaced. |
 | Evidence example 1 | the retirement section of the deployment plan |
 | Evidence example 2 | the running cost estimate, with energy |
 
@@ -362,6 +457,10 @@
 | Answer prompt, not_applicable | Explain why your system needs no way to handle unusual inputs. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Marked as changed since 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 | for an answer done: the label of done |
+| Kind (not on a page) | safeguard |
+| Source (not on a page) | NIST AI 100-1, AI Risk Management Framework 1.0, MEASURE 2.6; Nguyen, Yosinski and Clune 2014, arXiv:1412.1897; Ovadia et al. 2019, arXiv:1906.02530; Ulmer, Meijerink and Cina 2020, arXiv:2011.03274; Hendrycks and Gimpel 2016, arXiv:1610.02136, which found that confidence does carry some signal and can be improved on. |
+| An open item can wait | until testing begins |
+| Open item, not in place | No complete, tested and written way to handle unusual inputs safely. |
 | Evidence example 1 | the design note on handling unusual inputs |
 | Evidence example 2 | test results with unusual inputs |
 | Evidence example 3 | the fallback procedure |
@@ -384,6 +483,7 @@
 | Answer prompt, not_applicable | Explain why no one needs to be told your system's intended use and limits. |
 | Practice same as | 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Marked as changed since 5.0.0, 5.1.0, 5.2.0 | for every answer: the question |
+| Open item, open | No complete written briefing, with a record, on the system's intended use and limits. |
 | Evidence example 1 | the briefing note to partners |
 | Evidence example 2 | the model card or its limitations section |
 | Evidence example 3 | minutes of the handover meeting that show who was told, by role |
@@ -405,6 +505,7 @@
 | Answer prompt, not_yet | Say which communities you will involve, how and when. |
 | Answer prompt, not_applicable | Explain why your system affects no community. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
+| Open item, open | No complete, recorded involvement of affected communities in designing and evaluating the system. |
 | Evidence example 1 | notes from community review sessions, with names and identifying details taken out |
 | Evidence example 2 | the terms of reference of a community advisory group |
 | Evidence example 3 | a note of the changes made after their input |
@@ -421,11 +522,36 @@
 | Answer label, partly | Partly, more to check, record or act on |
 | Answer label, not_yet | Not yet checked |
 | Answer label, not_applicable | No check of the workflow applies |
-| Answer prompt, done | Describe workflow changes you found, how you found them and what you changed, naming staff by role. Say where this is recorded. |
-| Answer prompt, partly | Describe the changes found so far, naming staff by role, and what is still to check, record or act on. |
+| Answer prompt, done | Describe any change found in users' work, how you found it and what you changed, naming staff by role. Say where this is recorded. |
+| Answer prompt, partly | Describe any change you found in users' work so far, and what is still to check, record or act on. Name staff by role. |
 | Answer prompt, not_yet | Say how and when you will try your system in the real workflow. |
 | Answer prompt, not_applicable | Explain why no one uses your system as part of their work. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
+| Kind (not on a page) | examination |
+| Source (not on a page) | Beede et al. 2020, a field study in 11 clinics, doi.org/10.1145/3313831.3376718 (abstract, on the authors' institution's page). Abstracts, according to PubMed: Ash, Berg and Coiera 2004, doi.org/10.1197/jamia.M1471; Wenderott et al. 2024, a systematic review, doi.org/10.1038/s41746-024-01248-9; Parasuraman and Manzey 2010, a review, doi.org/10.1177/0018720810376055. |
+| An open item can wait | until the system is in use |
+| Open item, not known yet | Not fully known yet: how the system changes the work of its users. |
+| Open item, a check found a problem | A check found a change in users' work that concerns the team. |
+| Part result (choice), on the form | What did the check on users' work show? |
+| Part result (choice), hint | If more than one fits, choose the one that names a problem. |
+| Part result (choice), where it is read | What the check on users' work showed |
+| Part result (choice), choice `none` | No change in their work that concerns us |
+| Part result (choice), choice `none`, a document prints | Among the users it looked at, the team saw no change in their work that concerns it. |
+| Part result (choice), choice `none`, means | none |
+| Part result (choice), choice `fixed` | A change in their work that we have dealt with |
+| Part result (choice), choice `fixed`, a document prints | The team found at least one change in users' work that concerned it and says it has dealt with it. |
+| Part result (choice), choice `fixed`, means | fixed |
+| Part result (choice), choice `concern` | Some change in their work concerns us |
+| Part result (choice), choice `concern`, a document prints | The team found at least one change in users' work that concerns it. |
+| Part result (choice), choice `concern`, means | concern |
+| Part result (choice), choice `too_little` | Too little information to say |
+| Part result (choice), choice `too_little`, a document prints | The team had too little information to say how the system changes users' work. |
+| Part result (choice), choice `too_little`, means | too_little |
+| Part missing (text, shown after a result that means too_little), on the form | What was missing for a firm answer? |
+| Part missing (text, shown after a result that means too_little), hint | For example, the trial was too short, or only one kind of user took part. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
+| Part missing (text, shown after a result that means too_little), where it is read | What was missing |
+| Not asked, threshold: a document prints | The questions used here did not ask what would have concerned the team. |
+| Not asked, groups: a document prints | The questions used here did not ask which groups were compared. |
 | Evidence example 1 | notes from a trial in the workflow, with names and case details taken out |
 | Evidence example 2 | feedback from users, by role |
 | Evidence example 3 | the updated workflow description |
@@ -448,6 +574,11 @@
 | Answer prompt, not_applicable | Explain why your system falls under no data protection, research ethics or sector rule. |
 | Practice same as | 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Marked as changed since 5.0.0, 5.1.0 | for every answer: the question |
+| Kind (not on a page) | duty |
+| Source (not on a page) | Uganda National Council for Science and Technology, National Guidelines for Research involving Humans as Research Participants, September 2025, sections 3.2 and 3.5.1; Uganda, Data Protection and Privacy Act, Cap. 97, section 29; UNESCO, Recommendation on the Ethics of Artificial Intelligence, paragraphs 32 to 34 on data protection. |
+| A rule stands behind it (not on a page) | yes, and nobody can grant an exception |
+| An open item can wait | until data collection has started or development begins |
+| Open item, a rule stands behind it and it is not settled | Not settled yet: which data protection and ethics approvals and registrations apply and are held. |
 | Evidence example 1 | approval letters, with private contact details taken out |
 | Evidence example 2 | registration documents |
 | Evidence example 3 | a data protection impact assessment |
@@ -470,6 +601,7 @@
 | Answer prompt, not_yet | Say how often you will review your system, and when the first review is. |
 | Answer prompt, not_applicable | Explain why your system needs no review on a set schedule. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
+| Open item, open | No complete, regular review of whether the system works well and is still needed. |
 | Evidence example 1 | the review schedule |
 | Evidence example 2 | minutes of the last review, with people's names taken out |
 | Evidence example 3 | the decision record of a review |
@@ -486,14 +618,39 @@
 | Answer label, partly | Partly, more to check, record or act on |
 | Answer label, not_yet | Not yet checked |
 | Answer label, not_applicable | No check of access applies |
-| Answer prompt, done | Name the groups checked, what you found, what you changed and where it is recorded. |
-| Answer prompt, partly | Name the groups checked, your findings, and what is left to check, record or change. |
+| Answer prompt, done | Name the groups checked, any access gap, what you changed and where this is recorded. |
+| Answer prompt, partly | Name the groups checked, any access gap, and anything still to check, record or change. |
 | Answer prompt, not_yet | Name the groups whose access you will check, and when. |
 | Answer prompt, not_applicable | Explain why your system needs no check of who can reach or use it. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Marked as changed since 5.0.0, 5.1.0 | for every answer: the question |
+| Kind (not on a page) | examination |
+| Source (not on a page) | UNESCO, Recommendation on the Ethics of Artificial Intelligence, paragraph 28 and following, which names people with disabilities. Wilson et al. 2024, npj Digital Medicine 7:173, a systematic review of qualitative studies, https://doi.org/10.1038/s41746-024-01177-7, for devices, connectivity and language (its literacy is digital literacy, not reading). |
+| An open item can wait | until the system is in use |
+| Open item, not known yet | Not fully known yet: who might be unable to reach or use the system. |
+| Open item, a check found a problem | A check found that some people cannot easily reach or use the system. |
+| Part result (choice), on the form | What did the check on access show? |
+| Part result (choice), hint | If more than one fits, choose the one that names a problem. |
+| Part result (choice), where it is read | What the check on access showed |
+| Part result (choice), choice `none` | No gap in access that concerns us |
+| Part result (choice), choice `none`, a document prints | The team saw no gap in access that concerns it among the groups it checked. |
+| Part result (choice), choice `none`, means | none |
+| Part result (choice), choice `fixed` | A gap in access that we have dealt with |
+| Part result (choice), choice `fixed`, a document prints | The team found that some people could not easily reach or use the system and says it has dealt with this. |
+| Part result (choice), choice `fixed`, means | fixed |
+| Part result (choice), choice `concern` | Some people cannot easily use it, and that concerns us |
+| Part result (choice), choice `concern`, a document prints | The team found that some people cannot easily reach or use the system, and this concerns it. |
+| Part result (choice), choice `concern`, means | concern |
+| Part result (choice), choice `too_little` | Too little information to say |
+| Part result (choice), choice `too_little`, a document prints | The team had too little information to say who might be unable to reach or use the system. |
+| Part result (choice), choice `too_little`, means | too_little |
+| Part missing (text, shown after a result that means too_little), on the form | What was missing for a firm answer? |
+| Part missing (text, shown after a result that means too_little), hint | For example, nobody with an older phone or a poor connection took part in the check. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
+| Part missing (text, shown after a result that means too_little), where it is read | What was missing |
+| Not asked, threshold: a document prints | The questions used here did not ask what would have concerned the team. |
+| Not asked, groups: a document prints | The questions used here did not ask which groups were compared. |
 | Evidence example 1 | results of testing on basic phones or offline, without names, small counts grouped or left out |
 | Evidence example 2 | notes from people with limited access, with names and identifying details taken out |
 | Evidence example 3 | a note on the changes made |
 
-Batch `post-processing` sha256: `5559865d469531319318894f483ace7ed39724cd4de68b3e12e15f684ffc44a4`
+Batch `post-processing` sha256: `59f9f6625ffda1e2a9ab628077ffa32bc9a48ca2bac47a9fc0a56a3a6abbfac0`

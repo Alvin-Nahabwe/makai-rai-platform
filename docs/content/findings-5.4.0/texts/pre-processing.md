@@ -19,6 +19,10 @@
 | Answer prompt, not_yet | Say when you will compare the options and who will do it, by role. |
 | Answer prompt, not_applicable | Explain why your project has no simpler option to weigh against AI. A manual process counts as one. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
+| Kind (not on a page) | examination |
+| Source (not on a page) | NIST, AI Risk Management Framework 1.0 (NIST AI 100-1), Core, MANAGE 2.1 and MAP 3.2 (costs, money and other); UNESCO, Recommendation on the Ethics of Artificial Intelligence (2021), text on unesco.org, paragraph 26. The number of options, one of each sort, is the platform's own floor and is in none of them. |
+| An open item can wait | until data collection has started or development begins |
+| Open item, not known yet | Not settled in writing yet: whether a simpler option would do as well as AI. |
 | Controls not suggested | C-20 Multi-stakeholder Consultation |
 | Evidence example 1 | an alternatives analysis (C-01), filled in |
 | Evidence example 2 | the protocol section with the comparison |
@@ -41,6 +45,17 @@
 | Answer prompt, not_yet | Say that the problem statement is not yet written, what you know of the problem so far, and when you will write it. This prints in the data card and the model card. |
 | Answer prompt, not_applicable | Explain why your project needs no defined problem or success measures. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
+| Kind (not on a page) | record |
+| Source (not on a page) | NIST AI Risk Management Framework 1.0, Core, MAP 1.1, for purpose; Passi and Barocas (2019), Problem Formulation and Fairness, arXiv:1901.02547, section 5, on turning a broad goal into a problem that can be worked on. Neither source asks for a stated point of failure; that part is the platform's own. |
+| Part basis (choice), on the form | What does this answer rest on? |
+| Part basis (choice), where it is read | What this answer rests on |
+| Part basis (choice), choice `statement` | Our own statement |
+| Part basis (choice), choice `statement`, a document prints | The team's own statement. |
+| Part basis (choice), choice `record` | A record someone else can check |
+| Part basis (choice), choice `record`, help | Add it, or a link to it, under Evidence below. |
+| Part basis (choice), choice `record`, a document prints | A record that someone else can check. |
+| Part basis (choice), choice `independent` | A check by someone who did not do the work |
+| Part basis (choice), choice `independent`, a document prints | A check by someone who did not do the work. |
 | Evidence example 1 | the problem statement in the protocol or concept note |
 | Evidence example 2 | a one-page project brief with objectives and success measures |
 | Evidence example 3 | minutes that write out the agreed problem and success measures, with people's names taken out |
@@ -63,6 +78,17 @@
 | Answer prompt, not_applicable | Explain why your system affects no group of people that needs listing. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Marked as changed since 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 | for every answer: the question |
+| Kind (not on a page) | record |
+| Source (not on a page) | Friedman, Kahn and Borning, Value Sensitive Design and Information Systems (author copy at vsd.ccs.neu.edu), section 6.2 (identify direct and indirect stakeholders) and section 6.3 (benefits and harms for each group). |
+| Part basis (choice), on the form | What does this answer rest on? |
+| Part basis (choice), where it is read | What this answer rests on |
+| Part basis (choice), choice `statement` | Our own statement |
+| Part basis (choice), choice `statement`, a document prints | The team's own statement. |
+| Part basis (choice), choice `record` | A record someone else can check |
+| Part basis (choice), choice `record`, help | Add it, or a link to it, under Evidence below. |
+| Part basis (choice), choice `record`, a document prints | A record that someone else can check. |
+| Part basis (choice), choice `independent` | A check by someone who did not do the work |
+| Part basis (choice), choice `independent`, a document prints | A check by someone who did not do the work. |
 | Controls not suggested | C-03 Data Quality & Representativeness Audit; C-05 Data Distribution Analysis |
 | Evidence example 1 | a stakeholder list or map in the protocol |
 | Evidence example 2 | a stakeholder impact map (C-07), filled in |
@@ -86,6 +112,28 @@
 | Answer prompt, not_applicable | Explain why your project does not need to assess effects on different groups of people. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Marked as changed since 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 | for every answer: the question |
+| Kind (not on a page) | examination |
+| Source (not on a page) | UNESCO, Recommendation on the Ethics of Artificial Intelligence (2021), paragraphs 28 and 50; CIOMS (2016), International Ethical Guidelines for Health-related Research Involving Humans, commentary on Guideline 15, on context; Asiedu et al. (2024), The Case for Globalizing Fairness, arXiv:2403.03357, abstract, on colonial history, country of origin and national income level. |
+| An open item can wait | until testing begins |
+| Open item, not known yet | Not fully known yet: how the system could affect groups who could be harmed. |
+| Open item, a check found a problem | An assessment found an effect that concerns the team, for at least one group. |
+| Part result (choice), on the form | What did the assessment of effects on groups show? |
+| Part result (choice), hint | If more than one fits, choose the one that names a problem. |
+| Part result (choice), where it is read | What the assessment of effects on groups showed |
+| Part result (choice), choice `none` | No effect that concerns us |
+| Part result (choice), choice `none`, a document prints | On the groups it assessed, the team saw no effect that concerns it. |
+| Part result (choice), choice `none`, means | none |
+| Part result (choice), choice `concern` | An effect that concerns us, for at least one group |
+| Part result (choice), choice `concern`, a document prints | For at least one group, the team found an effect that concerns it. |
+| Part result (choice), choice `concern`, means | concern |
+| Part result (choice), choice `too_little` | Too little information to say |
+| Part result (choice), choice `too_little`, a document prints | The team had too little information to say how the groups could be affected. |
+| Part result (choice), choice `too_little`, means | too_little |
+| Part missing (text, shown after a result that means too_little), on the form | What was missing for a firm answer? |
+| Part missing (text, shown after a result that means too_little), hint | For example, no one from one of the groups was asked, or nothing is written about how similar systems affected it. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
+| Part missing (text, shown after a result that means too_little), where it is read | What was missing |
+| Not asked, threshold: a document prints | The questions used here did not ask what would have concerned the team. |
+| Not asked, groups: a document prints | The questions used here did not ask which groups were compared. |
 | Controls not suggested | C-03 Data Quality & Representativeness Audit |
 | Evidence example 1 | the section on effects by group in the protocol or in a stakeholder impact map (C-07) |
 | Evidence example 2 | notes from a consultation with group representatives, with names and identifying details taken out |
@@ -103,12 +151,34 @@
 | Answer label, partly | Partly, more to assess or write down |
 | Answer label, not_yet | Not yet assessed |
 | Answer label, not_applicable | No assessment of rights applies |
-| Answer prompt, done | Say which rights you assessed, what you found and changed, and where it is kept, naming any reviewer by role. If a short note was enough, say why the risk is low. |
-| Answer prompt, partly | Say which rights you have looked at so far, what you found, and what is still to assess or write down. |
+| Answer prompt, done | Say which rights you assessed, any effect found, what you changed and where this is kept, naming reviewers by role. If a short note was enough, say why the risk is low. |
+| Answer prompt, partly | Say which rights you have looked at so far, any effect you found, and what is still to assess or write down. |
 | Answer prompt, not_yet | Say when you will assess the rights at stake and who will do it, by role. |
 | Answer prompt, not_applicable | Explain why your project needs no assessment of effects on people's rights, not even a short note. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Marked as changed since 5.0.0, 5.1.0 | for every answer: the question |
+| Kind (not on a page) | examination |
+| Source (not on a page) | UNESCO, Recommendation on the Ethics of Artificial Intelligence (2021), paragraphs 25, 26, 38 and 50; Government of Canada, Algorithmic Impact Assessment page (canada.ca), section 2.2, for depth in proportion to impact. No source was found for a short note as the lower level. EU AI Act, Article 27, offers no short form and binds only certain deployers of high-risk systems. |
+| An open item can wait | until data collection has started or development begins |
+| Open item, not known yet | Not fully known yet: how the system could affect people's rights. |
+| Open item, a check found a problem | An assessment found an effect on people's rights that concerns the team. |
+| Part result (choice), on the form | What did the assessment of rights show? |
+| Part result (choice), hint | If more than one fits, choose the one that names a problem. |
+| Part result (choice), where it is read | What the assessment of rights showed |
+| Part result (choice), choice `none` | No effect that concerns us |
+| Part result (choice), choice `none`, a document prints | On the rights it assessed, the team saw no effect that concerns it. |
+| Part result (choice), choice `none`, means | none |
+| Part result (choice), choice `concern` | An effect that concerns us, for at least one right |
+| Part result (choice), choice `concern`, a document prints | For at least one right, the team found an effect that concerns it. |
+| Part result (choice), choice `concern`, means | concern |
+| Part result (choice), choice `too_little` | Too little information to say |
+| Part result (choice), choice `too_little`, a document prints | The team had too little information to say how people's rights could be affected. |
+| Part result (choice), choice `too_little`, means | too_little |
+| Part missing (text, shown after a result that means too_little), on the form | What was missing for a firm answer? |
+| Part missing (text, shown after a result that means too_little), hint | For example, it was not settled how a person could question a decision, or who would see their data. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
+| Part missing (text, shown after a result that means too_little), where it is read | What was missing |
+| Not asked, threshold: a document prints | The questions used here did not ask what would have concerned the team. |
+| Not asked, groups: a document prints | The questions used here did not ask which groups were compared. |
 | Controls not suggested | C-03 Data Quality & Representativeness Audit; C-20 Multi-stakeholder Consultation |
 | Evidence example 1 | the rights assessment, or its section of the impact assessment (C-02) |
 | Evidence example 2 | an ethics committee's comments on rights |
@@ -131,6 +201,7 @@
 | Answer prompt, not_yet | Name the perspectives you think are missing and when you will bring them in. Record no personal details about anyone. |
 | Answer prompt, not_applicable | Explain why your team does not need to know which perspectives the problem calls for. Record no personal details about anyone. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
+| Open item, open | No complete check of the perspectives the problem needs, with the gaps filled. |
 | Controls not suggested | C-01 Alternatives Analysis; C-02 Cost-Benefit & Impact Assessment; C-03 Data Quality & Representativeness Audit; C-04 Bias Detection in Data; C-05 Data Distribution Analysis; C-06 Identifying Groups Who Could Be Harmed |
 | Evidence example 1 | the list of perspectives, by team or role and without names |
 | Evidence example 2 | terms of reference for an advisory group |
@@ -148,12 +219,56 @@
 | Answer label, partly | Partly, the estimate is not finished |
 | Answer label, not_yet | Not yet estimated |
 | Answer label, not_applicable | No energy estimate applies |
-| Answer prompt, done | Give your estimate of computing hours and energy, how you made it and what you chose because of it. This prints in the model card. |
-| Answer prompt, partly | Give the part of the estimate you have, how you made it and what is still to estimate or weigh up. This prints in the model card. |
+| Answer prompt, done | Say how you made the estimate, the computing hours it rests on and what you chose because of it. This prints in the model card. |
+| Answer prompt, partly | Say how you made the part you have, the computing hours it rests on and what is still to estimate or weigh up. This prints in the model card. |
 | Answer prompt, not_yet | Say when you will estimate computing hours and energy, and how. This prints in the model card. |
 | Answer prompt, not_applicable | Explain why your project needs no estimate of computing or energy. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Marked as changed since 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 | for every answer: the question |
+| Kind (not on a page) | examination |
+| Source (not on a page) | CodeCarbon documentation (docs.codecarbon.io/latest), methodology page (power sampled every 15 seconds during a run) and output page; Strubell et al. (2019), Energy and Policy Considerations for Deep Learning in NLP, arXiv:1906.02243, section 2, for hours times power draw. |
+| An open item can wait | until data collection has started or development begins |
+| Open item, not known yet | Not fully known yet: how much energy it takes to train and use the system. |
+| Open item, a check found a problem | An estimate found an energy need that concerns the team. |
+| Part result (choice), on the form | What did the energy estimate show? |
+| Part result (choice), hint | If more than one fits, choose the one that names a problem. |
+| Part result (choice), where it is read | What the energy estimate showed |
+| Part result (choice), choice `none` | An energy need that does not concern us |
+| Part result (choice), choice `none`, a document prints | The team estimated an energy need that does not concern it. |
+| Part result (choice), choice `none`, means | none |
+| Part result (choice), choice `fixed` | A need that concerned us until we changed the plan |
+| Part result (choice), choice `fixed`, a document prints | The team estimated an energy need that concerned it, changed its plan, and says the need no longer concerns it. |
+| Part result (choice), choice `fixed`, means | fixed |
+| Part result (choice), choice `concern` | A need that still concerns us |
+| Part result (choice), choice `concern`, a document prints | The team estimated an energy need that still concerns it. |
+| Part result (choice), choice `concern`, means | concern |
+| Part result (choice), choice `too_little` | Too little information to say |
+| Part result (choice), choice `too_little`, a document prints | The team had too little information to say how much energy the system needs. |
+| Part result (choice), choice `too_little`, means | too_little |
+| Part missing (text, shown after a result that means too_little), on the form | What was missing for a firm answer? |
+| Part missing (text, shown after a result that means too_little), hint | For example, no trial run was made, or it is not known how often the system will be used. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
+| Part missing (text, shown after a result that means too_little), where it is read | What was missing |
+| Part threshold (text), on the form | What energy need or cost would have concerned you? |
+| Part threshold (text), hint | Think of your budget, your power supply or how long training may run, or write "we had not decided". |
+| Part threshold (text), where it is read | What would have concerned the team |
+| Part before (choice), on the form | Did you decide that before you saw the results? |
+| Part before (choice), where it is read | When the team decided this |
+| Part before (choice), choice `yes` | Yes |
+| Part before (choice), choice `yes`, a document prints | Before it saw the results. |
+| Part before (choice), choice `no` | No, after we saw them |
+| Part before (choice), choice `no`, a document prints | After it saw the results. |
+| Part before (choice), choice `not_decided` | We had not decided |
+| Part before (choice), choice `not_decided`, a document prints | It had not decided this when it saw the results. |
+| Part basis (choice), on the form | What does this answer rest on? |
+| Part basis (choice), where it is read | What this answer rests on |
+| Part basis (choice), choice `statement` | Our own statement |
+| Part basis (choice), choice `statement`, a document prints | The team's own statement. |
+| Part basis (choice), choice `record` | A record someone else can check |
+| Part basis (choice), choice `record`, help | Add it, or a link to it, under Evidence below. |
+| Part basis (choice), choice `record`, a document prints | A record that someone else can check. |
+| Part basis (choice), choice `independent` | A check by someone who did not do the work |
+| Part basis (choice), choice `independent`, a document prints | A check by someone who did not do the work. |
+| Not asked, groups: a document prints | The questions used here did not ask for each part of the work apart. |
 | Controls not suggested | C-20 Multi-stakeholder Consultation |
 | Evidence example 1 | the estimate in the protocol or impact assessment (C-02) |
 | Evidence example 2 | CodeCarbon's output file (emissions.csv) from a short trial run |
@@ -176,6 +291,17 @@
 | Answer prompt, not_yet | Say why the data was or will be gathered, and which sources you will record and when; this prints in the data card. Never upload the data itself. |
 | Answer prompt, not_applicable | Explain why your project uses no data that needs a record of where it came from. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
+| Kind (not on a page) | record |
+| Source (not on a page) | Gebru et al. (2021), Datasheets for Datasets, arXiv:1803.09010, section 3.3 for who, how and when, and section 3.5 for judging whether the data fits a use. |
+| Part basis (choice), on the form | What does this answer rest on? |
+| Part basis (choice), where it is read | What this answer rests on |
+| Part basis (choice), choice `statement` | Our own statement |
+| Part basis (choice), choice `statement`, a document prints | The team's own statement. |
+| Part basis (choice), choice `record` | A record someone else can check |
+| Part basis (choice), choice `record`, help | Add it, or a link to it, under Evidence below. |
+| Part basis (choice), choice `record`, a document prints | A record that someone else can check. |
+| Part basis (choice), choice `independent` | A check by someone who did not do the work |
+| Part basis (choice), choice `independent`, a document prints | A check by someone who did not do the work. |
 | Controls not suggested | C-03 Data Quality & Representativeness Audit; C-05 Data Distribution Analysis; C-17 Model Documentation (Model Card); C-28 Deployment Documentation |
 | Evidence example 1 | a datasheet for the dataset (C-19) |
 | Evidence example 2 | the publisher's documentation, for a dataset you did not collect |
@@ -194,14 +320,60 @@
 | Answer label, partly | Partly, some groups compared so far |
 | Answer label, not_yet | Not yet checked |
 | Answer label, not_applicable | No check of representation applies |
-| Answer prompt, done | Give the make-up of the data by group and place, what you compared it with, the groups it under-represents and what you did, in counts, never records. This prints in the model card and the data card. |
-| Answer prompt, partly | Give the make-up of the data for the groups checked so far, what you compared it with, and the groups still to check, in counts, never records. This prints in the model card and the data card. |
+| Answer prompt, done | Say which places the data covers, what you compared it with, which groups it under-represents and what you did about them. This prints in the model card and the data card. |
+| Answer prompt, partly | Say which places the data covers, what you compared it with, any group it under-represents and which are still to check. This prints in the model card and the data card. |
 | Answer prompt, not_yet | Say which groups you already expect the data to under-represent, and when you will compare it with the people your system will serve. This prints in the model card and the data card. |
 | Answer prompt, not_applicable | Explain why your data need not match any population, for example because it describes machines, not people. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
+| Kind (not on a page) | examination |
+| Source (not on a page) | Suresh and Guttag (2021), A Framework for Understanding Sources of Harm throughout the Machine Learning Life Cycle, arXiv:1901.10002, section 3.2, first case (a target population that does not reflect the use population); notebooks C-03 (stop and decide) and C-05 (step 4), which warn that a census can be the wrong reference. |
+| An open item can wait | until testing begins |
+| Open item, not known yet | Not fully known yet: whether the data represents the people the system will serve. |
+| Open item, a check found a problem | A check found at least one group under-represented in the data. |
+| Part result (choice), on the form | What did the comparison of groups show? |
+| Part result (choice), hint | If more than one fits, choose the one that names a problem. |
+| Part result (choice), where it is read | What the comparison of groups showed |
+| Part result (choice), choice `none` | No under-represented group that concerns us |
+| Part result (choice), choice `none`, a document prints | Among the groups it compared, the team saw no under-represented group that concerns it. |
+| Part result (choice), choice `none`, means | none |
+| Part result (choice), choice `fixed` | A shortfall that we have dealt with |
+| Part result (choice), choice `fixed`, a document prints | The team found at least one group under-represented in the data and says it has dealt with it. |
+| Part result (choice), choice `fixed`, means | fixed |
+| Part result (choice), choice `concern` | At least one group is under-represented, and that concerns us |
+| Part result (choice), choice `concern`, a document prints | The team found at least one group under-represented in the data in a way that concerns it. |
+| Part result (choice), choice `concern`, means | concern |
+| Part result (choice), choice `too_little` | Too little information to say |
+| Part result (choice), choice `too_little`, a document prints | The team had too little information to say whether the data represents the people the system will serve. |
+| Part result (choice), choice `too_little`, means | too_little |
+| Part missing (text, shown after a result that means too_little), on the form | What was missing for a firm answer? |
+| Part missing (text, shown after a result that means too_little), hint | For example, the data does not record age or language, or no recent census or clinic figures exist for the area. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
+| Part missing (text, shown after a result that means too_little), where it is read | What was missing |
+| Part threshold (text), on the form | What size of difference would have concerned you? |
+| Part threshold (text), hint | Give the difference between a group's share of the data and its share of the people you will serve, or write "we had not decided". |
+| Part threshold (text), where it is read | What would have concerned the team |
+| Part before (choice), on the form | Did you decide that before you saw the results? |
+| Part before (choice), where it is read | When the team decided this |
+| Part before (choice), choice `yes` | Yes |
+| Part before (choice), choice `yes`, a document prints | Before it saw the results. |
+| Part before (choice), choice `no` | No, after we saw them |
+| Part before (choice), choice `no`, a document prints | After it saw the results. |
+| Part before (choice), choice `not_decided` | We had not decided |
+| Part before (choice), choice `not_decided`, a document prints | It had not decided this when it saw the results. |
+| Part groups (text), on the form | Which groups did you compare with the people you will serve? |
+| Part groups (text), hint | The number is the people in the data from the group. As the figure, write both shares: of the data, and of the people where the model will be used. For a group you could not measure, give no figure. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
+| Part groups (text), where it is read | Groups compared |
+| Part basis (choice), on the form | What does this answer rest on? |
+| Part basis (choice), where it is read | What this answer rests on |
+| Part basis (choice), choice `statement` | Our own statement |
+| Part basis (choice), choice `statement`, a document prints | The team's own statement. |
+| Part basis (choice), choice `record` | A record someone else can check |
+| Part basis (choice), choice `record`, help | Add it, or a link to it, under Evidence below. |
+| Part basis (choice), choice `record`, a document prints | A record that someone else can check. |
+| Part basis (choice), choice `independent` | A check by someone who did not do the work |
+| Part basis (choice), choice `independent`, a document prints | A check by someone who did not do the work. |
 | Controls not suggested | C-07 Stakeholder Impact Mapping |
 | Evidence example 1 | the summary file from the data distribution notebook (C-05) |
-| Evidence example 2 | a table comparing the data and the population by group, small counts grouped or left out |
+| Evidence example 2 | a summary of the comparison with the population, small counts grouped or left out |
 | Evidence example 3 | the section of a report or paper that gives the comparison |
 
 ## Q-PP-11
@@ -216,11 +388,55 @@
 | Answer label, partly | Partly, checks or decisions still to do |
 | Answer label, not_yet | Not yet checked |
 | Answer label, not_applicable | No check for stand-in inputs applies |
-| Answer prompt, done | Say whether your model uses or predicts a sensitive attribute, then the inputs you checked, how you tested them and what you decided. This prints in the model card; record no one's attributes. |
-| Answer prompt, partly | Say whether your model uses or predicts a sensitive attribute, the inputs checked, what you decided, and what is still to do. This prints in the model card; record no one's attributes. |
+| Answer prompt, done | Say whether your model uses or predicts a sensitive attribute, then how you tested the inputs and what you decided for each. This prints in the model card; record no one's attributes. |
+| Answer prompt, partly | Say whether your model uses or predicts a sensitive attribute, what you decided for each input checked, and what is still to do. This prints in the model card; record no one's attributes. |
 | Answer prompt, not_yet | Say whether your model uses or predicts a sensitive attribute, and when you will check its inputs. This prints in the model card. |
 | Answer prompt, not_applicable | Say whether your model uses or predicts a sensitive attribute, and why no input in your setting could stand in for one. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
+| Kind (not on a page) | examination |
+| Source (not on a page) | NIST SP 1270 (2022), section 3.1.1 and section 3.2.2, last paragraph (avoiding strong correlation among inputs; it does not describe testing an input against an attribute); Blumenstock, Cadamuro and On (2015), Science 350(6264), correlation of 0.68 between predicted and reported wealth of phone subscribers; notebook C-04, steps 2 and 3. |
+| An open item can wait | until testing begins |
+| Open item, not known yet | Not fully known yet: whether any input could stand in for a sensitive attribute. |
+| Open item, a check found a problem | A check found an input that could stand in for a sensitive attribute. |
+| Part result (choice), on the form | What did the check of the inputs show? |
+| Part result (choice), hint | If more than one fits, choose the one that names a problem. |
+| Part result (choice), where it is read | What the check of the inputs showed |
+| Part result (choice), choice `none` | No link to a sensitive attribute that concerns us |
+| Part result (choice), choice `none`, a document prints | Among the inputs it checked, the team saw no link to a sensitive attribute that concerns it. |
+| Part result (choice), choice `none`, means | none |
+| Part result (choice), choice `fixed` | A link that we have dealt with |
+| Part result (choice), choice `fixed`, a document prints | The team found at least one input that could stand in for a sensitive attribute and says it has dealt with it. |
+| Part result (choice), choice `fixed`, means | fixed |
+| Part result (choice), choice `concern` | An input could stand in for a sensitive attribute, and that concerns us |
+| Part result (choice), choice `concern`, a document prints | The team found at least one input that could stand in for a sensitive attribute, and this concerns it. |
+| Part result (choice), choice `concern`, means | concern |
+| Part result (choice), choice `too_little` | Too little information to say |
+| Part result (choice), choice `too_little`, a document prints | The team had too little information to say whether an input could stand in for a sensitive attribute. |
+| Part result (choice), choice `too_little`, means | too_little |
+| Part missing (text, shown after a result that means too_little), on the form | What was missing for a firm answer? |
+| Part missing (text, shown after a result that means too_little), hint | For example, the data does not record the sensitive attribute, so the link could not be tested. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
+| Part missing (text, shown after a result that means too_little), where it is read | What was missing |
+| Part threshold (text), on the form | How strong a link to a sensitive attribute would have concerned you? |
+| Part threshold (text), hint | You can use a figure or plain words, such as being able to guess a person's group from the input, or write "we had not decided". |
+| Part threshold (text), where it is read | What would have concerned the team |
+| Part before (choice), on the form | Did you decide that before you saw the results? |
+| Part before (choice), where it is read | When the team decided this |
+| Part before (choice), choice `yes` | Yes |
+| Part before (choice), choice `yes`, a document prints | Before it saw the results. |
+| Part before (choice), choice `no` | No, after we saw them |
+| Part before (choice), choice `no`, a document prints | After it saw the results. |
+| Part before (choice), choice `not_decided` | We had not decided |
+| Part before (choice), choice `not_decided`, a document prints | It had not decided this when it saw the results. |
+| Part basis (choice), on the form | What does this answer rest on? |
+| Part basis (choice), where it is read | What this answer rests on |
+| Part basis (choice), choice `statement` | Our own statement |
+| Part basis (choice), choice `statement`, a document prints | The team's own statement. |
+| Part basis (choice), choice `record` | A record someone else can check |
+| Part basis (choice), choice `record`, help | Add it, or a link to it, under Evidence below. |
+| Part basis (choice), choice `record`, a document prints | A record that someone else can check. |
+| Part basis (choice), choice `independent` | A check by someone who did not do the work |
+| Part basis (choice), choice `independent`, a document prints | A check by someone who did not do the work. |
+| Not asked, groups: a document prints | The questions used here did not ask for each input apart. |
 | Evidence example 1 | the output of a check on links between inputs and sensitive attributes |
 | Evidence example 2 | a decision note listing possible stand-in variables and choices |
 | Evidence example 3 | the feature list with notes |
@@ -237,12 +453,58 @@
 | Answer label, partly | Partly, some label checks done |
 | Answer label, not_yet | Not yet checked |
 | Answer label, not_applicable | No label check applies |
-| Answer prompt, done | Say who assigned the labels, by role, and how, then how you checked them, what you found and the level you accept; this prints in the data card. Attach the agreement results. |
-| Answer prompt, partly | Say how labels were assigned and by whom, by role, which checks are done, what they found and which remain; this prints in the data card. Attach any agreement results you have. |
+| Answer prompt, done | Say who assigned the labels, by role, and how, then how you checked them and any problem you found; this prints in the data card. Attach the agreement results. |
+| Answer prompt, partly | Say how labels were assigned and by whom, by role, which checks are done, any problem found and which checks remain; this prints in the data card. Attach any agreement results you have. |
 | Answer prompt, not_yet | Say how labels were assigned, by role, and when you will check them. This prints in the data card. |
 | Answer prompt, not_applicable | Explain why your data carries no labels, for example because neither training nor testing uses any. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Marked as changed since 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 | for an answer not_applicable: the help for not_applicable |
+| Kind (not on a page) | examination |
+| Source (not on a page) | Artstein and Poesio (2008), Inter-Coder Agreement for Computational Linguistics, ACL Anthology J08-4004, sections 2.1 and 4.1.3; WHO, Data quality review toolkit, Module 1, Framework and metrics (version update December 2020), chapter 3, on data verification (recounting reported values from registers and patient files). |
+| An open item can wait | until testing begins |
+| Open item, not known yet | Not fully known yet: whether the labels in the data are correct and consistent. |
+| Open item, a check found a problem | A check found wrong or inconsistent labels that concern the team. |
+| Part result (choice), on the form | What did the check of the labels show? |
+| Part result (choice), hint | If more than one fits, choose the one that names a problem. |
+| Part result (choice), where it is read | What the check of the labels showed |
+| Part result (choice), choice `none` | No label problem that concerns us |
+| Part result (choice), choice `none`, a document prints | In the labels it checked, the team saw no problem that concerns it. |
+| Part result (choice), choice `none`, means | none |
+| Part result (choice), choice `fixed` | Wrong or inconsistent labels that we have dealt with |
+| Part result (choice), choice `fixed`, a document prints | The team found wrong or inconsistent labels and says it has dealt with those it found. |
+| Part result (choice), choice `fixed`, means | fixed |
+| Part result (choice), choice `concern` | Wrong or inconsistent labels that concern us |
+| Part result (choice), choice `concern`, a document prints | The team found wrong or inconsistent labels that concern it. |
+| Part result (choice), choice `concern`, means | concern |
+| Part result (choice), choice `too_little` | Too little information to say |
+| Part result (choice), choice `too_little`, a document prints | The team had too little information to say whether the labels are correct and consistent. |
+| Part result (choice), choice `too_little`, means | too_little |
+| Part missing (text, shown after a result that means too_little), on the form | What was missing for a firm answer? |
+| Part missing (text, shown after a result that means too_little), hint | For example, too few items were labelled twice, or the source records could not be found. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
+| Part missing (text, shown after a result that means too_little), where it is read | What was missing |
+| Part threshold (text), on the form | What level of agreement would have been too low for you? |
+| Part threshold (text), hint | Give a level of agreement between labellers, or a share of labels that match the source, or write "we had not decided". |
+| Part threshold (text), where it is read | Agreement the team would have found too low |
+| Part before (choice), on the form | Did you decide that before you saw the results? |
+| Part before (choice), where it is read | When the team decided this |
+| Part before (choice), choice `yes` | Yes |
+| Part before (choice), choice `yes`, a document prints | Before it saw the results. |
+| Part before (choice), choice `no` | No, after we saw them |
+| Part before (choice), choice `no`, a document prints | After it saw the results. |
+| Part before (choice), choice `not_decided` | We had not decided |
+| Part before (choice), choice `not_decided`, a document prints | It had not decided this when it saw the results. |
+| Part groups (text), on the form | For which languages, sites or groups did you check the labels? |
+| Part groups (text), hint | The number is the items checked. The figure is the agreement, or the share of labels that match the source. For a group you could not measure, add a row with no figure. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
+| Part groups (text), where it is read | Languages, sites or groups checked |
+| Part basis (choice), on the form | What does this answer rest on? |
+| Part basis (choice), where it is read | What this answer rests on |
+| Part basis (choice), choice `statement` | Our own statement |
+| Part basis (choice), choice `statement`, a document prints | The team's own statement. |
+| Part basis (choice), choice `record` | A record someone else can check |
+| Part basis (choice), choice `record`, help | Add it, or a link to it, under Evidence below. |
+| Part basis (choice), choice `record`, a document prints | A record that someone else can check. |
+| Part basis (choice), choice `independent` | A check by someone who did not do the work |
+| Part basis (choice), choice `independent`, a document prints | A check by someone who did not do the work. |
 | Controls not suggested | C-03 Data Quality & Representativeness Audit |
 | Evidence example 1 | the labelling guidelines |
 | Evidence example 2 | the agreement summary from the data bias notebook (C-04) |
@@ -269,15 +531,32 @@
 |---|---|
 | Expected practice | The people whose data your team uses were told, in a language and form they understand, what it is for and that it may be used to build an AI system. They were also told who will use it, how long it is kept and how to withdraw, and they agreed to the uses now planned. Where others collected the data, or an ethics committee waived consent, your team holds the record of that. |
 | Why this is asked | Consent for one purpose does not automatically cover training a model, and uses beyond it can stop the work and lose the trust of those who shared the data. |
-| Answer label, done | Yes, consent or a recorded waiver |
+| Answer label, done | Yes, everyone gave consent |
 | Answer label, partly | Partly, some of it in place |
 | Answer label, not_yet | Not yet obtained |
 | Answer label, not_applicable | No consent step applies |
-| Answer prompt, done | Say how consent was obtained, in which languages and whether it covers AI and sharing, or the waiving committee and reference; this prints in the data card. Attach the blank form, never signed ones. |
+| Answer prompt, done | Say how consent was obtained, in which languages and whether it covers AI and sharing; this prints in the data card. Attach the blank form, never signed ones. |
 | Answer prompt, partly | Say which uses and groups your consent covers so far and which it does not; this prints in the data card. Attach the blank form, never signed ones. |
 | Answer prompt, not_yet | Say how and when you will seek consent or a waiver. This prints in the data card. |
 | Answer prompt, not_applicable | Explain why your data needs neither consent nor a waiver. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
+| Marked as changed since 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 | for an answer done: the label of done |
+| Kind (not on a page) | duty |
+| Source (not on a page) | Data Protection and Privacy Act, Cap. 97 (Uganda), section 13(1)(a) to (i) and section 2, 'consent'; Uganda National Council for Science and Technology, National Guidelines for Research Involving Humans as Research Participants (September 2025), sections 5.1 and 5.4.1; CIOMS, International Ethical Guidelines for Health-related Research Involving Humans (2016), Guidelines 9, 10 and 12. |
+| A rule stands behind it (not on a page) | yes, and the body that made it can grant an exception |
+| An open item can wait | until data collection has started or development begins |
+| Open item, a rule stands behind it and it is not settled | Not settled yet: consent, or a recorded waiver, for all data and planned uses. |
+| Fifth answer, a waiver: label | No, a body with the authority waived it |
+| Fifth answer, a waiver: prompt | Say why people were not asked for consent, and what you tell them about the use of their data. This prints in the data card. |
+| Part basis (choice), on the form | What does this answer rest on? |
+| Part basis (choice), where it is read | What this answer rests on |
+| Part basis (choice), choice `statement` | Our own statement |
+| Part basis (choice), choice `statement`, a document prints | The team's own statement. |
+| Part basis (choice), choice `record` | A record someone else can check |
+| Part basis (choice), choice `record`, help | Add it, or a link to it, under Evidence below. |
+| Part basis (choice), choice `record`, a document prints | A record that someone else can check. |
+| Part basis (choice), choice `independent` | A check by someone who did not do the work |
+| Part basis (choice), choice `independent`, a document prints | A check by someone who did not do the work. |
 | Evidence example 1 | blank consent form and information sheet |
 | Evidence example 2 | the ethics approval letter, or the waiver, or its reference, with private contact details taken out |
 | Evidence example 3 | the consent clause of a data-access agreement |
@@ -294,12 +573,29 @@
 | Answer label, partly | Partly, removal or checks still to do |
 | Answer label, not_yet | Not yet removed or replaced |
 | Answer label, not_applicable | No anonymisation step applies |
-| Answer prompt, done | Say which identifiers you removed or replaced, what you coarsened and how you checked the result; this prints in the data card. Say which role keeps any linking key, never the key itself. |
-| Answer prompt, partly | Say which identifiers you have removed or replaced so far, which remain, and whether you checked for people who could be singled out; this prints in the data card. Never give a linking key itself. |
+| Answer prompt, done | Say how you checked whether anyone could still be singled out, and what the check showed; this prints in the data card. Never describe a person or give a linking key itself. |
+| Answer prompt, partly | Say which identifiers remain, and whether you checked for people who could be singled out; this prints in the data card. Never give a linking key itself. |
 | Answer prompt, not_yet | Say which identifiers the data holds and when you will remove or replace them. This prints in the data card. |
 | Answer prompt, not_applicable | Explain why no detail in your data, alone or combined with others, could identify a person. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Marked as changed since 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 | for an answer done: the label of done |
+| Kind (not on a page) | safeguard |
+| Source (not on a page) | Article 29 Working Party, Opinion 05/2014 on Anonymisation Techniques (WP216), sections 3 and 4.2; EDPB Guidelines 02/2026 on anonymisation, version 1.0 for public consultation (7 July 2026), summary; CIOMS, International Ethical Guidelines for Health-related Research Involving Humans (2016), Guideline 12, on the key. |
+| A rule stands behind it (not on a page) | yes, and the body that made it can grant an exception |
+| An open item can wait | until data collection has started or development begins |
+| Open item, a rule stands behind it and it is not settled | Not settled yet: removing or replacing details that could identify people, and checking the result. |
+| Part in_place (text), on the form | What did you do to make people harder to identify, and which role keeps any key? |
+| Part in_place (text), hint | Name the kinds of detail you removed, replaced or made less exact, and the role that keeps any key linking codes to people. Never give the key itself. Name a general job function (for example, "a designated triage nurse" or "the clinical lead on duty"), not a person's name. If only one person at a single named site holds that role, leave out the site name or broaden the role so it does not point to one individual. |
+| Part in_place (text), where it is read | Steps taken to make people harder to identify |
+| Part basis (choice), on the form | What does this answer rest on? |
+| Part basis (choice), where it is read | What this answer rests on |
+| Part basis (choice), choice `statement` | Our own statement |
+| Part basis (choice), choice `statement`, a document prints | The team's own statement. |
+| Part basis (choice), choice `record` | A record someone else can check |
+| Part basis (choice), choice `record`, help | Add it, or a link to it, under Evidence below. |
+| Part basis (choice), choice `record`, a document prints | A record that someone else can check. |
+| Part basis (choice), choice `independent` | A check by someone who did not do the work |
+| Part basis (choice), choice `independent`, a document prints | A check by someone who did not do the work. |
 | Controls not suggested | C-11 Informed Consent Framework |
 | Evidence example 1 | the anonymisation steps in the data management plan |
 | Evidence example 2 | the summary file from the anonymisation notebook (C-10) |
@@ -322,6 +618,52 @@
 | Answer prompt, not_yet | Say which checks your data needs and when you will run them. This prints in the data card. |
 | Answer prompt, not_applicable | Explain why your project uses no data that these checks could apply to. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
+| Kind (not on a page) | examination |
+| Source (not on a page) | WHO, Data quality review toolkit, Module 1, Framework and metrics (version update December 2020), chapter 4, on completeness, outliers and consistency; Kapoor and Narayanan, Leakage and the Reproducibility Crisis in ML-based Science, arXiv:2207.07048, section 2.4. No opened source sets these eight checks as a standard. |
+| An open item can wait | until testing begins |
+| Open item, not known yet | Not fully known yet: whether the data has quality problems that matter. |
+| Open item, a check found a problem | A check found a problem in the quality of the data. |
+| Part result (choice), on the form | What did the quality checks show? |
+| Part result (choice), hint | If more than one fits, choose the one that names a problem. |
+| Part result (choice), where it is read | What the quality checks showed |
+| Part result (choice), choice `none` | No problem that concerns us |
+| Part result (choice), choice `none`, a document prints | In the quality checks it ran, the team saw no problem that concerns it. |
+| Part result (choice), choice `none`, means | none |
+| Part result (choice), choice `fixed` | Problems that we have dealt with |
+| Part result (choice), choice `fixed`, a document prints | The team found problems in the data and says it has dealt with all those it found. |
+| Part result (choice), choice `fixed`, means | fixed |
+| Part result (choice), choice `concern` | At least one problem that is still open |
+| Part result (choice), choice `concern`, a document prints | The team found at least one problem in the data that is still open. |
+| Part result (choice), choice `concern`, means | concern |
+| Part result (choice), choice `too_little` | Too little information to say |
+| Part result (choice), choice `too_little`, a document prints | The team had too little information to say whether the data has quality problems. |
+| Part result (choice), choice `too_little`, means | too_little |
+| Part missing (text, shown after a result that means too_little), on the form | What was missing for a firm answer? |
+| Part missing (text, shown after a result that means too_little), hint | For example, no one could say why values were missing, or the history of the records was not kept. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
+| Part missing (text, shown after a result that means too_little), where it is read | What was missing |
+| Part threshold (text), on the form | What result from these checks would have concerned you? |
+| Part threshold (text), hint | Answer for the check that matters most, such as how much missing data would have been too much, or write "we had not decided". |
+| Part threshold (text), where it is read | What would have concerned the team |
+| Part before (choice), on the form | Did you decide that before you saw the results? |
+| Part before (choice), where it is read | When the team decided this |
+| Part before (choice), choice `yes` | Yes |
+| Part before (choice), choice `yes`, a document prints | Before it saw the results. |
+| Part before (choice), choice `no` | No, after we saw them |
+| Part before (choice), choice `no`, a document prints | After it saw the results. |
+| Part before (choice), choice `not_decided` | We had not decided |
+| Part before (choice), choice `not_decided`, a document prints | It had not decided this when it saw the results. |
+| Part groups (text), on the form | For which groups did you compare the result of a check? |
+| Part groups (text), hint | The number is the records checked; the figure is the result of one check, named with it. For a group you could not measure, add a row with no figure. If you compared no groups, leave this empty. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
+| Part groups (text), where it is read | Groups compared |
+| Part basis (choice), on the form | What does this answer rest on? |
+| Part basis (choice), where it is read | What this answer rests on |
+| Part basis (choice), choice `statement` | Our own statement |
+| Part basis (choice), choice `statement`, a document prints | The team's own statement. |
+| Part basis (choice), choice `record` | A record someone else can check |
+| Part basis (choice), choice `record`, help | Add it, or a link to it, under Evidence below. |
+| Part basis (choice), choice `record`, a document prints | A record that someone else can check. |
+| Part basis (choice), choice `independent` | A check by someone who did not do the work |
+| Part basis (choice), choice `independent`, a document prints | A check by someone who did not do the work. |
 | Controls not suggested | C-07 Stakeholder Impact Mapping; C-28 Deployment Documentation |
 | Evidence example 1 | the summary file from the data quality notebook (C-03) |
 | Evidence example 2 | a data-quality report |
@@ -343,6 +685,52 @@
 | Answer prompt, not_yet | Say which types of bias fit your data and when you will check them. This prints in the data card. |
 | Answer prompt, not_applicable | Explain why your project uses no data that could carry these biases. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
+| Kind (not on a page) | examination |
+| Source (not on a page) | Suresh and Guttag (2021), A Framework for Understanding Sources of Harm throughout the Machine Learning Life Cycle, arXiv:1901.10002, sections 3.1 to 3.3; NIST SP 1270 (2022), Towards a Standard for Identifying and Managing Bias in Artificial Intelligence, section 3.1.1 and glossary. No opened source divides the eight types into usual and occasional. |
+| An open item can wait | until testing begins |
+| Open item, not known yet | Not fully known yet: whether the data carries a bias that matters. |
+| Open item, a check found a problem | A check found a bias in the data. |
+| Part result (choice), on the form | What did the bias checks show? |
+| Part result (choice), hint | If more than one fits, choose the one that names a problem. |
+| Part result (choice), where it is read | What the bias checks showed |
+| Part result (choice), choice `none` | No bias that concerns us |
+| Part result (choice), choice `none`, a document prints | For the types of bias it checked, the team saw none that concerns it. |
+| Part result (choice), choice `none`, means | none |
+| Part result (choice), choice `fixed` | Bias that we have dealt with |
+| Part result (choice), choice `fixed`, a document prints | The team found bias in the data and says it has dealt with all the bias it found. |
+| Part result (choice), choice `fixed`, means | fixed |
+| Part result (choice), choice `concern` | At least one bias that is still open |
+| Part result (choice), choice `concern`, a document prints | The team found at least one bias in the data that is still open. |
+| Part result (choice), choice `concern`, means | concern |
+| Part result (choice), choice `too_little` | Too little information to say |
+| Part result (choice), choice `too_little`, a document prints | The team had too little information to say whether the data carries a bias. |
+| Part result (choice), choice `too_little`, means | too_little |
+| Part missing (text, shown after a result that means too_little), on the form | What was missing for a firm answer? |
+| Part missing (text, shown after a result that means too_little), hint | For example, the data does not show who refused to take part, or how each site recorded its cases. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
+| Part missing (text, shown after a result that means too_little), where it is read | What was missing |
+| Part threshold (text), on the form | What sign of bias would have concerned you? |
+| Part threshold (text), hint | Answer for the type that matters most, such as one site recording the same illness in another way, or write "we had not decided". |
+| Part threshold (text), where it is read | What would have concerned the team |
+| Part before (choice), on the form | Did you decide that before you saw the results? |
+| Part before (choice), where it is read | When the team decided this |
+| Part before (choice), choice `yes` | Yes |
+| Part before (choice), choice `yes`, a document prints | Before it saw the results. |
+| Part before (choice), choice `no` | No, after we saw them |
+| Part before (choice), choice `no`, a document prints | After it saw the results. |
+| Part before (choice), choice `not_decided` | We had not decided |
+| Part before (choice), choice `not_decided`, a document prints | It had not decided this when it saw the results. |
+| Part groups (text), on the form | Which groups did you compare to look for bias? |
+| Part groups (text), hint | The number is the records of the group. The figure is the result of one bias check; name the type of bias with it. For a group you could not measure, add a row with no figure. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
+| Part groups (text), where it is read | Groups compared |
+| Part basis (choice), on the form | What does this answer rest on? |
+| Part basis (choice), where it is read | What this answer rests on |
+| Part basis (choice), choice `statement` | Our own statement |
+| Part basis (choice), choice `statement`, a document prints | The team's own statement. |
+| Part basis (choice), choice `record` | A record someone else can check |
+| Part basis (choice), choice `record`, help | Add it, or a link to it, under Evidence below. |
+| Part basis (choice), choice `record`, a document prints | A record that someone else can check. |
+| Part basis (choice), choice `independent` | A check by someone who did not do the work |
+| Part basis (choice), choice `independent`, a document prints | A check by someone who did not do the work. |
 | Evidence example 1 | the bias assessment notes |
 | Evidence example 2 | the summary file from the data bias notebook (C-04) |
 | Evidence example 3 | a data-quality report with a section on bias |
@@ -359,13 +747,56 @@
 | Answer label, partly | Partly, more to do on who is left out |
 | Answer label, not_yet | Not yet checked |
 | Answer label, not_applicable | No check of who is left out applies |
-| Answer prompt, done | Say whether the data is a sample or a full collection, how it was gathered, who could be missed and what you did about it. This prints in the data card. |
-| Answer prompt, partly | Say whether the data is a sample or a full collection, how it was gathered, who could be missed and what is still to do. This prints in the data card. |
+| Answer prompt, done | Say whether the data is a sample or a full collection, how it was gathered, who it could miss and what you did about that. This prints in the data card. |
+| Answer prompt, partly | Say whether the data is a sample or a full collection, how it was gathered, who it could miss and what is still to do. This prints in the data card. |
 | Answer prompt, not_yet | Say whether the data is a sample or a full collection, and when you will check who it misses. This prints in the data card. |
 | Answer prompt, not_applicable | Explain why no one eligible could be missing from your data. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
+| Kind (not on a page) | examination |
+| Source (not on a page) | Suresh and Guttag (2021), arXiv:1901.10002, section 3.2, points 2 and 3; Gebru et al. (2021), Datasheets for Datasets, arXiv:1803.09010, sections 3.2 and 3.3. The phone example is the platform's own: Blumenstock, Cadamuro and On (2015), Science 350(6264), found that leaving out people without phones does not always spoil a result. |
+| An open item can wait | until data collection has started or development begins |
+| Open item, not known yet | Not fully known yet: who the data leaves out because of how it was collected. |
+| Open item, a check found a problem | A check found that the way the data was collected leaves some people out. |
+| Part result (choice), on the form | What did the check of who is left out show? |
+| Part result (choice), hint | If more than one fits, choose the one that names a problem. |
+| Part result (choice), where it is read | What the check of who is left out showed |
+| Part result (choice), choice `none` | No one left out in a way that concerns us |
+| Part result (choice), choice `none`, a document prints | Among the groups it checked, the team saw none left out of the data in a way that concerns it. |
+| Part result (choice), choice `none`, means | none |
+| Part result (choice), choice `concern` | Some people are left out in a way that concerns us |
+| Part result (choice), choice `concern`, a document prints | The team found that some people are left out of the data in a way that concerns it. |
+| Part result (choice), choice `concern`, means | concern |
+| Part result (choice), choice `too_little` | Too little information to say |
+| Part result (choice), choice `too_little`, a document prints | The team had too little information to say who the data leaves out. |
+| Part result (choice), choice `too_little`, means | too_little |
+| Part missing (text, shown after a result that means too_little), on the form | What was missing for a firm answer? |
+| Part missing (text, shown after a result that means too_little), hint | For example, no one counted the people who were asked and refused, or those who never came to the clinic. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
+| Part missing (text, shown after a result that means too_little), where it is read | What was missing |
+| Part threshold (text), on the form | How many people left out, or which ones, would have concerned you? |
+| Part threshold (text), hint | Give a number or a group, such as most of the people without a phone, or write "we had not decided". |
+| Part threshold (text), where it is read | What would have concerned the team |
+| Part before (choice), on the form | Did you decide that before you saw the results? |
+| Part before (choice), where it is read | When the team decided this |
+| Part before (choice), choice `yes` | Yes |
+| Part before (choice), choice `yes`, a document prints | Before it saw the results. |
+| Part before (choice), choice `no` | No, after we saw them |
+| Part before (choice), choice `no`, a document prints | After it saw the results. |
+| Part before (choice), choice `not_decided` | We had not decided |
+| Part before (choice), choice `not_decided`, a document prints | It had not decided this when it saw the results. |
+| Part groups (text), on the form | Which groups did you check, and how many of each are in the data? |
+| Part groups (text), hint | The figure can be the share of the group that the data reached, or "none reached". For a group you could not measure, add a row with no figure. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
+| Part groups (text), where it is read | Groups checked for people left out |
+| Part basis (choice), on the form | What does this answer rest on? |
+| Part basis (choice), where it is read | What this answer rests on |
+| Part basis (choice), choice `statement` | Our own statement |
+| Part basis (choice), choice `statement`, a document prints | The team's own statement. |
+| Part basis (choice), choice `record` | A record someone else can check |
+| Part basis (choice), choice `record`, help | Add it, or a link to it, under Evidence below. |
+| Part basis (choice), choice `record`, a document prints | A record that someone else can check. |
+| Part basis (choice), choice `independent` | A check by someone who did not do the work |
+| Part basis (choice), choice `independent`, a document prints | A check by someone who did not do the work. |
 | Evidence example 1 | the sampling section of the protocol |
-| Evidence example 2 | a comparison of who is in the data with who was eligible, small counts grouped or left out |
+| Evidence example 2 | a summary of who is in the data and who was eligible, small counts grouped or left out |
 | Evidence example 3 | a note on corrections made |
 
 ## Q-PP-19
@@ -380,12 +811,55 @@
 | Answer label, partly | Partly, more to do on past decisions |
 | Answer label, not_yet | Not yet checked |
 | Answer label, not_applicable | No check of past decisions applies |
-| Answer prompt, done | Say which past decisions you examined, what you found and what you changed. This prints in the data card. |
-| Answer prompt, partly | Say which past decisions you have examined so far, what you found and what is still to do. This prints in the data card. |
+| Answer prompt, done | Say which past decisions you examined, any unfair pattern you found and what you changed. This prints in the data card. |
+| Answer prompt, partly | Say which past decisions you have examined so far, any unfair pattern you found and what is still to do. This prints in the data card. |
 | Answer prompt, not_yet | Say which past decisions in your data you will examine, and when. This prints in the data card. |
 | Answer prompt, not_applicable | Explain why your data records no past decisions about people. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
-| Evidence example 1 | a written analysis of past patterns by group, small counts grouped or left out |
+| Kind (not on a page) | examination |
+| Source (not on a page) | Suresh and Guttag (2021), A Framework for Understanding Sources of Harm throughout the Machine Learning Life Cycle, arXiv:1901.10002, section 3.1 and its example of word embeddings; NIST SP 1270 (2022), Towards a Standard for Identifying and Managing Bias in Artificial Intelligence, on systemic bias in datasets. |
+| An open item can wait | until testing begins |
+| Open item, not known yet | Not fully known yet: whether past decisions in the data were unfair to some groups. |
+| Open item, a check found a problem | A check found past decisions in the data that may be unfair to some group. |
+| Part result (choice), on the form | What did the check of past decisions show? |
+| Part result (choice), hint | If more than one fits, choose the one that names a problem. |
+| Part result (choice), where it is read | What the check of past decisions showed |
+| Part result (choice), choice `none` | No pattern that concerns us |
+| Part result (choice), choice `none`, a document prints | In the past decisions it examined, the team saw no pattern that concerns it. |
+| Part result (choice), choice `none`, means | none |
+| Part result (choice), choice `concern` | A pattern that may be unfair to some group |
+| Part result (choice), choice `concern`, a document prints | The team found a pattern in past decisions that may be unfair to at least one group. |
+| Part result (choice), choice `concern`, means | concern |
+| Part result (choice), choice `too_little` | Too little information to say |
+| Part result (choice), choice `too_little`, a document prints | The team had too little information to say whether past decisions were unfair. |
+| Part result (choice), choice `too_little`, means | too_little |
+| Part missing (text, shown after a result that means too_little), on the form | What was missing for a firm answer? |
+| Part missing (text, shown after a result that means too_little), hint | For example, the records show who was treated but not who needed treatment. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
+| Part missing (text, shown after a result that means too_little), where it is read | What was missing |
+| Part threshold (text), on the form | What pattern in past decisions would have concerned you? |
+| Part threshold (text), hint | Describe it, such as one group being referred less often than another with the same need, or write "we had not decided". |
+| Part threshold (text), where it is read | What would have concerned the team |
+| Part before (choice), on the form | Did you decide that before you saw the results? |
+| Part before (choice), where it is read | When the team decided this |
+| Part before (choice), choice `yes` | Yes |
+| Part before (choice), choice `yes`, a document prints | Before it saw the results. |
+| Part before (choice), choice `no` | No, after we saw them |
+| Part before (choice), choice `no`, a document prints | After it saw the results. |
+| Part before (choice), choice `not_decided` | We had not decided |
+| Part before (choice), choice `not_decided`, a document prints | It had not decided this when it saw the results. |
+| Part groups (text), on the form | Which groups did you compare in the past decisions? |
+| Part groups (text), hint | The number is the past decisions about the group. The figure can be the share with one outcome, such as being referred. For a group you could not measure, add a row with no figure. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
+| Part groups (text), where it is read | Groups compared |
+| Part basis (choice), on the form | What does this answer rest on? |
+| Part basis (choice), where it is read | What this answer rests on |
+| Part basis (choice), choice `statement` | Our own statement |
+| Part basis (choice), choice `statement`, a document prints | The team's own statement. |
+| Part basis (choice), choice `record` | A record someone else can check |
+| Part basis (choice), choice `record`, help | Add it, or a link to it, under Evidence below. |
+| Part basis (choice), choice `record`, a document prints | A record that someone else can check. |
+| Part basis (choice), choice `independent` | A check by someone who did not do the work |
+| Part basis (choice), choice `independent`, a document prints | A check by someone who did not do the work. |
+| Evidence example 1 | a summary of past decisions by group, small counts grouped or left out |
 | Evidence example 2 | notes from a review with domain experts, with people's names taken out |
 | Evidence example 3 | the decision note on changes made |
 
@@ -401,11 +875,55 @@
 | Answer label, partly | Partly, more to do on the data's age |
 | Answer label, not_yet | Not yet checked |
 | Answer label, not_applicable | No check of the data's age applies |
-| Answer prompt, done | Give the period covered, the changes since that matter, what you did about them, and whether the data still fits the time of use. This prints in the data card. |
+| Answer prompt, done | Give the period covered, the changes since that matter and what you did about them. This prints in the data card. |
 | Answer prompt, partly | Give the period the data covers and the changes checked so far, and say what is left to check. This prints in the data card. |
 | Answer prompt, not_yet | Give the period the data covers, and say when you will check what has changed since. This prints in the data card. |
 | Answer prompt, not_applicable | Explain why the age of your data cannot affect your system. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
+| Kind (not on a page) | examination |
+| Source (not on a page) | Gebru et al. (2021), Datasheets for Datasets, arXiv:1803.09010, section 3.3, for the period covered; Suresh and Guttag (2021), arXiv:1901.10002, section 3.2, point 1, and Nestor et al. (2019), Feature Robustness in Non-stationary Health Records, arXiv:1908.00690 (abstract only), for changes since then and whether the data still fits. |
+| An open item can wait | until testing begins |
+| Open item, not known yet | Not fully known yet: whether the data is recent enough for the time of use. |
+| Open item, a check found a problem | A check found that the data does not fully fit the time of use. |
+| Part result (choice), on the form | What did the check of the data's age show? |
+| Part result (choice), hint | If more than one fits, choose the one that names a problem. |
+| Part result (choice), where it is read | What the check of the data's age showed |
+| Part result (choice), choice `none` | No change since then that concerns us |
+| Part result (choice), choice `none`, a document prints | Among the changes it checked for, the team saw none that concerns it. |
+| Part result (choice), choice `none`, means | none |
+| Part result (choice), choice `fixed` | A change that we have dealt with |
+| Part result (choice), choice `fixed`, a document prints | The team found a change since the data was collected and says it has dealt with it. |
+| Part result (choice), choice `fixed`, means | fixed |
+| Part result (choice), choice `concern` | The data does not fully fit the time of use, and that concerns us |
+| Part result (choice), choice `concern`, a document prints | The team found that the data does not fully fit the time of use, and this concerns it. |
+| Part result (choice), choice `concern`, means | concern |
+| Part result (choice), choice `too_little` | Too little information to say |
+| Part result (choice), choice `too_little`, a document prints | The team had too little information to say whether the data still fits the time of use. |
+| Part result (choice), choice `too_little`, means | too_little |
+| Part missing (text, shown after a result that means too_little), on the form | What was missing for a firm answer? |
+| Part missing (text, shown after a result that means too_little), hint | For example, there is no recent data to compare with, or the dates of some records are not known. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
+| Part missing (text, shown after a result that means too_little), where it is read | What was missing |
+| Part threshold (text), on the form | What change would have made the data too old for you? |
+| Part threshold (text), hint | Name a change, such as a new treatment policy or a new type of device, or write "we had not decided". |
+| Part threshold (text), where it is read | What would have made the data too old |
+| Part before (choice), on the form | Did you decide that before you saw the results? |
+| Part before (choice), where it is read | When the team decided this |
+| Part before (choice), choice `yes` | Yes |
+| Part before (choice), choice `yes`, a document prints | Before it saw the results. |
+| Part before (choice), choice `no` | No, after we saw them |
+| Part before (choice), choice `no`, a document prints | After it saw the results. |
+| Part before (choice), choice `not_decided` | We had not decided |
+| Part before (choice), choice `not_decided`, a document prints | It had not decided this when it saw the results. |
+| Part basis (choice), on the form | What does this answer rest on? |
+| Part basis (choice), where it is read | What this answer rests on |
+| Part basis (choice), choice `statement` | Our own statement |
+| Part basis (choice), choice `statement`, a document prints | The team's own statement. |
+| Part basis (choice), choice `record` | A record someone else can check |
+| Part basis (choice), choice `record`, help | Add it, or a link to it, under Evidence below. |
+| Part basis (choice), choice `record`, a document prints | A record that someone else can check. |
+| Part basis (choice), choice `independent` | A check by someone who did not do the work |
+| Part basis (choice), choice `independent`, a document prints | A check by someone who did not do the work. |
+| Not asked, groups: a document prints | The questions used here did not ask for each period apart. |
 | Evidence example 1 | the data description with dates |
 | Evidence example 2 | a note on changes since collection |
 | Evidence example 3 | a comparison of older and recent data, small counts grouped or left out |
@@ -422,11 +940,28 @@
 | Answer label, partly | Partly, written rules not complete |
 | Answer label, not_yet | Not yet set |
 | Answer label, not_applicable | No governance of the data applies |
-| Answer prompt, done | Say who can use the data, where it is stored, the sharing conditions and how long it is kept, naming people by role, never by name. This prints in the data card. |
-| Answer prompt, partly | Say which rules are set so far, naming people by role, never by name, and which are still missing or not written down. This prints in the data card. |
+| Answer prompt, done | Say why the rules you set fit the risk to the people in the data, and in which document they are written down. This prints in the data card. |
+| Answer prompt, partly | Say which rules are still missing or not written down. This prints in the data card. |
 | Answer prompt, not_yet | Say who holds the data now, by role, never by name, and when you will set the rules. This prints in the data card. |
 | Answer prompt, not_applicable | Explain why your project holds no data that needs rules on use, sharing or keeping. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
+| Kind (not on a page) | safeguard |
+| Source (not on a page) | Uganda National Council for Science and Technology, National Guidelines for Research Involving Humans as Research Participants (September 2025), sections 16.3 (records kept at least 5 years, 20 for clinical trials; a local server), 16.4 (disposal goes to the ethics committee) and 17.3.2; Data Protection and Privacy Act, Cap. 97 (Uganda), section 18(1), (2)(f), (3), (4) and (5), and sections 19, 20 and 21. |
+| A rule stands behind it (not on a page) | yes, and the body that made it can grant an exception |
+| An open item can wait | until data collection has started or development begins |
+| Open item, a rule stands behind it and it is not settled | Not settled yet: how the data is used, stored, shared, kept and deleted. |
+| Part in_place (text), on the form | What rules are in place for the data, and which role runs them? |
+| Part in_place (text), hint | Name the rules on who can use the data, how it is shared, how long it is kept and how it is deleted. For storage, give the country or the type of storage, never an address or a link. Name a general job function (for example, "a designated triage nurse" or "the clinical lead on duty"), not a person's name. If only one person at a single named site holds that role, leave out the site name or broaden the role so it does not point to one individual. |
+| Part in_place (text), where it is read | Rules in place for the data |
+| Part basis (choice), on the form | What does this answer rest on? |
+| Part basis (choice), where it is read | What this answer rests on |
+| Part basis (choice), choice `statement` | Our own statement |
+| Part basis (choice), choice `statement`, a document prints | The team's own statement. |
+| Part basis (choice), choice `record` | A record someone else can check |
+| Part basis (choice), choice `record`, help | Add it, or a link to it, under Evidence below. |
+| Part basis (choice), choice `record`, a document prints | A record that someone else can check. |
+| Part basis (choice), choice `independent` | A check by someone who did not do the work |
+| Part basis (choice), choice `independent`, a document prints | A check by someone who did not do the work. |
 | Controls not suggested | C-25 Feedback & Redress Mechanisms |
 | Evidence example 1 | the data management plan |
 | Evidence example 2 | a data-sharing or data-access agreement |
@@ -444,12 +979,58 @@
 | Answer label, partly | Partly, more to do on rare cases |
 | Answer label, not_yet | Not yet counted |
 | Answer label, not_applicable | No check of rare cases applies |
-| Answer prompt, done | Name the rare cases you checked, how many of each the data holds and what you did about those too few to learn from. This prints in the data card and the model card. |
-| Answer prompt, partly | Name the rare cases checked so far, how many of each the data holds, any still to check, and what is left to do about those too few to learn from. This prints in the data card and the model card. |
+| Answer prompt, done | Say how you chose the rare cases to count, and what you did about those too few to learn from. This prints in the data card and the model card. |
+| Answer prompt, partly | Name any rare cases still to check, and say what is left to do about those too few to learn from. This prints in the data card and the model card. |
 | Answer prompt, not_yet | Name the rare cases you expect your system to meet, and when you will count them. This prints in the data card and the model card. |
 | Answer prompt, not_applicable | Explain why your system will meet no rare case that matters. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
-| Evidence example 1 | a count of rare cases in the data ("under 10" if smaller) |
+| Kind (not on a page) | examination |
+| Source (not on a page) | Weiss (2004), Mining with Rarity: A Unifying Framework, SIGKDD Explorations 6(1), author copy at storm.cis.fordham.edu, section 2.2; Suresh and Guttag (2021), arXiv:1901.10002, section 3.2, point 2. Notebook C-05's second question at 'Stop and decide' offers nearly the same choices. |
+| An open item can wait | until testing begins |
+| Open item, not known yet | Not fully known yet: whether the data has enough examples of rare cases. |
+| Open item, a check found a problem | A count found too few examples of at least one rare case. |
+| Part result (choice), on the form | What did the count of rare cases show? |
+| Part result (choice), hint | If more than one fits, choose the one that names a problem. |
+| Part result (choice), where it is read | What the count of rare cases showed |
+| Part result (choice), choice `none` | Enough examples of every rare case we counted |
+| Part result (choice), choice `none`, a document prints | The team found enough examples, in its view, of every rare case it counted. |
+| Part result (choice), choice `none`, means | none |
+| Part result (choice), choice `fixed` | Too few examples at first, which we have dealt with |
+| Part result (choice), choice `fixed`, a document prints | The team found too few examples of at least one rare case and says it has dealt with it. |
+| Part result (choice), choice `fixed`, means | fixed |
+| Part result (choice), choice `concern` | Too few examples of at least one rare case |
+| Part result (choice), choice `concern`, a document prints | The team found too few examples of at least one rare case. |
+| Part result (choice), choice `concern`, means | concern |
+| Part result (choice), choice `too_little` | Too little information to say |
+| Part result (choice), choice `too_little`, a document prints | The team had too little information to say whether the data has enough examples of rare cases. |
+| Part result (choice), choice `too_little`, means | too_little |
+| Part missing (text, shown after a result that means too_little), on the form | What was missing for a firm answer? |
+| Part missing (text, shown after a result that means too_little), hint | For example, the records do not name the condition, or no one could say which rare cases to expect. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
+| Part missing (text, shown after a result that means too_little), where it is read | What was missing |
+| Part threshold (text), on the form | How few examples of a rare case would have been too few for you? |
+| Part threshold (text), hint | Give the number for the case that matters most, or write "we had not decided". |
+| Part threshold (text), where it is read | Number of examples the team saw as too few |
+| Part before (choice), on the form | Did you decide that before you saw the results? |
+| Part before (choice), where it is read | When the team decided this |
+| Part before (choice), choice `yes` | Yes |
+| Part before (choice), choice `yes`, a document prints | Before it saw the results. |
+| Part before (choice), choice `no` | No, after we saw them |
+| Part before (choice), choice `no`, a document prints | After it saw the results. |
+| Part before (choice), choice `not_decided` | We had not decided |
+| Part before (choice), choice `not_decided`, a document prints | It had not decided this when it saw the results. |
+| Part groups (text), on the form | Which rare cases did you count? |
+| Part groups (text), hint | Give each rare case a row under "Group". The number is its examples in the data, and the figure can be its share of the data. For a case you could not count, add a row with no figure. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
+| Part groups (text), where it is read | Rare cases counted |
+| Part basis (choice), on the form | What does this answer rest on? |
+| Part basis (choice), where it is read | What this answer rests on |
+| Part basis (choice), choice `statement` | Our own statement |
+| Part basis (choice), choice `statement`, a document prints | The team's own statement. |
+| Part basis (choice), choice `record` | A record someone else can check |
+| Part basis (choice), choice `record`, help | Add it, or a link to it, under Evidence below. |
+| Part basis (choice), choice `record`, a document prints | A record that someone else can check. |
+| Part basis (choice), choice `independent` | A check by someone who did not do the work |
+| Part basis (choice), choice `independent`, a document prints | A check by someone who did not do the work. |
+| Evidence example 1 | a summary file with the counts of rare cases ("fewer than 10" for smaller counts) |
 | Evidence example 2 | the summary file from a data profiling notebook |
 | Evidence example 3 | a note on the cases stated as limits |
 
@@ -465,13 +1046,49 @@
 | Answer label, partly | Partly, more to do on the review |
 | Answer label, not_yet | Not yet reviewed |
 | Answer label, not_applicable | No expert review applies |
-| Answer prompt, done | Say who reviewed the data, by role, what they looked at, what they found and what you changed. This prints in the data card. |
-| Answer prompt, partly | Say who has reviewed which part of the data so far, by role, what they found, and what is still to do. This prints in the data card. |
+| Answer prompt, done | Say who reviewed the data, by role, what they looked at, any problem they found and what you changed. This prints in the data card. |
+| Answer prompt, partly | Say who has reviewed which part of the data so far, by role, any problem found, and what is still to do. This prints in the data card. |
 | Answer prompt, not_yet | Say which experts, by role, you will ask to review the data, and when. This prints in the data card. |
 | Answer prompt, not_applicable | Explain why your data needs no review by people who know the field it comes from. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
+| Kind (not on a page) | examination |
+| Source (not on a page) | Sambasivan et al. (2021), Data Cascades in High-Stakes AI (copy linked from research.google/pubs/pub49953), section 4.3.2; Suresh and Guttag (2021), A Framework for Understanding Sources of Harm throughout the Machine Learning Life Cycle, arXiv:1901.10002, section 3.4.1, where experts from a community read posts that general tools misread. |
+| An open item can wait | until testing begins |
+| Open item, not known yet | Not fully known yet: whether domain experts find the data correct and relevant. |
+| Open item, a check found a problem | Domain experts found a problem in the data that matters for its use. |
+| Part result (choice), on the form | What did the expert review show? |
+| Part result (choice), hint | If more than one fits, choose the one that names a problem. |
+| Part result (choice), where it is read | What the expert review showed |
+| Part result (choice), choice `none` | No problem that matters for our use |
+| Part result (choice), choice `none`, a document prints | The team says the experts found no problem that matters for its use of the data. |
+| Part result (choice), choice `none`, means | none |
+| Part result (choice), choice `fixed` | Problems that we have dealt with |
+| Part result (choice), choice `fixed`, a document prints | The team says the experts found at least one problem in the data, and that it has dealt with what they found. |
+| Part result (choice), choice `fixed`, means | fixed |
+| Part result (choice), choice `concern` | At least one problem that matters for our use |
+| Part result (choice), choice `concern`, a document prints | The team says the experts found at least one problem that matters for its use of the data. |
+| Part result (choice), choice `concern`, means | concern |
+| Part result (choice), choice `too_little` | Too little information to say |
+| Part result (choice), choice `too_little`, a document prints | The team says the review gave too little information to judge the data. |
+| Part result (choice), choice `too_little`, means | too_little |
+| Part missing (text, shown after a result that means too_little), on the form | What was missing for a firm answer? |
+| Part missing (text, shown after a result that means too_little), hint | For example, the experts saw only a few records, or no one who knows one of the languages took part. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
+| Part missing (text, shown after a result that means too_little), where it is read | What was missing |
+| Part groups (text), on the form | Which sites, languages or groups did the experts review? |
+| Part groups (text), hint | The number is the records they read. The figure can be the share in which they found a problem. For a group you could not measure, add a row with no figure. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
+| Part groups (text), where it is read | Sites, languages or groups reviewed |
+| Part basis (choice), on the form | What does this answer rest on? |
+| Part basis (choice), where it is read | What this answer rests on |
+| Part basis (choice), choice `statement` | Our own statement |
+| Part basis (choice), choice `statement`, a document prints | The team's own statement. |
+| Part basis (choice), choice `record` | A record someone else can check |
+| Part basis (choice), choice `record`, help | Add it, or a link to it, under Evidence below. |
+| Part basis (choice), choice `record`, a document prints | A record that someone else can check. |
+| Part basis (choice), choice `independent` | A check by someone who did not do the work |
+| Part basis (choice), choice `independent`, a document prints | A check by someone who did not do the work. |
+| Not asked, threshold: a document prints | The questions used here did not ask what would have concerned the team. |
 | Evidence example 1 | notes from the expert review, with people's names taken out |
 | Evidence example 2 | a list of corrections made after the review |
 | Evidence example 3 | terms of reference for the reviewers, saying what data they may see |
 
-Batch `pre-processing` sha256: `883bd8d16657c6a807406ae46739b29a5cf9cb8a3194878f79437ddf45cb0709`
+Batch `pre-processing` sha256: `11d09876bc3f00df560cbca8d28f9b5815a9766dec8c8a734dde58418996a5bc`

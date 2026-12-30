@@ -2,7 +2,7 @@ import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:f
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { loadContent } from '@/lib/content/loader';
+import { buildLoadedContent, loadContent } from '@/lib/content/loader';
 import { signOffHash, signOffPayload } from '@/lib/content/signoffs';
 import { checkTypedFindings, ruleKindOf, typesOfQuestion, usesTypedFindings } from '@/lib/content/typedFindings';
 import { validateContentVersion } from '@/lib/content/validate';
@@ -11,6 +11,8 @@ import type { LoadedQuestion } from '@/types/content';
 
 /** What a content version says about the items its answers raise: the kind the rule reads, the sentences, the due point, the fifth answer. */
 
+/** The committed version itself: the test setup points `loadContent` at the fixtures. */
+const loadPublished = (v: string) => buildLoadedContent(v, (f) => readFileSync(join('data', 'content', v, f)));
 type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 const TYPED = '0.0.8-fixture';
 const q = (id: string, v = TYPED): Json => structuredClone(loadContent(v).questions.get(id)) as Json;
@@ -62,6 +64,12 @@ describe('the content check', () => {
     ['a waiver with a label that is too long', 'Q-PP-13', (x) => { x.waived.label = 'w'.repeat(41); }, 'waived.label has 41 characters; at most 40 allowed'],
     ['a waiver with a field nobody reads', 'Q-PP-13', (x) => { x.waived.hint = 'a'; }, 'waived.hint is not a known field'],
   ])('names %s', (_, id, change, problem) => expect(problems(id, change)).toEqual([problem]));
+  it('names an examination that is asked only after a "Yes" to personal data, since a "No" would take its problem off the list', () => {
+    const asked = { questionId: 'Q-PP-GATE-SENSITIVE', value: 'yes' };
+    expect(problems('Q-IP-04', (x) => { x.condition = asked; })).toEqual(['is an examination that is asked only under a condition; a changed condition would take a problem that it found off the list']);
+    expect(q('Q-PP-14').condition).toEqual(asked);
+    expect(problems('Q-PP-14')).toEqual([]);
+  });
   it('a version without the sentences has none of the fields, and the gate never', () => {
     expect(problems('Q-PO-01', (x) => { delete x.findingSentences; }, false)).toEqual(['has due, and no question of this version has findingSentences']);
     expect(problems('Q-PP-GATE-SENSITIVE')).toEqual([]);
@@ -78,6 +86,33 @@ describe('the content check', () => {
       writeFileSync(file, JSON.stringify(bank));
       expect(checked(dir).filter((p) => !p.includes('sha256'))).toEqual([`${TYPED}: question Q-PO-01: has no findingSentences; it raises not_in_place`]);
     } finally { rmSync(root, { recursive: true, force: true }); }
+  });
+});
+
+describe('from 5.4.0 on', () => {
+  const real = (change: (questions: Json[]) => void): string[] => {
+    const root = mkdtempSync(join(tmpdir(), 'cnt-typed-'));
+    try {
+      cpSync(join('data', 'content'), root, { recursive: true });
+      const file = join(root, '5.4.0', 'questionBank.json');
+      const bank = JSON.parse(readFileSync(file, 'utf8')) as Json;
+      change((Object.values(bank.stages) as Json[]).flatMap((s) => s.modules).flatMap((m: Json) => m.questions));
+      writeFileSync(file, JSON.stringify(bank));
+      return validateContentVersion(join(root, '5.4.0'), { baselineDir: 'data', proposalFile: null, completeness: false }).filter((p) => !p.includes('4.0.0'));   // without the approved proposal every later stem is named
+    } finally { rmSync(root, { recursive: true, force: true }); }
+  };
+  it('a version raises findings by type, by its number and not by what it holds', () => {
+    expect(real(() => {})).toEqual([]);
+    const without = real((questions) => { for (const x of questions) for (const f of ['findingSentences', 'due', 'ruleBehind', 'waived']) delete x[f]; });
+    expect(without).toContain('5.4.0: question Q-IP-04: has no findingSentences; it raises concern and unknown');
+    expect(without.filter((p) => p.includes('has no findingSentences'))).toHaveLength(58);
+  });
+  it('one examination of 5.4.0 asks for no result, and no other', () => {
+    const c = loadPublished('5.4.0');
+    const by = new Map<string, string[]>();
+    for (const x of c.questions.values()) if (x.type !== 'gate') { const k = ruleKindOf(x); by.set(k, [...(by.get(k) ?? []), x.id]); }
+    expect(by.get('examination_without_result')).toEqual(['Q-PP-01']);
+    expect(Object.fromEntries([...by].map(([k, ids]) => [k, ids.length]))).toEqual({ examination: 32, examination_without_result: 1, safeguard: 13, rule: 4, record: 8, general: 8 });
   });
 });
 

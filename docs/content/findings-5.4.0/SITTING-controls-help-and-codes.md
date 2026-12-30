@@ -1,6 +1,6 @@
 # Sitting: content 5.4.0, controls, help lines and reason codes (draft of 29 Dec 2026, not yet decided)
 
-This file shows every control text, document help line, reason code, stage description and description of the platform that differs between content 5.3.0 and the draft 5.4.0, with both texts. A value that is not listed here is the same in both versions. It was generated from `data/content/5.3.0` and `data/content/5.4.0`. Nothing here is approved, and 5.3.0 is still the version that runs.
+This file shows every control text, document help line, reason code, stage description and description of the platform that differs between content 5.3.0 and the draft 5.4.0, with both texts. A value that is not listed here is the same in both versions. It was generated from `data/content/5.3.0` and `data/content/5.4.0`. Nothing here is approved, and 5.3.0 is still the version that runs. **Not complete since 31 December 2026:** the boxes of an answer, the kind and source of a question, its due point, its lines on the list of open questions, 58 changed hints and the new document layouts came after this comparison was made. They stand in full in `texts/`. This file is made again before a sitting.
 
 ## Controls
 
@@ -347,4 +347,4 @@ You sign content 5.4.0 in nine groups. Nothing is signed yet. Each group below h
 |---|---|
 | `help-and-reason-codes` | `6c202408c2f9a7a230a0646ac4c284b055932e661bfa1cb23cf9a55bee16c55d` |
 | `risk-mapping` | `3434558bdc4eba3d299239138e65c5883d82f7f699c1a4f984ddeb22704477bd` |
-| `other-content` | `5aed0aa4171e4ee81871a8d92c8c85aa763b0195a581c377919d9086145fda42` |
+| `other-content` | `4cf7fbad6a2798e1eeb18907c7ac23d311ffbe2bb697c7b9483b355753f53559` |

@@ -155,6 +155,12 @@ export function describeSource(s: CoverageFieldSource): string {
       return s.parts === undefined || s.parts.length === 0 ? `${s.questionId}` : `${s.questionId} ${s.parts.join(', ')}`;
     case 'record_option':
       return `${s.questionId}${s.status === true ? ' status,' : ''} option '${s.option}'`;
+    case 'record_part':
+      return `${s.questionId} part '${s.part}'`;
+    case 'results':
+      return `results of ${(s.questionIds ?? []).join(', ')}`;
+    case 'stage':
+      return `open questions and decisions (${s.stage}, ${s.show})`;
     case 'typed':
       return s.structured === undefined ? 'typed' : `typed (${s.structured})`;
     case 'project':
@@ -390,7 +396,7 @@ function sourceValue(s: FieldSource): string {
 const PIECE_WORDS: Record<RecordPart, string> = { status: 'the status', reason: 'the reason', options: 'the ticks', scope: 'Yes, No or Not sure', evidence: '' };
 const FINDING_WORDS = { all: 'every finding, withdrawn ones too', open: 'the open findings', open_and_closed: 'the findings that are open or closed, not the withdrawn ones',
   closed_by_mitigation: 'the findings closed by an action marked done or by a changed decision' } as const;
-const META_WORDS = { seals: 'the seals the document was made from: who sealed, the number and the date', deciders: 'the names or roles of those who made the decisions printed above',
+const META_WORDS = { seals: 'the seals the document was made from: who sealed, the number and the date', deciders: 'the names or roles of those who gave the answers printed above',
   no_decision: 'the questions of the stage that have no decision', not_applicable: 'the questions of the stage recorded as not applicable, each with its reason', review: 'the stage and the name of the review, with whom it was prepared for' } as const;
 
 const SHOW_WORDS: Readonly<Record<StageShow, string>> = {

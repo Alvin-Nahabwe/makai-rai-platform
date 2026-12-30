@@ -44,6 +44,9 @@ export function checkTypedFindings(q: LoadedQuestion, required: boolean, report:
   if (rule !== undefined && rule !== 'exception' && rule !== 'no_exception') say(`ruleBehind ${JSON.stringify(rule)} is not exception or no_exception`);
   if (q.kind === 'duty' && rule === undefined) say('is a duty and names no ruleBehind');
 
+  // A "No" to the gate takes a question off the list, also one that found a problem. What has to be settled may go with the data it is about.
+  if (q.kind === 'examination' && q.condition !== undefined) say('is an examination that is asked only under a condition; a changed condition would take a problem that it found off the list');
+
   const types = typesOfQuestion(q);
   const sentences: unknown = q.findingSentences;
   if (types.length === 0) { if (sentences !== undefined) say('raises nothing and has findingSentences'); }

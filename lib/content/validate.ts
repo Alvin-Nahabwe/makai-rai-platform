@@ -329,7 +329,7 @@ function checkVersion(c: LoadedContent, bytes: ReadonlyMap<string, Buffer>, vers
   checkSourceLinks(c, opts.completeness, say);
   checkBlankTexts(c, say);
   for (const q of questions) checkAnswerParts(q, say);
-  const typed = usesTypedFindings(c);
+  const typed = usesTypedFindings(c) || !isEarlier(c.semver, TYPED_FINDINGS_FROM);
   for (const q of questions) checkTypedFindings(q, typed, say);
   if (opts.completeness) {
     // Decided by the version, never read from its data, so a later version that lost its labels fails here.
@@ -802,6 +802,8 @@ export const LABELS_FROM = '5.2.0';
 export const AREA_FINDINGS_FROM = '5.3.0';
 /** The first content version that says what changed since earlier ones, so its texts and options are compared with theirs. */
 export const CHANGES_FROM = '5.4.0';
+/** The first content version whose questions raise findings by type, so each says what it raises. */
+export const TYPED_FINDINGS_FROM = '5.4.0';
 /** The first content version whose approved proposal gives each question's `practiceSameAs`. */
 export const PRACTICE_SAME_AS_FROM = '5.2.1';
 /** The first content version whose owner also signs what no other batch holds (`other-content`). */

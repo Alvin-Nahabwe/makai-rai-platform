@@ -44,7 +44,9 @@ function copy(next: Edit, last?: Edit): string {
   write(join(root, 'index.json'), { running: '5.3.0', versions: [...EARLIER, '5.4.0'] });
   return make('5.4.0', next);
 }
-const check = (next: Edit, last?: Edit) => validateContentVersion(copy(next, last), { baselineDir: 'data', proposalFile: PROPOSAL, completeness: false });
+/** The copies are content from before findings had types, under a number that asks for them (`TYPED_FINDINGS_FROM`); that is not what is tested here. */
+const typesAside = (problems: string[]): string[] => problems.filter((p) => !/has no findingSentences|has no due point/.test(p));
+const check = (next: Edit, last?: Edit) => typesAside(validateContentVersion(copy(next, last), { baselineDir: 'data', proposalFile: PROPOSAL, completeness: false }));
 const set = (over: Json) => (q: Json) => { Object.assign(q, over); };
 const Q = 'Q-PP-04';
 const CHECKLIST = 'Q-IP-06';

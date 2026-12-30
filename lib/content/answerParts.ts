@@ -26,7 +26,7 @@ const UNSEEN = /[^\S ]|\p{C}|\p{Default_Ignorable_Code_Point}|\u2800| {2}/u;
 const MEANINGS: readonly ResultMeaning[] = ['none', 'fixed', 'concern', 'too_little'];
 /** A code is stored, sealed and exported, so it is plain and never a label. */
 const CODE_RE = /^[a-z][a-z0-9_]{0,39}$/;
-const MAX = { label: 120, hint: 400, readingLabel: 60, source: 400, held: 200, choiceLabel: 80, sentence: 200, help: 200 } as const;
+const MAX = { label: 120, hint: 450, readingLabel: 60, source: 450, held: 200, choiceLabel: 80, sentence: 200, help: 200 } as const;
 
 type Fields = Record<string, unknown>;
 const isObject = (v: unknown): v is Fields => typeof v === 'object' && v !== null && !Array.isArray(v);

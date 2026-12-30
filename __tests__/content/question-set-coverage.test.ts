@@ -330,6 +330,15 @@ describe('checkCoverage (CW-00 step 2)', () => {
     );
   });
 
+  it('FR-DOC-01: a part of an answer and each question of a list of results is read; what a stage shows reads no question by name', () => {
+    const maps = (...sources: CoverageFieldMap['fields'][number]['sources']): CoverageFieldMap[] => [{ documentType: 'data_card', fields: [{ fieldId: 'DC-02', label: 'x', sources }] }];
+    expect(run(proposal(), { maps: maps({ kind: 'record_part', questionId: 'Q-T-02' }, { kind: 'results', questionIds: ['Q-T-02'] }, { kind: 'stage' }) }).failures).toEqual([]);
+    for (const source of [{ kind: 'record_part', questionId: 'Q-T-99' }, { kind: 'results', questionIds: ['Q-T-02', 'Q-T-99'] }]) {
+      expect(run(proposal(), { maps: maps(source) }).failures).toContainEqual(expect.stringMatching(/field data_card DC-02 reads Q-T-99, which is not a v0\.5\.0 question/));
+    }
+    expect(run(proposal(), { maps: maps({ kind: 'results' }) }).failures).toContainEqual(expect.stringContaining('has a results source with no questionIds'));
+  });
+
   it('CW-00: fails on a re-point that names no field, a source the field does not read, a kept question, or a target that is not kept', () => {
     const cutP = (repoints: QuestionSetProposal['repoints']) =>
       proposal({
