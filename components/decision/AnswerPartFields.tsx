@@ -5,7 +5,7 @@ import { GroupRows } from '@/components/decision/GroupRows';
 import { RadioCards } from '@/components/ui/RadioCards';
 import { TextArea } from '@/components/ui/TextArea';
 import { reasonCount } from '@/lib/decision/copy';
-import { DECISION_FORM_COPY } from '@/lib/decision/form/copy';
+import { PART_FIELDS_COPY as C } from '@/lib/decision/form/parts/copy';
 import { partId as idOf, partTarget } from '@/lib/decision/form/partTarget';
 import { REASON_MAX } from '@/lib/decision/rules';
 import type { NotApplicablePrints } from '@/lib/documents/notApplicablePrints';
@@ -14,8 +14,6 @@ import type { PanelPart } from '@/lib/question/panelQuestion';
 import { savedTextsErasedLine, textErasedLine } from '@/lib/erasure/copy';
 import type { AnswerParts, CalendarDate, FieldError } from '@/types/record';
 import '@/components/question/workspaceStyles';
-
-const C = DECISION_FORM_COPY.parts;
 
 export type AnswerPartFieldsProps = {
   /** The parts that show for the present answer, in the question's order (`partsFor`). */
@@ -44,7 +42,7 @@ export function AnswerPartFields({ parts, value, errors, disabled, prints, lost,
   const err = (id: string) => errors.find((e) => e.field === `parts.${id}`)?.message;
   const hintOf = (p: PanelPart): ReactNode => {
     const gone = codes[p.id] === undefined ? lost?.find((l) => l.id === p.id && l.code !== undefined) : undefined;
-    return gone === undefined ? p.hint : <>{p.hint}<span className="answer-parts__gone">{DECISION_FORM_COPY.lostChoice(gone.choice)}</span></>;
+    return gone === undefined ? p.hint : <>{p.hint}<span className="answer-parts__gone">{C.lostChoice(gone.choice)}</span></>;
   };
   const choose = (id: string, code: string | null) => {
     const { [id]: _was, ...rest } = codes;

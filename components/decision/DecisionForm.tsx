@@ -23,7 +23,7 @@ import { requestIdFor, sendWrite, type RetryState } from '@/lib/client/retrySafe
 import { findingNote, formerMemberName, OUTSIDE_ROLE_LABELS, deciderLabel, problemCount, problemSummary, savedMessage } from '@/lib/decision/copy';
 import { answerLabel, questionOfVersion } from '@/lib/question/answerWords';
 import { reasonWords } from '@/lib/question/reasonWords';
-import { DECISION_FORM_COPY, discardedLine } from '@/lib/decision/form/copy';
+import { FORM_COPY, discardedLine } from '@/lib/decision/form/page/copy';
 import { departedDeciders, departedLabel, hear, memberDecider, panelWithLatestNames, withLatestNames, type Heard } from '@/lib/decision/form/departedDecider';
 import { panelWithNewest } from '@/lib/decision/form/newestVersion';
 import { EVIDENCE_COPY } from '@/lib/evidence/copy';
@@ -59,7 +59,7 @@ export type DecisionFormProps = { data: QuestionPanelData; nextQuestion?: NextQu
 
 const NO_RETRY: RetryState = { requestId: null, sentBody: null };
 const NO_LINK = { url: '', label: '' };
-const F = DECISION_FORM_COPY;
+const F = FORM_COPY;
 const sameIds = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((x, i) => x === b[i]);
 
 /** The summary's two lines about the link form: a link that was not added while Save waited, an address typed and never added. */
@@ -126,7 +126,7 @@ export function neutralSavedLine(current: DecisionVersionView, viewerId: string)
 }
 
 /**
- * What this save will do, as one sentence, then the version it becomes. The words are DECISION_FORM_COPY.consequence's,
+ * What this save will do, as one sentence, then the version it becomes. The words are FORM_COPY.consequence's,
  * each true of lib/data/findings.ts (that file's comment says how); "open" is the finding a save acts on
  * (`data.openFinding`: the area finding holding the question's line, else its open earlier finding;
  * lib/question/panel.ts), never a team finding. The area's name comes from `data.consequence`: `area` and `none` with an

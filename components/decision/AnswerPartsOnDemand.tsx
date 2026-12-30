@@ -3,14 +3,14 @@
 import { useEffect, useRef, useState, type ReactElement } from 'react';
 import type { AnswerPartFieldsProps } from '@/components/decision/AnswerPartFields';
 import { reportClientError } from '@/lib/client/reportClientError';
-import { DECISION_FORM_COPY } from '@/lib/decision/form/copy';
+import { FORM_COPY } from '@/lib/decision/form/page/copy';
 import { partTarget } from '@/lib/decision/form/partTarget';
 import '@/components/question/workspaceStyles';
 
 type Fields = (p: AnswerPartFieldsProps) => ReactElement;
 type PartsState = 'loading' | 'not_loaded' | 'shown';
 type Load = () => Promise<{ AnswerPartFields: Fields }>;
-const C = DECISION_FORM_COPY.parts;
+const C = FORM_COPY.parts;
 const LOAD_MS = 10_000;
 /** Kept for the page once it is here, so that a second "Yes" shows the boxes at once. */
 let loaded: Fields | null = null;

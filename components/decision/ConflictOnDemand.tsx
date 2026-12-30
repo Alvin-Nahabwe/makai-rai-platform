@@ -5,12 +5,12 @@ import type { ConflictViewProps } from '@/components/decision/ConflictView';
 import { Button } from '@/components/ui/Button';
 import { reportClientError } from '@/lib/client/reportClientError';
 import { formerMemberName } from '@/lib/decision/copy';
-import { DECISION_FORM_COPY } from '@/lib/decision/form/copy';
+import { FORM_COPY } from '@/lib/decision/form/page/copy';
 import { formatTime } from '@/lib/format/dates';
 import '@/components/question/workspaceStyles';
 
 type View = (p: ConflictViewProps) => ReactElement;
-const C = DECISION_FORM_COPY.conflict;
+const C = FORM_COPY.conflict;
 
 /** How long the view's code may take before the person is given a way on without it. */
 export const CONFLICT_LOAD_MS = 10_000;

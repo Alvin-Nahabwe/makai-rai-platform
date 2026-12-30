@@ -2,7 +2,7 @@ import type { QuestionPanelData } from '@/lib/question/panel';
 import type { DecisionVersionView } from '@/types/api';
 import type { Decider } from '@/types/record';
 import { DELETED_USER, WHO_WHEN_COPY } from '@/lib/decision/copy';
-import { DECISION_FORM_COPY } from '@/lib/decision/form/copy';
+import { FORM_COPY } from '@/lib/decision/form/page/copy';
 
 /** An account as a version names it. */
 export type NamedAccount = { userId: string; name: string };
@@ -13,7 +13,7 @@ export type DepartedDecider = { userId: string; name: string | null };
 export const memberDecider = (v: DecisionVersionView | null): NamedAccount | null => (v?.decidedBy?.kind === 'member' ? v.decidedBy.user : null);
 
 /** How the form labels a decider who has left: "<name> (former member)", or "a former member" when nothing names them. */
-export const departedLabel = (u: DepartedDecider): string => (u.name === null ? WHO_WHEN_COPY.formerMember : DECISION_FORM_COPY.formerMember(u.name));
+export const departedLabel = (u: DepartedDecider): string => (u.name === null ? WHO_WHEN_COPY.formerMember : FORM_COPY.formerMember(u.name));
 
 /**
  * `names` once `accounts` have been heard from the server: an account already there takes the name just heard, a new one is

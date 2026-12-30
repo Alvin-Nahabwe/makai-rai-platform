@@ -5,7 +5,8 @@ import { Button } from '@/components/ui/Button';
 import { InlineConfirm } from '@/components/ui/InlineConfirm';
 import { NEAREST_INSTANT } from '@/components/ui/revealInView';
 import { WITHDRAWAL_CODE_LABELS, deciderLabel } from '@/lib/decision/copy';
-import { DECISION_FORM_COPY, discardConsequence } from '@/lib/decision/form/copy';
+import { CONFLICT_VIEW_COPY, discardConsequence } from '@/lib/decision/form/conflict/copy';
+import { FORM_COPY } from '@/lib/decision/form/page/copy';
 import { statusText } from '@/lib/question/stageList';
 import { answerLabel } from '@/lib/question/answerWords';
 import { keptEvidenceLine } from '@/lib/question/draft';
@@ -23,7 +24,7 @@ import type { DecisionVersionView } from '@/types/api';
 import type { ContentQuestion } from '@/types/content';
 import '@/components/question/workspaceStyles';
 
-const C = DECISION_FORM_COPY.conflict;
+const C = { ...FORM_COPY.conflict, ...CONFLICT_VIEW_COPY };
 
 export type ConflictViewProps = {
   current: DecisionVersionView; mine: DecisionDraft; viewerId: string;

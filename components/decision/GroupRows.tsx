@@ -3,14 +3,14 @@
 import { type ReactElement, type ReactNode, useEffect, useRef, useState } from 'react';
 import { describedBy, FieldError, FieldHint, FieldLabel } from '@/components/ui/TextInput';
 import { reasonCount } from '@/lib/decision/copy';
-import { DECISION_FORM_COPY } from '@/lib/decision/form/copy';
+import { GROUPS_COPY } from '@/lib/decision/form/parts/copy';
 import { groupBoxId } from '@/lib/decision/form/partTarget';
 import { BOXES, EMPTY, pasteRows } from '@/lib/decision/groupPaste';
 import { type GroupRow, isSmall, isWrong, oneLine, readGroups, tidyGroups, writeGroups } from '@/lib/decision/groupRows';
 import { REASON_MAX, reasonLength } from '@/lib/decision/rules';
 import '@/components/question/workspaceStyles';
 
-const C = DECISION_FORM_COPY.groups;
+const C = GROUPS_COPY;
 
 export type GroupRowsProps = { id: string; label: string; hint?: ReactNode; error?: string; value: string; disabled: boolean; onChange: (next: string) => void };
 

@@ -1,11 +1,11 @@
 import type { ReactElement } from 'react';
-import { DECISION_FORM_COPY } from '@/lib/decision/form/copy';
+import { FORM_COPY } from '@/lib/decision/form/page/copy';
 import { DECISION_OUTCOME_COPY } from '@/lib/decision/outcome/copy';
 import type { SaveMessageId, SaveStatus as SaveStatusValue } from '@/lib/question/saveOutcome';
 import type { UtcInstant } from '@/types/record';
 
 /** UX-26's line for a browser that cannot keep drafts (private windows, blocked or full storage), and for one whose copy was deleted. */
-const notKeptLine = (gone: boolean): string => (gone ? DECISION_FORM_COPY.draftGone : DECISION_FORM_COPY.noStorage);
+const notKeptLine = (gone: boolean): string => (gone ? FORM_COPY.draftGone : FORM_COPY.noStorage);
 
 /**
  * The lines that say the text is kept in this browser, as they read when it can keep nothing: M-02 without its sentence
@@ -63,9 +63,9 @@ export function SaveStatus({ status, draftSavedAt, storageUnavailable, draftGone
           the card (DecisionForm), seen when the bar is back in its place. On a phone the live span shows as before. */}
       <p className="text-muted save-status__unsaved">
         <span aria-live="polite" aria-atomic="true" className="save-status__unsaved-live">
-          {unsavedShown({ status, draftSavedAt, storageUnavailable }) ? DECISION_FORM_COPY.unsaved : ''}
+          {unsavedShown({ status, draftSavedAt, storageUnavailable }) ? FORM_COPY.unsaved : ''}
         </span>
-        {unsavedShown({ status, draftSavedAt, storageUnavailable }) ? <span className="save-status__unsaved-short" aria-hidden="true">{DECISION_FORM_COPY.unsavedShort}</span> : null}
+        {unsavedShown({ status, draftSavedAt, storageUnavailable }) ? <span className="save-status__unsaved-short" aria-hidden="true">{FORM_COPY.unsavedShort}</span> : null}
       </p>
     </div>
   );

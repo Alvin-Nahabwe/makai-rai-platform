@@ -10,7 +10,7 @@ import { TextArea } from '@/components/ui/TextArea';
 import { AnswerPartsBlock } from '@/components/decision/AnswerPartsOnDemand';
 import { OUTSIDE_ROLE_LABELS, REASON_OPTIONAL, SCOPE_OPTIONS, STATUS_OPTIONS, WHO_WHEN_COPY, countsAs, deciderLabel, reasonCount, whoWhenSummary } from '@/lib/decision/copy';
 import { answerLabel, answerPrompt } from '@/lib/question/answerWords';
-import { DECISION_FORM_COPY } from '@/lib/decision/form/copy';
+import { FORM_COPY } from '@/lib/decision/form/page/copy';
 import { partTarget } from '@/lib/decision/form/partTarget';
 import { partsFor } from '@/lib/decision/parts';
 import { departedDeciders, departedLabel, type DepartedDecider, type NamedAccount } from '@/lib/decision/form/departedDecider';
@@ -23,7 +23,7 @@ import { TERM_DONE, TERM_NOT_APPLICABLE, TERM_NOT_YET, TERM_PARTLY } from '@/lib
 import { OUTSIDE_ROLES, type DecisionStatus, type Decider, type FieldError } from '@/types/record';
 import '@/components/question/workspaceStyles';
 
-const F = DECISION_FORM_COPY;
+const F = FORM_COPY;
 
 /**
  * The first-use rule: each status card's word is the status's term and its help sentence is

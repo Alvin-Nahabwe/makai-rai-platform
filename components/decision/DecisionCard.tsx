@@ -4,7 +4,7 @@ import { SwitchedOffDecision } from '@/components/decision/SwitchedOffDecision';
 import { WithdrawDecision } from '@/components/decision/WithdrawDecision';
 import { SavedMark, SavedShape } from '@/components/ui/SavedMark';
 import { WITHDRAWAL_CODE_LABELS } from '@/lib/decision/copy';
-import { DECISION_FORM_COPY } from '@/lib/decision/form/copy';
+import { FORM_COPY } from '@/lib/decision/form/page/copy';
 import { formatDay, formatDeclaredDate, formatTime } from '@/lib/format/dates';
 import { ReaderZoneTime } from '@/components/decision/ReaderZoneTime';
 import { SealMarker } from '@/components/review/SealMarker';
@@ -65,7 +65,7 @@ export function DecisionCard({ data, next, stageHref }: DecisionCardProps): Reac
     : (
       <p className="decision-card__saved">
         <span className="decision-card__saved-shape">{SAVED_SHAPE}</span>
-        {DECISION_FORM_COPY.card.savedAs(decision.versionNumber)}<ReaderZoneTime at={decision.receivedAt} dateOnly />
+        {FORM_COPY.card.savedAs(decision.versionNumber)}<ReaderZoneTime at={decision.receivedAt} dateOnly />
       </p>
     );
 
@@ -121,7 +121,7 @@ export function DecisionCard({ data, next, stageHref }: DecisionCardProps): Reac
   return (
     <section data-region="answer-form" aria-labelledby="s12-answer-form" className="decision-card">
       <div className="decision-card__head">
-        <h2 id="s12-answer-form">{DECISION_FORM_COPY.card.heading}</h2>
+        <h2 id="s12-answer-form">{FORM_COPY.card.heading}</h2>
         <div className="decision-card__corner">{corner}</div>
       </div>
       <DecisionForm key={`${data.projectId}:${data.question.id}`} data={data} nextQuestion={next} stageHref={stageHref} foot={foot} lead={savedBlock} ownOrigin={platformOrigin()} />

@@ -1,11 +1,11 @@
 import type { ReactElement } from 'react';
 import { Callout } from '@/components/ui/Callout';
-import { DECISION_FORM_COPY } from '@/lib/decision/form/copy';
+import { FORM_COPY } from '@/lib/decision/form/page/copy';
 import { partText } from '@/lib/decision/groupWords';
 import type { DecisionDraft } from '@/lib/question/draft';
 import '@/components/question/workspaceStyles';
 
-const C = DECISION_FORM_COPY;
+const C = FORM_COPY;
 
 /**
  * What changed about the question since the answer in the form was written: `outdated` is the sentence for a changed question, then
