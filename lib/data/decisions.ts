@@ -468,7 +468,7 @@ export async function withdrawDecision(
       if (actor.role !== 'owner' && actor.role !== 'admin' && current.enteredById !== actor.userId) {
         throw new ForbiddenError('decision:withdraw', actor.role);
       }
-      await assertHeldWhole(tx, current, content);
+      await assertHeldWhole(tx, current, content, 'withdrawal');
       const created = await tx.decisionVersion.create({
         data: {
           orgId: ctx.orgId, projectId: a.projectId, stage: current.stage, questionId: a.questionId,

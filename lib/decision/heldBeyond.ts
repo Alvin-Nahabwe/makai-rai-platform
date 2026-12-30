@@ -21,5 +21,6 @@ export function heldBeyond(parts: AnswerParts | null, erased: boolean, givenUnde
 /** The server's refusals while earlier questions run than those an answer was given under (409 `parts_not_held`). The client shows them as sent. */
 export const PARTS_NOT_HELD = Object.freeze({
   answer: (question: string) => `Not saved. The answer to “${question}” has parts that this version of the platform cannot save. Nothing is lost. You can change the answer when the newer version is back.`,
+  withdrawal: (question: string) => `Not withdrawn. The answer to “${question}” has parts that this version of the platform cannot save. The answer stays as it is. You can withdraw it when the newer version is back.`,
   stage: (questions: readonly string[]) => `Not sealed. ${questions.length === 1 ? 'An answer has' : 'Some answers have'} parts that this version of the platform cannot save: ${questions.map((q) => `“${q}”`).join('; ')}. Nothing is lost. You can seal this stage when the newer version is back.`,
 });

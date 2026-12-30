@@ -62,7 +62,7 @@ describe('an earlier version of the questions running', () => {
     if (erased) await eraseTexts(id);
     await switchContent('0.0.3-fixture');
     await expect(save('Q-IP-04', undefined)).rejects.toMatchObject(refusal('Q-IP-04'));
-    await expect(withdraw('Q-IP-04')).rejects.toMatchObject(refusal('Q-IP-04'));
+    await expect(withdraw('Q-IP-04')).rejects.toMatchObject({ ...refusal('Q-IP-04'), message: PARTS_NOT_HELD.withdrawal(textOf('Q-IP-04')) });
     await expect(seal('in-processing')).rejects.toMatchObject({ status: 409, code: 'parts_not_held', message: PARTS_NOT_HELD.stage([textOf('Q-IP-04')]) });
     expect(await versions('Q-IP-04')).toBe(1);
     expect(await testDb.seal.count()).toBe(0);

@@ -65,9 +65,36 @@ describe('whether the answers of an issued document have changed since', () => {
     const [model, data, plan, otherPlan] = [await issue('in-processing', 'model_card'), await issue('pre-processing', 'data_card'), await issue('in-processing', 'mitigation_plan'), await issue('pre-processing', 'mitigation_plan')];
     expect(await changed(model, data, plan, otherPlan)).toEqual([false, false, false, false]);
     await answer({ questionId: 'Q-IP-04', status: 'done', reason: 'Another reason.' });
-    expect(await changed(model, data, plan, otherPlan)).toEqual([true, false, true, false]);
+    // A plan lists what is short, what does not apply and what nobody answered. A "Yes" that is "Yes" again is none of these.
+    expect(await changed(model, data, plan, otherPlan)).toEqual([true, false, false, false]);
     await answer({ questionId: 'Q-PP-18', status: 'done' });
-    expect(await changed(model, data, plan, otherPlan)).toEqual([true, true, true, true]);
+    expect(await changed(model, data, plan, otherPlan)).toEqual([true, true, false, false]);
+  });
+
+  it('a plan is marked when a question that it lists without an answer gets "Yes", and when a "Yes" is taken back', async () => {
+    const [plan, otherPlan] = [await issue('in-processing', 'mitigation_plan'), await issue('pre-processing', 'mitigation_plan')];
+    await answer({ questionId: 'Q-IP-19', status: 'done' });
+    expect(await changed(plan, otherPlan)).toEqual([true, false]);
+    await answer({ questionId: 'Q-IP-19', status: 'withdrawn', withdrawalCode: 'entered_in_error', reason: null });
+    expect(await changed(plan)).toEqual([false]);
+    await answer({ questionId: 'Q-PP-18', status: 'withdrawn', withdrawalCode: 'entered_in_error', reason: null });
+    expect(await changed(otherPlan)).toEqual([true]);
+  });
+
+  it('a card is marked when a finding line that it prints comes, changes or goes, for a question that it prints nowhere else', async () => {
+    const [model, data] = [await issue('in-processing', 'model_card'), await issue('pre-processing', 'data_card')];
+    await answer({ questionId: 'Q-IP-14', status: 'done' });
+    await answer({ questionId: 'Q-PP-04', status: 'done' });
+    expect(await changed(model, data)).toEqual([false, false]);
+    await answer({ questionId: 'Q-IP-14', status: 'partly' });
+    expect(await changed(model, data)).toEqual([true, false]);
+    await answer({ questionId: 'Q-PP-04', status: 'partly' });
+    expect(await changed(model, data)).toEqual([true, true]);
+    await sealStage('in-processing');
+    const after = await issue('in-processing', 'model_card');
+    expect(await changed(after)).toEqual([false]);
+    await answer({ questionId: 'Q-IP-14', status: 'done' });
+    expect(await changed(after)).toEqual([true]);
   });
 
   it('an answer of a question that no document prints marks none, and a plan only by what a plan lists', async () => {
@@ -130,7 +157,7 @@ describe('whether the answers of an issued document have changed since', () => {
     await answer({ questionId: 'Q-PO-01', status: 'done', partCodes: {} });
     const model = await issue('in-processing', 'model_card');
     expect(await changed(model)).toEqual([false]);
-    // The time of issue is kept to the whole second.
+    // The time of issue is kept to the whole second, so an answer in that second does not count: the document may already have it.
     await new Promise((r) => { setTimeout(r, 1100); });
     await answer({ questionId: 'Q-PO-01', status: 'partly', partCodes: {} });
     expect(await changed(model)).toEqual([true]);
@@ -156,6 +183,9 @@ describe('whether the answers of an issued document have changed since', () => {
     const { result, lines } = await captureLogs(() => changed(model, data));
     expect(result).toEqual([null, false]);
     expect(lines.filter((l) => l.includes('SEAL_CHECK_FAILED'))).toHaveLength(1);
+    // The page has logged the failure itself when it checked the seals.
+    const again = await captureLogs(async () => documentStatuses(ctxFor(fx, 'owner'), project, await listDocuments(ctxFor(fx, 'owner'), { projectId: project }), new Set([seal['in-processing'] as string])));
+    expect(again.lines.filter((l) => l.includes('SEAL_CHECK_FAILED'))).toEqual([]);
   });
 });
 

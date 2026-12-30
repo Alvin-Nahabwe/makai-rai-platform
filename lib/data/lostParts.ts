@@ -29,9 +29,9 @@ async function lost(tx: TenantTx, answers: readonly Answer[], running: ContentRe
 }
 
 /** Refuses a save or a withdrawal that would put an answer without those parts in the place of one that has them. */
-export async function assertHeldWhole(tx: TenantTx, answer: Answer, running: ContentRef): Promise<void> {
+export async function assertHeldWhole(tx: TenantTx, answer: Answer, running: ContentRef, write: 'answer' | 'withdrawal' = 'answer'): Promise<void> {
   const [question] = await lost(tx, [answer], running);
-  if (question !== undefined) throw new AppError(409, 'parts_not_held', PARTS_NOT_HELD.answer(question));
+  if (question !== undefined) throw new AppError(409, 'parts_not_held', PARTS_NOT_HELD[write](question));
 }
 
 /** Refuses the seal of a stage with such an answer, and names each. A question that the scope answer switches off is sealed as that. */

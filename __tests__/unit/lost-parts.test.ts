@@ -48,5 +48,7 @@ it('the form and the withdrawal say the refusal in its own words, and offer no r
   const error = PARTS_NOT_HELD.answer('What happens after a wrong result?');
   const refused = { kind: 'rejected', status: 409, body: { error, code: 'parts_not_held' } } as never;
   expect(statusForOutcome(refused, { viewerId: 'u', timeText: String })).toMatchObject({ text: error, live: 'assertive', next: 'none' });
-  expect(withdrawOutcome(refused)).toEqual({ kind: 'failed', text: error, retry: false });
+  const kept = PARTS_NOT_HELD.withdrawal('What happens after a wrong result?');
+  expect(kept).toMatch(/^Not withdrawn\./);
+  expect(withdrawOutcome({ kind: 'rejected', status: 409, body: { error: kept, code: 'parts_not_held' } } as never)).toEqual({ kind: 'failed', text: kept, retry: false });
 });

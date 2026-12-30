@@ -15,8 +15,8 @@ import { withOrg, type OrgContext } from './tenant';
 export interface DocumentStatus { approved: Array<{ stage: Stage; on: CalendarDate }>; answersChanged: boolean | null }
 
 type Row = { id: string; questionId: string; status: StoredDecisionStatus | null; scopeAnswer: ScopeAnswer | null; receivedAt: Date };
-/** What stands for a question: the answer itself, or the personal data answer that switches it off. Null where nothing does. `yes`: a plain "Yes". */
-type Standing = { id: string; yes: boolean } | null;
+/** What stands for a question: the answer itself, or the personal data answer that switches it off, which reads "Does not apply". Null where nothing does. */
+type Standing = { id: string; status: StoredDecisionStatus | null } | null;
 /** The time of issue is kept to the whole second, so an answer is compared with it by its second too. */
 const secondOf = (at: Date | undefined): number => (at === undefined ? 0 : Math.floor(at.getTime() / 1000));
 const same = (a: Standing, b: Standing): boolean => a?.id === b?.id;
@@ -25,17 +25,17 @@ const same = (a: Standing, b: Standing): boolean => a?.id === b?.id;
 function sealedStanding(m: SealManifest, question: string): Standing {
   const d = m.decisions.find((x) => x.question === question);
   if (d === undefined) return null;
-  if ('derived' in d) return { id: d.from, yes: false };
-  return 'id' in d ? { id: d.id, yes: d.status === 'done' } : null;
+  if ('derived' in d) return { id: d.from, status: 'not_applicable' };
+  return 'id' in d ? { id: d.id, status: d.status } : null;
 }
 
 /** As it is now, by the rule a seal taken now would follow. */
 function standingNow(content: LoadedContent, question: string, now: ReadonlyMap<string, Row>): Standing {
   const gate = [...content.questions.values()].find((q) => q.type === 'gate');
   const answer = gate === undefined ? undefined : now.get(gate.id);
-  if (answer !== undefined && answer.status !== 'withdrawn' && !questionApplies(content, question, answer.scopeAnswer)) return { id: answer.id, yes: false };
+  if (answer !== undefined && answer.status !== 'withdrawn' && !questionApplies(content, question, answer.scopeAnswer)) return { id: answer.id, status: 'not_applicable' };
   const row = now.get(question);
-  return row === undefined || row.status === 'withdrawn' ? null : { id: row.id, yes: row.status === 'done' };
+  return row === undefined || row.status === 'withdrawn' ? null : { id: row.id, status: row.status };
 }
 
 /**
@@ -69,18 +69,24 @@ export async function documentStatuses(ctx: OrgContext, projectId: string, docum
     const home = own[0];
     if (home === undefined || own.some((s) => s.manifest === null)) return null;
     const content = loadContent(home.semver);
-    const differs = (question: string, stage: Stage): boolean => {
+    /** The answer in the document and the one now, where they are not the same. */
+    const change = (question: string, stage: Stage): [Standing, Standing] | null => {
       const [now, seal] = [standingNow(content, question, current), own.find((s) => s.stage === stage)];
-      if (seal === undefined) return now !== null && secondOf(current.get(question)?.receivedAt) > secondOf(new Date(d.issuedAt));
+      if (seal === undefined) return now !== null && secondOf(current.get(question)?.receivedAt) > secondOf(new Date(d.issuedAt)) ? [null, now] : null;
       const then = sealedStanding(seal.manifest as SealManifest, question);
-      if (same(then, now)) return false;
-      // A plan lists what is missing, what does not apply and what asks for a result. A plain "Yes" that stays one is not in it.
-      if (d.documentType !== 'mitigation_plan') return true;
-      return [then, now].some((x) => x !== null && !x.yes) || content.questions.get(question)?.answerParts?.some((p) => p.id === 'result') === true;
+      return same(then, now) ? null : [then, now];
     };
-    if (d.documentType === 'mitigation_plan') return [...content.questions.values()].some((q) => q.stage === home.stage && q.type !== 'gate' && differs(q.id, q.stage));
-    const printed = new Set(loadFieldMapOf(d.documentType, content.semver).fields.flatMap((e) => e.sources.flatMap((s) => ('questionId' in s ? [s.questionId] : []))));
-    return [...printed].some((q) => { const stage = content.questions.get(q)?.stage; return stage !== undefined && differs(q, stage); });
+    const questions = [...content.questions.values()];
+    // A plan lists what is short, what does not apply and what nobody answered. "Yes" after "Yes" is none of these.
+    if (d.documentType === 'mitigation_plan') return questions.some((q) => q.type !== 'gate' && q.stage === home.stage && change(q.id, q.stage)?.some((x) => x?.status !== 'done') === true);
+    const sources = loadFieldMapOf(d.documentType, content.semver).fields.flatMap((e) => e.sources);
+    const printed = new Set(sources.flatMap((s) => ('questionId' in s ? [s.questionId] : [])));
+    // A card also prints findings, with a line for each question of their areas that was short.
+    const lists = sources.filter((s) => s.kind === 'findings');
+    return questions.some((q) => {
+      const listed = lists.some((s) => s.stage === q.stage && (s.areas === undefined || (q.primaryArea !== undefined && s.areas.includes(q.primaryArea))));
+      return (printed.has(q.id) || listed) && change(q.id, q.stage)?.some((x) => printed.has(q.id) || x?.status === 'partly' || x?.status === 'not_yet') === true;
+    });
   };
   return new Map(documents.map((d) => [d.id, {
     approved: d.seals.flatMap((s) => { const x = sealOf.get(s.sealId); return x === undefined ? [] : [{ stage: x.stage, on: x.on }]; }).sort((a, b) => STAGES.indexOf(a.stage) - STAGES.indexOf(b.stage)),

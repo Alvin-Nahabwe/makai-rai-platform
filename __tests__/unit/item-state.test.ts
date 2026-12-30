@@ -9,10 +9,11 @@ import type { ItemState, ItemStateInput, ItemType, RuleAnswer, RuleDecision, Rul
  */
 type Step = { answer: Partial<RuleAnswer>; kind: RuleKind } | { decide: RuleDecision['kind'] };
 const AT = '2027-03-01T09:00:00.000Z';
+const START = '2026-01-01T09:00:00.000Z';
 const TARGET: Partial<Record<RuleDecision['kind'], ItemType[]>> = { accepted: ['concern', 'not_in_place', 'general'], not_examining: ['unknown'], exception: ['required'] };
 
 class Question {
-  items: RuleItem[] = []; answers: RuleAnswer[] = []; decisions: RuleDecision[] = []; stages: StageFact[] = [{ number: 1, value: 'development' }];
+  items: RuleItem[] = []; answers: RuleAnswer[] = []; decisions: RuleDecision[] = []; stages: StageFact[] = [{ number: 1, value: 'development', at: START }];
   due: RuleItem['due'] = null; more: Partial<ItemStateInput> = {};
   state(item: RuleItem): ItemState {
     return itemState({ item, items: this.items, answers: this.answers, decisions: this.decisions, stages: this.stages, dataCollectionStarted: null, switchedOff: false, at: AT, archivedAt: null, ...this.more });
@@ -26,7 +27,7 @@ class Question {
     this.items.push({ id: `${type}-${number}`, number, type, due: type === 'concern' || type === 'general' ? null : this.due, raisedBy: this.answers.length });
   }
   answer(kind: RuleKind, a: Partial<RuleAnswer>): this {
-    const next: RuleAnswer = { number: this.answers.length + 1, status: 'done', waived: false, result: null, kind, ...a };
+    const next: RuleAnswer = { number: this.answers.length + 1, at: START, status: 'done', waived: false, result: null, kind, ...a };
     const before = Object.fromEntries(this.items.map((i) => [i.type, this.of(i.type).state]));
     this.answers.push(next);
     const type = itemRaisedBy(next, before);
@@ -37,17 +38,17 @@ class Question {
   decide(kind: RuleDecision['kind'], more: Partial<RuleDecision> = {}): this {
     const item = this.items.find((i) => !isOver(this.state(i).state) && (kind === 'no_longer_applies' || TARGET[kind]!.includes(i.type)))!;
     this.decisions.push({
-      id: `d${this.decisions.length + 1}`, number: this.decisions.length + 1, item: item.id, kind, answerSeen: this.answers.length, bearer: kind === 'accepted' ? 'other_people' : null,
+      id: `d${this.decisions.length + 1}`, number: this.decisions.length + 1, at: START, item: item.id, kind, answerSeen: this.answers.length, bearer: kind === 'accepted' ? 'other_people' : null,
       covers: kind === 'exception' ? 'all' : null, endsAt: null, stageFact: this.stages.length, endsDecision: null, ...more,
     });
     if (kind === 'no_longer_applies' && item.type === 'concern' && unknownAfterEnding(this.answers)) this.raise('unknown');
     return this;
   }
   end(id: string): this {
-    this.decisions.push({ id: `e-${id}`, number: this.decisions.length + 1, item: null, kind: 'ended', answerSeen: this.answers.length, bearer: null, covers: null, endsAt: null, stageFact: 0, endsDecision: id });
+    this.decisions.push({ id: `e-${id}`, number: this.decisions.length + 1, at: START, item: null, kind: 'ended', answerSeen: this.answers.length, bearer: null, covers: null, endsAt: null, stageFact: 0, endsDecision: id });
     return this;
   }
-  stage(value: string | null): this { this.stages.push({ number: this.stages.length + 1, value }); return this; }
+  stage(value: string | null): this { this.stages.push({ number: this.stages.length + 1, value, at: START }); return this; }
 }
 const play = (steps: Step[]): Question => {
   const q = new Question();
@@ -93,6 +94,14 @@ it('a record raises nothing, and an answer to it settles all but a problem', () 
 it('a problem that was found and fixed settles it, as finding none does', () => {
   const q = new Question().answer('examination', { status: 'partly', result: 'concern' }).answer('examination', { result: 'fixed' });
   expect(q.of('concern')).toEqual({ state: 'settled', by: { answer: 2 } });
+});
+
+it('a found problem that "Does not apply" settled is open again once that is taken back, whatever the kind of the question by then', () => {
+  for (const kind of ['examination', 'examination_without_result', 'safeguard', 'rule', 'record', 'general'] as const) {
+    const q = new Question().answer('examination', { result: 'concern' }).answer(kind, { status: 'not_applicable' });
+    expect(q.of('concern').state, kind).toBe('settled');
+    expect(q.answer(kind, { status: 'withdrawn' }).of('concern').state, kind).toBe('open');
+  }
 });
 
 describe('due points', () => {
@@ -153,6 +162,29 @@ describe('the end of a decision', () => {
     // A use before the decision ends nothing.
     const back = new Question().stage('deployed').stage('development').answer('examination', { status: 'not_yet' }).decide('not_examining');
     expect(back.of('unknown').state).toBe('not_examining');
+  });
+
+  it('has the cause that came first, where there were several', () => {
+    const on = (day: string) => `${day}T09:00:00.000Z`;
+    const q = new Question();
+    q.answer('safeguard', { status: 'partly', at: on('2026-01-10') }).decide('accepted', { bearer: 'project', endsAt: on('2026-06-30'), at: on('2026-01-11') });
+    q.answer('safeguard', { status: 'not_yet', at: on('2026-09-01') });
+    q.stages.push({ number: 2, value: 'deployed', at: on('2026-10-01') });
+    expect(q.of('not_in_place').after).toEqual({ decision: 'd1', how: 'last_day' });
+    q.decisions[0].endsAt = on('2026-12-31');
+    expect(q.of('not_in_place').after).toEqual({ decision: 'd1', how: 'answer', number: 2 });
+    q.stages[1].at = on('2026-08-01');
+    expect(q.of('not_in_place').after).toEqual({ decision: 'd1', how: 'first_use', fact: 2 });
+    q.end('d1'); q.decisions.at(-1)!.at = on('2026-07-01');
+    expect(q.of('not_in_place').after).toEqual({ decision: 'd1', how: 'ended', row: 'e-d1' });
+  });
+
+  it('is said of an item that waits for its due point too, and so is an exception for part of it', () => {
+    const q = new Question(); q.due = 'before_use';
+    q.answer('safeguard', { status: 'not_yet' }).decide('accepted', { endsAt: AT });
+    expect(q.of('not_in_place')).toEqual({ state: 'later', after: { decision: 'd1', how: 'last_day' } });
+    const e = new Question(); e.due = 'before_use';
+    expect(e.answer('rule', { status: 'partly' }).decide('exception', { covers: 'part' }).of('required')).toEqual({ state: 'later', beside: { decision: 'd1' } });
   });
 
   it('comes with the row that ends it, and the one before does not come back', () => {

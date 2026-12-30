@@ -8,22 +8,22 @@ export type RuleKind = 'examination' | 'examination_without_result' | 'safeguard
 export type DuePoint = 'before_data' | 'before_use' | 'in_use';
 export type ItemStateName = 'earlier' | 'withdrawn' | 'settled' | 'ended' | 'accepted' | 'exception' | 'not_examining' | 'later' | 'open';
 
-/** One version of an answer. `kind`: of the question in the content version that it was given under. */
+/** One version of an answer. `kind`: of the question in the content version that it was given under. `at`: when it was saved, in ISO 8601. */
 export type RuleAnswer = {
-  number: number; status: 'done' | 'partly' | 'not_yet' | 'not_applicable' | 'withdrawn';
+  number: number; at: string; status: 'done' | 'partly' | 'not_yet' | 'not_applicable' | 'withdrawn';
   waived: boolean; result: 'none' | 'fixed' | 'concern' | 'too_little' | null; kind: RuleKind;
 };
 /** `number`: within the question and type. `raisedBy`: the number of the answer. */
 export type RuleItem = { id: string; number: number; type: ItemType; due: DuePoint | null; raisedBy: number };
 /**
- * One decision. `answerSeen`: the number of the answer that the person saw. `stageFact`: the number of the latest development stage
+ * One decision, recorded `at`. `answerSeen`: the number of the answer that the person saw. `stageFact`: the number of the latest development stage
  * then, 0 for none. `endsAt`: the moment after its last day, in ISO 8601, or null. `endsDecision`: of an `ended` row.
  */
 export type RuleDecision = {
-  id: string; number: number; item: string | null; kind: 'accepted' | 'exception' | 'not_examining' | 'no_longer_applies' | 'cannot_establish' | 'ended';
+  id: string; number: number; at: string; item: string | null; kind: 'accepted' | 'exception' | 'not_examining' | 'no_longer_applies' | 'cannot_establish' | 'ended';
   answerSeen: number; bearer: 'project' | 'other_people' | null; covers: 'all' | 'part' | 'not_sure' | null; endsAt: string | null; stageFact: number; endsDecision: string | null;
 };
-export type StageFact = { number: number; value: string | null };
+export type StageFact = { number: number; value: string | null; at: string };
 
 export type ItemStateInput = {
   item: RuleItem;
