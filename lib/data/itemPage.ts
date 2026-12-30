@@ -12,7 +12,7 @@ import type { ItemDecisionView } from '@/types/api';
 /** An answer in the words of the question as it was asked then; a waiver has a word of its own. */
 function answerOnPage(a: ItemAnswer): AnswerOnPage {
   const q = loadContent(a.semver).questions.get(a.questionId);
-  return { number: a.number, at: a.at, word: a.waived && q?.waived !== undefined ? q.waived.label : decisionStatusWord(a.status, q) };
+  return { number: a.number, at: a.at, word: decisionStatusWord(a.status, q, a.waived) };
 }
 
 /**

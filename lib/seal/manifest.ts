@@ -210,6 +210,7 @@ function itemPlan(rows: StagePlanRows, a: { items: readonly Row[]; versions: rea
     raisedKind.set(str(raising, 'id'), str(i, 'kind') as RuleKind);
   }
   const decisions = rows.item_decisions.filter((r) => str(r, 'stage') === a.stage);
+  if (decisions.some((d) => d.kind === undefined)) throw new TypeError('stagePlan: a decision was read without its kind');
   for (const d of decisions) if (d.kind === 'cannot_establish') first.set(str(d, 'questionId'), Math.min(first.get(str(d, 'questionId')) ?? Infinity, d.answerVersionId === null ? 1 : num(seenBy(d), 'versionNumber')));
   const answers = a.versions.filter((r) => num(r, 'versionNumber') >= (first.get(str(r, 'questionId')) ?? Infinity)).map((r) => {
     const own = semver.get(str(r, 'contentVersionId'));

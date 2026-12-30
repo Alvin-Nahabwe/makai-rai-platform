@@ -248,6 +248,14 @@ describe('the record that a question cannot be found out', () => {
   ])('stands after %s', (_what, a) => { expect(standingLimit([limit('a', 1)], said(short, a))?.id).toBe('a'); });
   it('stands when the same "Yes" is saved again: it was recorded beside that answer', () => {
     expect(standingLimit([limit('a', 1)], said(clean, { result: 'none' }))?.id).toBe('a');
+    expect(standingLimit([limit('a', 1)], said(clean, { result: 'fixed' }, clean))?.id).toBe('a');
+  });
+  it.each<[string, Array<Partial<RuleAnswer>>]>([
+    ['"Not yet" between the two', [clean, short, clean]], ['a withdrawal between them', [clean, { status: 'withdrawn' }, clean]],
+    ['another answer than the one it stood beside', [{ status: 'not_applicable' }, clean]], ['a check where no result was asked before', [{ kind: 'record' }, clean]],
+  ])('ends with a full answer that is not the same one again: %s', (_what, given) => {
+    expect(standingLimit([limit('a', 1)], said(...given))).toBeUndefined();
+    expect(standingLimit([limit('a', 1)], said(...given.slice(0, -1)))?.id).toBe('a');
   });
 });
 

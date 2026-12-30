@@ -292,9 +292,9 @@ export function MitigationForm(p: MitigationFormProps): ReactElement | null {
     if (!act.keepDraft) { store.current?.remove(key); retry.current = NO_RETRY; setDirty(false); setEvidenceKey((n) => n + 1); setConflict(null); setAlert(null); return; }
     setDirty(true);
     if (!act.send) { setConflict(null); return; }
-    const problems = mitigationFormErrors(act.value, act.base);
+    const problems = mitigationFormErrors(act.value, act.base, undefined, p.asksHeld === true);
     if (problems.length > 0) { setErrors(problems); setAttempt((n) => n + 1); setConflict(null); return; }
-    void post(mitigationRequestBody(act.value, act.base), act.base, [...upload.uploading, ...upload.failed], false, act.value);
+    void post(mitigationRequestBody(act.value, act.base, p.asksHeld === true), act.base, [...upload.uploading, ...upload.failed], false, act.value);
   };
 
   const save = (opts: { skipGate?: boolean; retrying?: boolean } = {}) => {
@@ -303,7 +303,7 @@ export function MitigationForm(p: MitigationFormProps): ReactElement | null {
     // Before the field rules: a link on its way is evidence that is not in `value` yet, and "Attach evidence" would be false.
     // "Save without it" leaves out a file, never a link on its way.
     if (linkOut) { setHeld(true); setHeldForLink(true); return; }
-    const found = mitigationFormErrors(value, base);
+    const found = mitigationFormErrors(value, base, undefined, p.asksHeld === true);
     // One line for the evidence group: the unadded address, in place of "nothing attached" when both hold (adding the link answers both).
     const problems = linkUnadded ? [...found.filter((e) => e.field !== 'closureNote'), { field: 'closureNote', message: EVIDENCE_COPY.link.typedNotAdded }] : found;
     setErrors(problems); setAttempt((n) => n + 1);
@@ -313,7 +313,7 @@ export function MitigationForm(p: MitigationFormProps): ReactElement | null {
     setHeldForLink(false);
     if (!gate.send && opts.skipGate !== true) { setHeld(true); return; }
     setHeld(false);
-    void post(mitigationRequestBody(value, base), base, opts.skipGate === true ? [...upload.uploading, ...upload.failed] : [], opts.retrying === true);
+    void post(mitigationRequestBody(value, base, p.asksHeld === true), base, opts.skipGate === true ? [...upload.uploading, ...upload.failed] : [], opts.retrying === true);
   };
 
   if (p.base?.status === 'cancelled') return null;   // a cancelled mitigation cannot be changed again (5.3 item 11)

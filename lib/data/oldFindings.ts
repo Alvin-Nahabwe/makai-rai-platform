@@ -121,7 +121,7 @@ export async function readOldFacts(tx: TenantTx, findings: readonly OldFinding[]
 export async function currentVersions(tx: TenantTx, projectId: string, questionIds: readonly string[]): Promise<Map<string, CurrentVersion>> {
   return (await currentVersionsOf(tx, [projectId], questionIds)).get(projectId) ?? new Map();
 }
-type CurrentVersion = { id: string; status: string | null; scopeAnswer: string | null; baseVersionNumber: number | null; semver: string };
+type CurrentVersion = { id: string; status: string | null; answerCode: string | null; scopeAnswer: string | null; baseVersionNumber: number | null; semver: string };
 
 /** The same for several projects, by project. */
 async function currentVersionsOf(tx: TenantTx, projectIds: readonly string[], questionIds: readonly string[]): Promise<Map<string, Map<string, CurrentVersion>>> {
@@ -130,7 +130,7 @@ async function currentVersionsOf(tx: TenantTx, projectIds: readonly string[], qu
   if (ids.length === 0) return out;
   const rows = await tx.decisionVersion.findMany({
     where: { projectId: { in: [...out.keys()] }, questionId: { in: ids } }, distinct: ['projectId', 'questionId'], orderBy: [{ projectId: 'asc' }, { questionId: 'asc' }, { versionNumber: 'desc' }],
-    select: { id: true, projectId: true, questionId: true, status: true, scopeAnswer: true, baseVersionNumber: true, contentVersion: { select: { semver: true } } },
+    select: { id: true, projectId: true, questionId: true, status: true, answerCode: true, scopeAnswer: true, baseVersionNumber: true, contentVersion: { select: { semver: true } } },
   });
   for (const { contentVersion, projectId, ...r } of rows) out.get(projectId)?.set(r.questionId, { ...r, semver: contentVersion.semver });
   return out;
@@ -157,11 +157,11 @@ async function gateNoContradicted(tx: TenantTx, projectIds: readonly string[]): 
 /**
  * One line's live status: an area finding's line, or the one question an earlier (shortfall) finding stands for,
  * with the question's current version. `removed` when running content no longer holds the question; such a line counts as
- * withdrawn and shows under "Question removed". `currentSemver` is the content version the current answer was given under, whose
+ * withdrawn and shows under "Question removed". `currentWaived`: the answer said that a body waived it. `currentSemver` is the content version the current answer was given under, whose
  * labels and options word it.
  */
 export interface LineState {
-  questionId: string; currentVersionId: string; currentStatus: StoredDecisionStatus | null; currentSemver: string;
+  questionId: string; currentVersionId: string; currentStatus: StoredDecisionStatus | null; currentWaived: boolean; currentSemver: string;
   /** `moved`: the question was answered again since findings have types, and stands on the newer finding `movedTo`. */
   status: 'short' | 'in_place' | 'withdrawn' | 'moved'; removed: boolean; movedTo?: string;
 }
@@ -239,7 +239,7 @@ export async function linesOfProjects(tx: TenantTx, findings: ReadonlyArray<Line
       status = lineStatus({ versionNumber: raisedBy }, { status: currentStatus, baseVersionNumber: cur.baseVersionNumber }, gateNo);
     }
     (out.get(l.findingId) as LineState[]).push({
-      questionId: l.questionId, currentVersionId: cur.id, currentStatus, currentSemver: cur.semver, status, removed,
+      questionId: l.questionId, currentVersionId: cur.id, currentStatus, currentWaived: cur.answerCode === 'waived', currentSemver: cur.semver, status, removed,
       ...(movedTo !== null && { movedTo }),
     });
   }

@@ -114,6 +114,7 @@ export function writeFailure(outcome: SendOutcome<unknown>, kept: string, timeZo
     if (body.code === 'finding_moved') return { ...base, text: FINDINGS_COPY.failures.moved, stale: true };
     if (body.code === 'item_over' || body.code === 'answer_moved' || body.code === 'decision_not_standing') return { ...base, text: FINDINGS_COPY.failures.changedMeanwhile, stale: true };
     if (body.code === 'accept_form_changed') return { ...base, text: FINDINGS_COPY.failures.acceptFormChanged };
+    if (body.code === 'not_offered') return { ...base, text: ACTION_REFUSALS.notOffered, stale: true };
     if (body.code === 'own_action') return { ...base, text: ACTION_REFUSALS.own, stale: true };
     if (body.code === 'already_confirmed') return { ...base, text: ACTION_REFUSALS.already, stale: true };
     if (body.code === 'action_not_done') return { ...base, text: ACTION_REFUSALS.notDone, stale: true };
@@ -246,9 +247,9 @@ export function dueDateOf(due: { day: string; month: string; year: string }): Ca
 /**
  * The client mirror of the server's 422s for a mitigation (UX-16; texts of 7.4.2's S-15 row), in the order the server checks them.
  * `base` is the version being updated, or null for a new mitigation. A file still uploading is not an error here:
- * `saveGate` holds the save for it (UX-30).
+ * `saveGate` holds the save for it (UX-30). `asksHeld`: whether the form shows who outside the team has to act first.
  */
-export function mitigationFormErrors(v: MitigationFormValue, base: MitigationVersionView | null, today: CalendarDate = eatDate(new Date())): FieldError[] {
+export function mitigationFormErrors(v: MitigationFormValue, base: MitigationVersionView | null, today: CalendarDate = eatDate(new Date()), asksHeld = true): FieldError[] {
   const errors: FieldError[] = [];
   const text = (field: string, value: string, missing: string, max: number) => {
     const n = charCount(value);
@@ -266,7 +267,7 @@ export function mitigationFormErrors(v: MitigationFormValue, base: MitigationVer
   }
   if (v.status === 'cancelled') text('cancelReason', v.cancelReason, FINDINGS_COPY.fields.cancelReason, TEXT_MAX);
   if (base !== null && due !== null && due > base.dueDate) text('changeNote', v.changeNote, FINDINGS_COPY.fields.changeNote, CHANGE_NOTE_MAX);
-  const held = heldChange(v, base);
+  const held = asksHeld ? heldChange(v, base) : undefined;
   if (held != null) {
     text('heldBy', held.by, ACTION_FIELDS_COPY.heldBy, HELD_BY_MAX);
     const asked = dueDateOf(held.askedOn);
@@ -364,10 +365,11 @@ export function mitigationSavedText(v: Pick<MitigationVersionView, 'versionNumbe
 
 /**
  * The body of a request that creates or updates a mitigation (without `requestId`): the closure note only for Done with no artefact, the cancel reason only for Cancelled
- * (the server refuses either on another status), and, for an update, the version it starts from and its change note.
+ * (the server refuses either on another status), and, for an update, the version it starts from and its change note. A draft can hold who has to act
+ * first from a time when the form asked for it (`asksHeld`): it is then left out, because the server refuses it.
  */
-export function mitigationRequestBody(v: MitigationFormValue, base: MitigationVersionView | null): Record<string, unknown> {
-  const held = heldChange(v, base);
+export function mitigationRequestBody(v: MitigationFormValue, base: MitigationVersionView | null, asksHeld = true): Record<string, unknown> {
+  const held = asksHeld ? heldChange(v, base) : undefined;
   const body: Record<string, unknown> = {
     what: v.what.trim(), ownerUserId: v.ownerUserId, dueDate: dueDateOf(v.due), status: v.status, followsControl: v.followsControl,
     closureNote: v.status === 'done' && v.noArtefact ? v.closureNote.trim() : null,

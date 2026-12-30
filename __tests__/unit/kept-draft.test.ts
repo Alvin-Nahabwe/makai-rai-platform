@@ -54,6 +54,14 @@ describe('the kept answer on a switched-off question', () => {
     expect(h).toContain('<p>Reason:</p><blockquote class="reading-decision__reason">First line.\n&lt;b&gt;Second&lt;/b&gt; line.</blockquote>');
   });
 
+  it('names an answer that a body waived it as the question does', () => {
+    const own = { done: 'Yes', partly: 'Some of it', not_yet: 'No', not_applicable: 'Never' };
+    const props = { ...PROPS, labels: { ...PROPS.labels, statusOf: { '1.0.0': own }, waivedOf: { '1.0.0': 'No, a body waived it' } } };
+    const h = (v: object) => html({ ...VALUE, status: 'not_yet', contentSemver: '1.0.0', ...v }, {}, props);
+    expect(h({ waived: true })).toContain('Status: No, a body waived it');
+    expect(h({})).toContain('Status: No<');
+  });
+
   it('names the status as the version it was typed under did, and by the shared word when the page does not know that version', () => {
     const own = { done: 'Yes', partly: 'Some of it', not_yet: 'No', not_applicable: 'Never' };
     const props = { ...PROPS, labels: { ...PROPS.labels, statusOf: { '1.0.0': own } } };

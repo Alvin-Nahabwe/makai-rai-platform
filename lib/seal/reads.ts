@@ -103,7 +103,7 @@ const PLAN_SQL = `SELECT
   ${agg(['versionId', 'evidenceId'], `mitigation_evidence t WHERE t."orgId" = $1 AND t."versionId" IN (${OF_STAGE_MITIGATIONS})`)} AS "mitigation_evidence",
   ${agg(['id', 'findingId', 'findingSeq'], `accepted_risks t WHERE t."orgId" = $1 AND t."findingId" IN (${OF_STAGE_FINDINGS})`)} AS "accepted_risks",
   ${agg(['id', 'stage', 'areaFindingId', 'questionId', 'decisionVersionId', 'type', 'kind'], `finding_lines t WHERE t."orgId" = $1 AND t."areaFindingId" IN (${OF_STAGE_FINDINGS})`)} AS "finding_lines",
-  ${agg(['id', 'stage', 'questionId', 'answerVersionId', 'evidenceId'], `item_decisions t WHERE t."orgId" = $1 AND t."projectId" = $2 AND t."stage" = $3`)} AS "item_decisions",
+  ${agg(['id', 'stage', 'questionId', 'kind', 'answerVersionId', 'evidenceId'], `item_decisions t WHERE t."orgId" = $1 AND t."projectId" = $2 AND t."stage" = $3`)} AS "item_decisions",
   ${agg(['id', 'fact', 'number', 'value'], `project_facts t WHERE t."orgId" = $1 AND t."projectId" = $2`)} AS "project_facts",
   ${agg(['id', 'versionId', 'evidenceId'], `action_confirmations t WHERE t."orgId" = $1 AND t."versionId" IN (${OF_STAGE_MITIGATIONS})`)} AS "action_confirmations",
   ${agg(['id', 'semver'], 'framework_versions t')} AS "framework_versions"`;

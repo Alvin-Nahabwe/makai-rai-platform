@@ -14,9 +14,9 @@ import { currentDecisionRows } from '@/lib/data/decisions';
 import { listFindings } from '@/lib/data/findings';
 import { contentRefById, resolveRunningContentVersion } from '@/lib/data/framework';
 import { loadContent, questionApplies, questionsInStage } from '@/lib/content/loader';
-import { usesTypedFindings } from '@/lib/content/typedFindings';
+import { formatHasItems } from '@/lib/integrity/sealCheck.mjs';
 import { manifestIds, stageSnapshotIds } from '@/lib/seal/ids';
-import { stagePlan, withoutQuestions } from '@/lib/seal/manifest';
+import { sealFormatFor, stagePlan, withoutQuestions } from '@/lib/seal/manifest';
 import { readStagePlanRows } from '@/lib/seal/reads';
 import { latestSealRows, sealViews, type SealViewRow } from '@/lib/data/seals';
 import { canonicalJson } from '@/lib/integrity/canonical.mjs';
@@ -448,7 +448,9 @@ export async function sealPreview(ctx: OrgContext, actor: Actor, reviewId: strin
     const running = await resolveRunningContentVersion(tx);
     const content = loadContent(running.semver);
     const current = new Map((await currentDecisionRows(tx, review.projectId, stage)).map((v) => [v.questionId, v]));
-    const form = usesTypedFindings(content) ? await tx.projectMetadata.findFirst({ where: { projectId: review.projectId }, select: { processesPersonalData: true } }) : null;
+    // By the format that a seal taken now would have, as the seal's own plan decides it.
+    const hasItems = await tx.findingLine.findFirst({ where: { projectId: review.projectId, stage, type: { not: null } }, select: { id: true } }) !== null;
+    const form = formatHasItems(sealFormatFor(content, hasItems)) ? await tx.projectMetadata.findFirst({ where: { projectId: review.projectId }, select: { processesPersonalData: true } }) : null;
 
     const byStatus = Object.fromEntries(DECISION_STATUSES.map((st) => [st, 0])) as Record<DecisionStatus, number>;
     const byReasonCode: Record<string, number> = {};

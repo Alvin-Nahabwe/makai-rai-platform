@@ -17,7 +17,9 @@ export type KeptDraftProps = {
   /** The current version, and the evidence the form puts in a draft that starts from it (`draftFromCurrent`). */
   currentVersionNumber: number | null; currentEvidenceIds: string[];
   /** `status` holds the shared words; `statusOf` a content version's own labels, for a draft typed under it. */
-  labels: { status: Record<AnswerKey, string>; statusOf: Record<string, Record<AnswerKey, string>>; reasonCode: Record<string, string>; person: Record<string, string>;
+  labels: { status: Record<AnswerKey, string>; statusOf: Record<string, Record<AnswerKey, string>>;
+    /** By content version: what its question calls the answer that a body waived it, where it has one. */
+    waivedOf?: Record<string, string>; reasonCode: Record<string, string>; person: Record<string, string>;
     /** The parts of the answer that a content version asks for, for a question that has any. */
     partsOf?: Record<string, ReadonlyArray<{ id: string; label: string; choices?: ReadonlyArray<{ code: string; label: string }> }>> };
   /** What stands in this panel's place when its code did not load; made on the server, so the loader stays small. */
@@ -48,7 +50,7 @@ function choices(draft: StoredDraft<unknown>, v: StoredDecisionDraft, { labels, 
   const added = v.evidenceIds.filter((id) => !currentEvidenceIds.includes(id)).length;
   const removed = currentEvidenceIds.filter((id) => !v.evidenceIds.includes(id)).length;
   return [
-    v.status === null ? null : K.status((labels.statusOf[v.contentSemver ?? ''] ?? labels.status)[v.status]),
+    v.status === null ? null : K.status((v.waived === true ? labels.waivedOf?.[v.contentSemver ?? ''] : undefined) ?? (labels.statusOf[v.contentSemver ?? ''] ?? labels.status)[v.status]),
     v.optionsInPlace.length === 0 ? null : K.options(v.optionsInPlace.join('; ')),
     ...partsOf(v, labels).choices,
     v.reasonCode === null ? null : K.reasonCode(labels.reasonCode[v.reasonCode] ?? v.reasonCode),

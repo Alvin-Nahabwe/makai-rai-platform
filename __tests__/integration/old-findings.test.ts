@@ -17,9 +17,11 @@ import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { DECISION_FIELDS_COPY as M } from '@/lib/findings/decisionCopy';
 import { myMitigations, stageFollowUpCounts } from '@/lib/data/followup';
 import { findingStates } from '@/lib/followup/rules';
+import { loadFindingPage } from '@/lib/findings/pageData';
 import { loadQuestionOpenWork } from '@/lib/question/openWork';
 import { loadStagePage } from '@/lib/question/stagePage';
 import type { ItemDecisionRequest } from '@/types/api';
+import type { Identity } from '@/lib/auth/identity';
 import { resetDb, testDb } from '../helpers/db';
 import { withTriggersDisabled } from '../helpers/triggers';
 import { useFixtureContent as publishFixtureContent } from '../helpers/content';
@@ -238,6 +240,17 @@ describe('an answer to a question that an older finding is about', () => {
     await answer(fx, p.id, GENERAL, { status: 'partly' });
     expect(await linesOf(p.id, f.id)).toEqual({ [EXAMINATION]: 'moved', [EXAMINATION_2]: 'in_place', [GENERAL]: 'moved' });
     expect(await stateOf(p.id, f.id)).toBe('moved');
+  });
+
+  it('names an answer that a body waived it in the question\'s own words', async () => {
+    const p = await addProject(fx);
+    await gate(fx, p.id, 'yes');
+    await before(p.id, { [DUTY]: 'not_yet' });
+    const f = await old(p.id);
+    await release();
+    await answer(fx, p.id, DUTY, { status: 'not_yet', waived: true });
+    const { lines } = await loadFindingPage(ctxFor(fx, 'viewer'), { userId: fx.members.viewer.userId } as Identity, { projectId: p.id, findingId: f.id });
+    expect(lines.map((l) => l.answerWord)).toEqual(['No, a body waived it']);
   });
 
   it('keeps the planned work of a finding whose questions have all moved in the lists, with the newer finding where there is one', async () => {

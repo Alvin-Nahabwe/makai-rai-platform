@@ -1,7 +1,9 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { runningContent } from '@/lib/content/loader';
 import { loadFieldMap } from '@/lib/documents/fieldMaps';
 import { resolveFields } from '@/lib/documents/resolve';
+import { buildWorkingReportSummary } from '@/lib/documents/workingReport';
 import { documentStatuses } from '@/lib/data/documentStatus';
 import { draftSnapshot, issueDocument, listDocuments, readDocumentSnapshot, readDraftRecord } from '@/lib/data/documents';
 import { requestDigest } from '@/lib/data/idempotency';
@@ -12,7 +14,7 @@ import type { DocumentType, Stage } from '@/types/record';
 import type { SealManifestV3 } from '@/types/seal';
 import { useFixtureContent as publishFixtureContent } from '../helpers/content';
 import { resetDb, testDb } from '../helpers/db';
-import { answer, gate, onList } from '../helpers/itemSave';
+import { answer, gate, onList, stageIs } from '../helpers/itemSave';
 import { addProject, addStageReview, buildOrg, ctxFor, type OrgFixture } from '../helpers/recordFixture';
 
 /** What a document prints of a record whose findings have types: read from a draft, and from a seal taken at the same moment. */
@@ -66,6 +68,29 @@ describe('a "No" to personal data that the project form contradicts', () => {
     expect(card['DC-35']).toContain('Status: Not yet');
     const { noDecision, byStatus } = await sealPreview(ctxFor(fx, 'owner'), viewer(), reviewId);
     expect([noDecision.includes('Q-PP-13'), byStatus.not_yet]).toEqual([true, 1]);
+  });
+
+  it('leaves them to be answered in the working report, which says of each question where it stands', async () => {
+    await stageIs(fx, p, 'testing');
+    const reportSays = async () => {
+      const r = await withOrg(ctxFor(fx, 'owner'), (tx) => readDraftRecord(tx, p, viewer()), { isolationLevel: 'RepeatableRead' });
+      const one = buildWorkingReportSummary(r, runningContent());
+      return [one.mustHaves.flatMap((s) => [...s.questions, ...(s.others ?? [])]).some((q) => q.questionId === 'Q-PP-13'), one.doesNotApply.some((q) => q.questionId === 'Q-PP-13')];
+    };
+    await formSays(true);
+    expect(await reportSays()).toEqual([true, false]);
+    await formSays(false);
+    expect(await reportSays()).toEqual([false, true]);
+  });
+
+  it('is read by the seal and by the page before it in the same way where the questions have boxes and no types, or the stage holds open items', async () => {
+    await formSays(true);
+    for (const semver of ['0.0.7-fixture', '0.0.3-fixture'] as const) {
+      await publishFixtureContent(semver);
+      const { reviewId, manifest } = await sealOf('pre-processing');
+      const none = manifest.decisions.some((d) => d.question === 'Q-PP-13' && 'none' in d);
+      expect([semver, none, (await sealPreview(ctxFor(fx, 'owner'), viewer(), reviewId)).noDecision.includes('Q-PP-13')]).toEqual([semver, true, true]);
+    }
   });
 
   it('switches them off when the form agrees or says nothing', async () => {

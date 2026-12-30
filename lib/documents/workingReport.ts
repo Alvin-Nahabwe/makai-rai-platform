@@ -345,7 +345,9 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
   // The personal data question's current answer; a withdrawn one is no answer.
   const gateId = gateQuestionId(content);
   const gate = gateId === null ? undefined : r.stages['pre-processing'].decisions.get(gateId)?.row;
-  const gateAnswer = gate === undefined || gate.status === 'withdrawn' ? null : gate.scopeAnswer;
+  // A "No" that the project's form contradicts switches nothing off: the draft then holds no question as switched off, and none is left out here.
+  const switchedNothingOff = gate?.scopeAnswer === 'no' && r.stages['pre-processing'].derived.size === 0;
+  const gateAnswer = gate === undefined || gate.status === 'withdrawn' || switchedNothingOff ? null : gate.scopeAnswer;
   const applies = stagesThatApply(content, r.developmentStage);
   const mustHaves = STAGES.map((stage) => {
     const { mustHaves: questions, others } = unansweredDue(content, stage, new Map([...r.stages[stage].decisions].map(([id, d]) => [id, d.row])), gateAnswer,

@@ -11,7 +11,7 @@ import type { AddMitigationRequest, ConfirmActionRequest, MitigationVersionView 
 import { resetDb, testDb } from '../helpers/db';
 import { useFixtureContent as publishFixtureContent } from '../helpers/content';
 import { captureLogs } from '../helpers/logCapture';
-import { answer, itemsOf, stageIs } from '../helpers/itemSave';
+import { answer, decide, decideOnFinding, end, itemsOf, stageIs } from '../helpers/itemSave';
 import { addEvidence, addFinding, addProject, buildOrg, ctxFor, type OrgFixture } from '../helpers/recordFixture';
 
 /** Work that waits on somebody outside the team, and a second person's word that an action was done (FR-FND-03, FR-FND-04). */
@@ -76,6 +76,17 @@ describe('an action that waits on somebody outside the team', () => {
     await expect(confirm(w, done, 'reviewer')).rejects.toMatchObject(refused);
     expect([await testDb.mitigationVersion.count(), await testDb.actionConfirmation.count()]).toEqual([1, 0]);
     await add(w);
+  });
+  it('nor a decision about a finding or a question, for the same reason; one that stands can still be ended', async () => {
+    const w = await openFinding();
+    const [stands] = (await decide(fx, w.projectId, 'Q-PP-02', 'cannot_establish')).value;
+    const team = await addFinding(fx, w.projectId, { stage: 'pre-processing', source: 'team', riskArea: 'PP-01' });
+    await publishFixtureContent('0.0.3-fixture');
+    const refused = { status: 409, code: 'not_offered' };
+    await expect(decide(fx, w.projectId, 'Q-PP-03', 'cannot_establish')).rejects.toMatchObject(refused);
+    await expect(decideOnFinding(fx, w.projectId, team.id)).rejects.toMatchObject(refused);
+    expect(await testDb.itemDecision.count()).toBe(1);
+    await end(fx, w.projectId, stands.id, 'owner');
   });
   it('says who held it on the version that the acceptance of an old finding cancels', async () => {
     const p = await addProject(fx);

@@ -30,7 +30,7 @@ export const EFFECTS_COPY = Object.freeze({
   openAgain: 'The question counts as open again.',
   laterAgain: (moment: string): string => `The question counts as open once ${moment}.`,
   /** After any of these sentences, where the question is recorded as one that cannot be found out. */
-  endsLimit: 'This also ends the record that it cannot be found out.',
+  endsLimit: 'This also ends the record that this question cannot be found out.',
   settled: 'This takes the question off your list of findings.',
   none: 'This adds nothing to your list of findings.',
   /** A risk accepted before findings had types, under an answer that is no worse. */

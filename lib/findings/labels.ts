@@ -2,7 +2,7 @@ import type { AcceptedRiskView, AreaFindingSummary, FindingItems, FindingView } 
 import type { OrgRole } from '@prisma/client';
 import type { CalendarDate, FindingState, Stage, StoredDecisionStatus } from '@/types/record';
 import { OUTSIDE_ROLE_LABELS } from '@/lib/decision/copy';
-import { answerLabel } from '@/lib/question/answerWords';
+import { answerLabel, type AnswerNames } from '@/lib/question/answerWords';
 import { termPattern } from '@/lib/vocabulary/firstUse';
 import type { ContentQuestion } from '@/types/content';
 import { formatDay } from '@/lib/format/dates';
@@ -71,12 +71,12 @@ export function findingStateLabel(state: FindingState, accepted: Pick<AcceptedRi
 /**
  * The decision status as 7.5.6 words it: the question's own word for it when the caller passes the question
  * (the question of the version the decision was made under, its own version, not the running one),
- * else the shared word. Withdrawn and no status have one wording.
+ * else the shared word. `waived`: the answer said that a body waived it. Withdrawn and no status have one wording.
  */
-export function decisionStatusWord(status: StoredDecisionStatus | null, question?: Pick<ContentQuestion, 'answerLabels'>): string {
+export function decisionStatusWord(status: StoredDecisionStatus | null, question?: AnswerNames, waived = false): string {
   if (status === 'withdrawn') return FINDINGS_COPY.labels.withdrawn;
   if (status === null) return FINDINGS_COPY.labels.noStatus;
-  return answerLabel(question ?? {}, status);
+  return answerLabel(question ?? {}, status, waived);
 }
 
 export { UnknownFindingSourceError, unknownFindingSource } from '@/lib/findings/source';

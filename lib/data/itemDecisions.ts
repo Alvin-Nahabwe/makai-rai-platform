@@ -15,6 +15,7 @@ import { QUESTION_DOES_NOT_APPLY } from '@/lib/decision/copy';
 import { DECISION_FIELDS_COPY as M, DECISION_REFUSALS } from '@/lib/findings/decisionCopy';
 import { parseEndDecision, parseException, parseItemDecision } from '@/lib/findings/itemDecisionRules';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
+import { assertTypedFindings } from '@/lib/data/typedOnly';
 import { isOver, raisedType, standingLimit, type ItemType, type RuleAnswer } from '@/lib/findings/itemState';
 import { parseFindingSource } from '@/lib/findings/source';
 import { eatDate } from '@/lib/followup/overdue';
@@ -212,6 +213,7 @@ export async function recordItemDecision(ctx: OrgContext, actor: Actor, a: ItemD
     table: 'item_decisions', requestId: req.requestId, digest, actorUserId: actor.userId,
     replay: (tx) => replayed(tx, req.requestId, req.kind === 'cannot_establish' || req.items === undefined ? [{ itemId: '', answerNumber: 0 }] : req.items),
     write: async (tx) => {
+      assertTypedFindings();
       raised = [];
       await assertProjectWritable(tx, projectId);
       const today = eatDate(new Date());

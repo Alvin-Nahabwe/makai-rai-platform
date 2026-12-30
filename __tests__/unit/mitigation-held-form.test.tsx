@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ACTION_CARD_COPY as K, ACTION_FIELDS_COPY as A, ACTION_FORM_COPY as C } from '@/lib/findings/action/copy';
+import { ACTION_CARD_COPY as K, ACTION_FIELDS_COPY as A, ACTION_FORM_COPY as C, ACTION_REFUSALS } from '@/lib/findings/action/copy';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { HELD_BY_MAX as SERVER_MAX } from '@/lib/findings/validate';
-import { conflictAction, emptyMitigationValue, HELD_BY_MAX, isFormValue, mitigationFormErrors, mitigationRequestBody, valueOf, type MitigationFormValue } from '@/lib/findings/formRules';
+import { conflictAction, emptyMitigationValue, HELD_BY_MAX, isFormValue, mitigationFormErrors, mitigationRequestBody, valueOf, writeFailure, type MitigationFormValue } from '@/lib/findings/formRules';
 import type { MitigationVersionView } from '@/types/api';
 
 /** Who outside the team has to act first, in the form of a mitigation (FR-FND-03): offered, checked, sent only when it changed, and kept in a draft. */
@@ -70,6 +70,17 @@ describe('a draft', () => {
     expect(mitigationFormErrors(older as MitigationFormValue, base())).toEqual([]);
     expect('held' in mitigationRequestBody(older as MitigationFormValue, base())).toBe(false);
     for (const held of [null, 'x', { on: true }, { on: true, by: 'x', askedOn: null }]) expect(isFormValue({ ...older, held }), JSON.stringify(held)).toBe(false);
+  });
+});
+
+describe('under questions that do not ask for it', () => {
+  it('is left out of what the form sends, and a refusal says that the page is out of date', async () => {
+    const b = base();
+    const held = { on: true, by: 'The hospital', askedOn: { day: '', month: '', year: '' } };
+    expect('held' in mitigationRequestBody(filled({ held, heldTouched: true }), b, false)).toBe(false);
+    expect(mitigationRequestBody(filled({ held, heldTouched: true }), b, true).held).toEqual({ by: 'The hospital', askedOn: null });
+    expect(mitigationFormErrors(filled({ held: { ...held, by: '' }, heldTouched: true }), b, '2026-12-30', false)).toEqual([]);
+    expect(writeFailure({ kind: 'rejected', status: 409, body: { error: 'x', code: 'not_offered' } } as never, 'Kept.')?.text).toBe(ACTION_REFUSALS.notOffered);
   });
 });
 

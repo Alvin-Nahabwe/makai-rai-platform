@@ -270,7 +270,7 @@ function placementOf(f: FindingView, states: readonly LineState[], running: Load
         return {
           questionId, gapSentence: words?.gapSentence ?? null, tier: q?.tier ?? null, removed: l.removed, questionText: words?.text ?? null,
           answer: l.currentStatus, status: l.status,
-          answerWord: l.currentStatus === null ? null : decisionStatusWord(l.currentStatus, answeredQuestionOf(l)), noControlCovers: q?.noControlCovers === true, unticked: null,
+          answerWord: l.currentStatus === null ? null : decisionStatusWord(l.currentStatus, answeredQuestionOf(l), l.currentWaived), noControlCovers: q?.noControlCovers === true, unticked: null,
           movedTo: movedLine(l, called),
         };
       });

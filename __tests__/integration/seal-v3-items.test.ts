@@ -1,3 +1,4 @@
+import { readStagePlanRows } from '@/lib/seal/reads';
 import { createHash, randomUUID } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -397,6 +398,31 @@ describe('changed since the seal: what one thing alone says', () => {
     expect(s.manifest.answers.map((x) => x.number).sort()).toEqual([1, 2, 3]);
     const last = s.manifest.answers.find((x) => x.number === 3)!.id;
     expect(checkSealRows({ sealId: s.row.id, manifestBytes: without, fingerprint: fingerprintHex(without), ...(await rowsOfOrg()) })).toMatchObject({ kind: 'mismatch', firstDifference: `answers[${last}].number` });
+  });
+  it('the last answer missing behind such a record, or all of them, is no valid seal, with an open item and without one', async () => {
+    await release();
+    for (const [q, answers] of [['Q-PP-02', ['not_yet', 'partly', 'done']], ['Q-PP-21', ['not_yet', 'partly']]] as const) {
+      for (const status of answers) { await say({ [q]: { status } }); if (status === 'not_yet') await decide(fx, p, q, 'cannot_establish'); }
+    }
+    const s = await seal();
+    const rows = await rowsOfOrg();
+    const kindWithout = (gone: (x: SealManifestV3['answers'][number]) => boolean) => {
+      const bytes = canonicalManifestBytes({ ...s.manifest, answers: s.manifest.answers.filter((x) => !gone(x)) });
+      return checkSealRows({ sealId: s.row.id, manifestBytes: bytes, fingerprint: fingerprintHex(bytes), ...rows }).kind;
+    };
+    expect(kindWithout(() => false)).toBe('valid');
+    for (const [q, last] of [['Q-PP-02', 3], ['Q-PP-21', 2]] as const) {
+      for (const from of [last, last - 1, 1]) expect([q, from, kindWithout((x) => x.question === q && x.number >= from)]).toEqual([q, from, 'mismatch']);
+    }
+  });
+  it('is planned alike from the few columns that the comparison reads, and a read without the kind of a decision is refused', async () => {
+    await release();
+    for (const status of ['not_yet', 'partly', 'done'] as const) { await say({ 'Q-PP-02': { status } }); if (status === 'partly') await decide(fx, p, 'Q-PP-02', 'cannot_establish'); }
+    const at = { stage: 'pre-processing' as const, content: loadContent('0.0.8-fixture') };
+    const [full, narrow] = await withOrg(ctxFor(fx, 'viewer'), async (tx) => [await readStageRows(tx, p, at.stage), await readStagePlanRows(tx, p, at.stage)]);
+    expect(stagePlan(full, at).answers).toHaveLength(2);
+    expect(stagePlan(narrow, at)).toEqual(stagePlan(full, at));
+    expect(() => stagePlan({ ...narrow, item_decisions: narrow.item_decisions.map(({ kind: _kind, ...r }) => r) }, at)).toThrow(/without its kind/);
   });
   it('every answer names the version of the questions that it was given under', async () => {
     await say({ 'Q-PP-13': { status: 'partly' } });
