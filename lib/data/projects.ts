@@ -7,6 +7,8 @@ import { projectActions, projectCanRecord, type ProjectActions } from '@/lib/pro
 import { listStageReviews } from '@/lib/data/reviews';
 import { ConflictError } from '@/lib/http/errors';
 import { NotFoundError, setActor, withOrg } from '@/lib/data/tenant';
+import { scopeThatCounts } from '@/lib/question/scopeThatCounts';
+import { formUsesPersonalData } from '@/lib/data/personalData';
 import { questionApplies, questionsInStage, runningContent } from '@/lib/content/loader';
 import { gateQuestionId, stagesThatApply } from '@/lib/project/applicability';
 import { unansweredDue } from '@/lib/question/unansweredMustHaves';
@@ -83,15 +85,16 @@ export async function stageView(
   opts: { followUp?: { open: Record<Stage, FollowUpItem[]>; counts: StageFollowUpCounts } } = {},
 ): Promise<Record<Stage, StageCounts>> {
   const content = runningContent();
-  const { decisions, documents } = await withOrg(ctx, async (tx) => {
+  const { form, decisions, documents } = await withOrg(ctx, async (tx) => {
     // A project the caller cannot see (another organisation's, or none) is not found, not an empty stage.
     const found = await tx.project.findUnique({ where: { id: projectId }, select: { id: true } });
     if (found === null) throw new NotFoundError();
     return {
+      form: await formUsesPersonalData(tx, projectId),
       decisions: Object.fromEntries(await Promise.all(STAGES.map(async (s) => [s, await currentDecisionRows(tx, projectId, s)] as const))),
       documents: await documentsIssuedByStage(tx, projectId),
     };
-  }) as { decisions: Record<Stage, Awaited<ReturnType<typeof currentDecisionRows>>>; documents: Record<Stage, number> };
+  }) as { form: boolean | null; decisions: Record<Stage, Awaited<ReturnType<typeof currentDecisionRows>>>; documents: Record<Stage, number> };
   // S-10 shows the open and overdue mitigations of an archived project too; reminders and S-08 do not (FR-PRJ-03).
   const kept = { includeArchived: true };
   // One read each for the three stages, not one per stage (NFR-PERF-04): the follow-up rows, and the findings.
@@ -108,7 +111,7 @@ export async function stageView(
     const inContent = new Set(questions.map((q) => q.id));
 
     // Which questions the gate makes not apply: they count only in notApplicableByGate (FR-CNT-04).
-    const rule = { questions, current, applies: (id: string, gate: ScopeAnswer | null) => questionApplies(content, id, gate) };
+    const rule = { questions, current, applies: (id: string, gate: ScopeAnswer | null) => questionApplies(content, id, scopeThatCounts(content, gate, form)) };
     const gated = gatedQuestionIds(rule);
     // The decisions that count: a question of the running content that applies. A decision on a question the content
     // dropped, or on one the gate now excludes, counts nowhere.
@@ -210,6 +213,8 @@ export type ProjectOverviewData = {
   can: ProjectActions;
   /** Whether the project form and the personal data question's current answer contradict each other (step 0, R7). */
   personalDataDiffers: boolean;
+  /** They do, and the questions that depend on that answer are asked all the same (`scopeThatCounts`). */
+  stillAsked?: true;
   /** The unanswered questions of each stage that are due; absent before questions have due points. */
   due?: Record<Stage, string[]>;
   /** The form gives no development stage, so that every due point counts as passed; absent before questions have due points. */
@@ -281,9 +286,11 @@ export async function loadProjectOverview(
   // status and scope answer, never both).
   const personalDataDiffers = personalDataMismatch(found.project.metadata?.processesPersonalData ?? null,
     (found.gate?.scopeAnswer ?? null) as ScopeAnswer | null);
-  const due = await dueByStage(ctx, content, opts.projectId, reach, found.project.metadata, (found.gate?.scopeAnswer ?? null) as ScopeAnswer | null);
+  const answered = (found.gate?.scopeAnswer ?? null) as ScopeAnswer | null;
+  const scope = scopeThatCounts(content, answered, found.project.metadata?.processesPersonalData ?? null);
+  const due = await dueByStage(ctx, content, opts.projectId, reach, found.project.metadata, scope);
   return {
-    personalDataDiffers, ...(due !== null && { due, ...((found.project.metadata?.developmentStage ?? null) === null && { noStage: true as const }) }),
+    personalDataDiffers, ...(scope !== answered && { stillAsked: true as const }), ...(due !== null && { due, ...((found.project.metadata?.developmentStage ?? null) === null && { noStage: true as const }) }),
     orgSlug: opts.orgSlug, orgName: found.org.name, applies, canRecord: projectCanRecord(ctx.role, archived),
     project: { id: found.project.id, name: found.project.name, descriptiveLine: descriptiveLine(found.project.metadata), archived },
     counts, followUp, reviews: reviewsByStage, can: projectActions(ctx.role, archived),

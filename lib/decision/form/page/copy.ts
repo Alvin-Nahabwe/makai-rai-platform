@@ -180,11 +180,6 @@ export const FORM_COPY = Object.freeze({
     keepsOpen: (status: string, area?: string): string => `Saving \u2018${status}\u2019 ${area === undefined ? 'keeps a finding open for this question' : `keeps this question in the open \u2018${area}\u2019 finding`} until your team closes it.`,
     raisesNone: (status: string): string => `Saving \u2018${status}\u2019 raises no finding.`,
     closesNot: (status: string, area?: string): string => `Saving \u2018${status}\u2019 does not close ${area === undefined ? 'the open' : `the \u2018${area}\u2019`} finding by itself. Your team closes it on the finding's page.`,
-    scope: Object.freeze({
-      yes: 'Saving \u2018Yes\u2019 means the questions about consent and anonymisation apply to this project.',
-      no: 'Saving \u2018No\u2019 means the questions about consent and anonymisation do not apply to this project.',
-      not_sure: 'Saving \u2018Not sure\u2019 means the questions about consent and anonymisation apply.',
-    }),
   }),
 });
 

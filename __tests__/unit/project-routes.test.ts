@@ -19,7 +19,7 @@ function version(questionId: string, status: StoredDecisionStatus | null, extra:
   } as unknown as DecisionVersionView;
 }
 const none = (): Record<Stage, Map<string, DecisionVersionView>> => Object.fromEntries(STAGES.map((s) => [s, new Map()])) as Record<Stage, Map<string, DecisionVersionView>>;
-const shape = (current: Record<Stage, Map<string, DecisionVersionView>>) => shapeProjectRoutes({ content, current, orgSlug: 'o', projectId: 'p1' });
+const shape = (current: Record<Stage, Map<string, DecisionVersionView>>) => shapeProjectRoutes({ content, current, formSaysYes: null, orgSlug: 'o', projectId: 'p1' });
 
 describe('shapeProjectRoutes', () => {
   it('one stop per question of each stage, in question order, each linking to its question; nothing recorded is all No decision', () => {

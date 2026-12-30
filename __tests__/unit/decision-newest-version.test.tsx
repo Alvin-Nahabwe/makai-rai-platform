@@ -1,3 +1,4 @@
+import { SCOPE_COPY } from '@/lib/question/scope/copy';
 import { describe, it, expect, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { QuestionPanelData } from '@/lib/question/panel';
@@ -161,8 +162,8 @@ describe('what the form states from that panel', () => {
     const empty = consequenceOf(draftFromCurrent(afterWithdrawal, null), afterWithdrawal, 2, true);
     expect(empty.text).toBe(`${FINDING_NOTE} ${AFTER} ${C.version(3)}`);
     expect(empty.finding).toBe(true);
-    const gate = { ...PAGE, question: { ...RUNNING, type: 'gate' } as LoadedQuestion, current: null };
-    expect(consequenceOf({ ...draftFromCurrent(gate, null), scopeAnswer: 'no' }, gate, null, true).text).toBe(`${C.scope.no} ${C.version(1)}`);
+    const gate = { ...PAGE, question: { ...RUNNING, type: 'gate' } as LoadedQuestion, current: null, scopeWords: SCOPE_COPY.saving };
+    expect(consequenceOf({ ...draftFromCurrent(gate, null), scopeAnswer: 'no' }, gate, null, true).text).toBe(`${SCOPE_COPY.saving.no} ${C.version(1)}`);
   });
 
   it('M-2 (owner, 27 Nov 2026): with no answer chosen, the note names the running question\'s own Partly and Not yet labels; the tips stay on the shared words', () => {

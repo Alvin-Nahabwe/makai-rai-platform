@@ -1,3 +1,4 @@
+import { SCOPE_COPY } from '@/lib/question/scope/copy';
 import { describe, it, expect, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -309,8 +310,8 @@ describe('the consequence line: what this save will do, and its version (R2)', (
   it('the personal data question: what Yes, No and Not sure switch on or off', async () => {
     const gate = { ...QUESTION, id: 'Q-PP-GATE-SENSITIVE', type: 'gate' } as LoadedQuestion;
     for (const a of ['yes', 'no', 'not_sure'] as const) {
-      expect(await changed({ question: gate, runningQuestion: gate, current: { ...V2, status: null, scopeAnswer: a } })).toBe(`${C.scope[a]} ${C.version(3)}`);
-      expect(line({ question: gate, runningQuestion: gate, current: { ...V2, status: null, scopeAnswer: a } })).toBe(C.scope[a]);
+      expect(await changed({ question: gate, runningQuestion: gate, scopeWords: SCOPE_COPY.saving, current: { ...V2, status: null, scopeAnswer: a } })).toBe(`${SCOPE_COPY.saving[a]} ${C.version(3)}`);
+      expect(line({ question: gate, runningQuestion: gate, scopeWords: SCOPE_COPY.saving, current: { ...V2, status: null, scopeAnswer: a } })).toBe(SCOPE_COPY.saving[a]);
     }
     expect(line({ question: gate, runningQuestion: gate })).toBe(C.version(1));
   });

@@ -4,6 +4,8 @@ import type { TenantTx } from '@/lib/data/tenant';
 import { contentRefById } from '@/lib/data/framework';
 import { erasureDates } from '@/lib/data/views';
 import { loadContent, questionApplies } from '@/lib/content/loader';
+import { formUsesPersonalData } from '@/lib/data/personalData';
+import { scopeThatCounts } from '@/lib/question/scopeThatCounts';
 import { isEarlier } from '@/lib/content/semver';
 import { heldBeyond, PARTS_NOT_HELD } from '@/lib/decision/heldBeyond';
 import { storedParts } from '@/lib/decision/parts';
@@ -35,9 +37,10 @@ export async function assertHeldWhole(tx: TenantTx, answer: Answer, running: Con
 }
 
 /** Refuses the seal of a stage with such an answer, and names each. A question that the scope answer switches off is sealed as that. */
-export async function assertStageHeldWhole(tx: TenantTx, current: readonly (Answer & Pick<DecisionVersionRow, 'scopeAnswer'>)[], running: ContentRef): Promise<void> {
+export async function assertStageHeldWhole(tx: TenantTx, current: readonly (Answer & Pick<DecisionVersionRow, 'scopeAnswer'>)[], running: ContentRef, projectId: string): Promise<void> {
   const now = loadContent(running.semver);
   const gate = current.find((a) => now.questions.get(a.questionId)?.type === 'gate');
-  const questions = await lost(tx, current.filter((a) => questionApplies(now, a.questionId, gate?.scopeAnswer ?? null)), running);
+  const scope = scopeThatCounts(now, gate?.scopeAnswer ?? null, await formUsesPersonalData(tx, projectId));
+  const questions = await lost(tx, current.filter((a) => questionApplies(now, a.questionId, scope)), running);
   if (questions.length > 0) throw new AppError(409, 'parts_not_held', PARTS_NOT_HELD.stage(questions));
 }

@@ -64,7 +64,7 @@ export function isStageFilter(v: unknown): v is StageFilter {
 }
 
 /**
- * One row per question, in the order given (the stage's module order). A withdrawal as the current version is no
+ * One row per question, in the order given (the stage's module order). `gate` is the personal data answer as it counts (`scopeThatCounts`). A withdrawal as the current version is no
  * decision (FR-DEC-03, 5.3 item 2) and keeps its version number; the gate shows its scope answer (FR-CNT-04); with
  * the gate answered "no" the questions conditional on it read "Does not apply" (W-2 note 4). Ticks are counted against the options
  * the answer was given with. A question that does not apply takes no save, so neither mark that asks for one stands on it;

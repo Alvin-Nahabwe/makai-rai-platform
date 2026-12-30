@@ -16,6 +16,7 @@ import { PROJECT_COPY } from '@/lib/project/copy';
 import { ListLink } from '@/components/ui/ListLink';
 import { DUE_COPY } from '@/lib/question/confirm/copy';
 import { CountingNote } from '@/components/followup/CountNotes';
+import { SCOPE_COPY } from '@/lib/question/scope/copy';
 import { PersonalDataDiffers } from '@/components/project/PersonalDataDiffers';
 import { runningContent } from '@/lib/content/loader';
 import { gateQuestionId } from '@/lib/project/applicability';
@@ -29,13 +30,13 @@ const P = PROJECT_COPY;
  * by its own words in the running content and links to its page. The loader says they differ only when that content holds
  * the question, so content without it here is a defect.
  */
-function DiffersFromTheQuestion({ base }: { base: string }): ReactElement {
+function DiffersFromTheQuestion({ base, stillAsked }: { base: string; stillAsked: boolean }): ReactElement {
   const content = runningContent();
   const gateId = gateQuestionId(content);
   const question = gateId === null ? undefined : content.questions.get(gateId);
   if (question === undefined) throw new Error('ProjectPage: the two answers differ, but the running content holds no personal data question');
   return (
-    <PersonalDataDiffers other={PROJECT_COPY.personalDataDiffers.otherIsQuestion(question.text)}
+    <PersonalDataDiffers other={`${stillAsked ? `${SCOPE_COPY.stillAsked} ` : ''}${PROJECT_COPY.personalDataDiffers.otherIsQuestion(question.text)}`}
       href={`${base}/stages/${question.stage}/questions/${question.id}`} linkWords={PROJECT_COPY.personalDataDiffers.seeQuestion} />
   );
 }
@@ -82,7 +83,7 @@ export function ProjectPage({ data, routes, continueTo, children }: {
             {data.noStage !== true ? null : (
               <p>{DUE_COPY.noStage}{can.update ? <>{' '}<ListLink href={`${base}/edit`}>{DUE_COPY.chooseStage}</ListLink></> : null}</p>
             )}
-            {data.personalDataDiffers ? <DiffersFromTheQuestion base={base} /> : null}
+            {data.personalDataDiffers ? <DiffersFromTheQuestion base={base} stillAsked={data.stillAsked === true} /> : null}
           </>
         )}
       />

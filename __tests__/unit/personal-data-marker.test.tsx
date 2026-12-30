@@ -1,3 +1,4 @@
+import { SCOPE_COPY } from '@/lib/question/scope/copy';
 import { isValidElement, type ReactElement, type ReactNode } from 'react';
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -80,8 +81,8 @@ const panelFor = (questionId: string, role: OrgRole, over: Partial<QuestionPanel
 
 type Element = ReactElement<Record<string, unknown> & { children?: ReactNode }>;
 /** The question page's tree for one answer of the loader, and its markup. */
-async function questionPage(differs: boolean, role: OrgRole = 'viewer', questionId = GATE) {
-  loadQuestionPanel.mockResolvedValue({ ...panelFor(questionId, role), projectName: 'P', personalDataDiffers: differs });
+async function questionPage(differs: boolean, role: OrgRole = 'viewer', questionId = GATE, stillAsked = false, over: Partial<QuestionPanelData> = {}) {
+  loadQuestionPanel.mockResolvedValue({ ...panelFor(questionId, role, over), projectName: 'P', personalDataDiffers: differs, stillAsked });
   const tree = await QuestionPage({
     params: Promise.resolve({ slug: 'acme-health', id: 'p1', stage: 'pre-processing', questionId }), searchParams: Promise.resolve({}),
   }) as Element;
@@ -102,6 +103,19 @@ describe('R7: the question page of the personal data question', () => {
     expect(linksOf(m)).toEqual([['/orgs/acme-health/projects/p1', 'See the project page']]);
     isQuietText(m);
     expect(html.split(DIFFER)).toHaveLength(2);
+  });
+
+  it('says on its page that the questions that depend on it are asked meanwhile', async () => {
+    const m = marker((await questionPage(true, 'assessor', GATE, true)).html);
+    expect(text(m)).toBe(`${DIFFER} ${SCOPE_COPY.stillAsked} ${ON_QUESTION_PAGE}`);
+    isQuietText(m);
+  });
+  it.each(['viewer', 'assessor'] as const)('on the page of a question that is asked although the answer is "No", a %s reads why, with links to both statements', async (role) => {
+    const { html, regions } = await questionPage(false, role, 'Q-PP-13', true, { gateAnswer: null });
+    const m = marker(html);
+    expect(text(m)).toBe(`${DIFFER} ${SCOPE_COPY.askedAllTheSame} ${SCOPE_COPY.seePersonalDataQuestion} See the project page`);
+    expect(linksOf(m)).toEqual([['/orgs/acme-health/projects/p1/stages/pre-processing/questions/Q-PP-GATE-SENSITIVE', SCOPE_COPY.seePersonalDataQuestion], ['/orgs/acme-health/projects/p1', 'See the project page']]);
+    expect(Object.keys(regions.props.data as object)).not.toContain('stillAsked');
   });
 
   it('A0-32: it stands in the question\'s own section, after the question and its code line', async () => {
@@ -132,10 +146,10 @@ const COUNTS: StageCounts = {
   notApplicableByGate: 0,
 };
 const perStage = <T,>(v: (s: Stage) => T): Record<Stage, T> => Object.fromEntries(STAGES.map((s) => [s, v(s)])) as Record<Stage, T>;
-const overview = (differs: boolean, role: OrgRole = 'viewer'): ProjectOverviewData => ({
+const overview = (differs: boolean, role: OrgRole = 'viewer', stillAsked = false): ProjectOverviewData => ({
   orgSlug: 'o', orgName: 'Org', project: { id: 'p1', name: 'Maternal-risk triage', descriptiveLine: 'Classification · Uses personal data', archived: false },
   counts: perStage(() => COUNTS), followUp: perStage(() => ({ items: [], cannotAct: [] })), reviews: perStage(() => []),
-  can: projectActions(role, false), canRecord: projectCanRecord(role, false), personalDataDiffers: differs,
+  can: projectActions(role, false), canRecord: projectCanRecord(role, false), personalDataDiffers: differs, ...(stillAsked && { stillAsked }),
 });
 const ROUTES: ProjectRoutes = perStage(() => ({ stops: [], tally: tallyOf([], 0), noDecision: [] })) as ProjectRoutes;
 const projectPage = (differs: boolean, role: OrgRole = 'viewer') => renderToStaticMarkup(<ProjectPage data={overview(differs, role)} routes={ROUTES} />);
@@ -145,6 +159,12 @@ describe('R7: the project page', () => {
     const m = marker(projectPage(true, role));
     expect(text(m)).toBe(`${DIFFER} ${onProjectPage()}`);
     expect(linksOf(m)).toEqual([[`/orgs/o/projects/p1/stages/${runningContent().questions.get(GATE)!.stage}/questions/${GATE}`, 'See the question']]);
+    isQuietText(m);
+  });
+
+  it('says that the questions that depend on it are asked meanwhile', () => {
+    const m = marker(renderToStaticMarkup(<ProjectPage data={overview(true, 'viewer', true)} routes={ROUTES} />));
+    expect(text(m)).toBe(`${DIFFER} ${SCOPE_COPY.stillAsked} ${onProjectPage()}`);
     isQuietText(m);
   });
 

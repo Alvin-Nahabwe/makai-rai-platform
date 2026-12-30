@@ -7,6 +7,8 @@ import type { SealRef } from '@/types/seal';
 import type { DecisionVersionView, ItemDecisionView } from '@/types/api';
 import { can } from '@/lib/authz/policy';
 import { loadContent, questionApplies, questionsInStage, reasonLabels, runningContent } from '@/lib/content/loader';
+import { SCOPE_COPY } from '@/lib/question/scope/copy';
+import { scopeThatCounts } from '@/lib/question/scopeThatCounts';
 import { gateQuestionId } from '@/lib/project/applicability';
 import { personalDataMismatch } from '@/lib/project/personalDataMismatch';
 import { decisionHistory } from '@/lib/data/decisions';
@@ -48,6 +50,8 @@ export interface QuestionPanelData {
    * while running content does not use area findings. Never the gap sentence.
    */
   consequence: { kind: 'area' | 'earlier' | 'none'; areaName?: string };
+  /** On the personal data question only: what saving each answer does to the questions that depend on it. */
+  scopeWords?: Readonly<Record<ScopeAnswer, string>>;
   orgId: string;                            // the draft key's organisation (UX-26)
   /**
    * The members who decided an earlier version of this question and have since left the organisation, by account id and the
@@ -72,6 +76,8 @@ export interface QuestionPanelData {
  */
 export type QuestionPanelExtras = {
   projectName: string; personalDataDiffers: boolean;
+  /** The recorded "No" to the personal data question does not count, because the form contradicts it: on that question's page, and on those of the questions that are asked all the same. */
+  stillAsked: boolean;
   /** Under content whose findings have types: the decision that stands on the question or that ended, and the record that it cannot be found out. */
   standing: QuestionStanding | null; limit: ItemDecisionView | null;
 };
@@ -115,8 +121,7 @@ export async function loadQuestionPanel(
       gateId === null ? null : tx.decisionVersion.findFirst({
         where: { projectId: p.projectId, questionId: gateId }, select: { status: true, scopeAnswer: true }, orderBy: { versionNumber: 'desc' },
       }),
-      // R7: the form's answer, read only for the personal data question's own panel, where the two are compared.
-      p.questionId !== gateId ? null : tx.projectMetadata.findFirst({ where: { projectId: p.projectId }, select: { processesPersonalData: true } }),
+      tx.projectMetadata.findFirst({ where: { projectId: p.projectId }, select: { processesPersonalData: true } }),
     ]);
     const names = await userRefs(tx, [identity.userId, ...memberships.map((m) => m.userId)]);
     return { project, memberships, lastOwn, gate, formDetails, names };
@@ -156,7 +161,9 @@ export async function loadQuestionPanel(
   const answeredAgainst = current !== null && current.status !== 'withdrawn' && current.content.semver !== running.semver
     ? loadContent(current.content.semver).questions.get(p.questionId)
     : undefined;
-  const gateAnswer = read.gate !== null && read.gate.status !== 'withdrawn' ? (read.gate.scopeAnswer as ScopeAnswer | null) : null;
+  const formSays = read.formDetails?.processesPersonalData ?? null;
+  const recorded = read.gate !== null && read.gate.status !== 'withdrawn' ? (read.gate.scopeAnswer as ScopeAnswer | null) : null;
+  const gateAnswer = scopeThatCounts(running, recorded, formSays);
   const inStage = questionsInStage(running, p.stage);
   const ordered = inStage.filter((q) => q.id === p.questionId || questionApplies(running, q.id, gateAnswer));
   const at = ordered.findIndex((q) => q.id === p.questionId);
@@ -165,14 +172,16 @@ export async function loadQuestionPanel(
   // One object for both when the versions are the same: React writes an object it has already written as a reference.
   const shown = panelQuestion(runningQuestion);
 
-  // R7: the form's answer is the stored boolean, or null with no form details (or on any other question, where they are not
-  // read). The question's answer is the one this page shows, `current`'s (none with no version or after a withdrawal), not
-  // `gateAnswer`: that one was read in an earlier transaction, and a save between the two would make them disagree.
+  // R7: the form's answer is the stored boolean, or null with no form details. On the personal data question's own page the answer is the
+  // one this page shows, `current`'s (none with no version or after a withdrawal), not `gateAnswer`: that one was read in an earlier
+  // transaction, and a save between the two would make them disagree.
   const shownAnswer = current !== null && current.status !== 'withdrawn' ? current.scopeAnswer : null;
-  const personalDataDiffers = personalDataMismatch(read.formDetails?.processesPersonalData ?? null, shownAnswer);
+  const isGate = p.questionId === gateId;
+  const personalDataDiffers = isGate && personalDataMismatch(formSays, shownAnswer);
+  const stillAsked = isGate ? shownAnswer !== scopeThatCounts(running, shownAnswer, formSays) : runningQuestion.condition !== undefined && gateAnswer !== recorded;
 
   return {
-    personalDataDiffers, standing: about?.standing ?? null, limit: about?.limit ?? null,
+    personalDataDiffers, stillAsked, standing: about?.standing ?? null, limit: about?.limit ?? null,
     orgSlug: read.project.org.slug, projectId: p.projectId, projectName: read.project.name, projectArchived: archived, stage: p.stage,
     question: answeredAgainst === undefined ? shown : panelQuestion(answeredAgainst), runningQuestion: shown,
     position: { index: inStage.findIndex((q) => q.id === p.questionId), total: inStage.length, previousId: ordered[at - 1]?.id ?? null, nextId: ordered[at + 1]?.id ?? null },
@@ -190,6 +199,8 @@ export async function loadQuestionPanel(
     gateAnswer, contentSemver: running.semver, orgId: ctx.orgId,
     ...(formerDeciders.length > 0 ? { formerDeciders } : {}),
     ...(dropped.length > 0 ? { droppedReasons: Object.fromEntries(dropped) } : {}),
+    // What a "No" would do is asked of the same rule that decides it once it is saved.
+    ...(isGate && { scopeWords: { ...SCOPE_COPY.saving, ...(scopeThatCounts(running, 'no', formSays) === null && { no: SCOPE_COPY.savingNoAgainstForm }) } }),
     ...(runningQuestion.type === 'gate' ? {} : { notApplicablePrints: notApplicablePrints(loadFieldMap('data_card'), loadFieldMap('model_card'), p.questionId) }),
     ...(about !== null && about.form !== null && { items: about.form }),
   };

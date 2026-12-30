@@ -146,7 +146,7 @@ export function consequenceOf(d: DecisionDraft, data: QuestionPanelData, base: n
   const version = answerDiffers(d, data) ? C.version(Math.max(base ?? 0, data.current?.versionNumber ?? 0) + 1) : '';
   const join = (sentence: string) => (version === '' ? sentence : sentence === '' ? version : `${sentence} ${version}`);
   if (data.question.type === 'gate') {
-    return { text: join(d.scopeAnswer === null ? '' : C.scope[d.scopeAnswer]), finding: false, tips: [] };
+    return { text: join(d.scopeAnswer === null ? '' : data.scopeWords?.[d.scopeAnswer] ?? ''), finding: false, tips: [] };
   }
   // The first-use rule: with no status chosen no card's definition shows, so the line gives Partly, Not
   // yet, "accepted risk" and "version" each its (i); "finding" has its definition after the line.

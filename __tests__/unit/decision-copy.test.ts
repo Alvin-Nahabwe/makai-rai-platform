@@ -1,3 +1,4 @@
+import { SCOPE_COPY } from '@/lib/question/scope/copy';
 import { describe, expect, it } from 'vitest';
 import type { DecisionVersionView } from '@/types/api';
 import {
@@ -217,7 +218,7 @@ describe('lib/decision/form/copy.ts', () => {
     expect(DECISION_FORM_COPY.conflict.notChosen).toBe('not chosen yet');
     expect(C.raisesNone('Done')).toBe('Saving \u2018Done\u2019 raises no finding.');
     expect(C.closesNot('Not applicable')).toBe("Saving \u2018Not applicable\u2019 does not close the open finding by itself. Your team closes it on the finding's page.");
-    expect(C.scope).toEqual({
+    expect(SCOPE_COPY.saving).toEqual({
       yes: 'Saving \u2018Yes\u2019 means the questions about consent and anonymisation apply to this project.',
       no: 'Saving \u2018No\u2019 means the questions about consent and anonymisation do not apply to this project.',
       not_sure: 'Saving \u2018Not sure\u2019 means the questions about consent and anonymisation apply.',

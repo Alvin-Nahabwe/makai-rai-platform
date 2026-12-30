@@ -42,6 +42,7 @@ import { DECISION_COPY } from '@/lib/decision/copy';
 import { QUESTION_COPY } from '@/lib/question/copy';
 import { PersonalDataDiffers } from '@/components/project/PersonalDataDiffers';
 import { PROJECT_COPY } from '@/lib/project/copy';
+import { SCOPE_COPY } from '@/lib/question/scope/copy';
 import { PROJECT_FORM_COPY } from '@/lib/project/form/copy';
 import { orNotFound } from '@/lib/auth/titleGate';
 import { pageTitle } from '@/lib/ui/title';
@@ -314,7 +315,7 @@ export default async function QuestionPage({
   const stageData = await stagePage;
   // The project's name is for the title only, and the marker is drawn here on the server; the regions (and the client
   // form inside them) get the panel as before.
-  const { projectName: _projectName, personalDataDiffers, standing, limit, ...data } = panel;
+  const { projectName: _projectName, personalDataDiffers, stillAsked, standing, limit, ...data } = panel;
   // The project and stage the panel just found: the stage's load answers null only for a project it cannot see, which the
   // panel has already refused (notFound). A null here is a defect, not a page to show without its strips.
   if (stageData === null) throw new Error(`QuestionPage: the stage list of ${stage} was not found for a project the panel found`);
@@ -327,9 +328,14 @@ export default async function QuestionPage({
   }, saved);
   const arrival = arrivalData === null ? undefined : <SavedArrival key={arrivalData.version.id} {...arrivalData} viewerId={data.viewer.userId} />;
   const route = <RouteColumn data={stageData} currentQuestionId={data.question.id} nextQuestionId={data.position.nextId} show={show} />;
+  const projectHref = `/orgs/${data.orgSlug}/projects/${data.projectId}`;
+  const dependsOn = stillAsked && !personalDataDiffers ? data.runningQuestion.condition : undefined;
   const differs = personalDataDiffers ? (
-    <PersonalDataDiffers other={PROJECT_COPY.personalDataDiffers.otherIsForm(PROJECT_FORM_COPY.labels.processesPersonalData)}
-      href={`/orgs/${data.orgSlug}/projects/${data.projectId}`} linkWords={PROJECT_COPY.personalDataDiffers.seeProjectPage} />
+    <PersonalDataDiffers other={`${stillAsked ? `${SCOPE_COPY.stillAsked} ` : ''}${PROJECT_COPY.personalDataDiffers.otherIsForm(PROJECT_FORM_COPY.labels.processesPersonalData)}`}
+      href={projectHref} linkWords={PROJECT_COPY.personalDataDiffers.seeProjectPage} />
+  ) : dependsOn !== undefined ? (
+    <PersonalDataDiffers other={SCOPE_COPY.askedAllTheSame} first={{ href: `${projectHref}/stages/pre-processing/questions/${dependsOn.questionId}`, words: SCOPE_COPY.seePersonalDataQuestion }}
+      href={projectHref} linkWords={PROJECT_COPY.personalDataDiffers.seeProjectPage} />
   ) : undefined;
   return (
     <>

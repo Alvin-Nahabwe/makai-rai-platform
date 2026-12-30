@@ -25,6 +25,8 @@ import { standsUnder } from '@/lib/data/answerEffects';
 import { usesTypedFindings } from '@/lib/content/typedFindings';
 import { lockAreasForDecisionSave } from '@/lib/data/areaFindings';
 import { loadContent, questionApplies, runningContent } from '@/lib/content/loader';
+import { formUsesPersonalData } from '@/lib/data/personalData';
+import { scopeThatCounts } from '@/lib/question/scopeThatCounts';
 import { storedReason, utcPlus14Date, validateDecisionFields } from '@/lib/decision/rules';
 import { DOES_NOT_APPLY_BY_OWNER, M11, QUESTION_DOES_NOT_APPLY, REQUEST_MESSAGES } from '@/lib/decision/copy';
 import { withdrawalFieldErrors } from '@/lib/decision/parse';
@@ -231,10 +233,11 @@ function switchesOthersOff(questionId: string): boolean {
  * `question_does_not_apply`. The answer is read in the save's own transaction, after its project lock: a save of the
  * personal data question holds that row alone (`assertProjectWritableAlone`), so no "No" can commit between this read and
  * the insert. A withdrawn answer holds no scope answer, so it switches nothing off, as no answer does.
+ * The form's value is read under the same lock, which a save of the form holds alone too.
  */
 async function assertQuestionApplies(tx: TenantTx, projectId: string, questionId: string, gateId: string, content: LoadedContent): Promise<void> {
   const gate = await currentColumns(tx, projectId, gateId);
-  if (!questionApplies(content, questionId, gate === null ? null : gate.scopeAnswer)) {
+  if (!questionApplies(content, questionId, scopeThatCounts(content, gate === null ? null : gate.scopeAnswer, await formUsesPersonalData(tx, projectId)))) {
     throw new AppError(409, 'question_does_not_apply', QUESTION_DOES_NOT_APPLY);
   }
 }

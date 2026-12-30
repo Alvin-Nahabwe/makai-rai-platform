@@ -120,8 +120,14 @@ cur AS (
   FROM dec
   ORDER BY "projectId", "questionId", "versionNumber" DESC
 ),
+-- A gate "no" that the project form contradicts removes nothing, once a version whose findings have types (5.4.0 on) is the
+-- published one, as in the application (lib/question/scopeThatCounts.ts). Releasing a version ends the one before it.
 gate_no AS (
-  SELECT c."projectId" FROM cur c JOIN gate g ON c."questionId" = g.gate_id WHERE c."scopeAnswer" = 'no'
+  SELECT c."projectId" FROM cur c JOIN gate g ON c."questionId" = g.gate_id
+  WHERE c."scopeAnswer" = 'no'
+    AND NOT (EXISTS (SELECT 1 FROM project_metadata m WHERE m."projectId" = c."projectId" AND m."processesPersonalData")
+             AND EXISTS (SELECT 1 FROM framework_versions v WHERE v.status = 'published'
+                         AND CASE WHEN v.semver ~ '^[0-9]+[.][0-9]+[.][0-9]+$' THEN string_to_array(v.semver, '.')::int[] >= ARRAY[5, 4, 0] ELSE false END))
 ),
 -- Answered: the current version is not a withdrawal, carries a status or a scope answer, and its author is a
 -- counted user (a later version by the platform admin or the synthetic user leaves the question unanswered); a

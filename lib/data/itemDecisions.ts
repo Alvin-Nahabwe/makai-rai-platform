@@ -5,12 +5,12 @@ import { assertEvidenceLinkable } from '@/lib/data/evidenceGuard';
 import { closedConflict, refuseOnItems } from '@/lib/data/findingConflicts';
 import { loadRecords, lockFinding, nextFindingSeq, reopenedAt, type FindingRecord } from '@/lib/data/findingRecords';
 import { derivedRequestId, idempotentWrite } from '@/lib/data/idempotency';
-import { itemsWithStates, readItemInputs, type ItemAnswer, type ItemInputs, type ItemWithState } from '@/lib/data/items';
+import { isSwitchedOff, itemsWithStates, readItemInputs, type ItemAnswer, type ItemInputs, type ItemWithState } from '@/lib/data/items';
 import { logRaised, raiseAfterEnding, type RaisedItem } from '@/lib/data/itemWrites';
 import { lineStates } from '@/lib/data/oldFindings';
 import { assertProjectWritable } from '@/lib/data/projectGuard';
 import { erasedMark, erasureDates, evidenceViews, userRefs } from '@/lib/data/views';
-import { questionApplies, runningContent } from '@/lib/content/loader';
+import { runningContent } from '@/lib/content/loader';
 import { QUESTION_DOES_NOT_APPLY } from '@/lib/decision/copy';
 import { DECISION_FIELDS_COPY as M, DECISION_REFUSALS } from '@/lib/findings/decisionCopy';
 import { parseEndDecision, parseException, parseItemDecision } from '@/lib/findings/itemDecisionRules';
@@ -324,7 +324,7 @@ async function recordLimit(tx: TenantTx, ctx: OrgContext, actor: Actor, projectI
   const inputs = await readItemInputs(tx, { projectIds: [projectId], questionIds: [q.id] });
   const project = inputs.projects.get(projectId);
   if (project === undefined) throw new NotFoundError();
-  if (!questionApplies(content, q.id, project.scope)) throw new ValidationFailed([{ field: 'questionId', message: QUESTION_DOES_NOT_APPLY }]);
+  if (isSwitchedOff(content, q.id, project)) throw new ValidationFailed([{ field: 'questionId', message: QUESTION_DOES_NOT_APPLY }]);
   const answer = lastAnswerOf(inputs, q.id);
   if ((answer?.number ?? null) !== req.answerNumber) {
     throw new AppError(409, 'answer_moved', DECISION_REFUSALS.answerMoved, { current: { questionId: q.id, answerNumber: answer?.number ?? 0 } satisfies AnswerMovedConflict });

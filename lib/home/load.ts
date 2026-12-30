@@ -4,10 +4,12 @@ import { questionApplies, questionsInStage, runningContent } from '@/lib/content
 import { currentDecisionRows } from '@/lib/data/decisions';
 import { listFindings } from '@/lib/data/findings';
 import { myMitigations, projectFollowUp } from '@/lib/data/followup';
+import { formUsesPersonalData } from '@/lib/data/personalData';
 import { listProjectRows, openQuestionIds, stageView, type ProjectRow } from '@/lib/data/projects';
 import { listStageReviews } from '@/lib/data/reviews';
 import { withOrg, type OrgContext, type TenantTx } from '@/lib/data/tenant';
 import { questionHref } from '@/lib/question/draft';
+import { scopeThatCounts } from '@/lib/question/scopeThatCounts';
 import { markKindOf, tallyOf } from '@/lib/ui/marks';
 import { STAGES, type CalendarDate, type DecisionVersionRow, type ScopeAnswer, type Stage, type UtcInstant } from '@/types/record';
 import type { StageReviewView } from '@/types/api';
@@ -45,7 +47,7 @@ export async function loadNextStep(ctx: OrgContext, userId: string): Promise<Nex
 async function stepIn(
   ctx: OrgContext, where: { projectId: string; projectName: string; stage: Stage }, after: string | null, lastSavedOn: UtcInstant | null,
 ): Promise<NextStep | null> {
-  const { questions, open } = await withOrg(ctx, (tx) => stageInputs(tx, where.projectId, where.stage));
+  const { questions, open } = await withOrg(ctx, async (tx) => stageInputs(tx, where.projectId, where.stage, await formUsesPersonalData(tx, where.projectId)));
   const chosen = nextStep({ questions, open, after });
   if (chosen === null) return null;
   const inStage = questionsInStage(runningContent(), where.stage);
@@ -62,15 +64,15 @@ async function stepIn(
  * the questions that apply under the gate's current scope answer, in question order (the list Previous
  * and Next walk on the question page), and the open set from `openQuestionIds`. Reads the stage's current rows on `tx`.
  */
-async function stageInputs(tx: TenantTx, projectId: string, stage: Stage): Promise<StageInputs> {
-  return stageInputsOf(stage, await currentDecisionRows(tx, projectId, stage));
+async function stageInputs(tx: TenantTx, projectId: string, stage: Stage, form: boolean | null): Promise<StageInputs> {
+  return stageInputsOf(stage, await currentDecisionRows(tx, projectId, stage), form);
 }
 
 /** `stageInputs` from rows already read: the one place the applicable questions and the open set are worked out. */
-function stageInputsOf(stage: Stage, rows: readonly DecisionVersionRow[]): StageInputs {
+function stageInputsOf(stage: Stage, rows: readonly DecisionVersionRow[], form: boolean | null): StageInputs {
   const content = runningContent();
   const current = new Map(rows.map((r) => [r.questionId, r]));
-  const applies = (id: string, gate: ScopeAnswer | null) => questionApplies(content, id, gate);
+  const applies = (id: string, gate: ScopeAnswer | null) => questionApplies(content, id, scopeThatCounts(content, gate, form));
   const all = questionsInStage(content, stage);
   const questions = all.filter((q) => q.condition === undefined || applies(q.id, current.get(q.condition.questionId)?.scopeAnswer ?? null));
   const open = openQuestionIds({ questions: all, current, applies });
@@ -98,11 +100,14 @@ export async function loadContinueTarget(
   if (project.archived) return null;
   const lastSave = await lastSavedIn(ctx, project.id, userId);
   // The awaits of an object literal run in order, so the three reads go one after another on the one transaction.
-  const stages: Record<Stage, StageInputs> = await withOrg(ctx, async (tx) => ({
-    'pre-processing': await stageInputs(tx, project.id, 'pre-processing'),
-    'in-processing': await stageInputs(tx, project.id, 'in-processing'),
-    'post-processing': await stageInputs(tx, project.id, 'post-processing'),
-  }));
+  const stages: Record<Stage, StageInputs> = await withOrg(ctx, async (tx) => {
+    const form = await formUsesPersonalData(tx, project.id);
+    return {
+      'pre-processing': await stageInputs(tx, project.id, 'pre-processing', form),
+      'in-processing': await stageInputs(tx, project.id, 'in-processing', form),
+      'post-processing': await stageInputs(tx, project.id, 'post-processing', form),
+    };
+  });
   return continueTarget(stages, lastSave);
 }
 
@@ -268,8 +273,9 @@ async function stagesOpen(
 ): Promise<StageOpen[]> {
   const [counts, rows] = await Promise.all([
     stageView(ctx, projectId, today),
-    // The awaits of an object literal run in order, so the three reads go one after another on the one transaction.
-    withOrg(ctx, async (tx): Promise<Record<Stage, DecisionVersionRow[]>> => ({
+    // The awaits of an object literal run in order, so the reads go one after another on the one transaction.
+    withOrg(ctx, async (tx): Promise<Record<Stage, DecisionVersionRow[]> & { form: boolean | null }> => ({
+      form: await formUsesPersonalData(tx, projectId),
       'pre-processing': await currentDecisionRows(tx, projectId, 'pre-processing'),
       'in-processing': await currentDecisionRows(tx, projectId, 'in-processing'),
       'post-processing': await currentDecisionRows(tx, projectId, 'post-processing'),
@@ -283,7 +289,7 @@ async function stagesOpen(
     const stops = all.map((q): RouteStop => {
       const row = current.get(q.id);
       const decided = row === undefined || row.status === 'withdrawn' ? null : { status: row.status, scopeAnswer: row.scopeAnswer };
-      const gated = q.condition !== undefined && !questionApplies(content, q.id, current.get(q.condition.questionId)?.scopeAnswer ?? null);
+      const gated = q.condition !== undefined && !questionApplies(content, q.id, scopeThatCounts(content, current.get(q.condition.questionId)?.scopeAnswer ?? null, rows.form));
       const kind = markKindOf({ status: decided?.status ?? null, scopeAnswer: decided?.scopeAnswer ?? null, gated, isScopeQuestion: q.type === 'gate' });
       if (kind === 'done' && row !== undefined && row.evidenceIds.length === 0) doneNoEvidence += 1;
       const stop: RouteStop = { id: q.id, kind, title: q.text };
@@ -295,7 +301,7 @@ async function stagesOpen(
       if (kind === 'scope_answered' && decided?.scopeAnswer != null) stop.scopeAnswer = decided.scopeAnswer;
       return stop;
     });
-    const chosen = nextStep({ ...stageInputsOf(stage, rows[stage]), after: null });
+    const chosen = nextStep({ ...stageInputsOf(stage, rows[stage], rows.form), after: null });
     const n = chosen === null ? 0 : all.findIndex((q) => q.id === chosen.questionId) + 1;
     return {
       stage, noDecision: counts[stage].noDecision, openFindings: counts[stage].openFindings, openQuestions: counts[stage].openQuestions, overdueMitigations: counts[stage].overdueMitigations,

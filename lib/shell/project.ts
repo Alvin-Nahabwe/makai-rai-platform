@@ -2,7 +2,9 @@ import { identityPassesGates, type Identity } from '@/lib/auth/identity';
 import { requireOrgContextFor } from '@/lib/auth/context';
 import { NotFoundError, withOrg, type OrgContext } from '@/lib/data/tenant';
 import { currentDecisionRows } from '@/lib/data/decisions';
+import { formUsesPersonalData } from '@/lib/data/personalData';
 import { openQuestionIds } from '@/lib/data/projects';
+import { scopeThatCounts } from '@/lib/question/scopeThatCounts';
 import { questionApplies, questionsInStage, runningContent } from '@/lib/content/loader';
 import { isUuid } from '@/lib/shell/nav';
 import { STAGES, type ScopeAnswer } from '@/types/record';
@@ -45,7 +47,7 @@ async function readShellProject(ctx: OrgContext, projectId: string): Promise<She
     const project = await tx.project.findUnique({ where: { id: projectId }, select: { id: true, name: true } });
     if (project === null) return null;
     const rows = await Promise.all(STAGES.map((s) => currentDecisionRows(tx, projectId, s)));
-    return { project, rows };
+    return { project, rows, form: await formUsesPersonalData(tx, projectId) };
   });
   if (found === null) return null;
   const content = runningContent();
@@ -53,7 +55,7 @@ async function readShellProject(ctx: OrgContext, projectId: string): Promise<She
     const questions = questionsInStage(content, stage);
     const current = new Map(found.rows[i].map((r) => [r.questionId, r]));
     const noDecision = openQuestionIds({
-      questions, current, applies: (id: string, gate: ScopeAnswer | null) => questionApplies(content, id, gate),
+      questions, current, applies: (id: string, gate: ScopeAnswer | null) => questionApplies(content, id, scopeThatCounts(content, gate, found.form)),
     }).size;
     return { stage, questions: questions.length, noDecision };
   });

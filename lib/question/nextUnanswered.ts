@@ -1,6 +1,8 @@
 import { withOrg, NotFoundError, type OrgContext } from '@/lib/data/tenant';
 import { currentDecisions } from '@/lib/data/decisions';
 import { questionApplies, questionsInStage, runningContent } from '@/lib/content/loader';
+import { formUsesPersonalData } from '@/lib/data/personalData';
+import { scopeThatCounts } from '@/lib/question/scopeThatCounts';
 import { questionHref } from '@/lib/question/draft';
 import { stageEndHref } from '@/lib/question/stageEndHref';
 import type { ScopeAnswer, Stage } from '@/types/record';
@@ -44,13 +46,14 @@ export function nextTarget(at: StageAddress, stageQuestionIds: readonly string[]
 export async function loadNextUnanswered(ctx: OrgContext, projectId: string, stage: Stage, after: string): Promise<string | null> {
   const running = runningContent();
   const stageIds = questionsInStage(running, stage).map((q) => q.id);
-  const [current, gateStage] = await Promise.all([
+  const [current, gateStage, form] = await Promise.all([
     currentDecisions(ctx, projectId, stage),
     stage === 'pre-processing' ? Promise.resolve(null) : currentDecisions(ctx, projectId, 'pre-processing'),
+    withOrg(ctx, (tx) => formUsesPersonalData(tx, projectId)),
   ]);
   const gateId = [...running.questions.values()].find((q) => q.condition !== undefined)?.condition?.questionId ?? null;
   const gateVersion = gateId === null ? undefined : (gateStage ?? current).get(gateId);
-  const gate = gateVersion !== undefined && gateVersion.status !== 'withdrawn' ? (gateVersion.scopeAnswer as ScopeAnswer | null) : null;
+  const gate = scopeThatCounts(running, gateVersion !== undefined && gateVersion.status !== 'withdrawn' ? (gateVersion.scopeAnswer as ScopeAnswer | null) : null, form);
   const done = new Set(stageIds.filter((id) => {
     const v = current.get(id);
     return !questionApplies(running, id, gate) || (v !== undefined && v.status !== 'withdrawn');

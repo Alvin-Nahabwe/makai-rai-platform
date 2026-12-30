@@ -65,7 +65,7 @@ async function writeSeal(tx: TenantTx, ctx: OrgContext, actor: Actor, a: { proje
 
   const [{ at }] = await tx.$queryRaw<{ at: Date }[]>`SELECT date_trunc('milliseconds', transaction_timestamp()) AS at`;
   const running = await resolveRunningContentVersion(tx);
-  await assertStageHeldWhole(tx, await currentDecisionRows(tx, a.projectId, stage), running);
+  await assertStageHeldWhole(tx, await currentDecisionRows(tx, a.projectId, stage), running, a.projectId);
   const rows = await readStageRows(tx, a.projectId, stage);
   // Tombstones of the same snapshot: a field erased before sealing is sealed with its tombstone digest.
   const tombstones = (await tx.$queryRawUnsafe<{ r: TombstoneRow }[]>(SEAL_SOURCE_SQL.tombstones, ctx.orgId)).map((x) => x.r);
