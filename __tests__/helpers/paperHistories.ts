@@ -167,7 +167,7 @@ const histories = (Q: Asked): readonly PaperHistory[] => [
   before('older, accepted with no day', { [Q.check]: 'not_yet', [Q.check2]: 'partly' }, (fx, _p, f) => addAcceptedRisk(fx, f, {})),
   before('older, accepted with a day that passed', { [Q.check]: 'not_yet' }, (fx, _p, f) => addAcceptedRisk(fx, f, { lookAgainOn: '2026-01-31' })),
   before('older, accepted, one question on a newer finding', { [Q.check]: 'not_yet', [Q.check2]: 'partly' }, async (fx, p, f) => { await addAcceptedRisk(fx, f, {}); await answer(fx, p, Q.check, PROBLEM); }),
-  before('older, accepted and opened again', { [Q.check]: 'not_yet' }, async (fx, _p, f) => { await addAcceptedRisk(fx, f, {}); await addFindingEvent(fx, f, { kind: 'reopened' }); }),
+  before('older, accepted and opened again', { [Q.check]: 'not_yet', [Q.check2]: 'partly' }, async (fx, _p, f) => { await addAcceptedRisk(fx, f, {}); await addFindingEvent(fx, f, { kind: 'reopened' }); }),
   before('older, accepted and accepted again', { [Q.check]: 'not_yet' }, async (fx, p, f) => { await addAcceptedRisk(fx, f, {}); await addFindingEvent(fx, f, { kind: 'reopened' }); await decideOnFinding(fx, p, f); }),
 ];
 export const HISTORIES = historiesOf();

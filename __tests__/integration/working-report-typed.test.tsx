@@ -189,6 +189,17 @@ it('what is open stands above the questions that nobody answered, on page 1 and 
   expect(paper.indexOf('not due yet')).toBeLessThan(paper.indexOf('Recorded as done'));
 });
 
+it('an acceptance of a whole finding that ended is told once, with the first line of the finding', async () => {
+  const run = (name: string) => HISTORIES.find((h) => h.name === name)!.run(fx, p);
+  await run('raised by the team, accepted past its last day');
+  const facts = async () => (await report()).summary.nextSteps.flatMap((g) => g.items.map((i) => i.facts ?? []));
+  expect(await facts()).toEqual([[expect.stringMatching(/^It was accepted as a risk on .* That ended after .*, its last day\.$/)]]);
+  p = (await addProject(fx)).id;
+  await run('older, accepted and opened again');
+  const lines = (await facts()).flat().filter((l) => l.startsWith('This acceptance no longer holds. The finding was opened again on'));
+  expect(lines).toHaveLength(1);
+});
+
 describe('what was decided', () => {
   it('has the question, the last day and the reason', async () => {
     await stageIs(fx, p, 'testing');
@@ -235,7 +246,7 @@ it('"Doesn\'t apply" lists what the team stopped doing, with its reason', async 
   await decide(fx, p, 'Q-PP-15', 'no_longer_applies');
   const { summary: s, html, paper } = await report();
   expect(s.doesNotApply).toMatchObject([{ questionId: 'Q-PP-15', questionText: runningContent().questions.get('Q-PP-15')?.text, answer: null }]);
-  for (const text of [plain(html), paper]) { expect(text).toContain('The project stopped doing what this question is about.'); expect(text).toContain('Reason: The reason.'); }
+  for (const text of [plain(html), paper]) { expect(text).toContain('The team says that the project stopped doing what this question is about.'); expect(text).toContain('Reason: The reason.'); }
 });
 
 it('the end of a stage shows the first three of its open questions, problems first, and counts the rest', async () => {
@@ -257,4 +268,15 @@ it('content without types has none of these parts', async () => {
   const { summary: s } = await report();
   expect(Object.keys(s)).not.toEqual(expect.arrayContaining(['decided']));
   expect([s.notDue, s.toConfirm, s.nextSteps[0].section]).toEqual([undefined, undefined, undefined]);
+});
+
+it('content without types leaves out the questions that a "No" to personal data switches off, whatever the project form says', async () => {
+  await publishFixtureContent('0.0.3-fixture');
+  await stageIs(fx, p, 'testing');
+  await testDb.projectMetadata.updateMany({ where: { projectId: p }, data: { processesPersonalData: true } });
+  await gate(fx, p, 'no');
+  const { summary: s } = await report();
+  expect(s.mustHaves.flatMap((m) => m.questions.map((q) => q.questionId))).not.toContain('Q-PP-13');
+  await publishFixtureContent('0.0.8-fixture');
+  expect((await report()).summary.mustHaves.flatMap((m) => m.questions.map((q) => q.questionId))).toContain('Q-PP-13');
 });

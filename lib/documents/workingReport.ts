@@ -214,11 +214,11 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
       const older = view?.findings.find((x) => x.id === f.id);
       if (view !== null && f.source === 'item') continue;
       if (view !== null && older !== undefined && (f.state === 'accepted' || f.state === 'closed_accepted_risk')) {
-        decided.accepted.push({ id: f.id, stage: st, title: findingTitle(f, stage, snapOf(st)), facts: acceptanceLines(older, view.at, paperWithoutFields(snapOf(st)), true).lines });
+        decided.accepted.push({ id: f.id, stage: st, title: findingTitle(f, stage, snapOf(st)), facts: acceptanceLines(older, view.daysAsOf, paperWithoutFields(snapOf(st)), true).lines });
         continue;
       }
       // An acceptance of the whole finding that ended is told once, with the finding's first line.
-      let undone = view === null || older === undefined || older.acceptance === null ? [] : acceptanceLines(older, view.at, paperWithoutFields(snapOf(st))).lines;
+      let undone = view === null || older === undefined || older.acceptance === null ? [] : acceptanceLines(older, view.daysAsOf, paperWithoutFields(snapOf(st))).lines;
       const factsOnce = (): Pick<OpenItem, 'facts'> => { const facts = undone; undone = []; return facts.length === 0 ? {} : { facts }; };
       if (f.state !== 'open' && f.state !== 'closed_accepted_risk') continue;
       switch (f.source) {

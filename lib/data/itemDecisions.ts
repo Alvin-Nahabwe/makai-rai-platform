@@ -355,6 +355,7 @@ export async function recordException(ctx: OrgContext, actor: Actor, a: Exceptio
       if (chosen.some((c) => c.item.ruleBehind !== 'exception')) throw new ValidationFailed([{ field: 'kind', message: DECISION_REFUSALS.kindNotForItem }]);
       checkDays(req, eatDate(new Date()), M.grantedOnLater);
       await assertEvidenceLinkable(tx, projectId, req.evidenceId);
+      assertTypedFindings();
       return insertForEach(tx, ctx, actor, chosen, exceptionDetails(req), { requestId: req.requestId, digest });
     },
   });

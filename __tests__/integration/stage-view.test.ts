@@ -42,7 +42,7 @@ describe('every history reads the same from a draft, from a seal and on the page
     await h.run(fx, p);
     const view = await fromDraft(h.stage);
     const archived = (await testDb.project.findUniqueOrThrow({ where: { id: p } })).archivedAt !== null;
-    if (!archived) expect({ ...await fromSeal(h.stage), at: view.at }).toEqual(view);
+    if (!archived) expect({ ...await fromSeal(h.stage), at: view.at, daysAsOf: view.daysAsOf }).toEqual(view);
 
     const findings = (await listFindings(ctxFor(fx, 'viewer'), p)).filter((f) => f.stage === h.stage);
     expect(view.findings.map((f) => [f.id, f.state]).sort()).toEqual(findings.map((f) => [f.id, f.state]).sort());

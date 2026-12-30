@@ -66,11 +66,18 @@ export function questionLines(q: OpenQuestion, p: Paper, brief = false): Lines {
     out.push(boxesOf(q.found.last));
     say(q.unchecked && C.notCheckedSince, q.unfinished && C.unfinished);
   }
+  // What the version does not ask is said once, whatever number of checks print here.
+  const saidOnce = new Set(q.found === null ? [] : (q.asked ?? q.found.last.question)?.heldParts?.map((h) => h.sentence));
+  const checkOf = (a: PaperAnswer): Lines => { const { lines, sources } = boxesOf(a); return { lines: lines.filter((l) => !saidOnce.has(l)), sources }; };
+  if (q.little !== null && q.little.id !== q.latest.id) {
+    say(C.lastCheck(day(q.little.at)));
+    out.push(checkOf(q.little));
+  }
   // Under a decision the question is off the list, so nothing says that it is open, or since when.
   if (q.latest.withdrawn) say((q.state === 'open' ? C.withdrawnOpen : C.withdrawn)(day(q.latest.at)));
   else if (q.latest.id !== q.found?.last.id) {
     say(C.answer(wordOf(q.latest), day(q.latest.at)), q.noResult && C.noResult);
-    if (q.latest.result === 'too_little') out.push(boxesOf(q.latest));
+    if (q.latest.result === 'too_little') out.push(checkOf(q.latest));
   }
   if (!brief && q.state === 'open' && q.since !== null) say(C.since(day(q.since.at), q.since.because, q.since.stage === null ? null : stageWord(q.since.stage)));
   const stands = q.decision ?? q.part;
@@ -250,7 +257,7 @@ export function besideLines(questions: readonly OpenQuestion[], printedId: strin
   return joined([...out, ...(limit === null ? [] : [decisionLines(limit, p)])]);
 }
 
-/** The last acceptance of a whole finding: whole while it stands, or `brief`, and what undid it once it does not. `at`: the moment that the record is read as of. */
+/** The last acceptance of a whole finding: whole while it stands, or `brief`, and what undid it once it does not. `at`: the moment whose day a last day is compared with (`daysAsOf`). */
 export function acceptanceLines(f: PaperFinding, at: UtcInstant, p: Paper, brief = false): Lines {
   const a = f.acceptance;
   if (a === null) throw new Error(`documents: finding ${f.id} was never accepted`);
@@ -297,7 +304,7 @@ export function mitigationNotes(m: MitigationVersionView, p: Pick<Paper, 'text'>
 }
 /** A mitigation in one line, under a finding that is not open. `what`: its text as the document prints it. `status`: its word. */
 export const mitigationLine = (m: MitigationVersionView, what: string, status: string, overdue: boolean): string =>
-  C.mitigation(what.replace(/\.$/, ''), m.owner.name, day(m.dueDate), overdue ? `${status}, ${C.overdue}` : status);
+  C.mitigation(what, m.owner.name, day(m.dueDate), overdue ? `${status}, ${C.overdue}` : status);
 
 /** Where a question of a finding stands after work on it was recorded as done, at `doneAt`. */
 export function workLine(q: OpenQuestion, doneAt: UtcInstant): string {

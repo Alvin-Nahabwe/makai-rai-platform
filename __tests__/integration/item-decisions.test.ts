@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import cases from '@/__tests__/fixtures/findings/item-rule-cases.json';
 import { DECISION_FIELDS_COPY as M, DECISION_REFUSALS } from '@/lib/findings/decisionCopy';
-import { recordItemDecision } from '@/lib/data/itemDecisions';
+import { recordException, recordItemDecision } from '@/lib/data/itemDecisions';
 import { lockArea } from '@/lib/data/areaFindings';
 import { requestDigest } from '@/lib/data/idempotency';
 import { runningContent } from '@/lib/content/loader';
@@ -573,4 +573,16 @@ describe('two people at once', () => {
     await deciding;
     expect(done).toBe(true);
   });
+});
+
+it('neither a decision nor an exception is recorded while the questions in use have no types, on a question listed before', async () => {
+  const p = await open(RULE, { status: 'not_yet' }, 'testing');
+  const [item] = await itemsOf(fx, p.id);
+  await publishFixtureContent('0.0.3-fixture');
+  const items = [{ itemId: item.id, answerNumber: 1 }];
+  const actor = { userId: fx.members.owner.userId, role: 'owner' as const };
+  const x = { requestId: randomUUID(), items, body: BOXES.body, coverage: BOXES.coverage, covers: BOXES.covers, reference: BOXES.reference, decidedOn: BOXES.decidedOn, lastDay: null, noLastDay: true, evidenceId: null };
+  await expect(recordException(ctxFor(fx, 'owner'), actor, { ...x, projectId: p.id } as never, requestDigest(x))).rejects.toMatchObject({ status: 409, code: 'not_offered' });
+  await expect(decide(fx, p.id, RULE, 'no_longer_applies')).rejects.toMatchObject({ status: 409, code: 'not_offered' });
+  expect(await rows(p.id)).toEqual([]);
 });

@@ -174,3 +174,13 @@ describe('the layout of a card', () => {
     expect(await textOf(newer, 'model_card')).not.toContain(NEW);
   });
 });
+
+it('a row that a seal names and that is gone stops the document, and is not left out of it', async () => {
+  await stageIs(fx, p, 'testing');
+  await answer(fx, p, 'Q-PP-04', { status: 'done', result: 'concern' });
+  const { value: [d] } = await decide(fx, p, 'Q-PP-04', 'accepted');
+  const s = await seal(PRE);
+  await sealed(s);
+  await withTriggersDisabled('item_decisions', async () => { await testDb.itemDecision.deleteMany({ where: { id: d.id } }); });
+  await expect(sealed(s)).rejects.toThrow('that have no row');
+});

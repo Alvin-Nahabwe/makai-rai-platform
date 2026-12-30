@@ -10,6 +10,7 @@ import { resetDb, testDb } from '../helpers/db';
 import { answer, decide, stageIs } from '../helpers/itemSave';
 import { HISTORIES, Q } from '../helpers/paperHistories';
 import { addProject, buildOrg, ctxFor, type OrgFixture } from '../helpers/recordFixture';
+import { withTriggersDisabled } from '../helpers/triggers';
 
 /** The sentences that every document prints about an open question or a decision (FR-DOC-01), over the histories of `paperHistories.ts`. */
 let fx: OrgFixture;
@@ -49,7 +50,7 @@ describe('an open question', () => {
     p = (await addProject(fx)).id;
     expect(await block('a problem, then "Yes" with no result')).toEqual([...PROBLEM(), 'Not checked again since.', `Answer: "Done", on ${today()}.`, 'Result: not recorded.']);
     p = (await addProject(fx)).id;
-    expect(await block('a problem, then too little information')).toEqual([...PROBLEM(), `Answer: "Done", on ${today()}.`, 'What the comparison showed: The team had too little information to say.', 'What was missing: Not recorded', ...HELD]);
+    expect(await block('a problem, then too little information')).toEqual([...PROBLEM(), `Answer: "Done", on ${today()}.`, 'What the comparison showed: The team had too little information to say.', 'What was missing: Not recorded']);
     p = (await addProject(fx)).id;
     expect(await block('a problem, found again in a check that is not finished')).toEqual([...PROBLEM(), 'The check is not finished.']);
     p = (await addProject(fx)).id;
@@ -164,7 +165,7 @@ describe('a closed question', () => {
     ['"Not yet", withdrawn', undefined, () => [`The answer was withdrawn on ${today()}.`]],
     ['"Not yet", withdrawn, then a problem', 'unknown', () => [`The answer was withdrawn on ${today()}. The team answered "Done" on ${today()} and reported a problem. See MP-03.`]],
     ['something listed by mistake', undefined, () => [`Listed by mistake, recorded on ${today()} by ${fx.members.owner.name}.`, 'Reason: The reason.']],
-    ['something not done any more', undefined, () => [`No longer applies, recorded on ${today()} by ${OWNER()}.`, 'The project stopped doing what this question is about.', 'Reason: The reason.']],
+    ['something not done any more', undefined, () => [`No longer applies, recorded on ${today()} by ${OWNER()}.`, 'The team says that the project stopped doing what this question is about.', 'Reason: The reason.']],
     ['a waiver, then "Yes"', undefined, () => [`Settled: the team answered "Done" on ${today()}.`, `A waiver was recorded on ${today()}. It ended on ${today()}.`]],
   ])('%s', async (name, type, lines) => { expect(await closed(name, type)).toEqual(lines()); });
   it.each(HISTORIES.map((h) => h.name))('is called settled only where a clean result or a "Yes" closed it: %s', async (name) => {
@@ -316,7 +317,7 @@ describe('what a decision leaves of the lines about an open question', () => {
     await answer(fx, p, Q.general, { status: 'not_yet' });
     await decide(fx, p, Q.general, 'no_longer_applies', { decidedBy: { kind: 'outside_role', role: 'ethics_committee' }, deciderRole: null });
     expect(closedLines(one(await read('pre-processing')), paper).lines).toEqual([
-      `No longer applies, recorded on ${today()} by ${OWNER()}.`, 'The project stopped doing what this question is about.', 'Reason: The reason.', 'Decided by: Ethics committee',
+      `No longer applies, recorded on ${today()} by ${OWNER()}.`, 'The team says that the project stopped doing what this question is about.', 'Reason: The reason.', 'Decided by: Ethics committee',
       expect.stringMatching(/^Entered by .* as a decision of the ethics committee\./),
     ]);
   });
@@ -328,5 +329,67 @@ describe('what a decision leaves of the lines about an open question', () => {
   it('the day on which the project decided to bear its own risk prints where it was given', () => {
     const d = { id: 'd', kind: 'accepted', bearer: 'project', lastDay: '2099-06-30', decidedOn: '2026-12-01', decidedBy: { kind: 'outside_role', role: 'supervisor' }, deciderRole: null, enteredBy: { userId: 'u', name: 'Ada', formerMember: false }, enteredByRole: 'owner', receivedAt: '2026-12-02T08:00:00.000Z', texts: { reason: 'Small.' }, textsErased: null, evidence: null } as unknown as Parameters<typeof decisionLines>[0];
     expect(decisionLines(d, paper).lines).toContain('Decided on 1 Dec 2026.');
+  });
+});
+
+describe('what a reader of the paper needs beside the latest answer', () => {
+  const LITTLE = 'What the comparison showed: The team had too little information to say.';
+  it('a check that gave too little information is told with what was missing, also after a later "Not yet"', async () => {
+    await stageIs(fx, p, 'testing');
+    await answer(fx, p, Q.check, { status: 'done', result: 'too_little' });
+    await answer(fx, p, Q.check, { status: 'not_yet' });
+    const q = one(await read('pre-processing'));
+    expect(questionLines(q, paper).lines.slice(1)).toEqual([`The team last checked this on ${today()}.`, LITTLE, 'What was missing: Not recorded', ...HELD, `Answer: "Not yet", on ${today()}.`]);
+    expect(questionLines(q, paper, true).lines.slice(1)).toEqual([`The team last checked this on ${today()}.`, LITTLE, `Answer: "Not yet", on ${today()}.`]);
+    // The same after a problem; what the version does not ask is said once.
+    p = (await addProject(fx)).id;
+    const lines = await block('a problem, too little information, then "Not yet"');
+    expect(lines).toEqual([...PROBLEM(), `The team last checked this on ${today()}.`, LITTLE, 'What was missing: Not recorded', `Answer: "Not yet", on ${today()}.`]);
+  });
+  it('an exception for a part stands under its question, and says whether the rest is due', async () => {
+    expect(await block('an exception for a part')).toContain('An exception covers a part of this, with no last day. The rest is open.');
+    p = (await addProject(fx)).id;
+    await stageIs(fx, p, 'concept');
+    await answer(fx, p, Q.rule, { status: 'not_yet' });
+    await decide(fx, p, Q.rule, 'exception', { covers: 'part' });
+    expect(questionLines(one(await read('pre-processing')), paper).lines).toContain('An exception covers a part of this, with no last day. The rest is not due yet.');
+  });
+  it('a decision of a body outside the team is named as the team\'s own entry', async () => {
+    await run('a problem found');
+    await decide(fx, p, Q.check, 'accepted', { decidedBy: { kind: 'outside_role', role: 'ethics_committee' }, deciderRole: null });
+    expect(questionLines(one(await read('pre-processing')), paper).lines).toEqual(expect.arrayContaining([expect.stringMatching(/^Entered by .* as a decision of the ethics committee\. The platform does not record whether/)]));
+  });
+  it('an accepted problem that was not checked again does not read as open work', async () => {
+    await run('a problem found');
+    await decide(fx, p, Q.check, 'accepted');
+    await answer(fx, p, Q.check, { status: 'not_yet' });
+    const v = await read('pre-processing');
+    expect(v.questions[0].state).toBe('accepted');
+    expect(besideLines(v.questions, null, null, paper).lines.join('\n')).not.toContain('Not checked again since');
+  });
+  it('an older acceptance: its day has passed only once it is over, and in an archived project never after the archiving', async () => {
+    const v = await run('older, accepted with a day that passed');
+    const f = v.findings.find((x) => x.acceptance?.kind === 'older')!;
+    const day = (f.acceptance as { risk: { lookAgainOn: string } }).risk.lookAgainOn;
+    const said = (at: string) => acceptanceLines(f, at, paper).lines.join('\n').includes('That day has passed.');
+    expect([said(`${day}T09:00:00.000Z`), said(v.daysAsOf)]).toEqual([false, true]);
+    // Archived on that day.
+    await testDb.project.update({ where: { id: p }, data: { archivedAt: new Date() } });
+    await withTriggersDisabled('project_facts', async () => { await testDb.projectFact.updateMany({ where: { projectId: p, fact: 'archived' }, data: { at: new Date(`${day}T09:00:00.000Z`) } }); });
+    expect(said((await read('pre-processing')).daysAsOf)).toBe(false);
+  });
+  it('names a decision that is not kept as nobody\'s where a question left the version that is in use', async () => {
+    const r = await run('an exception without a letter, and the answer withdrawn');
+    expect(r.toConfirm.map((c) => c.questionId)).toEqual([Q.rule]);
+    const record = await withOrg(ctxFor(fx, 'owner'), (tx) => readDraftRecord(tx, p, { userId: fx.members.owner.userId, role: 'owner' }), { isolationLevel: 'RepeatableRead' });
+    const stage = draftSnapshot(record, 'mitigation_plan', 'pre-processing').chosen;
+    const own = stage.record!.own;
+    const questions = new Map([...own.questions].filter(([id]) => id !== Q.rule));
+    const lost = stageView({ ...stage, record: { ...stage.record!, own: { ...own, questions } } });
+    expect(lost?.toConfirm.map((c) => [c.questionId, c.why])).toEqual([[Q.rule, 'letter']]);
+  });
+  it.each([['Did it work?', 'Mitigation: Did it work? Assigned'], ['Retrain it.', 'Mitigation: Retrain it. Assigned'], ['Retrain it', 'Mitigation: Retrain it. Assigned']])('a mitigation keeps its own last mark: %s', (what, start) => {
+    const m = { owner: { name: 'Ada' }, dueDate: '2026-12-20' } as Parameters<typeof mitigationLine>[0];
+    expect(mitigationLine(m, what, 'planned', false)).toMatch(new RegExp(`^${start.replace(/[?.]/g, '\\$&')}`));
   });
 });

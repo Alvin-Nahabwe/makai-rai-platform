@@ -44,6 +44,8 @@ export interface OpenQuestion {
   tier: FindingTier | null; sentence: string; raised: PaperAnswer; latest: PaperAnswer;
   /** Of a problem: the answers that first and last reported it. */
   found: { first: PaperAnswer; last: PaperAnswer } | null;
+  /** The last check, where it gave too little information to say. */
+  little: PaperAnswer | null;
   /** Of a problem: the team answered since, and no check was made since. */
   unchecked: boolean;
   /** Of a problem: the latest answer reports it from a check that is not finished. */
@@ -88,7 +90,10 @@ export interface PaperProject {
   disputedNo: boolean;
 }
 export interface StageView {
-  at: UtcInstant; project: PaperProject;
+  at: UtcInstant;
+  /** The moment that last days are read as of: that of the record, or of the archiving. */
+  daysAsOf: UtcInstant;
+  project: PaperProject;
   /** By what is the matter, then must-haves first, then as the content orders them. */
   questions: OpenQuestion[];
   findings: PaperFinding[];
@@ -155,7 +160,7 @@ export function stageView(s: SnapshotStage): StageView | null {
     };
   });
 
-  return { at, project, questions, findings, limits, ...unansweredOf(s, record, project, questions) };
+  return { at, daysAsOf: project.archivedAt ?? at, project, questions, findings, limits, ...unansweredOf(s, record, project, questions) };
 }
 
 function projectOf(s: SnapshotStage, record: StageRecord): PaperProject {
@@ -190,6 +195,7 @@ function openQuestion(i: ManifestItem, own: readonly OwnAnswer[], input: ItemSta
   const [raised, latest] = [answer(i.answer.number), own[own.length - 1]];
   const { state, by, beside } = i.state;
   const reports = i.type === 'concern' ? own.filter((a) => a.number >= raised.number && a.result === 'concern') : [];
+  const lastCheck = own.findLast((a) => a.number >= raised.number && a.result !== null);
   const q = record.own.questions.get(i.question);
   const sentence = itemSentence(record.own, { type: i.type, questionId: i.question, semver: raised.semver });
   if (sentence === undefined) throw new Error(`documents: no content words item ${i.id} (${i.type}) of ${i.question}`);
@@ -200,6 +206,7 @@ function openQuestion(i: ManifestItem, own: readonly OwnAnswer[], input: ItemSta
     id: i.id, questionId: i.question, findingId: i.finding, type: i.type, state: state as OpenQuestion['state'], ruleBehind: i.ruleBehind, due: i.due,
     asked: q, tier: (q ?? raised.question)?.tier ?? null, sentence, raised, latest,
     found: reports.length === 0 ? null : { first: reports[0], last: reports[reports.length - 1] },
+    little: lastCheck?.result === 'too_little' ? lastCheck : null,
     unchecked: i.type === 'concern' && over === null && uncheckedSince(own, reports[reports.length - 1].number),
     unfinished: i.type === 'concern' && latest.status === 'partly' && latest.result === 'concern',
     noResult: latest.status === 'done' && latest.kind === 'examination' && latest.result === null,
@@ -270,13 +277,15 @@ function unansweredOf(s: SnapshotStage, record: StageRecord, project: PaperProje
   const now = [...mustHaves, ...others].map((q) => get(own.questions, q.questionId, 'question')).filter((q) => !s.derived.has(q.id) && !onList.has(q.id));
   const rest = asked.filter((q) => { const c = current.get(q.id); return (c === undefined || c.status === 'withdrawn') && !onList.has(q.id) && !now.includes(q); });
   const without = new Set(questions.flatMap((q) => { const d = q.state === 'exception' ? q.decision : q.part; return d !== null && d !== undefined && d.evidence === null ? [q.questionId] : []; }));
-  const toConfirm = toConfirmOf(own, asked.flatMap((q) => {
+  // An exception can stand on a question that a later version asks no more.
+  const lost = questions.filter((q) => without.has(q.questionId) && q.asked === undefined).map((q) => ({ questionId: q.questionId, text: q.raised.question?.text ?? q.sentence, kind: 'shortfall' as const, evidenceCount: 0 }));
+  const toConfirm = toConfirmOf(own, [...asked.flatMap((q) => {
     const d = s.decisions.get(q.id);
     // An exception outlives the answer it was recorded beside.
     if (d === undefined || d.row.status === null || d.row.status === 'withdrawn') return without.has(q.id) ? [{ questionId: q.id, text: q.text, kind: 'shortfall' as const, evidenceCount: 0 }] : [];
     const open = answerHasParts(q, d.row.status) && q.answerParts?.some((x) => x.id === 'result') === true && d.row.partCodes?.result === undefined;
     return [{ questionId: q.id, text: q.text, kind: d.row.status === 'done' ? 'done' as const : 'shortfall' as const, evidenceCount: d.evidence.length, ...(open && { resultOpen: true as const }) }];
-  }), without);
+  }), ...lost], without);
   const waits = (q: LoadedQuestion) => q.due !== undefined && !duePassed(q.due, { stage: developmentStage, dataCollectionStarted: project.dataCollectionStarted });
   return { unanswered: { now, later: rest.filter(waits), noMoment: rest.filter((q) => !waits(q)) }, toConfirm };
 }

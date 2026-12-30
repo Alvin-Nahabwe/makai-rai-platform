@@ -17,6 +17,8 @@ export const OPEN_COPY = Object.freeze({
   unfinished: 'The check is not finished.',
   answer: (word: string, day: string): string => `Answer: "${word}", on ${day}.`,
   noResult: 'Result: not recorded.',
+  /** Over what a check with too little information said, where a later answer says nothing of a check. */
+  lastCheck: (day: string): string => `The team last checked this on ${day}.`,
   withdrawnOpen: (day: string): string => `The answer was withdrawn on ${day}. This stays open until the question is answered again.`,
   since: (day: string, because: 'stage' | 'no_stage' | 'data', stage: string | null): string => (because === 'no_stage'
     ? `Counts as open since ${day}, because the project form gives no development stage since then.`
@@ -47,7 +49,7 @@ export const OPEN_COPY = Object.freeze({
   until: (what: string): string => `Until then: ${what}`,
   bringBack: (what: string): string => `To be examined after all if: ${what}`,
   noLonger: (day: string, who: string): string => `No longer applies, recorded on ${day} by ${who}.`,
-  stopped: 'The project stopped doing what this question is about.',
+  stopped: 'The team says that the project stopped doing what this question is about.',
   byMistake: (day: string, who: string): string => `Listed by mistake, recorded on ${day} by ${who}.`,
   limit: (day: string): string => `The team recorded on ${day} that this cannot be found out any more.`,
   unknown: (what: string): string => `What stays unknown: ${what}`,
@@ -126,7 +128,7 @@ export const OPEN_COPY = Object.freeze({
     /** A finding with no question on the list: its own state stands there. */
     finding: (state: string): string => `The finding it was for: ${state}.`,
   }),
-  mitigation: (what: string, name: string, day: string, status: string): string => `Mitigation: ${what}. Assigned to ${name}, due ${day}, ${status}.`,
+  mitigation: (what: string, name: string, day: string, status: string): string => `Mitigation: ${/[.?!]$/.test(what) ? what : `${what}.`} Assigned to ${name}, due ${day}, ${status}.`,
   overdue: 'overdue',
   dependsOn: (who: string, day: string | null): string => `Depends on: ${who}${day === null ? '' : `, asked on ${day}`}`,
   confirmed: (who: string, day: string): string => `Confirmed by ${who}, on ${day}, that this work was done.`,

@@ -141,7 +141,7 @@ function openFinding(f: PaperFinding, v: StageView, t: StageTools): Lines {
 /** A finding from before findings had types, or one raised by hand: today's lines, where a report came from, what became of its acceptance, and the questions that stand on newer findings. */
 function olderFinding(f: PaperFinding, v: StageView, t: StageTools): Lines {
   const moved = f.moved.length === 0 || f.acceptance !== null ? said() : said(P.movedSince(f.moved.map((m) => C.movedOne(m.question, day(m.at))).join(', ')));
-  return joined([{ lines: [t.title(f.sealed)], sources: t.titleSources(f.sealed) }, reportedLines(f, t), t.olderBody(f.sealed), moved, f.acceptance === null ? said() : acceptanceLines(f, v.at, t)]);
+  return joined([{ lines: [t.title(f.sealed)], sources: t.titleSources(f.sealed) }, reportedLines(f, t), t.olderBody(f.sealed), moved, f.acceptance === null ? said() : acceptanceLines(f, v.daysAsOf, t)]);
 }
 function reportedLines({ id, sealed: { reported: r } }: PaperFinding, t: StageTools): Lines {
   if (r === undefined) return said();
