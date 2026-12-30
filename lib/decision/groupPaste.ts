@@ -1,0 +1,22 @@
+import type { GroupRow } from '@/lib/decision/groupRows';
+
+/** What only the rows in the form need (components/decision/GroupRows.tsx), apart from what every page with the form loads. */
+export const BOXES = ['group', 'cases', 'figure'] as const;
+export const EMPTY: GroupRow = { group: '', cases: '', figure: '' };
+
+/**
+ * Lines or columns pasted into the box `box` of row `at`, as from a spreadsheet: a line for each row, from that box to the right. They
+ * fill the boxes there when all of these are empty, and are new rows below when one is not, so that nothing typed is replaced. What has
+ * no box stays in the last one. Null for a single value, which the browser pastes. `last` is the last row that was filled.
+ */
+export function pasteRows(rows: readonly GroupRow[], at: number, box: (typeof BOXES)[number], text: string): { rows: GroupRow[]; last: number } | null {
+  const lines = text.replace(/\r\n?/g, '\n').replace(/\n+$/, '').split('\n').map((l) => l.split('\t'));
+  if (text.trim() === '' || (lines.length === 1 && lines[0].length === 1)) return null;
+  const from = BOXES.indexOf(box);
+  const boxOf = (column: number): (typeof BOXES)[number] => BOXES[Math.min(from + column, BOXES.length - 1)];
+  const put = (row: GroupRow, cells: readonly string[]): GroupRow => cells.reduce((r, c, k) => ({ ...r, [boxOf(k)]: `${r[boxOf(k)]} ${c}`.trim() }), row);
+  const free = lines.every((cells, i) => cells.every((_, k) => (rows[at + i] ?? EMPTY)[boxOf(k)].trim() === ''));
+  if (!free) return { rows: [...rows.slice(0, at + 1), ...lines.map((cells) => put(EMPTY, cells)), ...rows.slice(at + 1)], last: at + lines.length };
+  const filled = lines.map((cells, i) => put(rows[at + i] ?? EMPTY, cells));
+  return { rows: [...rows.slice(0, at), ...filled, ...rows.slice(at + lines.length)], last: at + lines.length - 1 };
+}

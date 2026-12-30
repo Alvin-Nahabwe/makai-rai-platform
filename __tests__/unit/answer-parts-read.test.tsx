@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { DecisionHistoryList, type HistoryEntry } from '@/components/decision/DecisionHistoryList';
+import { reportClientError } from '@/lib/client/reportClientError';
 import { ConflictView } from '@/components/decision/ConflictView';
 import { ReadingDecision } from '@/components/question/ReadingDecision';
 import { previewParts } from '@/components/review/reviewText';
@@ -14,6 +15,8 @@ import { PART_ROWS_COPY } from '@/lib/question/parts/copy';
 import { buildStageRows } from '@/lib/question/stageList';
 import type { DecisionVersionView } from '@/types/api';
 import type { AnswerParts } from '@/types/record';
+
+vi.mock('@/lib/client/reportClientError', () => ({ reportClientError: vi.fn() }));
 
 /** Where an answer is read (FR-DEC-04, FR-DEC-08): its history, the reader's card, a conflict, the stage list and the review of a stage. */
 const BEFORE = '0.0.3-fixture';   // no question has parts
@@ -212,11 +215,11 @@ describe('a conflict', () => {
     expect(choice('Q-IP-04', 'result', 'concern', LATER)).not.toBe(choice('Q-IP-04', 'result', 'concern'));
   });
   it('says so when the page does not have the version the saved answer was given under', () => {
-    const said = vi.spyOn(console, 'error').mockImplementation(() => {});
     const h = renderToStaticMarkup(<ConflictView current={CONCERN} mine={mine({ codes: { result: 'concern' }, texts: {} })} viewerId="u-me" question={panelQuestion(q('Q-IP-04'))} currentQuestion={{}}
       onSaveMine={() => {}} onEditMine={() => {}} onDiscard={() => {}} />);
     expect(text(h.split('<h4>')[1])).toContain(PART_ROWS_COPY.unreadable);
-    said.mockRestore();
+    // The view runs in the browser, whose console nobody reads: the server is told.
+    expect(vi.mocked(reportClientError).mock.calls.map(([r]) => [r.kind, (r.error as Error).name])).toContainEqual(['error', 'AnswerPartsUnreadable']);
   });
   it('a saved answer from before there were parts gets none', () => {
     const h = view(OLD, mine({ codes: { result: 'concern' }, texts: {} }), BEFORE).split('<h4>');

@@ -3,11 +3,14 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { type ReactElement, useState } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { ChangedSince } from '@/components/decision/ChangedSince';
+import { AnswerPartFields } from '@/components/decision/AnswerPartFields';
+import { fieldTarget } from '@/components/decision/DecisionFields';
 import { GroupRows } from '@/components/decision/GroupRows';
 import { exportAnswerParts } from '@/lib/export/answerParts';
+import { pasteRows } from '@/lib/decision/groupPaste';
 import { isSmall, readGroups, tidyGroups } from '@/lib/decision/groupRows';
 import { groupWords } from '@/lib/decision/groupWords';
-import { PART_MESSAGES } from '@/lib/decision/copy';
+import { PART_MESSAGES, reasonCount } from '@/lib/decision/copy';
 import { DECISION_FORM_COPY } from '@/lib/decision/form/copy';
 import { parseParts, partsToSend } from '@/lib/decision/parts';
 import { allPartLines, onePartLine } from '@/lib/documents/answerParts';
@@ -26,14 +29,15 @@ describe('the groups that a check compared (FR-DEC-01)', () => {
     expect(tidyGroups('\t\t\n \t \t ')).toBe('');
     expect(tidyGroups('\t12\t')).toBe('\t12\t');
     expect(readGroups('A\t1\t0.5\textra')).toEqual([{ group: 'A', cases: '1', figure: '0.5 extra' }]);
-    for (const [typed, stored] of [['1 204', '1204'], ['12,34', '12,34'], ['<10', 'fewer than 10'], ['Fewer than  10', 'fewer than 10'], ['less than 10', 'fewer than 10'], ['about 40', 'about 40']]) {
+    for (const [typed, stored] of [['1 204', '1204'], ['12,34', '12,34'], ['<10', 'fewer than 10'], ['Fewer than  10', 'fewer than 10'], ['less than 10', 'fewer than 10'], ['about 40', 'about 40'],
+      ['<5', 'fewer than 5'], ['under 3', 'fewer than 3'], ['fewer than 11', 'fewer than 11'], ['123,456,789', '123456789'], ['1 000 000 000', '1 000 000 000']]) {
       expect(tidyGroups(`A\t${typed}\t`), typed).toBe(`A\t${stored}\t`);
     }
   });
 
   it('are small under 10 cases', () => {
-    for (const n of ['0', '1', '9', ' 9 ', '09', '<10', 'fewer than 10']) expect(isSmall(n), n).toBe(true);
-    for (const n of ['', '10', '1,009', '1 000', 'nine']) expect(isSmall(n), n).toBe(false);
+    for (const n of ['0', '1', '9', ' 9 ', '09', '<10', 'fewer than 10', '<5', 'less than 4']) expect(isSmall(n), n).toBe(true);
+    for (const n of ['', '10', '1,009', '1 000', 'nine', '٧', 'fewer than 11']) expect(isSmall(n), n).toBe(false);
   });
 
   it('are what a save sends and stores, and rows that nobody filled are not sent', () => {
@@ -46,9 +50,15 @@ describe('the groups that a check compared (FR-DEC-01)', () => {
     expect(parseParts(parts('\t120\t0.8'), q, 'done')).toEqual({ parts: parts('\t120\t0.8') });
   });
 
-  it('are refused by name when a number of cases is no number', () => {
-    expect(parseParts({ codes: {}, texts: { groups: 'Women\t120\t0.8\nMen\tabout 40\t0.7\n\tmany\t' } }, q, 'done')).toEqual({ errors: [
-      { field: 'parts.groups', message: PART_MESSAGES.groupCases('Which groups did you compare?', 'about 40') }] });
+  it('are refused when a number of cases is no number, with every such number as it was typed', () => {
+    const refused = (groups: string) => parseParts({ codes: {}, texts: { groups } }, q, 'done');
+    expect(refused('Women\t120\t0.8\nMen\tabout 40\t0.7\n\tmany\t')).toEqual({ errors: [
+      { field: 'parts.groups', message: PART_MESSAGES.groupCases('Which groups did you compare?', ['about 40', 'many']) }] });
+    expect(PART_MESSAGES.groupCases('Groups', ['about 40', 'many'])).toBe('Under "Groups", type each number of cases in digits, such as 120, with at most nine digits, or type “fewer than 10”. You typed “about 40”, “many”.');
+    expect(PART_MESSAGES.groupCases('Groups', ['a', 'b', 'c', 'd', 'e'])).toMatch(/You typed “a”, “b”, “c” and 2 more\.$/);
+    expect(PART_MESSAGES.groupCases('Groups', ['x'.repeat(50)])).toContain(`“${'x'.repeat(40)}…”`);
+    expect(JSON.stringify(refused('All\t1 000 000 000\t'))).toContain('You typed “1 000 000 000”.');
+    expect(refused('Children\t<5\t')).toEqual({ parts: { codes: {}, texts: { groups: 'Children\tfewer than 5\t' } } });
   });
 
   it('print in a document without the number or the figure of a small group, and on a screen as typed', () => {
@@ -59,6 +69,13 @@ describe('the groups that a check compared (FR-DEC-01)', () => {
     expect(allPartLines(a).lines).toContain(printed);
     expect(partRows({ status: 'done', parts: { codes: {}, texts: { groups: STORED } }, partTextsErased: null }, q as never).find((r) => r.id === 'groups')?.value)
       .toBe('Women (1204 cases): sensitivity 0.81\nRefugees (7 cases): 0.42\nMen (number of cases not recorded): 0.79');
+  });
+
+  it('print a figure only beside a number that can be read', () => {
+    for (const n of ['7 people', '٧', 'nine', '1234567890']) expect(groupWords(`Refugees\t${n}\t0.42`, true), n).toBe('Refugees (number of cases cannot be read): figure not printed');
+    expect(groupWords('Refugees\t7 people\t', true)).toBe('Refugees (number of cases cannot be read): no figure recorded');
+    expect(groupWords('Refugees\t<5\t0.42', true)).toBe('Refugees (fewer than 10 cases): figure not printed');
+    expect(groupWords('Refugees\t<5\t0.42', false)).toBe('Refugees (fewer than 5 cases): 0.42');
   });
 
   it('left empty read as not recorded', () => {
@@ -80,6 +97,18 @@ describe('the groups that a check compared (FR-DEC-01)', () => {
     render(<ChangedSince outdated="" value={{ status: 'done', sinceTyped: { outdated: false, lost: [], lostParts: [{ id: 'groups', part: 'Groups', text: STORED }] } }} />);
     expect(document.querySelector('.answer-parts__lost')?.textContent).toContain('Refugees (7 cases): 0.42\nMen (number of cases not recorded): 0.79');
     cleanup();
+  });
+
+  it('pasted from a spreadsheet fill the boxes from where they were pasted, and replace nothing', () => {
+    const none = readGroups('');
+    expect(pasteRows(none, 0, 'group', 'Women\t412\t0.91\r\nMen\t530\t0.88\r\n')).toEqual({ rows: readGroups('Women\t412\t0.91\nMen\t530\t0.88'), last: 1 });
+    // A column of numbers beside names that are there already.
+    expect(pasteRows(readGroups('Women\t\t\nMen\t\t'), 0, 'cases', '412\n530\n')).toEqual({ rows: readGroups('Women\t412\t\nMen\t530\t'), last: 1 });
+    // A box in the way: new rows, below the one it was pasted in.
+    expect(pasteRows(readGroups('Women\t412\t\nMen\t530\t'), 0, 'group', 'Boys\t12\nGirls\t14')).toEqual({ rows: readGroups('Women\t412\t\nBoys\t12\t\nGirls\t14\t\nMen\t530\t'), last: 2 });
+    // More columns than boxes: nothing is dropped.
+    expect(pasteRows(none, 0, 'cases', '412\t0.91\t0.88 to 0.94')).toEqual({ rows: readGroups('\t412\t0.91 0.88 to 0.94'), last: 0 });
+    for (const one of ['Women', 'Women\n', '', '\n\t\n']) expect(pasteRows(none, 0, 'group', one), JSON.stringify(one)).toBeNull();
   });
 
   it('leave the platform as rows in the team export', () => {
@@ -113,12 +142,78 @@ describe('the rows of groups in the form', () => {
     expect(last).toBe('Women\t\t');
   });
 
-  it('say that a small group prints without its number and figure, and take the number', () => {
+  it('say that a small group prints without its number and figure once the number is typed, and take it', () => {
     render(<Held start={'Women\t12\t0.8'} />);
-    expect(screen.queryByText(C.small)).toBeNull();
+    const said = () => row(1).getByRole('status').textContent;
+    fireEvent.change(box(1, C.cases), { target: { value: '1' } });
+    expect(said()).toBe('');
+    fireEvent.change(box(1, C.cases), { target: { value: '120' } });
+    fireEvent.blur(box(1, C.cases));
+    expect(said()).toBe('');
     fireEvent.change(box(1, C.cases), { target: { value: '7' } });
-    expect(row(1).getByRole('status').textContent).toBe(C.small);
-    expect(document.getElementById(box(1, C.cases).getAttribute('aria-describedby') ?? '')?.textContent).toBe(C.small);
+    fireEvent.blur(box(1, C.cases));
+    expect(said()).toBe(C.small('Women'));
+    expect(document.getElementById(box(1, C.cases).getAttribute('aria-describedby') ?? '')?.textContent).toBe(C.small('Women'));
     expect(last).toBe('Women\t7\t0.8');
+  });
+
+  it('remove the row that was asked for and leave the others as they are', () => {
+    render(<Held start={'Women\t12\t0.8\nMen\t30\t0.7\nBoys\t15\t0.6'} />);
+    fireEvent.click(screen.getByRole('button', { name: C.removeOf('Men') }));
+    expect(last).toBe('Women\t12\t0.8\nBoys\t15\t0.6');
+    expect(document.activeElement).toBe(box(1, C.group));
+  });
+
+  it('keep all that is typed, and count it as the other texts are counted', () => {
+    render(<Held start={'Women\t12\t0.8'} />);
+    for (const label of [C.group, C.cases, C.figure]) expect(box(1, label).maxLength, label).toBe(-1);
+    expect(screen.getByText(reasonCount(12)).className).toBe('ui-count');
+    fireEvent.change(box(1, C.group), { target: { value: 'x'.repeat(4_000) } });
+    expect(screen.getByText(reasonCount(4_007)).className).toBe('ui-count ui-count--over');
+  });
+
+  it('take a table that is pasted, with the focus in its last row', () => {
+    render(<Held start="" />);
+    expect(fireEvent.paste(box(1, C.group), { clipboardData: { getData: () => 'Women\t412\t0.91\nRefugees\t7\t0.42' } })).toBe(false);
+    expect(last).toBe('Women\t412\t0.91\nRefugees\t7\t0.42');
+    expect(document.activeElement).toBe(box(2, C.group));
+    expect(row(2).getByRole('status').textContent).toBe(C.small('Refugees'));
+    // A single value is the browser's to paste.
+    expect(fireEvent.paste(box(1, C.group), { clipboardData: { getData: () => 'Women' } })).toBe(true);
+  });
+
+  it('go to the next box on Enter, and never save the answer by it', () => {
+    render(<Held start={'Women\t12\t0.8\nMen\t30\t0.7'} />);
+    box(1, C.figure).focus();
+    expect(fireEvent.keyDown(box(1, C.figure), { key: 'Enter' })).toBe(false);
+    expect(document.activeElement).toBe(box(2, C.group));
+    fireEvent.keyDown(box(2, C.group), { key: 'Enter' });
+    expect(document.activeElement).toBe(box(2, C.cases));
+    fireEvent.keyDown(box(2, C.figure), { key: 'Enter' });
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: C.add }));
+    expect(last).toBe('Women\t12\t0.8\nMen\t30\t0.7');
+  });
+
+  const field = (groups: string, extra: { errors?: { field: string; message: string }[]; disabled?: boolean } = {}) => render(
+    <AnswerPartFields parts={q.answerParts!} value={{ codes: {}, texts: { groups } }} errors={extra.errors ?? []} disabled={extra.disabled ?? false} prints={undefined} onChange={() => {}} />);
+
+  it('are what the form shows for this part, with a refused number marked and led to', () => {
+    const typed = 'Women\t120\t\nMen\tabout 40\t\nOther\tmany\t';
+    field(typed, { errors: [{ field: 'parts.groups', message: 'Type a number.' }] });
+    expect(box(1, C.cases).getAttribute('aria-invalid')).toBeNull();
+    for (const n of [2, 3]) {
+      expect(box(n, C.cases).getAttribute('aria-invalid')).toBe('true');
+      expect(document.getElementById(box(n, C.cases).getAttribute('aria-describedby') ?? '')?.textContent).toBe('Type a number.');
+    }
+    expect(fieldTarget('parts.groups', q as never, typed)).toBe(box(2, C.cases).id);
+    expect(fieldTarget('parts.groups', q as never, 'Women\t120\t')).toBe(box(1, C.group).id);
+  });
+
+  it('are closed while the form is', () => {
+    field('Women\t12\t\nMen\t30\t', { disabled: true });
+    const group = screen.getByRole('group', { name: 'Which groups did you compare?' });
+    const controls = [...group.querySelectorAll<HTMLInputElement | HTMLButtonElement>('input, button')];
+    expect(controls).toHaveLength(9);
+    expect(controls.every((c) => c.disabled)).toBe(true);
   });
 });

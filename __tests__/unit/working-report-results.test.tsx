@@ -18,7 +18,7 @@ const TAKEN = '2026-12-30T08:00:00.000Z';
 const user = { userId: 'u1', name: 'Amina N.', formerMember: false };
 
 type Saved = { id?: string; status?: DecisionStatus; codes?: Record<string, string> | null; erased?: boolean; under?: typeof NOW };
-function report({ id = 'Q-IP-04', status = 'done', codes = null, erased = false, under = NOW, today = NOW, open = false }: Saved & { today?: typeof NOW; open?: boolean }) {
+function report({ id = 'Q-IP-04', status = 'done', codes = null, erased = false, under = NOW, today = NOW, open = false, area = false }: Saved & { today?: typeof NOW; open?: boolean; area?: boolean }) {
   const question = NOW.questions.get(id)!;
   const decision = {
     row: {
@@ -30,8 +30,9 @@ function report({ id = 'Q-IP-04', status = 'done', codes = null, erased = false,
   } as unknown as SealedDecision;
   const stages = Object.fromEntries(STAGES.map((stage) => [stage, {
     stage, seal: { kind: 'draft', key: `draft:${stage}`, takenAt: TAKEN, enteredByPeople: 1, openReview: null, lastSealedReview: null }, preparedFor: null,
-    manifest: {}, decisions: new Map(stage === question.stage ? [[id, decision]] : []), derived: new Map(), lines: [],
-    findings: open && stage === question.stage ? [{ finding: { id: 'f1', stage, source: 'shortfall', state: 'open', questionId: id, decisionVersionId: 'dv1', riskArea: null, title: null, description: null, raisedAt: TAKEN }, mitigations: [], acceptedRisk: null }] : [],
+    manifest: {}, decisions: new Map(stage === question.stage ? [[id, decision]] : []), derived: new Map(),
+    lines: area && stage === question.stage ? [{ id: 'l1', areaFindingId: 'f1', questionId: id, decisionVersionId: 'dv1', status: 'short' }] : [],
+    findings: open && stage === question.stage ? [{ finding: { id: 'f1', stage, source: area ? 'area' : 'shortfall', state: 'open', questionId: area ? null : id, decisionVersionId: area ? null : 'dv1', riskArea: area ? question.primaryArea : null, title: null, description: null, raisedAt: TAKEN }, mitigations: [], acceptedRisk: null }] : [],
   } as unknown as SnapshotStage]));
   return buildWorkingReportSummary({
     takenAt: TAKEN, stages, stagesWithAnswers: [question.stage], contents: new Map([['cv1', under]]), project: { name: 'P', description: null, metadata: {} }, organisationName: 'Org', today: '2026-12-30',
@@ -60,6 +61,8 @@ describe('the result on the first page of the working report', () => {
     const screen = flat(renderToStaticMarkup(createElement(Summary, { summary: s, base: '/p', headingId: 'h' })));
     for (const [name, t] of [['screen', screen], ['print', flat(renderToStaticMarkup(page))], ['text', flat(plainText)]]) expect(t.split(sentence('concern')), name).toHaveLength(2);
     expect(report({ status: 'not_yet', open: true }).nextSteps[0].items[0]).not.toHaveProperty('result');
+    // A line of an area finding says it too.
+    expect(report({ status: 'partly', codes: { result: 'concern' }, open: true, area: true }).nextSteps.flatMap((g) => g.items).map((i) => [i.itemId, i.result])).toEqual([['l1', sentence('concern')]]);
   });
 
   it('an answer that was asked for a result prints one where today\'s question does not ask, and no line where it has none', () => {

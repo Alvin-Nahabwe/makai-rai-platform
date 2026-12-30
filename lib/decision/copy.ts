@@ -174,7 +174,11 @@ export const PART_MESSAGES = Object.freeze({
   notInList: (label: string) => `Choose an answer from the list under "${label}".`,
   tooLong: (label: string, n: number) => `Your text under "${label}" is ${count(n)} characters. The limit is 4,000.`,
   notStorable: (label: string) => `Your text under "${label}" contains a character that cannot be stored. Remove it and try again.`,
-  groupCases: (label: string, typed: string) => `Under "${label}", type the number of cases as a whole number, such as 120, or “fewer than 10”. You typed “${typed}”.`,
+  /** `typed`: every number that was refused, as it was typed. */
+  groupCases: (label: string, typed: readonly string[]) => {
+    const shown = typed.slice(0, 3).map((t) => `“${Array.from(t).length > 40 ? `${Array.from(t).slice(0, 40).join('')}…` : t}”`);
+    return `Under "${label}", type each number of cases in digits, such as 120, with at most nine digits, or type “fewer than 10”. You typed ${shown.join(', ')}${typed.length > 3 ? ` and ${count(typed.length - 3)} more` : ''}.`;
+  },
   onlyAfterTooLittle: (label: string) => `"${label}" goes only with the answer that there was too little information.`,
 });
 

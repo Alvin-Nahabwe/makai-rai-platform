@@ -16,6 +16,7 @@ import { declaredDateFromParts } from '@/lib/decision/rules';
 import type { DecisionDraft } from '@/lib/question/draft';
 import type { PanelQuestion } from '@/lib/question/panelQuestion';
 import { carryTicks } from '@/lib/question/changedSince';
+import { reportClientError } from '@/lib/client/reportClientError';
 import { partRows } from '@/lib/question/partRows';
 import { PART_ROWS_COPY } from '@/lib/question/parts/copy';
 import type { DecisionVersionView } from '@/types/api';
@@ -80,9 +81,12 @@ function Column({ title, rows, other }: { title: string; rows: readonly Row[]; o
   );
 }
 
+/** What a stored answer holds and its version does not explain. The view shows a row for it; the server is told once for a page. */
+const reportUnreadable = (what: string): void => reportClientError({ kind: 'error', error: Object.assign(new Error(what), { name: 'AnswerPartsUnreadable' }) });
+
 /** The parts of one side, as rows. */
 const rowsOfParts = (v: Parameters<typeof partRows>[0], question: ConflictViewProps['question']): Row[] =>
-  partRows(v, question).map((r) => ({ key: `part:${r.id}`, label: r.label, value: r.value, same: r.code ?? seen(r.value) }));
+  partRows(v, question, reportUnreadable).map((r) => ({ key: `part:${r.id}`, label: r.label, value: r.value, same: r.code ?? seen(r.value) }));
 
 /** A text as a person sees it: the same letters typed another way, or a space at an end, are no difference. */
 const seen = (text: string): string => text.normalize('NFC').trim();

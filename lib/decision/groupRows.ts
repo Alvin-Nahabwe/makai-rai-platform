@@ -6,7 +6,6 @@ export type GroupRow = { group: string; cases: string; figure: string };
 
 /** Under this size a figure can point to a person, so a document says "fewer than 10" in place of the number and leaves the figure out. */
 const SMALL = 10;
-const FEWER = 'fewer than 10';
 
 /** What no box can hold, because it separates the boxes and the groups. */
 export const oneLine = (s: string): string => s.replace(/[\t\r\n]/g, ' ');
@@ -17,19 +16,20 @@ export function readGroups(text: string): GroupRow[] {
 }
 export const writeGroups = (rows: readonly GroupRow[]): string => rows.map((r) => [r.group, r.cases, r.figure].join('\t')).join('\n');
 
-/** A number of cases as it is stored: its digits, "fewer than 10", or as typed where it is neither. */
+/** A number of cases as it is stored: its digits, at most nine; "fewer than" and a number up to 10; or as typed where it is neither. */
 function cases(typed: string): string {
   const s = clean(typed);
-  if (/^(<|(fewer|less) than|under) ?10$/i.test(s)) return FEWER;
-  return /^\d{1,3}([ ,]\d{3})+$/.test(s) ? s.replace(/[ ,]/g, '') : s;
+  const few = /^(?:<|(?:fewer|less) than|under) ?(10|[1-9])$/i.exec(s);
+  if (few !== null) return `fewer than ${few[1]}`;
+  const digits = /^\d{1,3}([ ,]\d{3})+$/.test(s) ? s.replace(/[ ,]/g, '') : s;
+  return /^\d{1,9}$/.test(digits) ? digits : s;
 }
-export const isCount = (stored: string): boolean => stored === FEWER || /^\d{1,9}$/.test(stored);
-export const isSmall = (typed: string): boolean => { const s = cases(typed); return s === FEWER || (isCount(s) && Number(s) < SMALL); };
+export const isCount = (stored: string): boolean => /^(\d{1,9}|fewer than (10|[1-9]))$/.test(stored);
+export const isSmall = (typed: string): boolean => { const s = cases(typed); return isCount(s) && (s.startsWith('fewer') || Number(s) < SMALL); };
+/** A number that a save refuses. */
+export const isWrong = (typed: string): boolean => { const s = cases(typed); return s !== '' && !isCount(s); };
 
 /** The typed rows as they are stored and compared: without the empty ones, and '' when none is filled. */
 export function tidyGroups(text: string): string {
   return writeGroups(readGroups(text).map((r) => ({ group: clean(r.group), cases: cases(r.cases), figure: clean(r.figure) })).filter((r) => r.group + r.cases + r.figure !== ''));
 }
-
-/** Room for a name and a figure. */
-export const GROUP_MAX = { group: 200, cases: 20, figure: 400 } as const;

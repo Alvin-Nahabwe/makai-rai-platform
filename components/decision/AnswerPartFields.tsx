@@ -6,6 +6,7 @@ import { RadioCards } from '@/components/ui/RadioCards';
 import { TextArea } from '@/components/ui/TextArea';
 import { reasonCount } from '@/lib/decision/copy';
 import { DECISION_FORM_COPY } from '@/lib/decision/form/copy';
+import { partId as idOf, partTarget } from '@/lib/decision/form/partTarget';
 import { REASON_MAX } from '@/lib/decision/rules';
 import type { NotApplicablePrints } from '@/lib/documents/notApplicablePrints';
 import type { LostPart } from '@/lib/question/changedSince';
@@ -15,13 +16,6 @@ import type { AnswerParts, CalendarDate, FieldError } from '@/types/record';
 import '@/components/question/workspaceStyles';
 
 const C = DECISION_FORM_COPY.parts;
-const idOf = (part: string): string => `decision-part-${part}`;
-
-/** The control of a part that a link in the error summary leads to: the text box, or the first choice. */
-export function partTarget(p: PanelPart | undefined): string | undefined {
-  if (p === undefined) return undefined;
-  return p.type === 'text' ? idOf(p.id) : `${idOf(p.id)}-${p.choices?.[0]?.code}`;
-}
 
 export type AnswerPartFieldsProps = {
   /** The parts that show for the present answer, in the question's order (`partsFor`). */

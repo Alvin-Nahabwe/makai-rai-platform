@@ -14,6 +14,7 @@ p + .answer-parts__lost { margin-block-start: var(--space-2); }
 .group-rows__small { max-inline-size: var(--measure-reading); margin: 0 0 var(--space-2); }
 .group-rows__small:empty { margin: 0; }
 .group-rows__row > button { justify-self: start; margin-block-start: 0; }
+.group-rows > button { display: block; inline-size: 100%; margin-block-start: var(--space-3); border-block-start: 1px solid var(--color-border-container); text-align: start; }
 @media (min-width: 769px) {
   .group-rows__row { grid-template-columns: 3fr 2fr 3fr; align-items: end; }
   .group-rows__row > :not(.ui-field) { grid-column: 1 / -1; }

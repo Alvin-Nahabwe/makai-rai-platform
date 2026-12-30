@@ -94,7 +94,7 @@ export const DECISION_FORM_COPY = Object.freeze({
     add: 'Add a group',
     remove: 'Remove this group',
     removeOf: (group: string): string => `Remove this group: ${group}`,
-    small: 'Small numbers under 10 can identify people. Consider merging this group with another. Documents print “fewer than 10” and leave the figure out.',
+    small: (group: string): string => `${group}: a group of fewer than 10 can point to people. Consider merging it with another group. Documents print “fewer than 10” and leave the figure out. Your team’s own screens and export still show both.`,
   }),
   dateHelp: 'Leave the day empty if you only know the month. Leave both empty if you only know the year.',
   sameAsMyLast: (date: string): string => `Same date as my last decision (${date})`,

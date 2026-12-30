@@ -7,10 +7,11 @@ import { DateField } from '@/components/ui/DateField';
 import { RadioCards } from '@/components/ui/RadioCards';
 import { Select } from '@/components/ui/Select';
 import { TextArea } from '@/components/ui/TextArea';
-import { AnswerPartFields, partTarget } from '@/components/decision/AnswerPartFields';
+import { AnswerPartFields } from '@/components/decision/AnswerPartFields';
 import { OUTSIDE_ROLE_LABELS, REASON_OPTIONAL, SCOPE_OPTIONS, STATUS_OPTIONS, WHO_WHEN_COPY, countsAs, deciderLabel, reasonCount, whoWhenSummary } from '@/lib/decision/copy';
 import { answerLabel, answerPrompt } from '@/lib/question/answerWords';
 import { DECISION_FORM_COPY } from '@/lib/decision/form/copy';
+import { partTarget } from '@/lib/decision/form/partTarget';
 import { partsFor } from '@/lib/decision/parts';
 import { departedDeciders, departedLabel, type DepartedDecider, type NamedAccount } from '@/lib/decision/form/departedDecider';
 import { textErasedLine } from '@/lib/erasure/copy';
@@ -83,9 +84,9 @@ export const FIELD_TARGET: Readonly<Record<string, string>> = Object.freeze({
   reason: 'decision-reason', decidedBy: 'decision-decided-by', declaredDate: 'decision-day',
 });
 
-/** The control a field error points to, a part of the answer included; undefined where the page has none, and the line is then plain text. */
-export function fieldTarget(field: string, q: Pick<QuestionPanelData['runningQuestion'], 'answerParts'>): string | undefined {
-  return field.startsWith('parts.') ? partTarget(q.answerParts?.find((p) => `parts.${p.id}` === field)) : FIELD_TARGET[field];
+/** The control a field error points to, a part of the answer included (`groups`: that part as typed); undefined where the page has none, and the line is then plain text. */
+export function fieldTarget(field: string, q: Pick<QuestionPanelData['runningQuestion'], 'answerParts'>, groups?: string): string | undefined {
+  return field.startsWith('parts.') ? partTarget(q.answerParts?.find((p) => `parts.${p.id}` === field), groups) : FIELD_TARGET[field];
 }
 
 /** The label a field error is listed under in the M-11 summary. */

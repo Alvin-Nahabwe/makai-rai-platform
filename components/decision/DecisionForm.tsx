@@ -1008,7 +1008,7 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
     : status;
 
   // Only a control that shows is a target. A part's message names its part, so the line needs no label before it.
-  const targetOf = (e: FieldError) => fieldTarget(e.field, { answerParts: partsFor(data.runningQuestion, value.status, value.parts?.codes ?? {}) });
+  const targetOf = (e: FieldError) => fieldTarget(e.field, { answerParts: partsFor(data.runningQuestion, value.status, value.parts?.codes ?? {}) }, value.parts?.texts.groups);
   const signInHref = signInAgainHref(value.href, '');
   const waitingFiles = [...uploads.uploading, ...uploads.failed];
   const consequence = consequenceOf(value, data, base, behind);

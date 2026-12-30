@@ -1,5 +1,5 @@
 import { PART_MESSAGES } from '@/lib/decision/copy';
-import { isCount, readGroups, tidyGroups } from '@/lib/decision/groupRows';
+import { isWrong, readGroups, tidyGroups } from '@/lib/decision/groupRows';
 import { LONE_SURROGATE, REASON_MAX, reasonLength } from '@/lib/decision/rules';
 import type { AnswerPart, PartChoice } from '@/types/content';
 import type { AnswerParts, FieldError, PartCodes, PartTexts, StoredDecisionStatus } from '@/types/record';
@@ -76,8 +76,8 @@ export function parseParts(raw: AnswerParts | undefined, q: WithParts, status: S
     else if (reasonLength(typed) > REASON_MAX) refuse(id, PART_MESSAGES.tooLong(part.label, reasonLength(typed)));
     else if (text.includes('\u0000') || LONE_SURROGATE.test(text)) refuse(id, PART_MESSAGES.notStorable(part.label));
     else {
-      const wrong = id === 'groups' ? readGroups(text).find((r) => r.cases !== '' && !isCount(r.cases)) : undefined;
-      if (wrong !== undefined) refuse(id, PART_MESSAGES.groupCases(part.label, wrong.cases));
+      const wrong = id === 'groups' ? readGroups(text).map((r) => r.cases).filter(isWrong) : [];
+      if (wrong.length > 0) refuse(id, PART_MESSAGES.groupCases(part.label, wrong));
       else texts[id] = text.normalize('NFC');
     }
   }

@@ -398,10 +398,12 @@ test('the groups are typed in rows, and a document prints neither the number nor
   await page.getByRole('button', { name: C.add }).press('Enter');
   await expect(row(2).getByLabel(C.group, { exact: true })).toBeFocused();
   await fill(2, 'Refugees', '7', 'sensitivity 0.42');
-  await expect(row(2).getByText(C.small)).toBeVisible();
+  await expect(row(2).getByText(C.small('Refugees'))).toBeVisible();
   await lookAt(page, page.locator('.group-rows'), 'groups');
   await saveButton(page).click();
   await expect(page.locator('.group-rows .ui-field__error')).toContainText('about 100');
+  await expect(row(1).getByLabel(C.cases)).toHaveAttribute('aria-invalid', 'true');
+  await lookAt(page, page.locator('.group-rows'), 'groups-error');
   await row(1).getByLabel(C.cases).fill('1,204');
   await saveButton(page).click();
   await expectMovedOn(page, Q);
@@ -410,6 +412,7 @@ test('the groups are typed in rows, and a document prints neither the number nor
   await expect(row(2).getByLabel(C.figure)).toHaveValue('sensitivity 0.42');
   await page.goto(historyPath(project, Q));
   await expect(page.locator('[data-version-number="1"]')).toContainText('Refugees (7 cases): sensitivity 0.42');
+  await lookAt(page, page.locator('[data-version-number="1"]'), 'groups-history');
   const report = await page.request.get(`/orgs/${org.slug}/projects/${project}/report`).then((r) => r.text());
   expect(report).toContain('Women (1204 cases): sensitivity 0.81');
   expect(report).toContain('Refugees (fewer than 10 cases): figure not printed');
@@ -476,4 +479,33 @@ test('a conflict whose view cannot be loaded says so, and the person goes on wit
   await expect(box(page, MISSING)).toHaveValue('Only 9 people were over 60.');
   await saveButton(page).click();
   await expectMovedOn(page, 'Q-IP-04');
+});
+
+test('a table pasted from a spreadsheet fills the rows, and Enter in a row saves nothing', async ({ page, context, baseURL }) => {
+  const [Q, C] = ['Q-PP-18', DECISION_FORM_COPY.groups];
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  const project = await openQuestion(page, 'owner', Q, baseURL!);
+  await fillValid(page, { reason: 'Compared by sex and by refugee status.' });
+  const row = (n: number) => page.getByRole('group', { name: C.row(n), exact: true });
+  await row(1).getByLabel(C.group, { exact: true }).focus();
+  await page.evaluate(() => navigator.clipboard.writeText('Women\t412\t0.91\nMen\t530\t0.88\nRefugees\t7\t0.42\n'));
+  await page.keyboard.press('ControlOrMeta+V');
+  await expect(row(3).getByLabel(C.group, { exact: true })).toBeFocused();
+  await expect(row(2).getByLabel(C.cases)).toHaveValue('530');
+  await expect(row(3).getByLabel(C.figure)).toHaveValue('0.42');
+  await expect(row(3).getByText(C.small('Refugees'))).toBeVisible();
+  await expect(page.getByRole('group', { name: C.row(4), exact: true })).toHaveCount(0);
+  // A single value goes into its box.
+  await page.evaluate(() => navigator.clipboard.writeText('0.90'));
+  await row(1).getByLabel(C.figure).fill('');
+  await page.keyboard.press('ControlOrMeta+V');
+  await expect(row(1).getByLabel(C.figure)).toHaveValue('0.90');
+  await page.keyboard.press('Enter');
+  await expect(row(2).getByLabel(C.group, { exact: true })).toBeFocused();
+  await row(3).getByLabel(C.figure).press('Enter');
+  await expect(page.getByRole('button', { name: C.add })).toBeFocused();
+  const history = await page.request.get(historyPath(project, Q)).then((r) => r.text());
+  expect(history).not.toContain('data-decision-version');
+  await saveButton(page).click();
+  await expectMovedOn(page, Q);
 });
