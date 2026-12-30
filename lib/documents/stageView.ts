@@ -1,7 +1,7 @@
 import { loadContent, questionsInStage } from '@/lib/content/loader';
 import { answerHasParts } from '@/lib/decision/parts';
 import { dueSince, uncheckedSince, type DueSince } from '@/lib/findings/itemPage';
-import { acceptanceEnd, duePassed, isOver, lastDecision, standingLimit, typesOf, type ItemStateInput, type ItemStateName, type ItemType, type RuleDecision } from '@/lib/findings/itemState';
+import { acceptanceEnd, duePassed, isOver, lastDecision, typesOf, type ItemStateInput, type ItemStateName, type ItemType, type RuleDecision } from '@/lib/findings/itemState';
 import { itemSentence } from '@/lib/findings/itemSentence';
 import { gateQuestionId, stagesThatApply } from '@/lib/project/applicability';
 import { answerLabel } from '@/lib/question/answerWords';
@@ -12,6 +12,7 @@ import type { DevelopmentStage } from '@prisma/client';
 import type { AcceptedRiskView, ErasedMark, ItemDecisionView } from '@/types/api';
 import type { AnswerKey, FindingTier, LoadedContent, LoadedQuestion } from '@/types/content';
 import type { DecisionVersionRow, FindingSource, FindingState, UtcInstant } from '@/types/record';
+import { ruleDecision, standingLimits } from '@/lib/seal/standing';
 import type { ManifestFindingV3, ManifestItem, ManifestItemDecision, SealManifestV3 } from '@/types/seal';
 import type { RecordedFact, SealedFinding, SnapshotStage, StageRecord } from './resolve';
 
@@ -122,15 +123,8 @@ export function stageView(s: SnapshotStage): StageView | null {
   const stages = record.facts.filter((f) => f.fact === 'development_stage').map(({ number, value, at: since }) => ({ number, value, at: since }));
   const answers = Map.groupBy(m.answers.map((a) => ({ ...a, paper: paperAnswer(record, a.id, a.at, a.result) })).sort((x, y) => x.number - y.number), (a) => a.question);
   const decision = (id: string) => get(record.decisions, id, 'decision');
-  const rule = (d: ManifestItemDecision): RuleDecision => ({
-    id: d.id, number: d.number, at: d.at, item: d.item, kind: d.kind, answerSeen: d.answer?.number ?? 0, bearer: d.bearer, covers: d.covers, endsAt: d.endsAt, stageFact: d.stageFact, endsDecision: d.ends,
-  });
-
-  const limits = new Map<string, ItemDecisionView>();
-  for (const [question, rows] of Map.groupBy(m.itemDecisions.filter((d) => d.item === null && d.finding === null), (d) => d.question as string)) {
-    const stands = standingLimit(rows.map(rule).sort((x, y) => x.number - y.number), (answers.get(question) ?? []).map((a) => ({ ...a, result: a.result as ItemStateInput['answers'][number]['result'] })));
-    if (stands !== undefined) limits.set(question, decision(stands.id));
-  }
+  const rule = ruleDecision;
+  const limits = new Map([...standingLimits(m)].map(([question, id]) => [question, decision(id)]));
 
   const place = new Map(questionsInStage(record.own, s.stage).map((q, i) => [q.id, i]));
   const questions = m.items.filter((i) => i.state.state !== 'earlier').map((i) => {

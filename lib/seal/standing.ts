@@ -1,0 +1,36 @@
+import type { RuleAnswer, RuleDecision } from '@/lib/findings/itemState';
+import { standingLimit } from '@/lib/findings/itemState';
+import type { ManifestItemDecision, SealManifestV3 } from '@/types/seal';
+
+/** What stood in a stage by its manifest alone: the states of its open questions and findings, and the records that a question cannot be found out. */
+
+/** A manifest's decision as the rules read it. */
+export const ruleDecision = (d: ManifestItemDecision): RuleDecision => ({
+  id: d.id, number: d.number, at: d.at, item: d.item, kind: d.kind, answerSeen: d.answer?.number ?? 0, bearer: d.bearer, covers: d.covers, endsAt: d.endsAt, stageFact: d.stageFact, endsDecision: d.ends,
+});
+
+/** By question, the id of the record that it cannot be found out, where one stands. */
+export function standingLimits(m: SealManifestV3): Map<string, string> {
+  const answers = Map.groupBy([...m.answers].sort((x, y) => x.number - y.number), (a) => a.question);
+  const out = new Map<string, string>();
+  for (const [question, rows] of Map.groupBy(m.itemDecisions.filter((d) => d.item === null && d.finding === null), (d) => d.question as string)) {
+    const stands = standingLimit(rows.map(ruleDecision).sort((x, y) => x.number - y.number), (answers.get(question) ?? []).map((a) => ({ ...a, result: a.result as RuleAnswer['result'] })));
+    if (stands !== undefined) out.set(question, stands.id);
+  }
+  return out;
+}
+
+/**
+ * Whether what `then` holds about open questions and decisions is something else in `now`, a manifest of the same stage: the state of a
+ * question or a finding, the decision that it rests on, or one that came since. The work on a finding is not compared, and nor is a question
+ * that `asked` does not know: the questions in use have lost it, and nobody changed anything about it.
+ */
+export function standsOtherwise(then: SealManifestV3, now: SealManifestV3, asked: (question: string) => boolean): boolean {
+  const items = new Map(then.items.map((i) => [i.id, JSON.stringify(i.state)]));
+  if (now.items.some((i) => items.get(i.id) !== JSON.stringify(i.state))) return true;
+  const whole = (m: SealManifestV3) => new Map(m.findings.map((f) => [f.id, JSON.stringify([f.state, m.itemDecisions.filter((d) => d.finding === f.id && d.item === null).map((d) => d.id).sort()])]));
+  const findings = whole(then);
+  for (const [id, state] of whole(now)) if (findings.get(id) !== state) return true;
+  const [before, after] = [standingLimits(then), standingLimits(now)];
+  return [...new Set([...before.keys(), ...after.keys()])].some((q) => asked(q) && before.get(q) !== after.get(q));
+}

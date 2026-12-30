@@ -557,6 +557,40 @@ async function recordedQuestionWordsOf(tx: TenantTx, stages: Iterable<SnapshotSt
   return out;
 }
 
+/** What a stage's manifest of this moment is made from, beside its rows. `at`: the time of the transaction. */
+export interface ManifestNow { projectId: string; orgId: string; viewer: Actor; at: Date; running: { contentVersionId: string; semver: ContentSemver }; tombstones: readonly TombstoneRow[] }
+
+/** Reads that once for all the stages of a project. The transaction must be a REPEATABLE READ `withOrg`. */
+export async function readManifestNow(tx: TenantTx, projectId: string, viewer: Actor): Promise<ManifestNow> {
+  const [{ at }] = await tx.$queryRaw<{ at: Date }[]>`SELECT date_trunc('milliseconds', transaction_timestamp()) AS at`;
+  // The control switch and the planned questions come from the running content only, never from a version an answer was recorded against.
+  const running = await resolveRunningContentVersion(tx);
+  const orgId = await currentOrg(tx);
+  await tx.$executeRawUnsafe(`SET LOCAL TIME ZONE 'UTC'`);
+  // Tombstones of the same snapshot: an erased field enters the manifest as its tombstone digest, as a seal taken now would hold it.
+  const tombstones = (await tx.$queryRawUnsafe<{ r: TombstoneRow }[]>(SEAL_SOURCE_SQL.tombstones, orgId)).map((x) => x.r);
+  return { projectId, orgId, viewer, at, running, tombstones };
+}
+
+/** The manifest that a seal of the stage taken now would hold, with an in-memory header, and the answers that it leaves out (`liveDecisionRows`). */
+export async function manifestOfNow(tx: TenantTx, n: ManifestNow, stage: Stage): Promise<{ manifest: SealManifest; header: DraftHeader; orphans: string[]; omittedAnswers: number }> {
+  const content = loadContent(n.running.semver);
+  const live = liveDecisionRows(await readStageRows(tx, n.projectId, stage), content);
+  const plan = stagePlan(live.rows, { stage, content });
+  const header: DraftHeader = {
+    sealRow: {
+      id: `draft:${stage}`, orgId: n.orgId, stageReviewId: `draft-review:${stage}`, sealNumber: 0, contentVersionId: n.running.contentVersionId,
+      sealedById: n.viewer.userId, sealedByRole: n.viewer.role, sealedAt: n.at.toISOString(),
+    },
+    reviewRow: { id: `draft-review:${stage}`, orgId: n.orgId, projectId: n.projectId, stage, numberInStage: 0, preparedFor: null, preparedForSalt: null },
+  };
+  const manifest = manifestFromRows(
+    { ...live.rows, seals: [header.sealRow], stage_reviews: [...live.rows.stage_reviews, header.reviewRow] },
+    { sealId: `draft:${stage}`, ...plan }, [...n.tombstones],
+  );
+  return { manifest, header, orphans: live.orphans, omittedAnswers: live.omittedAnswers };
+}
+
 /**
  * The draft record of a project, in the caller's transaction, which must be a REPEATABLE READ `withOrg` (NFR-INT-10):
  * for each stage, the rows a seal of it taken now would name (`readStageRows`, `stagePlan` on the running content,
@@ -567,14 +601,9 @@ async function recordedQuestionWordsOf(tx: TenantTx, stages: Iterable<SnapshotSt
  */
 export async function readDraftRecord(tx: TenantTx, projectId: string, viewer: Actor): Promise<DraftRecord> {
   const { project, organisationName } = await readProjectHeader(tx, projectId);
-  const [{ at }] = await tx.$queryRaw<{ at: Date }[]>`SELECT date_trunc('milliseconds', transaction_timestamp()) AS at`;
-  // The control switch and the planned questions come from the running content only, never from a version an answer was recorded against.
-  const running = await resolveRunningContentVersion(tx);
-  const content = loadContent(running.semver);
-  const orgId = await currentOrg(tx);
-  await tx.$executeRawUnsafe(`SET LOCAL TIME ZONE 'UTC'`);
-  // Tombstones of the same snapshot: an erased field enters the manifest as its tombstone digest, as a seal taken now would hold it.
-  const tombstones = (await tx.$queryRawUnsafe<{ r: TombstoneRow }[]>(SEAL_SOURCE_SQL.tombstones, orgId)).map((x) => x.r);
+  const now = await readManifestNow(tx, projectId, viewer);
+  const { at } = now;
+  const content = loadContent(now.running.semver);
 
   const reviewSelect = { id: true, stage: true, numberInStage: true } as const;
   const newestOf = (rows: Array<{ id: string; stage: string; numberInStage: number }>, stage: Stage): DraftReviewRef | null => {
@@ -588,25 +617,13 @@ export async function readDraftRecord(tx: TenantTx, projectId: string, viewer: A
   let omittedAnswers = 0;
   const omittedByStage = Object.fromEntries(STAGES.map((st) => [st, 0])) as Record<Stage, number>;
   for (const stage of STAGES) {
-    const live = liveDecisionRows(await readStageRows(tx, projectId, stage), content);
+    const live = await manifestOfNow(tx, now, stage);
     for (const decisionVersionId of live.orphans) warnOncePerProcess('DRAFT_ORPHAN_DECISION', decisionVersionId, { decisionVersionId, stage });
     omittedAnswers += live.omittedAnswers;
     omittedByStage[stage] = live.omittedAnswers;
-    const plan = stagePlan(live.rows, { stage, content });
-    const header: DraftHeader = {
-      sealRow: {
-        id: `draft:${stage}`, orgId, stageReviewId: `draft-review:${stage}`, sealNumber: 0, contentVersionId: running.contentVersionId,
-        sealedById: viewer.userId, sealedByRole: viewer.role, sealedAt: at.toISOString(),
-      },
-      reviewRow: { id: `draft-review:${stage}`, orgId, projectId, stage, numberInStage: 0, preparedFor: null, preparedForSalt: null },
-    };
-    const manifest = manifestFromRows(
-      { ...live.rows, seals: [header.sealRow], stage_reviews: [...live.rows.stage_reviews, header.reviewRow] },
-      { sealId: `draft:${stage}`, ...plan }, tombstones,
-    );
     raw.set(stage, await readRawStage(tx, stage, {
-      kind: 'draft', takenAt: at, header, openReview: newestOf(unsealed, stage), lastSealedReview: newestOf(sealedReviews, stage),
-    }, manifest));
+      kind: 'draft', takenAt: at, header: live.header, openReview: newestOf(unsealed, stage), lastSealedReview: newestOf(sealedReviews, stage),
+    }, live.manifest));
   }
 
   const today = eatDate(at);

@@ -32,7 +32,7 @@ const says = (name: string, q: string, answers: Answer[], more: (fx: OrgFixture,
 const old = (p: string) => testDb.finding.findFirstOrThrow({ where: { projectId: p, source: { in: ['area', 'shortfall'] } } });
 const ownFinding = async (p: string, questionId: string) => (await testDb.findingLine.findFirstOrThrow({ where: { projectId: p, questionId }, orderBy: { linkedAt: 'desc' } })).areaFindingId;
 /** The day before yesterday, for a last day that has passed. The services refuse such a day, so the row is moved afterwards. */
-async function expired(decisionId: string): Promise<void> {
+export async function expired(decisionId: string): Promise<void> {
   const { withTriggersDisabled } = await import('./triggers');
   const day = new Date(Date.now() - 2 * 86_400_000).toISOString().slice(0, 10);
   await withTriggersDisabled('item_decisions', async () => {

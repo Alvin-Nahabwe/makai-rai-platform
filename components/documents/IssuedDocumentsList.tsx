@@ -23,6 +23,10 @@ import './Documents.css';
  */
 const L = DOCUMENTS_COPY.list;
 
+/** What is out of date in a document, or that it cannot be told. */
+const changesOf = (s: DocumentStatus | undefined): string[] => (s === undefined ? [] : s.answersChanged === null ? [L.answersUnknown]
+  : [...(s.answersChanged ? [L.answersChanged] : []), ...(s.statesChanged === true ? [L.statesChanged] : [])]);
+
 /** The day the questions were approved; where the seals differ, each day with its stages. */
 function approvedOn({ approved }: DocumentStatus): string {
   const days = [...new Set(approved.map((a) => a.on))];
@@ -53,8 +57,7 @@ export function IssuedDocumentsList({ orgSlug, documents, statuses, latestSealNu
               </div>
             </dl>
             {latestSealNumber !== null && home.sealNumber < latestSealNumber ? <p className="documents-issued__meta">{L.olderSeal}</p> : null}
-            {status === undefined || status.answersChanged === false || d.withdrawn !== null ? null
-              : <p className="documents-issued__meta">{status.answersChanged === null ? L.answersUnknown : L.answersChanged}</p>}
+            {d.withdrawn !== null ? null : changesOf(status).map((line) => <p key={line} className="documents-issued__meta">{line}</p>)}
             {d.withdrawn !== null ? <p className="documents-issued__meta">{L.withdrawn(formatUtcDay(d.withdrawn.on), d.withdrawn.reason)}</p> : null}
             {d.erased !== null
               ? <p className="documents-issued__meta">{L.erased(formatUtcDay(d.erased.erasedOn))}</p>

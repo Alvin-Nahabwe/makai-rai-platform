@@ -363,6 +363,7 @@ export const DOCUMENTS_COPY = Object.freeze({
     /** The stages stand beside the days where a document was made from questions approved on different days. */
     approvedOf: (day: string, stage: string): string => `${day} (${stage})`,
     answersChanged: 'Some answers in this document are out of date.',
+    statesChanged: 'What this document says about open questions or decisions has changed.',
     answersUnknown: 'This document cannot be compared with the answers of today: a seal it was made from failed its check against the record.',
     olderSeal: 'Made from an older seal. A newer seal exists.',
     withdrawn: (day: string, reason: string): string => `Withdrawn on ${day}: ${reason}`,

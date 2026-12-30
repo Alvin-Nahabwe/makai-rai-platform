@@ -1,18 +1,21 @@
 import type { IssuedDocumentView } from '@/types/api';
 import type { LoadedContent } from '@/types/content';
 import { STAGES, type CalendarDate, type ScopeAnswer, type Stage, type StoredDecisionStatus } from '@/types/record';
-import type { SealManifest } from '@/types/seal';
-import { loadContent, questionApplies } from '@/lib/content/loader';
+import type { SealManifest, SealManifestV3 } from '@/types/seal';
+import { loadContent, questionApplies, runningContent } from '@/lib/content/loader';
 import { layoutSeal, loadFieldMapOf } from '@/lib/documents/fieldMaps';
 import { formatHasItems, trustedManifest } from '@/lib/integrity/sealCheck.mjs';
 import { logSecurityEvent } from '@/lib/security-logger';
+import { standsOtherwise } from '@/lib/seal/standing';
+import { manifestOfNow, readManifestNow } from './documents';
 import { withOrg, type OrgContext } from './tenant';
 
 /**
  * What the list of issued documents says beside each document. `approved`: for each seal it was made from, the day its version of the
- * questions was approved. `answersChanged`: whether an answer that it prints is another one now, null when a seal of it cannot be read.
+ * questions was approved. `answersChanged`: whether an answer that it prints is another one now, and `statesChanged`: whether what it says
+ * about open questions and decisions is; both null when a seal of it cannot be read.
  */
-export interface DocumentStatus { approved: Array<{ stage: Stage; on: CalendarDate }>; answersChanged: boolean | null }
+export interface DocumentStatus { approved: Array<{ stage: Stage; on: CalendarDate }>; answersChanged: boolean | null; statesChanged: boolean | null }
 
 type Row = { id: string; questionId: string; status: StoredDecisionStatus | null; scopeAnswer: ScopeAnswer | null; receivedAt: Date };
 /** What stands for a question: the answer itself, or the personal data answer that switches it off, which reads "Does not apply". Null where nothing does. */
@@ -41,12 +44,13 @@ function standingNow(content: LoadedContent, question: string, now: ReadonlyMap<
 /**
  * The status of each document of the project (FR-DOC-04). It is worked out from the document's own seals and field map and stored
  * nowhere, so it holds for documents of every age. An erasure makes no new answer and is no change. For a stage that had no seal the
- * document prints that nothing was recorded, so there an answer counts when it came after the document. `logged`: the seals whose
+ * document prints that nothing was recorded, so there an answer counts when it came after the document. The states are compared with those
+ * that a seal of the stage taken now would hold, for each seal that holds states: a last day that passed since is a change. `logged`: the seals whose
  * failure the caller has logged.
  */
 export async function documentStatuses(ctx: OrgContext, projectId: string, documents: readonly IssuedDocumentView[], logged: ReadonlySet<string> = new Set()): Promise<Map<string, DocumentStatus>> {
   if (documents.length === 0) return new Map();
-  const { seals, current, onFinding, form } = await withOrg(ctx, async (tx) => {
+  const { seals, current, onFinding, form, present } = await withOrg(ctx, async (tx) => {
     const sealRows = await tx.seal.findMany({
       where: { id: { in: [...new Set(documents.flatMap((d) => d.seals.map((s) => s.sealId)))] } },
       select: { id: true, manifest: true, fingerprint: true, stageReview: { select: { stage: true } }, contentVersion: { select: { publishedAt: true, semver: true } } },
@@ -57,11 +61,19 @@ export async function documentStatuses(ctx: OrgContext, projectId: string, docum
     const lines = await tx.findingLine.findMany({ where: { projectId }, distinct: ['questionId'], select: { questionId: true } });
     const alone = await tx.finding.findMany({ where: { projectId, source: 'shortfall' }, distinct: ['questionId'], select: { questionId: true } });
     const form = await tx.projectMetadata.findFirst({ where: { projectId }, select: { processesPersonalData: true } });
-    return { form, seals: sealRows, current: new Map(rows.map((r) => [r.questionId, r])), onFinding: new Set([...lines, ...alone].map((r) => r.questionId)) };
-  });
+    const opened = sealRows.map((s) => ({ ...s, gate: trustedManifest({ sealId: s.id, manifestBytes: s.manifest, fingerprint: s.fingerprint }) }));
+    // What a seal taken now would hold of each stage whose seal holds states. Nobody seals: its header is compared with nothing.
+    const holding = new Set(opened.flatMap((s) => (s.gate.kind === 'trusted' && formatHasItems(s.gate.manifest.format) ? [s.stageReview.stage as Stage] : [])));
+    const present = new Map<Stage, SealManifestV3>();
+    if (holding.size > 0) {
+      const now = await readManifestNow(tx, projectId, { userId: 'nobody', role: ctx.role });
+      for (const stage of holding) present.set(stage, (await manifestOfNow(tx, now, stage)).manifest as SealManifestV3);
+    }
+    return { form, present, seals: opened, current: new Map(rows.map((r) => [r.questionId, r])), onFinding: new Set([...lines, ...alone].map((r) => r.questionId)) };
+  }, { isolationLevel: 'RepeatableRead' });
   const sealOf = new Map(seals.map((s) => {
     const stage = s.stageReview.stage as Stage;
-    const gate = trustedManifest({ sealId: s.id, manifestBytes: s.manifest, fingerprint: s.fingerprint });
+    const { gate } = s;
     // An error and not critical: nothing was refused because of it.
     if (gate.kind !== 'trusted' && !logged.has(s.id)) logSecurityEvent('SEAL_CHECK_FAILED', 'error', { details: { sealId: s.id, stage, kind: gate.kind } });
     return [s.id, { stage, on: s.contentVersion.publishedAt.toISOString().slice(0, 10), semver: s.contentVersion.semver, manifest: gate.kind === 'trusted' ? gate.manifest : null }] as const;
@@ -96,8 +108,14 @@ export async function documentStatuses(ctx: OrgContext, projectId: string, docum
       return other.some((x) => x?.status === 'partly' || x?.status === 'not_yet') || (other[1] === null && onFinding.has(q.id));
     });
   };
+  const otherwise = (d: IssuedDocumentView): boolean | null => {
+    const own = d.seals.map((s) => sealOf.get(s.sealId)).filter((s) => s !== undefined);
+    if (own.length === 0 || own.some((s) => s.manifest === null)) return null;
+    return own.some((s) => formatHasItems((s.manifest as SealManifest).format)
+      && standsOtherwise(s.manifest as SealManifestV3, present.get(s.stage) as SealManifestV3, (q) => runningContent().questions.has(q)));
+  };
   return new Map(documents.map((d) => [d.id, {
     approved: d.seals.flatMap((s) => { const x = sealOf.get(s.sealId); return x === undefined ? [] : [{ stage: x.stage, on: x.on }]; }).sort((a, b) => STAGES.indexOf(a.stage) - STAGES.indexOf(b.stage)),
-    answersChanged: changed(d),
+    answersChanged: changed(d), statesChanged: otherwise(d),
   }]));
 }
