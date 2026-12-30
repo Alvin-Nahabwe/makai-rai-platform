@@ -3,6 +3,7 @@ import { CloseByDecisionButton } from '@/components/findings/CloseByDecisionButt
 import { TierWord } from '@/components/findings/TierWord';
 import { ListLink } from '@/components/ui/ListLink';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
+import { FINDING_ITEMS_COPY } from '@/lib/findings/items/copy';
 import { findingStateLabel } from '@/lib/findings/labels';
 import type { FindingPageData, LineItem } from '@/lib/findings/pageData';
 
@@ -54,6 +55,9 @@ export function AreaLines({ d }: { d: FindingPageData }): ReactElement | null {
                 <p>{A.unticked}</p>
                 <ul>{l.unticked.map((o) => <li key={o}>{o}</li>)}</ul>
               </div>
+            )}
+            {l.movedTo === null ? null : (
+              <p className="finding-line__note">{FINDING_ITEMS_COPY.movedTo} <ListLink href={`/orgs/${d.orgSlug}/projects/${d.projectId}/findings/${l.movedTo.id}`}><bdi>{l.movedTo.title}</bdi></ListLink></p>
             )}
             {l.noControlCovers ? <p className="finding-line__note">{A.noControlCovers}</p> : null}
           </li>

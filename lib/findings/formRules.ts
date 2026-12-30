@@ -46,6 +46,8 @@ export interface WriteFailure {
   retry: boolean;
   /** True when `text` is only the count of `fields` (a plain 422): a form with no typed field shows the fields' own sentences. */
   fieldsOnly?: true;
+  /** True for a refusal because something changed meanwhile: a form that keeps its text loads the page again beneath itself. */
+  stale?: true;
 }
 
 /**
@@ -104,7 +106,8 @@ export function writeFailure(outcome: SendOutcome<unknown>, kept: string, timeZo
     if (body.code === 'cannot_withdraw_area') return { ...base, text: FINDINGS_COPY.failures.cannotWithdrawArea };
     if (body.code === 'area_lines_stale') return { ...base, text: FINDINGS_COPY.failures.areaLinesStale };
     if (body.code === 'finding_follows_items') return { ...base, text: FINDINGS_COPY.failures.followsItems };
-    if (body.code === 'finding_moved') return { ...base, text: FINDINGS_COPY.failures.moved };
+    if (body.code === 'finding_moved') return { ...base, text: FINDINGS_COPY.failures.moved, stale: true };
+    if (body.code === 'item_over' || body.code === 'answer_moved' || body.code === 'decision_not_standing') return { ...base, text: FINDINGS_COPY.failures.changedMeanwhile, stale: true };
     if (body.code === 'accept_form_changed') return { ...base, text: FINDINGS_COPY.failures.acceptFormChanged };
     if (body.code === 'area_already_open') return { ...base, text: FINDINGS_COPY.failures.areaAlreadyOpen };
   }

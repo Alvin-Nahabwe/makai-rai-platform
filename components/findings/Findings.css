@@ -497,6 +497,75 @@
   display: inline;
 }
 
+/* S-15 of open questions: each question, the decision that holds, and what a form will do. */
+.finding-questions {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-inline-size: var(--measure-reading);
+  border-block-start: 1px solid var(--color-border-container);
+}
+
+.finding-question {
+  display: grid;
+  gap: var(--space-2);
+  padding-block: var(--space-4);
+  border-block-end: 1px solid var(--color-border-container);
+}
+
+.finding-question > * {
+  margin: 0;
+}
+
+.finding-question > h3 {
+  font-size: var(--font-size-body);
+  overflow-wrap: anywhere;
+}
+
+.finding-decision {
+  display: grid;
+  gap: var(--space-2);
+  max-inline-size: var(--measure-reading);
+  margin: 0;
+  padding: var(--space-4);
+  background-color: var(--color-tint);
+  border-radius: var(--radius-surface);
+  color: var(--color-ink);
+}
+
+.finding-decision > div {
+  display: grid;
+  gap: 0 var(--space-4);
+}
+
+@media (min-width: 48rem) {
+  .finding-decision > div {
+    grid-template-columns: 12rem minmax(0, 1fr);
+  }
+}
+
+.finding-decision dt {
+  font-weight: var(--font-weight-semibold);
+}
+
+.finding-decision dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.finding-decision dd ul {
+  margin: 0;
+  padding-inline-start: var(--space-4);
+}
+
+.finding-will {
+  max-inline-size: var(--measure-reading);
+  padding: var(--space-3) var(--space-4);
+  background-color: var(--color-tint);
+  border-radius: var(--radius-surface);
+  color: var(--color-ink);
+}
+
 /* S-15: the lines as their own region, a checklist's unticked options, and "Use this control". */
 .finding-lines--page .finding-line {
   padding-block: var(--space-3);

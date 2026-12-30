@@ -23,7 +23,7 @@ const line = (over: Partial<LineItem> = {}): LineItem => ({
 });
 const finding = (over: Partial<FindingPageData> = {}, detail: Partial<FindingPageData['detail']> = {}): FindingPageData => ({
   orgSlug: 'o', orgId: 'org', projectId: 'p', projectName: 'Triage model', archived: false, viewer: { userId: 'u1', name: 'Grace A.' },
-  kind: 'area', area: { id: 'PP-03', name: 'Historical Bias', retired: false }, tier: 'must-have', lines: [line()], closeArea: null, areaEarlier: [],
+  kind: 'area', area: { id: 'PP-03', name: 'Historical Bias', retired: false }, tier: 'must-have', lines: [line()], closeArea: null, areaEarlier: [], items: null, whole: null, movedTo: [], takesWork: true,
   gapSentence: null,
   detail: {
     id: 'f1', projectId: 'p', stage: 'pre-processing', source: 'area', questionId: null, decisionVersionId: null, riskArea: 'PP-03',

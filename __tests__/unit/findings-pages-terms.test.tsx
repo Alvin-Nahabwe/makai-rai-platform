@@ -122,7 +122,7 @@ const mitigation = (over: Partial<MitigationVersionView> = {}): MitigationVersio
 });
 const finding = (over: Partial<FindingPageData> = {}, detail: Partial<FindingPageData['detail']> = {}): FindingPageData => ({
   orgSlug: 'o', orgId: 'org', projectId: 'p', projectName: 'Triage model', archived: false, viewer: { userId: 'u1', name: 'Grace A.' },
-  kind: 'team', area: null, tier: null, lines: [], closeArea: null, areaEarlier: [], gapSentence: null, controlCoverage: 'covered',
+  kind: 'team', area: null, tier: null, lines: [], closeArea: null, areaEarlier: [], gapSentence: null, controlCoverage: 'covered', items: null, whole: null, movedTo: [], takesWork: true,
   detail: {
     id: 'f1', projectId: 'p', stage: 'pre-processing', source: 'team', questionId: null, decisionVersionId: null, riskArea: null,
     title: 'Labels are inconsistent', description: null, raisedBy: user, raisedAt: '2026-11-15T07:00:00.000Z', state: 'open',

@@ -210,6 +210,8 @@ export const FINDINGS_COPY = Object.freeze({
     /** 409 `accept_form_changed`: the form was opened before findings had types. */
     acceptFormChanged: 'Not saved. Accepting a risk now also asks who bears the consequence, and for a last day. Reload this page and fill in the new form.',
     /** 409 `finding_follows_items`: a finding of open items is closed and opened by its answers and decisions alone. */
+    /** After 409 `item_over`, `answer_moved` or `decision_not_standing`: the page has loaded the new state, and the form keeps its text. */
+    changedMeanwhile: 'Not saved. Something about this finding changed while you were writing. The page now shows how things stand, and your text is still here. Read it, then save again or cancel.',
     followsItems: 'Not saved. This finding is open while one of its questions is. Answer the question again, or record a decision on it.',
     areaAlreadyOpen: 'Not reopened. This risk area already has an open finding. Use that one instead.',
     /** 422 `area_needs_new_save`: the form's line; the field carries `fields.areaNeedsNewSave`. */

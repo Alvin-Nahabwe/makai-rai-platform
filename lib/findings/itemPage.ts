@@ -1,5 +1,6 @@
-import { duePassed, type DuePoint, type ItemStateName } from '@/lib/findings/itemState';
-import type { ItemDecisionView } from '@/types/api';
+import { duePassed, type DuePoint, type ItemStateName, type ItemType } from '@/lib/findings/itemState';
+import type { ItemDecisionView, UserRef } from '@/types/api';
+import type { FindingTier } from '@/types/content';
 
 /**
  * An open question as the page of its finding shows it: how it stands, since when and why, the decision that holds, and why an earlier
@@ -36,6 +37,15 @@ export interface ItemOnPage {
   /** The decisions before the latest, newest first. */
   earlier: ItemDecisionView[];
 }
+
+/** A question on the page of its finding, with what the running questions say about it. */
+export interface PageItem extends ItemOnPage { sentence: string; tier: FindingTier | null; href: string | null; noControlCovers: boolean }
+/** One thing that happened to a question of the finding: an answer, an answer that was withdrawn, or a decision or its end. */
+export type ItemLogEntry = { questionId: string; at: string; by: UserRef } & ({ kind: 'answer'; word: string } | { kind: 'withdrawal' } | { kind: 'decision'; decision: ItemDecisionView });
+/** What the project's form makes impossible for a decision that rests on nobody using the system: it is in use, or no stage is given. */
+export type Barred = 'in_use' | 'no_stage' | null;
+/** `list`: open ones first. `canDecide`, `canExcept`: the person's rights, in a project that is not archived. */
+export interface ItemsOfPage { type: ItemType; list: PageItem[]; log: ItemLogEntry[]; barred: Barred; canDecide: boolean; canExcept: boolean }
 
 export interface DueFact { fact: 'development_stage' | 'data_collection_started'; value: string | null; at: string }
 

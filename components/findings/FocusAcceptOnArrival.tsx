@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 
 /** The query key S-14's "Accept the risk" link opens S-15 with (`?accept=1#f-close`). */
-const ACCEPT_OPENER = 'accept';
+export const ACCEPT_OPENER = 'accept';
 
 /**
  * S-14's "Accept the risk" opens S-15 at `?accept=1#f-close`: on that

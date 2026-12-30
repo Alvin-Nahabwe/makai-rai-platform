@@ -9,6 +9,11 @@ import { MitigationFormToggle } from '@/components/findings/MitigationFormToggle
 import { VersionEvidenceList } from '@/components/evidence/VersionEvidenceList';
 import { FindingSuggestions, findingSuggestionCount } from '@/components/suggestions/FindingSuggestions';
 import { AreaCloseBox, AreaEarlier, AreaLines, UseControlLinks, usesControlLinks } from '@/components/findings/AreaFindingParts';
+import { DecideOnItems } from '@/components/findings/DecideOnItems';
+import { DecideSection, DecisionPanel, FindingQuestions, formBase } from '@/components/findings/FindingQuestions';
+import { FINDING_ITEMS_COPY } from '@/lib/findings/items/copy';
+import { DECIDE_COPY } from '@/lib/findings/items/form/copy';
+import { isOver } from '@/lib/findings/itemState';
 import { historyOf } from '@/components/findings/findingHistory';
 import { FormRequestLine } from '@/components/findings/FormRequestLine';
 import { FocusAcceptOnArrival } from '@/components/findings/FocusAcceptOnArrival';
@@ -24,7 +29,7 @@ import { markTerms } from '@/components/review/markTerms';
 import { TermList, termListId, type TermListItem } from '@/components/review/TermList';
 import { STAGE_TERMS, STATUS_TERMS } from '@/lib/vocabulary/maps';
 import {
-  TERM_ACCEPTED_RISK, TERM_CONTROL, TERM_DOES_NOT_APPLY, TERM_FINDING, TERM_MITIGATION, TERM_PERSONAL_DATA_QUESTION_SCOPE_QUESTION, TERM_RISK_AREA, TERM_SEAL,
+  TERM_ACCEPTED_RISK, TERM_CONTROL, TERM_DOES_NOT_APPLY, TERM_EXCEPTION, TERM_FINDING, TERM_MITIGATION, TERM_PERSONAL_DATA_QUESTION_SCOPE_QUESTION, TERM_RISK_AREA, TERM_SEAL,
 } from '@/lib/vocabulary/terms';
 import type { DecisionStatus } from '@/types/record';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
@@ -62,6 +67,11 @@ export function withStoredControl(d: FindingPageData, stored: string | null): Fi
   return controlOptions(d.controls, stored, d.controlNames);
 }
 
+/** Whether the finding's mitigations can be changed: those of open questions always, so that work can be ended; the others while it takes work, or once its questions moved. */
+const canChange = (d: FindingPageData): boolean => d.items !== null || d.takesWork || d.detail.state === 'moved';
+/** Its questions are over or have moved: what is left of the work can only be ended. */
+const onlyEnding = (d: FindingPageData): boolean => !d.takesWork && (d.items !== null || d.detail.state === 'moved') && d.mitigations.some((m) => m.current.status === 'planned' || m.current.status === 'in_progress');
+
 /** What every mitigation form needs from the page (the draft key's account and organisation, the owners who can act, the controls). */
 function formProps(d: FindingPageData) {
   return {
@@ -84,6 +94,19 @@ function decisionClosureText(v: MitigationOnPage['current']): string | null {
   return null;
 }
 
+/** What a mitigation that is done leaves to say while its question is still open: its answer has not changed. */
+function DoneNote({ d, v }: { d: FindingPageData; v: MitigationOnPage['current'] }): ReactElement | null {
+  const open = d.items?.list.filter((i) => !isOver(i.state) && i.state !== 'later') ?? [];
+  if (v.status !== 'done' || open.length === 0) return null;
+  const one = open.length === 1 ? open[0] : null;
+  return (
+    <p>
+      {FINDING_ITEMS_COPY.page.done(formatDay(v.receivedAt), one?.latest?.word ?? null)}
+      {one === null || one.href === null ? null : <> <ListLink href={one.href}>{FINDING_ITEMS_COPY.page.answerAgain}<span className="visually-hidden">{DECIDE_COPY.about(one.sentence)}</span></ListLink></>}
+    </p>
+  );
+}
+
 function Mitigation({ d, m, controlName }: { d: FindingPageData; m: MitigationOnPage; controlName: (id: string) => string }): ReactElement {
   const v = m.current;
   const overdue = overdueLabel(v.dueDate);
@@ -99,7 +122,8 @@ function Mitigation({ d, m, controlName }: { d: FindingPageData; m: MitigationOn
       {v.followsControl === null ? null : <p>{M.controlUsed} <bdi>{named(v.followsControl, controlName(v.followsControl))}</bdi></p>}
       {v.cancelReason === null ? null : <p>{M.cancelReason} <bdi>{cancelReasonText(v.cancelReason)}</bdi></p>}
       <VersionEvidenceList orgSlug={d.orgSlug} items={v.evidence} />
-      {d.canMitigate && d.detail.state === 'open' && v.status !== 'cancelled' ? (
+      <DoneNote d={d} v={v} />
+      {d.canMitigate && canChange(d) && v.status !== 'cancelled' ? (
         <MitigationFormToggle label={F.updateMitigation} {...formProps(d)} controls={withStoredControl(d, v.followsControl)} base={v} />
       ) : null}
       <details className="finding-history">
@@ -152,8 +176,13 @@ function findingTerms(d: FindingPageData): TermListItem[] {
   const f = d.detail;
   // The risk area: on the line under the heading when the finding has one; for an earlier finding, in its Ways section's line.
   const namesArea = f.riskArea !== null || (d.kind === 'earlier' && waysAreaOf(d) !== null);
-  const accepted = f.state === 'closed_accepted_risk' || (d.canAccept && f.state === 'open');
-  const used = new Set<string>([f.source === 'shortfall' ? d.version?.status : null, d.closeByDecision?.status].filter((x): x is DecisionStatus => x !== null && x !== undefined && x !== 'withdrawn'));
+  const items = d.items?.list ?? [];
+  const accepted = f.state === 'closed_accepted_risk' || f.state === 'accepted' || (d.canAccept && f.state === 'open') || items.some((i) => i.state === 'accepted' || i.ended?.decision.kind === 'accepted')
+    || (d.items?.canDecide === true && !['required', 'unknown'].includes(d.items.type));
+  const excepted = d.items?.type === 'required' && items.some((i) => i.ruleBehind === 'exception');
+  const used = new Set<string>([f.source === 'shortfall' ? d.version?.status : null, d.closeByDecision?.status,
+    // What settles a rule-bound question names this answer.
+    d.items?.type === 'required' && items.some((i) => i.state === 'open') ? 'not_applicable' : null].filter((x): x is DecisionStatus => x !== null && x !== undefined && x !== 'withdrawn'));
   const statuses = (Object.keys(STATUS_TERMS) as DecisionStatus[]).filter((s) => used.has(s)).map((s) => STATUS_TERMS[s]);
   // The gate's cause sentences. The header's closure line ("…no longer applies: the team answered No to the personal
   // data question.") comes before the line with the stage; the close box's ("…the personal data question, so this question
@@ -162,10 +191,39 @@ function findingTerms(d: FindingPageData): TermListItem[] {
   const gateBox = d.closeByDecision?.reason === 'gate_no';
   return [
     { of: TERM_FINDING, marked: false },
-    ...[...(accepted ? [TERM_ACCEPTED_RISK] : []), ...(closedByGate ? [TERM_PERSONAL_DATA_QUESTION_SCOPE_QUESTION] : []), ...statuses,
+    ...[...(accepted ? [TERM_ACCEPTED_RISK] : []), ...(excepted ? [TERM_EXCEPTION] : []), ...(closedByGate ? [TERM_PERSONAL_DATA_QUESTION_SCOPE_QUESTION] : []), ...statuses,
       STAGE_TERMS[f.stage], ...(namesArea ? [TERM_RISK_AREA] : []), ...(f.seals.length === 0 ? [] : [TERM_SEAL]), ...(waysAreaOf(d) === null ? [] : [TERM_CONTROL]),
       ...(gateBox ? [TERM_PERSONAL_DATA_QUESTION_SCOPE_QUESTION, TERM_DOES_NOT_APPLY] : []), TERM_MITIGATION].map((of) => ({ of, marked: true })),
   ];
+}
+
+/** How a finding stands that somebody accepted as a whole, where findings have types: the decision that holds, or an older acceptance to renew. */
+function Acceptance({ d }: { d: FindingPageData }): ReactElement | null {
+  const w = d.whole;
+  if (w === null) return null;
+  const O = FINDING_ITEMS_COPY.page.old;
+  const shown = w.standing ?? w.waits;
+  if (shown === null && w.renew === null) return null;
+  return (
+    <section aria-label={FINDING_ITEMS_COPY.sections.accepted.name} className="finding-section">
+      {w.renew === null ? null : <p className="finding-will">{w.renew.again === null ? O.renewNoDay(formatDay(w.renew.on)) : O.renewDue(formatDay(w.renew.on), formatDay(w.renew.again))}</p>}
+      {w.waits === null ? null : <p>{O.waits}</p>}
+      {shown === null ? null : <DecisionPanel d={shown} orgSlug={d.orgSlug} />}
+    </section>
+  );
+}
+
+/** The forms of a decision about the whole finding. A function and not a component: `FindingActions` reads the element itself, to hand it the line that says what was saved. */
+function wholeForms(d: FindingPageData, whole: NonNullable<FindingPageData['whole']>): ReactElement | null {
+  if (!whole.canDecide) return null;
+  const { state } = d.detail;
+  const again = state === 'accepted' || state === 'closed_accepted_risk';
+  return (
+    <DecideOnItems {...formBase(d, whole.barred)} offers={[
+      ...((state === 'open' || again) && whole.refused === null ? [{ kind: 'accepted' as const, label: again ? DECIDE_COPY.open.again : DECIDE_COPY.open.accepted, questions: null }] : []),
+      ...(whole.waits === null ? [] : [{ kind: 'end' as const, label: DECIDE_COPY.open.end, questions: null, decisionId: whole.waits.id }]),
+    ]} />
+  );
 }
 
 /**
@@ -180,7 +238,7 @@ export function FindingPageView({ data, request = { kind: 'none' } }: { data: Fi
   const base = `/orgs/${d.orgSlug}/projects/${d.projectId}`;
   const controlName = (id: string) => d.controlNames.find((c) => c.id === id)?.name ?? '';
   const waysArea = waysAreaOf(d);
-  const closed = f.state === 'closed_mitigation' || f.state === 'closed_accepted_risk';
+  const closed = f.state === 'closed_mitigation' || f.state === 'closed_accepted_risk' || f.state === 'accepted';
   const closing = d.closeByDecision;
   const acceptedLine = f.state === 'closed_accepted_risk' && f.acceptedRisk !== null
     ? <>{F.acceptedHeaderStart}<bdi>{acceptedByName(f.acceptedRisk.acceptedBy)}</bdi>{accepterClause(f.acceptedRisk.acceptedBy.kind, f.acceptedRisk.accepterRole)}{F.acceptedHeaderOn(formatDay(f.acceptedRisk.receivedAt))}{f.acceptedRisk.lookAgainOn === null ? '' : F.checkAgainOn(formatDay(f.acceptedRisk.lookAgainOn))}</>
@@ -219,6 +277,9 @@ export function FindingPageView({ data, request = { kind: 'none' } }: { data: Fi
           {d.sourceLabel}{SEP}{STAGE_NAMES[f.stage]}
           {f.riskArea === null ? null : <>{SEP}{F.riskArea} <bdi>{named(f.riskArea, d.riskAreaName)}</bdi></>}
         </p>
+        {d.kind !== 'earlier' || d.movedTo.length === 0 ? null : (
+          <p>{FINDING_ITEMS_COPY.movedTo} {d.movedTo.map((x) => <ListLink key={x.id} href={`${base}/findings/${x.id}`}><bdi>{x.title}</bdi></ListLink>)}</p>
+        )}
         {d.questionHref === null ? null : <p><ListLink href={d.questionHref}>{F.openQuestion}</ListLink></p>}
         {d.questionText === null ? null : <p>{F.aboutQuestion} <bdi>{d.questionText}</bdi></p>}
         {f.source === 'shortfall' && d.version !== null
@@ -227,7 +288,8 @@ export function FindingPageView({ data, request = { kind: 'none' } }: { data: Fi
         {f.description === null ? null : <p className="finding-description"><bdi>{f.description}</bdi></p>}
         <SealMarker seals={f.seals} />
       </header>
-      <AreaLines d={d} />
+      {d.items === null ? <AreaLines d={d} /> : <FindingQuestions d={d} items={d.items} />}
+      <Acceptance d={d} />
       <AreaCloseBox d={d} />
       {d.closeBlocked ? (
         // The finding stays open while a mitigation is Planned or In progress, so no button; the cause, when
@@ -257,25 +319,28 @@ export function FindingPageView({ data, request = { kind: 'none' } }: { data: Fi
         <h2 id={MITIGATIONS_HEADING} tabIndex={-1}>{F.mitigations}</h2>
         <FormRequestLine refusal={request.kind === 'refused' ? { control: request.control, reason: request.reason } : null}
           opener={request.kind === 'none' ? null : `${request.kind}:${request.control ?? ''}`} />
+        {d.whole === null || f.state !== 'open' || f.source === 'team' ? null : <p>{FINDING_ITEMS_COPY.page.old.closes}</p>}
+        {onlyEnding(d) ? <p>{FINDINGS_COPY.fields.nothingOpen}</p> : null}
         {d.mitigations.length === 0 ? (
           <p>{F.noMitigations}</p>
         ) : (
           <ul className="finding-cards">{d.mitigations.map((m) => <Mitigation key={m.current.mitigationId} d={d} m={m} controlName={controlName} />)}</ul>
         )}
-        {d.canMitigate && f.state === 'open' ? <MitigationFormToggle label={F.addMitigation} {...formProps(d)} base={null}
+        {d.canMitigate && d.takesWork ? <MitigationFormToggle label={F.addMitigation} {...formProps(d)} base={null}
           openOnArrival={opener !== null} initialControl={opener?.control ?? null} /> : null}
       </section>
       {d.kind === 'team' ? ways : null}
       {/* No person closes a finding of open items or opens it again: its answers do. */}
-      {f.source === 'item' ? null : <section aria-labelledby="f-close" className="finding-section">
+      {d.items === null ? null : <DecideSection d={d} items={d.items} />}
+      {f.source === 'item' || f.state === 'moved' ? null : <section aria-labelledby="f-close" className="finding-section">
         <h2 id="f-close">{F.otherWays}</h2>
-        <FocusAcceptOnArrival acceptFormShown={d.canAccept && f.state === 'open'} />
+        <FocusAcceptOnArrival acceptFormShown={d.whole === null && d.canAccept && f.state === 'open'} />
         <FindingActions
           orgSlug={d.orgSlug} projectId={d.projectId} findingId={f.id} findingTitle={d.title}
           closed={closed} withdrawn={f.state === 'withdrawn'} canReopen={d.canReopen} canWithdraw={d.canWithdraw}
-          cannotAccept={d.canAccept ? null : d.archived ? null : onlyRolesCanText('risk:accept')}
+          cannotAccept={d.canAccept ? d.whole?.refused ?? null : d.archived ? null : onlyRolesCanText('risk:accept')}
           cannotReopen={d.archived ? null : onlyRolesCanText('finding:reopen')}
-          acceptForm={d.canAccept && (f.state === 'open' || f.state === 'closed_accepted_risk') ? (
+          acceptForm={d.whole !== null ? wholeForms(d, d.whole) : d.canAccept && (f.state === 'open' || f.state === 'closed_accepted_risk') ? (
             <AcceptRiskForm key={`${f.state}:${f.acceptedRisk?.id ?? 'none'}:${f.acceptedRisks.length}`} orgSlug={d.orgSlug} projectId={d.projectId} findingId={f.id} members={d.members} viewer={d.viewer}
               mode={f.state === 'open' ? 'accept' : 'keep_accepted'} />
           ) : null}

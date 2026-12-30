@@ -85,7 +85,7 @@ describe.each(DIRECTION_NAMES)('a name holding %s', (_what, stored, shown) => {
 
 const pageOf = (current: AcceptedRiskView, all: AcceptedRiskView[] = [current]): FindingPageData => ({
   orgSlug: 'o', orgId: 'org', projectId: 'p', projectName: 'Triage model', archived: false, viewer: { userId: 'u1', name: 'Grace A.' },
-  kind: 'team', area: null, tier: null, lines: [], closeArea: null, areaEarlier: [], gapSentence: null, controlCoverage: 'covered',
+  kind: 'team', area: null, tier: null, lines: [], closeArea: null, areaEarlier: [], items: null, whole: null, movedTo: [], takesWork: true, gapSentence: null, controlCoverage: 'covered',
   detail: {
     id: 'f1', projectId: 'p', stage: 'pre-processing', source: 'team', questionId: null, decisionVersionId: null, riskArea: null,
     title: 'Labels are inconsistent', description: null, raisedBy: RECORDER, raisedAt: '2026-11-15T07:00:00.000Z', state: 'closed_accepted_risk',

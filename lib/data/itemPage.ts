@@ -2,9 +2,10 @@ import type { TenantTx } from '@/lib/data/tenant';
 import { DECISION_SELECT, itemDecisionViews } from '@/lib/data/itemDecisions';
 import { itemsWithStates, readItemInputs, type ItemAnswer } from '@/lib/data/items';
 import { loadContent } from '@/lib/content/loader';
+import { userRefs } from '@/lib/data/views';
 import { FindingIntegrityError } from '@/lib/findings/lines';
 import { decisionStatusWord } from '@/lib/findings/labels';
-import { dueSince, type AnswerOnPage, type DueFact, type EndedDecision, type ItemOnPage } from '@/lib/findings/itemPage';
+import { dueSince, type AnswerOnPage, type DueFact, type EndedDecision, type ItemLogEntry, type ItemOnPage } from '@/lib/findings/itemPage';
 import type { ItemDecisionView } from '@/types/api';
 
 /** An answer in the words of the question as it was asked then; a waiver has a word of its own. */
@@ -17,7 +18,10 @@ function answerOnPage(a: ItemAnswer): AnswerOnPage {
  * The questions of a finding of open items as its page shows them, in the order they were raised, without those whose question has a later
  * item of the same type. The states are the shared reader's (`lib/data/items.ts`); this adds what a person has to read beside them.
  */
-export async function itemsOnPage(tx: TenantTx, projectId: string, findingId: string, at?: Date): Promise<ItemOnPage[]> {
+export const itemsOnPage = async (tx: TenantTx, projectId: string, findingId: string, at?: Date): Promise<ItemOnPage[]> => (await itemsAndLog(tx, projectId, findingId, at)).items;
+
+/** The same with what happened to each of these questions since it was raised here, and the stage that the project's form gives. */
+export async function itemsAndLog(tx: TenantTx, projectId: string, findingId: string, at?: Date): Promise<{ items: ItemOnPage[]; log: ItemLogEntry[]; stage: string | null }> {
   const inputs = await readItemInputs(tx, { findingIds: [findingId] });
   const items = itemsWithStates(inputs, at ?? new Date(inputs.readAt)).filter((i) => i.findingId === findingId && i.state.state !== 'earlier');
   const [rows, factRows] = await Promise.all([
@@ -34,7 +38,7 @@ export async function itemsOnPage(tx: TenantTx, projectId: string, findingId: st
     if (d === undefined) throw new FindingIntegrityError(`item page: decision ${id} of finding ${findingId} was not read`);
     return d;
   };
-  return items.map((i): ItemOnPage => {
+  const shownItems = items.map((i): ItemOnPage => {
     const answers = inputs.answers.filter((a) => a.questionId === i.questionId);
     const answerOf = (number: number): ItemAnswer => {
       const a = answers.find((x) => x.number === number);
@@ -64,4 +68,24 @@ export async function itemsOnPage(tx: TenantTx, projectId: string, findingId: st
       earlier: mine.filter((d) => d.id !== shown),
     };
   });
+  const first = new Map<string, number>();
+  for (const i of items) first.set(i.questionId, Math.min(i.raisedBy, first.get(i.questionId) ?? Infinity));
+  const answered = inputs.answers.filter((a) => a.number >= (first.get(a.questionId) ?? Infinity));
+  const authors = new Map((await tx.decisionVersion.findMany({ where: { id: { in: answered.map((a) => a.id) } }, select: { id: true, enteredById: true } })).map((v) => [v.id, v.enteredById]));
+  const people = await userRefs(tx, [...authors.values()]);
+  const log = answered.map((a): ItemLogEntry => {
+    const by = people.get(authors.get(a.id) ?? '');
+    if (by === undefined) throw new FindingIntegrityError(`item page: nobody is named for answer ${a.number} of ${a.questionId}`);
+    const same = { questionId: a.questionId, at: a.at, by };
+    return a.status === 'withdrawn' ? { ...same, kind: 'withdrawal' } : { ...same, kind: 'answer', word: answerOnPage(a).word };
+  });
+  for (const d of views.values()) {
+    if (d.questionId === null) throw new FindingIntegrityError(`item page: decision ${d.id} of an item names no question`);
+    log.push({ questionId: d.questionId, at: d.receivedAt, by: d.enteredBy, kind: 'decision', decision: d });
+  }
+  return { items: shownItems, log: log.sort((a, b) => Date.parse(a.at) - Date.parse(b.at)), stage: stages.at(-1)?.value ?? null };
 }
+
+/** The stage that the project's form gives now; null where it gives none. */
+export const statedStage = async (tx: TenantTx, projectId: string): Promise<string | null> =>
+  (await tx.projectFact.findFirst({ where: { projectId, fact: 'development_stage' }, select: { value: true }, orderBy: { number: 'desc' } }))?.value ?? null;

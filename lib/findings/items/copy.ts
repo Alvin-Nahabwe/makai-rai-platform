@@ -53,4 +53,89 @@ export const FINDING_ITEMS_COPY = Object.freeze({
   /** The work is recorded as done, and the answer still says that something is missing. */
   doneNotAnswered: 'A mitigation is done, but the question has not been answered again',
   movedTo: 'Moved to a newer finding:',
+  /** The page of one finding: its questions, the decisions about them, and what happened to each. */
+  page: Object.freeze({
+    heading: 'What is in this finding',
+    answerAgain: 'Answer again', openQuestion: 'Open the question',
+    answered: (word: string, day: string): string => `Your team answered "${word}" on ${day}.`,
+    notCheckedSince: 'Not checked again since.',
+    unfinished: 'The check is not finished: your team answered "Partly".',
+    /** Why a question counts as open now, by what the project's form said. */
+    since: (day: string, because: 'stage' | 'no_stage' | 'data', stage: string | null): string => (because === 'no_stage'
+      ? `It counts as open since ${day}, because your project form gives no development stage since then.`
+      : because === 'data' ? `It counts as open since ${day}, when your project form said that data collection has started.`
+        : `It counts as open since ${day}, when your project form gave the stage "${stage}".`),
+    noStage: 'Your project form gives no development stage, so every question counts as open. Choose the stage in the project form.',
+    projectForm: 'Open the project form',
+    /** What settles an open question, by the finding's type. */
+    settles: Object.freeze({
+      concern: 'This closes when a new check finds nothing that concerns your team, and you record that result.',
+      required: 'This closes when the answer is "Yes", or "Not applicable" from an Owner or Admin.',
+      not_in_place: 'This closes when the answer is "Yes".',
+      unknown: 'This closes when the check is finished and you record its result. "Yes" without a result leaves it open.',
+      general: 'This closes when the answer is "Yes".',
+    }),
+    withdrawnStays: 'The answer was withdrawn. The question stays here until it is answered again.',
+    settledOn: (word: string, day: string): string => `Your team answered "${word}" on ${day}.`,
+    withdrawnOn: (day: string): string => `The answer was withdrawn on ${day}.`,
+    scope: 'It is not asked any more, because your team answered that the project uses no personal data.',
+    /** The panel that shows a decision. */
+    decision: Object.freeze({
+      affected: 'Who is affected if it goes wrong', project: 'Our own project. This ends when people start to use the system.',
+      others: 'Other people', inCharge: 'Accepted for them by', behalf: 'For whom', on: (what: string, day: string): string => `${what}, on ${day}`,
+      decidedBy: 'Decided by', why: 'Why', lastDay: 'Last day', noLastDay: 'None', reference: 'Reference', record: 'Linked record',
+      grantedBy: 'Granted by', covers: 'It covers', all: 'Covers everything still missing',
+      coversWord: Object.freeze({ all: 'Yes', part: 'No, only a part', not_sure: 'Not sure' }),
+      toConfirm: 'To confirm', noRecord: 'No letter is linked. Only your team\'s word stands for this exception.',
+      goOnWithout: 'What your team does until then', bringBack: 'Look at it again if', ends: 'Ends', endsInUse: 'When people start to use the system',
+      code: 'What happened', codes: Object.freeze({ not_done_any_more: 'The project stopped doing what this question is about', recorded_by_mistake: 'It was listed by mistake' }),
+      erased: (day: string): string => `The texts of this decision were erased on ${day}.`,
+    }),
+    /** A decision that does not count any more: what it was, then how it ended. */
+    was: Object.freeze({
+      accepted: (day: string): string => `It was accepted as a risk on ${day}.`,
+      exception: (day: string): string => `An exception was recorded on ${day}.`,
+      not_examining: (day: string): string => `Your team decided on ${day} not to examine it.`,
+    }),
+    ended: Object.freeze({
+      answer: (word: string, day: string): string => `That ended on ${day}, when your team answered "${word}".`,
+      worse: (name: string, day: string): string => `That ended on ${day}, when ${name} answered that the problem is, or may be, worse than what was accepted.`,
+      notAll: (name: string, day: string): string => `That ended on ${day}, when ${name} answered that the exception does not, or may not, cover everything still missing.`,
+      byHand: (name: string, day: string): string => `${name} ended it on ${day}.`,
+      lastDay: (day: string): string => `That ended after ${day}, its last day.`,
+      firstUse: (day: string): string => `That ended on ${day}, when your project form said that the system is in use.`,
+      noStage: 'It does not count at the moment, because your project form gives no development stage. When a stage is given it counts again, unless the system is in use.',
+    }),
+    earlier: (n: number): string => (n === 1 ? '1 earlier decision' : `${n} earlier decisions`),
+    /** The section with the forms. */
+    decide: Object.freeze({
+      heading: 'Record a decision instead',
+      intro: 'Do the work, then answer the question again. If your team will not do it now, an Owner or Admin can record why.',
+      rule: 'You cannot accept this as a risk.',
+      ruleException: 'You cannot accept this as a risk. If a body with the authority granted an exception, record it here.',
+      onlyOwners: 'Only Owners and Admins can record a decision here.',
+      onlyException: 'You can record an exception. Only Owners and Admins can record that a question no longer applies.',
+      notExaminingInUse: 'You cannot decide to go on without examining this: your project form says that the system is in use.',
+      notExaminingNoStage: 'You cannot decide to go on without examining this: your project form gives no development stage.',
+      archived: 'While the project is archived no decision can be recorded, and no last day is reached.',
+    }),
+    /** On a mitigation that is done while its question is still open. */
+    done: (day: string, word: string | null): string => (word === null ? `Done on ${day}. The answers still say that something is missing.` : `Done on ${day}. The answer still says "${word}".`),
+    /** A finding from before findings had types. */
+    old: Object.freeze({
+      closes: 'When you mark a mitigation as done and no other is open, this finding closes. A question that is still answered "Not yet" or "Partly" is then listed again in a new finding.',
+      renewNoDay: (day: string): string => `This risk was accepted on ${day} with no last day. Nobody recorded who is affected if it goes wrong. It still counts as closed. Accept it again with a last day, or reopen it.`,
+      renewDue: (day: string, again: string): string => `This risk was accepted on ${day}, to be checked again on ${again}. It still counts as closed. Accept it again with a last day, or reopen it.`,
+      waits: 'This risk was accepted, but the acceptance does not count at the moment, because your project form gives no development stage.',
+    }),
+    /** In the history, after the day: what happened, and to which question. */
+    log: Object.freeze({
+      answer: (word: string): string => `answered "${word}":`, withdrawal: 'withdrew the answer:',
+      accepted: (until: string): string => `accepted it as a risk until ${until}:`,
+      exception: (until: string | null): string => (until === null ? 'recorded an exception with no last day:' : `recorded an exception until ${until}:`),
+      not_examining: 'recorded the decision not to examine it:', no_longer_applies: 'recorded that it no longer applies:',
+      ended: 'ended the decision:', worse: 'answered that the problem is, or may be, worse than what was accepted:',
+      not_all: 'answered that the exception does not, or may not, cover everything still missing:', wholeFinding: 'this finding',
+    }),
+  }),
 });
