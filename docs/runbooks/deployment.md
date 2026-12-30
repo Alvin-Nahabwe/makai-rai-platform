@@ -3387,6 +3387,8 @@ $C exec -T postgres psql -U "$PGU" -d makrai -Atc 'vacuum <table>, issued_docume
 keeps the one before it, and members can read it in the history. The call above erases one version. So
 the instruction has to say whether it covers one version or all of them. If it does not say, ask the
 organisation's owner before erasing, and do not confirm an erasure that left a version unasked about.
+The texts under `partTexts`, below, are the exception: the form tells the people who type them that an
+erasure takes them out of every version of the answer, so always erase that field in all of them.
 
 An answer has two such texts, each in a field of its own. `reason` is the explanation. `partTexts` is
 everything typed under the question's further fields, such as what was missing; those texts are kept
