@@ -3,6 +3,7 @@ import type { RetryState, SendOutcome } from '@/lib/client/retrySafeWrite';
 import { formatTime } from '@/lib/format/dates';
 import { OUTSIDE_ROLE_LABELS } from '@/lib/decision/copy';
 import { ACTION_FIELDS_COPY, ACTION_REFUSALS } from '@/lib/findings/action/copy';
+import { REPORT_FIELDS_COPY } from '@/lib/findings/report/copy';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { eatDate } from '@/lib/followup/overdue';
 import { STAGES, type CalendarDate, type Decider, type FieldError, type MitigationStatus } from '@/types/record';
@@ -145,10 +146,15 @@ export const tooLongText = (n: number, max: number): string => FINDINGS_COPY.too
 export const TITLE_MAX = 200;
 export const TEXT_MAX = 4000;
 
-export interface RaiseFormValue { title: string; description: string; stage: string; riskArea: string }
+export interface RaiseFormValue { title: string; description: string; stage: string; riskArea: string; report?: ReportValue }
+/** Who outside the team reported the finding, how and when; it counts while `on`. */
+export interface ReportValue { on: boolean; by: string; how: string; day: HeldValue['askedOn'] }
+export const NO_REPORT: ReportValue = Object.freeze({ on: false, by: '', how: '', day: Object.freeze({ day: '', month: '', year: '' }) });
+/** As the route has it. */
+export const REPORT_TEXT_MAX = 200;
 
 /** The client mirror of the 422s of the route that raises a finding, for the fields a person types (7.4.2 S-14 row: "Write a title." "Choose a stage."). */
-export function raiseFormErrors(v: RaiseFormValue): FieldError[] {
+export function raiseFormErrors(v: RaiseFormValue, today: CalendarDate = eatDate(new Date())): FieldError[] {
   const errors: FieldError[] = [];
   const title = charCount(v.title);
   if (title === 0) errors.push({ field: 'title', message: FINDINGS_COPY.fields.title });
@@ -157,6 +163,12 @@ export function raiseFormErrors(v: RaiseFormValue): FieldError[] {
   if (description === 0) errors.push({ field: 'description', message: FINDINGS_COPY.fields.description });
   else if (description > TEXT_MAX) errors.push({ field: 'description', message: tooLongText(description, TEXT_MAX) });
   if (!(STAGES as readonly string[]).includes(v.stage)) errors.push({ field: 'stage', message: FINDINGS_COPY.fields.stage });
+  if (v.report?.on !== true) return errors;
+  const { by, how, day } = v.report;
+  if (charCount(by) === 0) errors.push({ field: 'reportedBy', message: REPORT_FIELDS_COPY.reportedBy });
+  for (const [field, text] of [['reportedBy', by], ['reportedHow', how]]) if (charCount(text) > REPORT_TEXT_MAX) errors.push({ field, message: tooLongText(charCount(text), REPORT_TEXT_MAX) });
+  const on = dueDateOf(day);
+  if (on === null ? !isEmptyDay(day) : on > today) errors.push({ field: 'reportedOn', message: on === null ? REPORT_FIELDS_COPY.reportedOn : REPORT_FIELDS_COPY.reportedOnLater });
   return errors;
 }
 
@@ -404,9 +416,11 @@ export function formSummary(what: 'mitigation' | 'finding' | 'acceptance', n: nu
  */
 export function raiseRequestBody(v: RaiseFormValue, link: { stage: string; questionId: string; versionId: string | null } | null): Record<string, unknown> {
   const linked = link !== null && link.stage === v.stage;
+  const clean = (s: string): string => s.trim().normalize('NFC');
   return {
-    stage: v.stage, title: v.title.trim().normalize('NFC'), description: v.description.trim().normalize('NFC'), riskArea: v.riskArea === '' ? null : v.riskArea,
+    stage: v.stage, title: clean(v.title), description: clean(v.description), riskArea: v.riskArea === '' ? null : v.riskArea,
     questionId: linked ? link.questionId : null, decisionVersionId: linked ? link.versionId : null,
+    ...(v.report?.on === true && { reported: { by: clean(v.report.by), how: clean(v.report.how) || null, on: dueDateOf(v.report.day) } }),
   };
 }
 

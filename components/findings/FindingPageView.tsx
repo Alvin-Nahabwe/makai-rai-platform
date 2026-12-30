@@ -14,6 +14,7 @@ import { DecideOnItems } from '@/components/findings/DecideOnItems';
 import { DecisionPanel, EndedSentence } from '@/components/findings/DecisionPanel';
 import { DecideSection, FindingQuestions, formBase } from '@/components/findings/FindingQuestions';
 import { ACTION_CARD_COPY as A } from '@/lib/findings/action/copy';
+import { REPORT_CARD_COPY as RC } from '@/lib/findings/report/copy';
 import { FINDING_ITEMS_COPY } from '@/lib/findings/items/copy';
 import { DECIDE_COPY } from '@/lib/findings/items/form/copy';
 import { historyOf } from '@/components/findings/findingHistory';
@@ -111,6 +112,17 @@ function DoneNote({ d, v }: { d: FindingPageData; v: MitigationOnPage['current']
       {P.done(formatDay(v.receivedAt))} {one === null ? P.doneSeveral : since === null ? P.doneNotAnswered : P.doneAnswered(since.word, formatDay(since.at))}
       {one === null || one.href === null ? null : <> <ListLink href={one.href}>{FINDING_ITEMS_COPY.page.answerAgain}<span className="visually-hidden">{DECIDE_COPY.about(one.sentence)}</span></ListLink></>}
     </p>
+  );
+}
+
+/** Who outside the team reported the finding, how it arrived, and the day; a text that was erased says so. */
+function Reported({ r }: { r: NonNullable<FindingPageData['detail']['reported']> }): ReactElement {
+  return (
+    <>
+      <p>{RC.by} {r.by === null ? RC.byErased : <bdi>{r.by}</bdi>}</p>
+      {r.how !== null ? <p>{RC.how} <bdi>{r.how}</bdi></p> : r.erasedFields.includes('reportedHow') ? <p>{RC.how} {RC.howErased}</p> : null}
+      {r.on === null ? null : <p>{RC.on(formatDay(r.on))}</p>}
+    </>
   );
 }
 
@@ -323,6 +335,7 @@ export function FindingPageView({ data, request = { kind: 'none' } }: { data: Fi
         {f.source === 'shortfall' && d.version !== null
           ? <p>{F.raisedByPlatformOn} <LocalTime at={f.raisedAt} dateOnly />{F.raisedByPlatformWhen} <bdi>{f.raisedBy.name}</bdi> {F.savedDecisionAs(d.version.statusWord)}</p> : null}
         {f.source === 'team' ? <p>{F.raisedBy} <bdi>{f.raisedBy.name}</bdi> {F.on} <LocalTime at={f.raisedAt} dateOnly />.</p> : null}
+        {f.reported === undefined ? null : <Reported r={f.reported} />}
         {f.description === null ? null : <p className="finding-description"><bdi>{f.description}</bdi></p>}
         <SealMarker seals={f.seals} />
       </header>

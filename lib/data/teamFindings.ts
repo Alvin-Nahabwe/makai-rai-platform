@@ -9,8 +9,9 @@ import { assertProjectWritable } from '@/lib/data/projectGuard';
 import { loadRecords } from '@/lib/data/findingRecords';
 import { userRefs } from '@/lib/data/views';
 import { runningContent } from '@/lib/content/loader';
-import { FINDING_MESSAGES, TEXT_MAX, textLength } from '@/lib/findings/validate';
+import { FINDING_MESSAGES, isCalendarDate, TEXT_MAX, textLength } from '@/lib/findings/validate';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
+import { REPORT_FIELDS_COPY } from '@/lib/findings/report/copy';
 import { eatDate, isOverdue } from '@/lib/followup/overdue';
 import { logSecurityEvent } from '@/lib/security-logger';
 
@@ -24,6 +25,8 @@ import { logSecurityEvent } from '@/lib/security-logger';
 
 /** FR-FND-02: a team finding's title is 1 to 200 characters; its description 1 to 4,000. */
 export const TEAM_TITLE_MAX = 200;
+/** Who reported it, and how it arrived. */
+export const REPORT_TEXT_MAX = 200;
 
 /**
  * The texts of the three links (7.4.2 S-14 and `FINDINGS_COPY.fields`). One fixed sentence each for a missing object,
@@ -47,12 +50,22 @@ const isStage = (v: unknown): v is Stage => isString(v) && (STAGES as readonly s
 /** null, or a non-empty string the database can store. */
 const isNullableId = (v: unknown): v is string | null => v === null || (isString(v) && v !== '' && !NOT_STORABLE.test(v));
 
-function textError(v: unknown, field: 'title' | 'description', max: number): FieldError | null {
-  if (!isString(v) || textLength(v) === 0) return { field, message: TEAM_FINDING_MESSAGES[field] };
+function textError(v: unknown, field: string, max: number, missing: string): FieldError | null {
+  if (!isString(v) || textLength(v) === 0) return { field, message: missing };
   const n = textLength(v);
   if (n > max) return { field, message: FINDING_MESSAGES.tooLong(n, max) };
   if (NOT_STORABLE.test(v)) return { field, message: FINDING_MESSAGES.notStorable };
   return null;
+}
+
+/** Who outside the team reported the finding; undefined where the body names no report. The day is checked against today by the service. */
+function reportOf(v: unknown, errors: FieldError[]): RaiseTeamFindingRequest['reported'] {
+  if (v === undefined) return undefined;
+  const { by, how: h, on: o } = (typeof v === 'object' && v !== null ? v : {}) as Record<string, unknown>;
+  const [how, on] = [h ?? null, o ?? null];
+  for (const e of [textError(by, 'reportedBy', REPORT_TEXT_MAX, REPORT_FIELDS_COPY.reportedBy), how === null ? null : textError(how, 'reportedHow', REPORT_TEXT_MAX, FINDING_MESSAGES.body)]) if (e) errors.push(e);
+  if (on !== null && !isCalendarDate(on)) errors.push({ field: 'reportedOn', message: REPORT_FIELDS_COPY.reportedOn });
+  return { by: isString(by) ? clean(by) : '', how: isString(how) ? clean(how) : null, on: on as CalendarDate | null };
 }
 
 /**
@@ -70,14 +83,16 @@ export function parseRaiseTeamFinding(body: unknown): RaiseTeamFindingRequest {
   const errors: FieldError[] = [];
   if (!isRequestId(b.requestId)) errors.push({ field: 'requestId', message: FINDING_MESSAGES.requestId });
   if (!isStage(b.stage)) errors.push({ field: 'stage', message: TEAM_FINDING_MESSAGES.stage });
-  for (const e of [textError(b.title, 'title', TEAM_TITLE_MAX), textError(b.description, 'description', TEXT_MAX)]) if (e) errors.push(e);
+  for (const e of [textError(b.title, 'title', TEAM_TITLE_MAX, TEAM_FINDING_MESSAGES.title), textError(b.description, 'description', TEXT_MAX, TEAM_FINDING_MESSAGES.description)]) if (e) errors.push(e);
   for (const f of ['riskArea', 'questionId', 'decisionVersionId'] as const) {
     if (!isNullableId(b[f])) errors.push({ field: f, message: TEAM_FINDING_MESSAGES[f] });
   }
+  const reported = reportOf(b.reported, errors);
   if (errors.length > 0) throw new ValidationFailed(errors);
   return {
     requestId: b.requestId as string, stage: b.stage as Stage, title: clean(b.title as string), description: clean(b.description as string),
     riskArea: b.riskArea as string | null, questionId: b.questionId as string | null, decisionVersionId: b.decisionVersionId as string | null,
+    ...(reported !== undefined && { reported }),
   };
 }
 
@@ -119,13 +134,14 @@ async function checkLinks(tx: TenantTx, projectId: string, req: RaiseTeamFinding
     });
     if (version === null) errors.push({ field: 'decisionVersionId', message: TEAM_FINDING_MESSAGES.decisionVersionId });
   }
+  if (req.reported?.on != null && req.reported.on > eatDate(new Date())) errors.push({ field: 'reportedOn', message: REPORT_FIELDS_COPY.reportedOnLater });
   if (errors.length > 0) throw new ValidationFailed(errors);
 }
 
 /**
  * Raise a team finding (FR-FND-02), retry-safe by request id and digest (`idempotentWrite` on
  * `findings`). In one transaction: the project is writable (else 404, or 409 `project_archived`, FR-PRJ-03), the request is
- * valid (title 1 to 200, description 1 to 4,000, a stage, and any question, version and area linked as above, else 422), and
+ * valid (title 1 to 200, description 1 to 4,000, a stage, any question, version and area linked as above, and a report from outside that is not dated later than today, else 422), and
  * the finding is inserted with source `team`, raised by the acting account. `FINDING_RAISED` is logged after the commit,
  * never for a replay, with ids only (NFR-OBS-01, NFR-PRIV-03).
  */
@@ -142,6 +158,7 @@ export async function raiseTeamFinding(
       const data: Prisma.FindingUncheckedCreateInput = {
         orgId: ctx.orgId, projectId: a.projectId, stage: req.stage, source: 'team', questionId: req.questionId,
         decisionVersionId: req.decisionVersionId, riskArea: req.riskArea, title: req.title, description: req.description,
+        reportedBy: req.reported?.by ?? null, reportedHow: req.reported?.how ?? null, reportedOn: req.reported?.on == null ? null : new Date(`${req.reported.on}T00:00:00.000Z`),
         raisedById: actor.userId, requestId: req.requestId, requestDigest: digest,
       };
       const created = await tx.finding.create({ data, select: { id: true } });

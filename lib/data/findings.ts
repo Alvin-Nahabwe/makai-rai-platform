@@ -826,8 +826,9 @@ export async function findingDetail(
   const detail = await withOrg(ctx, async (tx) => {
     const record = await loadFinding(tx, projectId, findingId);
     const whole = record.finding.source === 'item' ? null : await tx.itemDecision.findMany({ where: { findingId }, select: DECISION_SELECT, orderBy: { findingSeq: 'desc' } });
-    const [[view], currents, risks, events, decisions] = await Promise.all([
+    const [[view], reported, currents, risks, events, decisions] = await Promise.all([
       findingViews(tx, [record], eatDate(new Date())),
+      reportOf(tx, record.finding),
       mitigationViews(tx, record.current),
       riskViews(tx, [...record.risks].reverse()),
       eventViews(tx, record.events),
@@ -836,7 +837,7 @@ export async function findingDetail(
     const count = (mitigationId: string) => record.versions.filter((v) => v.mitigationId === mitigationId).length;
     const active = currentRisk(record);
     return {
-      ...view,
+      ...view, ...(reported !== null && { reported }),
       mitigations: currents.map((current) => ({ mitigationId: current.mitigationId, current, versions: count(current.mitigationId) })),
       acceptedRisk: active === null ? null : one(risks.filter((r) => r.id === active.id), `current accepted risk of finding ${findingId}`),
       acceptedRisks: risks,
@@ -845,6 +846,17 @@ export async function findingDetail(
   });
   const seals = (await sealsIncludingRows(ctx, [findingId])).get(findingId) ?? [];
   return { ...detail, seals };
+}
+
+/** Who outside the team reported a finding that was raised by hand; null for one that nobody did. */
+async function reportOf(tx: TenantTx, f: { id: string; source: string }): Promise<NonNullable<FindingDetailView['reported']> | null> {
+  if (f.source !== 'team') return null;
+  const [r, erased] = await Promise.all([
+    tx.finding.findUniqueOrThrow({ where: { id: f.id }, select: { reportedBy: true, reportedHow: true, reportedOn: true } }), erasedFields(tx, 'findings', [f.id]),
+  ]);
+  const gone = (erased.get(f.id)?.fields ?? []).filter((x) => x === 'reportedBy' || x === 'reportedHow');
+  if (r.reportedBy === null && r.reportedHow === null && r.reportedOn === null && gone.length === 0) return null;
+  return { by: r.reportedBy, how: r.reportedHow, on: r.reportedOn === null ? null : day(r.reportedOn), erasedFields: gone };
 }
 
 /** Every version of the mitigation, newest first, with change notes (5.2 "finding history (S-15)"); none for a mitigation of another project. */

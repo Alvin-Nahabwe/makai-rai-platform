@@ -118,6 +118,8 @@ export interface FindingItems { type: ItemType; list: FindingItemView[] }
 /** An area finding's name and line questions; lines carry no person. `moved`: those of them that stand on a newer finding now, where any does. */
 export interface AreaFindingSummary { name: string; retired: boolean; questionIds: string[]; moved?: string[] }
 export interface FindingDetailView extends FindingView {
+  /** Of a finding that somebody outside the team reported; absent for every other. `by` is null once it was erased. */
+  reported?: { by: string | null; how: string | null; on: CalendarDate | null; erasedFields: string[] };
   mitigations: Array<{ mitigationId: string; current: MitigationVersionView; versions: number }>;
   acceptedRisk: AcceptedRiskView | null;
   /** Every accepted risk of the finding, newest first; earlier ones stay in its history after a reopen (FR-FND-07). */
@@ -133,6 +135,8 @@ export interface FindingClosedConflict { state: FindingState; by: UserRef; at: U
 export interface RaiseTeamFindingRequest {
   requestId: string; stage: Stage; title: string; description: string; riskArea: string | null;
   questionId: string | null; decisionVersionId: string | null;
+  /** Somebody outside the team reported it: who, as a role, how it arrived, and the day. Left out where the team found it itself. */
+  reported?: { by: string; how: string | null; on: CalendarDate | null };
 }
 export interface AddMitigationRequest {
   requestId: string; what: string; ownerUserId: string; dueDate: CalendarDate; status: MitigationStatus;

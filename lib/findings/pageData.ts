@@ -47,6 +47,8 @@ export interface RaisePrefill { stage: Stage; questionId: string | null; version
 /** The raise form's data: the stages, each stage's risk areas, and the prefill with the question's own areas listed first. */
 export interface RaiseFormData {
   areas: Record<Stage, Array<{ id: string; name: string }>>;
+  /** The form asks who outside the team reported the finding. */
+  asksReport: boolean;
   prefill: { stage: Stage; questionId: string; questionText: string; versionId: string | null; versionNumber: number | null; areaIds: string[] } | null;
 }
 
@@ -485,13 +487,14 @@ async function raiseFormData(ctx: OrgContext, projectId: string, raise: RaisePre
   const content = runningContent();
   const areas = Object.fromEntries(STAGES.map((s) => [s, [] as Array<{ id: string; name: string }>])) as RaiseFormData['areas'];
   for (const a of content.areas.values()) areas[a.stage].push({ id: a.id, name: a.name });
+  const asksReport = usesTypedFindings(content);
   const question = raise === null || raise.questionId === null ? undefined : content.questions.get(raise.questionId);
-  if (raise === null || raise.questionId === null || question === undefined || question.stage !== raise.stage) return { areas, prefill: null };
+  if (raise === null || raise.questionId === null || question === undefined || question.stage !== raise.stage) return { areas, asksReport, prefill: null };
   const version = raise.versionId === null ? null : await withOrg(ctx, (tx) => tx.decisionVersion.findFirst({
     where: { id: raise.versionId as string, projectId, questionId: question.id }, select: { id: true, versionNumber: true },
   }));
   return {
-    areas,
+    areas, asksReport,
     prefill: {
       stage: raise.stage, questionId: question.id, questionText: question.text, versionId: version?.id ?? null, versionNumber: version?.versionNumber ?? null,
       areaIds: question.gaps.filter((g) => content.areas.get(g)?.stage === raise.stage),
