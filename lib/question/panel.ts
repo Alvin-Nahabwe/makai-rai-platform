@@ -1,15 +1,18 @@
 import type { OrgRole } from '@prisma/client';
-import { NotFoundError, withOrg, type OrgContext } from '@/lib/data/tenant';
+import { NotFoundError, withOrg, type OrgContext, type TenantTx } from '@/lib/data/tenant';
 import type { Identity } from '@/lib/auth/identity';
 import type { DeclaredDate, DeclaredPrecision, ScopeAnswer, Stage } from '@/types/record';
 import type { ReasonCodeEntry } from '@/types/content';
 import type { SealRef } from '@/types/seal';
-import type { DecisionVersionView } from '@/types/api';
+import type { DecisionVersionView, ItemDecisionView } from '@/types/api';
 import { can } from '@/lib/authz/policy';
 import { loadContent, questionApplies, questionsInStage, reasonLabels, runningContent } from '@/lib/content/loader';
 import { gateQuestionId } from '@/lib/project/applicability';
 import { personalDataMismatch } from '@/lib/project/personalDataMismatch';
 import { decisionHistory } from '@/lib/data/decisions';
+import { itemsOfQuestion, type QuestionStanding } from '@/lib/data/questionItems';
+import { usesTypedFindings } from '@/lib/content/typedFindings';
+import type { QuestionItems } from '@/lib/question/items';
 import { areaFindingNameIn, earlierFindingClosable, questionFindingLink } from '@/lib/data/findings';
 import { primaryAreaName } from '@/lib/findings/lines';
 import { sealsIncludingRows } from '@/lib/data/seals';
@@ -58,14 +61,20 @@ export interface QuestionPanelData {
    * rule over the field maps (lib/documents/notApplicablePrints.ts). Absent: the form shows no print line.
    */
   notApplicablePrints?: NotApplicablePrints;
+  /** Under content whose findings have types, for a person who may answer: what each answer would do, and what the form has to ask. */
+  items?: QuestionItems;
 }
 
 /**
  * What the loader hands the page beside the panel, which the client form inside it never gets: the project's name for the
  * page title, and whether, on the personal data question's own panel, the project form and the question's current answer
- * contradict each other (step 0, R7; always false for any other question).
+ * contradict each other (step 0, R7; always false for any other question), and what every reader sees beside the answer.
  */
-export type QuestionPanelExtras = { projectName: string; personalDataDiffers: boolean };
+export type QuestionPanelExtras = {
+  projectName: string; personalDataDiffers: boolean;
+  /** Under content whose findings have types: the decision that stands on the question or that ended, and the record that it cannot be found out. */
+  standing: QuestionStanding | null; limit: ItemDecisionView | null;
+};
 
 /**
  * The panel for one question of one project, with the extras above, or `NotFoundError` when the project or the question is not
@@ -114,18 +123,26 @@ export async function loadQuestionPanel(
   });
 
   // The link, its closability and the consequence data come from one transaction, so they cannot disagree.
-  const [history, link] = await Promise.all([
+  const archived = read.project.archivedAt !== null;
+  const canWrite = can(ctx.role, 'decision:write') && !archived;
+  const [history, { link, about }] = await Promise.all([
     decisionHistory(ctx, p.projectId, p.questionId),
-    withOrg(ctx, async (tx): Promise<{ kind: 'area'; findingId: string; areaName: string } | { kind: 'item'; findingId: string } | { kind: 'earlier'; findingId: string; closable: boolean } | null> => {
-      const found = await questionFindingLink(tx, p.projectId, p.questionId);
-      if (found === null) return null;
-      if (found.kind === 'earlier') return { kind: 'earlier', findingId: found.findingId, closable: await earlierFindingClosable(tx, p.projectId, found.findingId) };
-      if (found.kind === 'item') return { kind: 'item', findingId: found.findingId };
-      const name = await areaFindingNameIn(tx, p.projectId, found.findingId);
-      // The consequence sentence quotes the area's name alone, retired or not (S-15 says when it is retired).
-      return { kind: 'area', findingId: found.findingId, areaName: name.name };
+    withOrg(ctx, async (tx) => {
+      const link = await linkOf(tx);
+      return { link, about: !usesTypedFindings(running) ? null : await itemsOfQuestion(tx, {
+        projectId: p.projectId, question: runningQuestion, role: ctx.role, canWrite, older: link !== null && link.kind !== 'item', at: new Date(),
+      }) };
     }),
   ]);
+  async function linkOf(tx: TenantTx): Promise<{ kind: 'area'; findingId: string; areaName: string } | { kind: 'item'; findingId: string } | { kind: 'earlier'; findingId: string; closable: boolean } | null> {
+    const found = await questionFindingLink(tx, p.projectId, p.questionId);
+    if (found === null) return null;
+    if (found.kind === 'earlier') return { kind: 'earlier', findingId: found.findingId, closable: await earlierFindingClosable(tx, p.projectId, found.findingId) };
+    if (found.kind === 'item') return { kind: 'item', findingId: found.findingId };
+    const name = await areaFindingNameIn(tx, p.projectId, found.findingId);
+    // The consequence sentence quotes the area's name alone, retired or not (S-15 says when it is retired).
+    return { kind: 'area', findingId: found.findingId, areaName: name.name };
+  }
   const openFinding: QuestionPanelData['openFinding'] = link === null ? null
     : link.kind === 'earlier' && link.closable ? { findingId: link.findingId, closable: true } : { findingId: link.findingId };
   // A primary area content lacks is refused, never read as "no area".
@@ -142,7 +159,6 @@ export async function loadQuestionPanel(
   const inStage = questionsInStage(running, p.stage);
   const ordered = inStage.filter((q) => q.id === p.questionId || questionApplies(running, q.id, gateAnswer));
   const at = ordered.findIndex((q) => q.id === p.questionId);
-  const archived = read.project.archivedAt !== null;
   const formerDeciders = formerDecidersOf(history.slice(1));
   const dropped = Object.entries(reasonLabels()).filter(([code]) => !running.reasonCodes.some((c) => c.code === code));
   // One object for both when the versions are the same: React writes an object it has already written as a reference.
@@ -155,7 +171,7 @@ export async function loadQuestionPanel(
   const personalDataDiffers = personalDataMismatch(read.formDetails?.processesPersonalData ?? null, shownAnswer);
 
   return {
-    personalDataDiffers,
+    personalDataDiffers, standing: about?.standing ?? null, limit: about?.limit ?? null,
     orgSlug: read.project.org.slug, projectId: p.projectId, projectName: read.project.name, projectArchived: archived, stage: p.stage,
     question: answeredAgainst === undefined ? shown : panelQuestion(answeredAgainst), runningQuestion: shown,
     position: { index: inStage.findIndex((q) => q.id === p.questionId), total: inStage.length, previousId: ordered[at - 1]?.id ?? null, nextId: ordered[at + 1]?.id ?? null },
@@ -165,7 +181,7 @@ export async function loadQuestionPanel(
       .flatMap((m) => { const ref = read.names.get(m.userId); return ref ? [{ userId: m.userId, name: ref.name }] : []; })
       .sort((a, b) => a.name.localeCompare(b.name) || a.userId.localeCompare(b.userId)),
     viewer: { userId: identity.userId, name: read.names.get(identity.userId)?.name ?? identity.name ?? identity.email, role: ctx.role },
-    canWrite: can(ctx.role, 'decision:write') && !archived,
+    canWrite,
     canRaiseFinding: can(ctx.role, 'finding:raise') && !archived,
     lastOwnSaveDate: read.lastOwn === null ? null : declaredDateOf(read.lastOwn.declaredOn, read.lastOwn.declaredPrecision as DeclaredPrecision | null),
     // Nobody can close a finding in an archived project, so S-12 does not say it can now be closed.
@@ -174,6 +190,7 @@ export async function loadQuestionPanel(
     ...(formerDeciders.length > 0 ? { formerDeciders } : {}),
     ...(dropped.length > 0 ? { droppedReasons: Object.fromEntries(dropped) } : {}),
     ...(runningQuestion.type === 'gate' ? {} : { notApplicablePrints: notApplicablePrints(loadFieldMap('data_card'), loadFieldMap('model_card'), p.questionId) }),
+    ...(about !== null && about.form !== null && { items: about.form }),
   };
 }
 

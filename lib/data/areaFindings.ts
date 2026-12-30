@@ -2,14 +2,14 @@ import type { OrgContext, TenantTx } from '@/lib/data/tenant';
 import { AreaLineRefusedError, classifyAreaWriteRefusal } from '@/lib/data/areaLineRefusal';
 import { FindingIntegrityError, placeEarlierFinding } from '@/lib/findings/lines';
 import { derivedRequestId } from '@/lib/data/idempotency';
-import { loadRecords, lockFinding, raisesAfterAcceptance, type FindingRecord } from '@/lib/data/findingRecords';
+import { loadRecords, lockFinding, raisesAfterAcceptance, type AnswerGiven, type FindingRecord } from '@/lib/data/findingRecords';
 import { runningContent } from '@/lib/content/loader';
 import { usesAreaFindings } from '@/lib/content/findingFields';
 import { usesTypedFindings } from '@/lib/content/typedFindings';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { AppError } from '@/lib/http/errors';
 import type { LoadedContent } from '@/types/content';
-import type { DecisionStatus, Stage, StoredDecisionStatus } from '@/types/record';
+import type { DecisionStatus, Stage } from '@/types/record';
 
 /**
  * Area findings: one open finding per (project, stage, risk area), holding one line per
@@ -202,7 +202,7 @@ export async function lockAreasOfOldFinding(tx: TenantTx, projectId: string, fin
  * Whether the question's latest finding from before findings had types is accepted, and the answer `version` is no reason to raise it again
  * (`raisesAfterAcceptance`). The save holds the key of the question's area and of every area whose finding holds it.
  */
-export async function acceptanceStands(tx: TenantTx, version: { id: string; projectId: string; questionId: string; status: StoredDecisionStatus | null }): Promise<boolean> {
+export async function acceptanceStands(tx: TenantTx, version: AnswerGiven): Promise<boolean> {
   const { projectId, questionId } = version;
   const latest = await latestByRaisingVersion(tx, projectId, questionId, await loadRecords(tx, { projectId, questionId, source: 'shortfall' }),
     await loadRecords(tx, { projectId, source: 'area', lines: { some: { questionId } } }));

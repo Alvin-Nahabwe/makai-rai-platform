@@ -15,7 +15,7 @@ import { QUESTION_DOES_NOT_APPLY } from '@/lib/decision/copy';
 import { DECISION_FIELDS_COPY as M, DECISION_REFUSALS } from '@/lib/findings/decisionCopy';
 import { parseEndDecision, parseException, parseItemDecision } from '@/lib/findings/itemDecisionRules';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
-import { isOver, raisedType, type ItemType } from '@/lib/findings/itemState';
+import { isOver, raisedType, type ItemType, type RuleAnswer } from '@/lib/findings/itemState';
 import { parseFindingSource } from '@/lib/findings/source';
 import { eatDate } from '@/lib/followup/overdue';
 import { AppError, ConflictError, ValidationFailed } from '@/lib/http/errors';
@@ -396,6 +396,19 @@ export async function checkExceptionOfAnswer(tx: TenantTx, projectId: string, x:
 }
 
 /**
+ * What an answer has to say about a decision that still stands under it, or null: whether a problem that was accepted has grown, or whether an
+ * exception covers everything that is still missing. `onList`: the question's items that are not over, as they stand with that answer.
+ */
+export function askedAbout(answer: RuleAnswer, onList: readonly ItemWithState[]): { item: ItemWithState; asks: 'worse' | 'covers'; decisionId: string } | null {
+  const worse = raisedType(answer) === 'concern' ? onList.find((i) => i.type === 'concern' && i.state.state === 'accepted') : undefined;
+  const item = worse ?? (answer.status === 'partly' || answer.status === 'not_yet' ? onList.find((i) => i.state.state === 'exception') : undefined);
+  if (item === undefined) return null;
+  const decisionId = item.state.by?.decision;
+  if (decisionId === undefined) throw new Error(`item decisions: the state of item ${item.id} rests on no decision`);
+  return { item, asks: worse !== undefined ? 'worse' : 'covers', decisionId };
+}
+
+/**
  * After an answer and its item are stored: records the exception that came with the answer, or asks about the decision that still stands
  * under it. An accepted problem that the answer found again may have grown, and what is missing may be more than an exception covers; the
  * answer alone cannot say. The person's reply ends the decision, or leaves it. In the save's transaction, which holds the area's key.
@@ -412,15 +425,12 @@ export async function decideWithAnswer(tx: TenantTx, ctx: OrgContext, actor: Act
     if (item === undefined) throw new Error(`item decisions: answer ${version.id} has an exception and no open item`);
     return itemDecisionViews(tx, [await insertDecision(tx, ctx, actor, targetOf({ item, answer }), exceptionDetails(w.exception), derived('exception'))]);
   }
-  const worse = raisedType(answer) === 'concern' ? onList.find((i) => i.type === 'concern' && i.state.state === 'accepted') : undefined;
-  const more = worse === undefined && (answer.status === 'partly' || answer.status === 'not_yet') ? onList.find((i) => i.state.state === 'exception') : undefined;
-  const item = worse ?? more;
-  if (item === undefined) return [];
-  const standing = item.state.by?.decision;
-  if (standing === undefined) throw new Error(`item decisions: the state of item ${item.id} rests on no decision`);
-  if (w.standing === undefined) throw new ValidationFailed([{ field: 'standing', message: worse !== undefined ? M.standingWorse : M.standingCovers }]);
-  if (w.standing.decisionId !== standing) throw new ValidationFailed([{ field: 'standing', message: M.standingMoved }]);
-  if (w.standing.reply === (worse !== undefined ? 'no' : 'yes')) return [];
+  const asked = askedAbout(answer, onList);
+  if (asked === null) return [];
+  const { item, asks, decisionId } = asked;
+  if (w.standing === undefined) throw new ValidationFailed([{ field: 'standing', message: asks === 'worse' ? M.standingWorse : M.standingCovers }]);
+  if (w.standing.decisionId !== decisionId) throw new ValidationFailed([{ field: 'standing', message: M.standingMoved }]);
+  if (w.standing.reply === (asks === 'worse' ? 'no' : 'yes')) return [];
   return itemDecisionViews(tx, [await insertDecision(tx, ctx, actor, targetOf({ item, answer }),
-    { kind: 'ended', code: worse !== undefined ? 'worse' : 'not_all', endsDecisionId: standing, texts: {} }, derived('standing'))]);
+    { kind: 'ended', code: asks === 'worse' ? 'worse' : 'not_all', endsDecisionId: decisionId, texts: {} }, derived('standing'))]);
 }

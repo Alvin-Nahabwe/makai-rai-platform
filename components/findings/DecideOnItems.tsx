@@ -23,15 +23,15 @@ export type DecideOnItemsProps = Pick<DecisionFormProps, 'orgSlug' | 'projectId'
   onAccepted?: (text: ReactNode) => void;
 };
 
-type Form = (p: DecisionFormProps) => ReactElement;
-type Load = () => Promise<{ DecisionOnItemsForm: Form }>;
+type Boxes = (p: DecisionFormProps) => ReactElement;
+type Load = () => Promise<{ DecisionOnItemsForm: Boxes }>;
 const LOAD_MS = 10_000;
 /** Kept for the page once it is here, so that a second press shows a form at once. */
-let loaded: Form | null = null;
+let loaded: Boxes | null = null;
 const fetchForm: Load = () => import('@/components/findings/DecisionOnItemsForm');
 
 /** Fetches the code of the forms; fails when it does not come in time. */
-async function loadForm(load: Load): Promise<Form> {
+async function loadForm(load: Load): Promise<Boxes> {
   if (loaded !== null) return loaded;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const late = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(Object.assign(new Error('the form of a decision did not load in time'), { name: 'DecisionFormLate' })), LOAD_MS); });

@@ -143,14 +143,17 @@ export async function nextFindingSeq(tx: TenantTx, findingId: string): Promise<n
 /** not_yet is worse than partly (FR-FND-01); no other status is ranked against them. */
 const SHORTFALL_RANK: Partial<Record<string, number>> = { partly: 1, not_yet: 2 };
 
+/** An answer to a question: one that is stored, or one that a person may give next, by the number it would take. */
+export type AnswerGiven = { projectId: string; questionId: string; status: StoredDecisionStatus | null } & ({ id: string } | { versionNumber: number });
+
 /** FR-FND-01's exception, read on L closed by its current accepted risk A: true when this version raises a new finding. */
 export async function raisesAfterAcceptance(
-  tx: TenantTx, version: { id: string; projectId: string; questionId: string; status: StoredDecisionStatus | null }, latest: FindingRecord,
+  tx: TenantTx, version: AnswerGiven, latest: FindingRecord,
 ): Promise<boolean> {
   const risk = acceptanceOf(latest);
   // Both states are derived from exactly such a row (5.3 item 11 rule 2), so none is a state-rule fault.
   if (risk === null) throw new Error(`findings: finding ${latest.finding.id} is closed by an accepted risk it does not hold`);
-  const own = await tx.decisionVersion.findUniqueOrThrow({ where: { id: version.id }, select: { versionNumber: true } });
+  const own = 'versionNumber' in version ? version : await tx.decisionVersion.findUniqueOrThrow({ where: { id: version.id }, select: { versionNumber: true } });
   const at = { projectId: version.projectId, questionId: version.questionId };
   const accepted = await tx.decisionVersion.findFirst({
     where: { ...at, versionNumber: { lt: own.versionNumber }, receivedAt: { lte: risk.at } },

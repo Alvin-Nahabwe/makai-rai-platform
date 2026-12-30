@@ -4,7 +4,7 @@ import type { SectionKey } from '@/lib/findings/sections';
 /** A count with its word. */
 const count = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 /** The moment of the project's form at which a question counts as open. */
-const MOMENT: Readonly<Record<DuePoint, string>> = { before_data: 'data collection or development starts', before_use: 'testing starts', in_use: 'the system is in use' };
+export const MOMENT: Readonly<Record<DuePoint, string>> = { before_data: 'data collection or development starts', before_use: 'testing starts', in_use: 'the system is in use' };
 
 /** The findings pages once findings are sorted by what is the matter: the sections of the list and what stands beside each open question. */
 export const FINDING_ITEMS_COPY = Object.freeze({

@@ -300,7 +300,7 @@ export default async function QuestionPage({
   const stageData = await stagePage;
   // The project's name is for the title only, and the marker is drawn here on the server; the regions (and the client
   // form inside them) get the panel as before.
-  const { projectName: _projectName, personalDataDiffers, ...data } = panel;
+  const { projectName: _projectName, personalDataDiffers, standing: _standing, limit: _limit, ...data } = panel;
   // The project and stage the panel just found: the stage's load answers null only for a project it cannot see, which the
   // panel has already refused (notFound). A null here is a defect, not a page to show without its strips.
   if (stageData === null) throw new Error(`QuestionPage: the stage list of ${stage} was not found for a project the panel found`);
