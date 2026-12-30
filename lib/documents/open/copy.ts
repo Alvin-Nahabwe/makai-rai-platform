@@ -146,10 +146,10 @@ export const OPEN_COPY = Object.freeze({
 
 /** The headings of the open findings, in the order of the findings page, each with the sentence under it. */
 export const OPEN_HEADINGS = Object.freeze({
-  concern: { name: 'Problems found', what: 'The team reported each of these after a check, and no clean check stands since. The framework has no control for them yet.' },
+  concern: { name: 'Problems found', what: 'The team reported each of these after a check, and no clean check stands since. Controls for a problem that was found are not written yet.' },
   required: { name: 'Not settled yet', what: 'The team cannot accept these as a risk. An exception, where one is possible, has to come from a body with the authority.' },
   not_in_place: { name: 'Not in place', what: 'These protections are missing or incomplete.' },
-  unknown: { name: 'Not examined, or no clear result', what: 'The team does not know yet whether something is wrong here. The framework has no control for them yet.' },
+  unknown: { name: 'Not examined, or no clear result', what: 'The team does not know yet whether something is wrong here.' },
   general: { name: 'Not finished', what: 'Each question asks about several things together, and at least one is missing.' },
   before: { name: 'Open findings from an earlier version', what: 'Listed before findings were sorted by what is the matter.' },
   team: { name: 'Raised by the team', what: 'The team wrote these down itself.' },

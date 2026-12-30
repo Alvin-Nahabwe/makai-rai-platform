@@ -111,7 +111,7 @@ describe('what is open', () => {
     const lines = plan['MP-03'].split('\n');
     const at = (l: string) => { const i = lines.indexOf(l); if (i < 0) throw new Error(`no line "${l}" in\n${plan['MP-03']}`); return i; };
     expect(at('Problems found')).toBe(0);
-    expect(lines[1]).toBe('The team reported each of these after a check, and no clean check stands since. The framework has no control for them yet.');
+    expect(lines[1]).toBe('The team reported each of these after a check, and no clean check stands since. Controls for a problem that was found are not written yet.');
     expect(at('Problems found')).toBeLessThan(at('Not settled yet'));
     expect(at('Not settled yet')).toBeLessThan(at('Not finished'));
     expect(lines[at('1. The check of Q-PP-04 found a problem (Q-PP-04). Good practice.') + 1]).toBe(`The team reported this problem on ${today()}.`);
@@ -135,18 +135,19 @@ describe('what is open', () => {
     expect(plan['MP-03'].split('\n')).toContain('Q-PP-10: not examined for now.');
     expect(plan['MP-16']).toContain('(Q-PP-10).');
   });
-  it('suggests controls for what is missing, none for a problem or a check not made, and none before the mapping is approved', async () => {
+  it('suggests controls for a check not made and for what is missing, none for a problem, and none before the mapping is approved', async () => {
     await stageIs(fx, p, 'testing');
     await answer(fx, p, Q.check, { status: 'done', result: 'concern' });
-    await answer(fx, p, 'Q-PP-10', { status: 'not_yet' });
     const none = (await draft('pre-processing')).plan['MP-03'];
     expect(none).not.toContain('Controls: ');
     // Its heading says that no control covers it, once for all.
     expect(none).not.toContain('No control covers');
+    await answer(fx, p, 'Q-PP-10', { status: 'not_yet' });
     await answer(fx, p, Q.general2, { status: 'partly' });
     const text = (await draft('pre-processing')).plan['MP-03'];
-    expect(text.split('Controls: ')).toHaveLength(2);
-    expect(text.indexOf('Controls: ')).toBeGreaterThan(text.indexOf('Not finished'));
+    expect(text.split('Controls: ')).toHaveLength(3);
+    expect(text.indexOf('Controls: ')).toBeGreaterThan(text.indexOf('Not examined, or no clear result'));
+    expect(text.lastIndexOf('Controls: ')).toBeGreaterThan(text.indexOf('Not finished'));
     // A question that is done, or that a decision holds, needs none.
     expect(text.slice(text.indexOf('Controls: '))).toContain('C-03 ');
     approval.given = false;

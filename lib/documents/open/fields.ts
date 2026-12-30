@@ -122,7 +122,7 @@ function openFindings(v: StageView, tools: StageTools): Lines {
     const heading = OPEN_HEADINGS[key as keyof typeof OPEN_HEADINGS];
     return joined([said(heading.name, heading.what), numbered(findings.map((f) => openFinding(f, v, t)))]);
   });
-  const suggests = open.some((f) => f.type !== 'concern' && f.type !== 'unknown');
+  const suggests = open.some((f) => f.type !== 'concern');
   return apart([...(lead.length === 0 ? [] : [said(...lead)]), ...parts, ...(t.controlsLater !== null && suggests ? [said(t.controlsLater)] : [])]);
 }
 const apart = (parts: readonly Lines[]): Lines => joined(parts.map((x, i) => (i === 0 ? x : { lines: ['', ...x.lines], sources: x.sources })));
@@ -131,7 +131,7 @@ const apart = (parts: readonly Lines[]): Lines => joined(parts.map((x, i) => (i 
 const closedHead = (q: OpenQuestion): string => P.question(q.questionId, (q.asked ?? q.raised.question)?.text ?? q.sentence);
 function openFinding(f: PaperFinding, v: StageView, t: StageTools): Lines {
   const work = t.mitigations(f.sealed);
-  const controls = f.type === 'concern' || f.type === 'unknown' ? null : t.controls(f.sealed);
+  const controls = f.type === 'concern' ? null : t.controls(f.sealed);
   const mitigations = joined([
     ...(work.length === 0 ? [said('Mitigations: None')] : work.map(({ m, whole }) => joined([whole, mitigationNotes(m, t), m.status === 'done' ? said(...f.questions.map((q) => workLine(q, m.receivedAt))) : said()]))),
     controls === null ? said() : said(controls),

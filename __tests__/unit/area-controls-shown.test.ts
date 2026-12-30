@@ -15,8 +15,8 @@ describe('itemLine', () => {
   // Without questions, so that the type alone decides.
   const content = { questions: new Map() } as unknown as Parameters<typeof itemLine>[2];
   const at = (type: Parameters<typeof itemLine>[0], state: 'open' | 'accepted' | 'settled' = 'open') => itemLine(type, { questionId: 'Q-PP-09', state: { state } as Parameters<typeof itemLine>[1]['state'] }, content);
-  it('says that no control covers a problem that was found, or something not examined', () => {
-    expect((['concern', 'unknown', 'not_in_place', 'required', 'general'] as const).filter((t) => at(t).noControlCovers)).toEqual(['concern', 'unknown']);
+  it('says that no control covers a problem that was found, and leaves every other type to its question', () => {
+    expect((['concern', 'unknown', 'not_in_place', 'required', 'general'] as const).filter((t) => at(t).noControlCovers)).toEqual(['concern']);
   });
   it('counts it as short until it is over', () => {
     expect((['open', 'accepted', 'settled'] as const).map((s) => at('general', s).status)).toEqual(['short', 'short', 'in_place']);

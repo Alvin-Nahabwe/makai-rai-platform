@@ -157,12 +157,14 @@ describe('what is open', () => {
     expect(html).toContain('Post-processing');
   });
 
-  it('no control is suggested for a problem or for what was not examined, and nothing says that none covers it a second time', async () => {
+  it('a control is suggested for a check that was not made and none for a problem, and nothing says that none covers it', async () => {
     await stageIs(fx, p, 'testing');
     await answer(fx, p, 'Q-PP-04', { status: 'done', result: 'concern' });
     await answer(fx, p, 'Q-PP-11', { status: 'not_yet' });
     const { summary: s, html, paper } = await report();
-    expect(s.nextSteps.flatMap((g) => [...g.controls, ...g.items.flatMap((i) => i.controls)])).toEqual([]);
+    const controls = (section: string) => s.nextSteps.filter((g) => g.section === section).flatMap((g) => [...g.controls, ...g.items.flatMap((i) => i.controls)]).map((x) => x.id);
+    expect(controls('concern')).toEqual([]);
+    expect(controls('unknown')).toEqual(['C-03', 'C-04', 'C-06']);
     for (const text of [plain(html), paper]) expect(text).not.toContain('No control covers this practice yet.');
   });
 

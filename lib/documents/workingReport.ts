@@ -16,7 +16,7 @@ import { GATE_DERIVED_NA, NO_RISK_AREA_GROUP, REMOVED_QUESTION_GROUP, TIER_WORD,
 import { onePartLine } from '@/lib/documents/answerParts';
 import { usesAreaFindings } from '@/lib/content/findingFields';
 import { usesTypedFindings } from '@/lib/content/typedFindings';
-import { FindingIntegrityError, areaTier, controlCoverage, controlsLeftOut, itemLine, shownLine } from '@/lib/findings/lines';
+import { FindingIntegrityError, areaTier, controlCoverage, controlsLeftOut, itemLine, shownLine, suggestsControls } from '@/lib/findings/lines';
 import { SECTION_ORDER, type SectionKey } from '@/lib/findings/sections';
 import { CONFIRM_COPY } from '@/lib/question/confirm/copy';
 import type { ToConfirm } from '@/lib/question/confirm/toConfirm';
@@ -425,7 +425,7 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
       const line = [itemLine(q.type, { questionId: q.questionId, state: { state: q.state } }, content)];
       const finding = { source: 'item' as const, questionId: null };
       // The heading of what has no control at all says so for all of them.
-      const suggests = q.type !== 'concern' && q.type !== 'unknown';
+      const suggests = suggestsControls(q.type);
       const [coverage, leftOut] = [controlCoverage(finding, content, line), controlsLeftOut(finding, content, line)];
       const problem = q.type === 'concern';
       const areaId = problem ? null : areaOf.get(q.findingId) ?? null;
@@ -488,7 +488,7 @@ export function firstControlAt(groups: readonly AreaGroup[], controlsShown: bool
 /** Whether the group at `n` is the first of its section, so that the section's heading stands above it. */
 export const startsSection = (groups: readonly AreaGroup[], n: number): boolean => groups[n].section !== undefined && groups[n].section !== groups[n - 1]?.section;
 /** Whether a control could be suggested for something that is open. While none is, a line says when they appear. */
-export const couldSuggest = (groups: readonly AreaGroup[]): boolean => groups.some((g) => g.section !== 'concern' && g.section !== 'unknown');
+export const couldSuggest = (groups: readonly AreaGroup[]): boolean => groups.some((g) => g.section !== 'concern');
 
 /** The key of an item's line that no control covers it. */
 export const noteKey = (i: Pick<OpenItem, 'itemId'>): string => `note:${i.itemId}`;

@@ -139,12 +139,14 @@ export function shownLine(l: { questionId: string; status: ShownLine['status'] }
 }
 
 /**
- * An open item as a line: open until it is over. The controls say how to put a protection in place or do what is asked, so none covers a
- * problem that was found or something that was not examined.
+ * Whether a control could fit an open item of this type. The controls say how to make a check, how to put a protection in place or how to
+ * do what is asked. None is written for a problem that a check has found.
  */
+export const suggestsControls = (type: ItemType): boolean => type !== 'concern';
+/** An open item as a line: open until it is over. */
 export function itemLine(type: ItemType, i: { questionId: string; state: ItemState }, content: LoadedContent): ShownLine {
   const line = shownLine({ questionId: i.questionId, status: isOver(i.state.state) ? 'in_place' : 'short' }, content);
-  return type === 'concern' || type === 'unknown' ? { ...line, noControlCovers: true } : line;
+  return suggestsControls(type) ? line : { ...line, noControlCovers: true };
 }
 
 /**
