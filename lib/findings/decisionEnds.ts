@@ -1,4 +1,5 @@
 import { eatDate } from '@/lib/followup/overdue';
+import type { ItemState } from '@/lib/findings/itemState';
 import type { FindingView } from '@/types/api';
 import type { CalendarDate, Stage, UtcInstant } from '@/types/record';
 
@@ -11,6 +12,11 @@ import type { CalendarDate, Stage, UtcInstant } from '@/types/record';
 export type StandingKind = 'accepted' | 'exception' | 'not_examining';
 /** `at`: the first moment without it. `day`: its last day, or the day on which people started to use the system. */
 export type EndedAlone = { kind: StandingKind; how: 'last_day' | 'first_use'; at: UtcInstant; day: CalendarDate };
+
+/** The kind of the decision that an open question's state rests on, an exception beside it included; null where none does. */
+export function standingKind({ state, beside }: Pick<ItemState, 'state' | 'beside'>): StandingKind | null {
+  return state === 'accepted' || state === 'exception' || state === 'not_examining' ? state : beside === undefined ? null : 'exception';
+}
 
 /** The day that an end is called by. A last day still belongs to the decision, so it is the day before the end. */
 export const endDay = (how: EndedAlone['how'], at: UtcInstant): CalendarDate => eatDate(new Date(Date.parse(at) - (how === 'last_day' ? 1 : 0)));
@@ -33,8 +39,7 @@ export function decisionsAmong(
     return f.items.list.flatMap((i): DecisionToCheck[] => {
       const row = { ...at, itemId: i.id, words: i.sentence };
       if (i.endedAlone !== null) return [{ ...row, kind: i.endedAlone.kind, until: null, ended: i.endedAlone }];
-      const { state, beside } = i.state;
-      const kind = state === 'accepted' || state === 'exception' || state === 'not_examining' ? state : beside === undefined ? null : 'exception';
+      const kind = standingKind(i.state);
       return kind === null ? [] : [{ ...row, kind, until: i.until, ended: null }];
     });
   });

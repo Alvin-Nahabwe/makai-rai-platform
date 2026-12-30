@@ -1,21 +1,26 @@
 import { identityDb } from '@/lib/data/identity';
 import { listOrganisationsForReminders, withReminderRunLock } from '@/lib/data/identityReads';
-import { systemContext, type ReminderLane, type ReminderLogRow } from '@/lib/data/tenant';
+import { systemContext, type FollowUpSourceRows, type ReminderLane, type ReminderLogRow } from '@/lib/data/tenant';
+import type { EmailContent } from '@/lib/email/templates';
+import { decisionsEndingEmail } from '@/lib/email/templates/decisionsEnding';
 import { mitigationDueEmail } from '@/lib/email/templates/mitigationDue';
 import { mitigationOverdueEmail } from '@/lib/email/templates/mitigationOverdue';
 import { sendEmail } from '@/lib/email/send';
 import { eatDate } from '@/lib/followup/overdue';
 import { canAct, reminderDue, reminderDueAfterCap, selectOpenMitigations } from '@/lib/followup/rules';
 import { publicOrigin } from '@/lib/publicOrigin';
+import { decisionsWithLastDay, noticesDue } from '@/lib/reminders/endNotices';
 import { logSecurityEvent } from '@/lib/security-logger';
-import type { CalendarDate, ReminderKind } from '@/types/record';
+import type { CalendarDate, ReminderKind, ReminderOutcome } from '@/types/record';
 
 /**
  * The reminder job (SRS 6.6; FR-FUP-03 to 06; NFR-REL-08). Imported by the internal route only
  * (NFR-SEC-13). For each organisation, inside one `systemContext`: the mitigations that are
  * eligible at `now`, minus those already sent, opted out or out of attempts, one email per person
- * and kind, and a claimed row before every send so a second run cannot send twice. Nothing in an
- * email but the organisation name, a date and a link (NFR-PRIV-02); nothing logged but counts.
+ * and kind, and a claimed row before every send so a second run cannot send twice; then the notices
+ * before the last day of decisions about findings (`endNotices.ts`), claimed the same way. A reminder holds
+ * the organisation name, a date and a link (NFR-PRIV-02), a notice also the project's name and a number;
+ * nothing logged but counts.
  *
  * A step that fails to record is counted and the run goes on; at its end the run logs REMINDER_RUN
  * at error level and throws, so `POST /api/internal/reminders` answers 500 and the host's dead-man check alerts.
@@ -114,9 +119,21 @@ export async function runReminders(now: Date, opts: ReminderRunOptions = {}): Pr
 async function runOrganisation(lane: ReminderLane, org: Org, now: Date, run: Run): Promise<void> {
   // Past the deadline an organisation is not even read, so the run ends well inside the lock's 15 minutes.
   if (run.pastDeadline()) { run.counts.deferred += 1; return; }
+  const rows = await lane.followUpRows();
+  // Each of the two goes on when the other cannot.
+  for (const send of [sendReminders, sendEndNotices]) {
+    try {
+      await send(lane, org, rows, now, run);
+    } catch {
+      run.counts.stepsFailed += 1;
+    }
+  }
+}
+
+/** The mails about mitigations that are due or a week late, to the people they are assigned to. */
+async function sendReminders(lane: ReminderLane, org: Org, rows: FollowUpSourceRows, now: Date, run: Run): Promise<void> {
   const today = eatDate(now);
   const yesterday = eatDate(new Date(now.getTime() - DAY_MS));
-  const rows = await lane.followUpRows();
   const ownerIds = [...new Set(rows.currentMitigations.map((m) => m.ownerUserId))];
   const [roles, accounts, history] = await Promise.all([
     lane.memberRoles(ownerIds),
@@ -166,9 +183,50 @@ async function runOrganisation(lane: ReminderLane, org: Org, now: Date, run: Run
   for (const group of groupBy(eligible, (k) => `${k.ownerUserId}|${k.kind}`).values()) {
     if (run.pastDeadline()) { run.counts.deferred += 1; continue; }
     try {
-      await sendGroup(lane, org, group, people.get(group[0].ownerUserId)!.email, run);
+      await sendOnce(group, (key, outcome, failureCode) => lane.insertReminderLog({ ...key, outcome, failureCode }), people.get(group[0].ownerUserId)!.email,
+        (claimed) => {
+          const content = { orgName: org.name, dueDate: claimed.map((k) => k.dueDate).sort()[0], dashboardUrl: `${publicOrigin()}/orgs/${org.slug}/dashboard` };
+          return claimed[0].kind === 'due' ? mitigationDueEmail(content) : mitigationOverdueEmail(content);
+        }, run);
     } catch {
       run.counts.stepsFailed += 1;
+    }
+  }
+}
+
+/** The mails before the last day of decisions about findings, to the current owners and admins: one for each person, project and last day. */
+async function sendEndNotices(lane: ReminderLane, org: Org, rows: FollowUpSourceRows, now: Date, run: Run): Promise<void> {
+  const notices = noticesDue(decisionsWithLastDay(rows), now);
+  if (notices.length === 0) return;
+  const { projects, leadIds, log } = await lane.endNoticeSource([...new Set(notices.map((n) => n.projectId))]);
+  const names = new Map(projects.map((p) => [p.id, p.name]));
+  const people = await identityDb.user.findMany({ where: { id: { in: leadIds }, isActive: true }, select: { id: true, email: true, reminderEmails: true }, orderBy: { id: 'asc' } });
+  const before = groupBy(log, (r) => `${r.projectId}|${r.lastDay}|${r.userId}`);
+
+  for (const { projectId, lastDay, count } of notices) {
+    const projectName = names.get(projectId);
+    // Archived since the rows were read.
+    if (projectName === undefined) continue;
+    for (const person of people) {
+      const prior = before.get(`${projectId}|${lastDay}|${person.id}`) ?? [];
+      if (prior.some((r) => r.outcome === 'sent' || r.outcome === 'opted_out')) continue;
+      const attempts = new Set(prior.map((r) => r.attempt));
+      if (attempts.size >= MAX_ATTEMPTS) continue;
+      const key = { projectId, lastDay, userId: person.id, attempt: Math.max(0, ...attempts) + 1 };
+      const write: Write<typeof key> = (k, outcome, failureCode) => lane.insertEndNotice({ ...k, outcome, failureCode });
+      try {
+        if (!person.reminderEmails) {
+          if (await write(key, 'opted_out', null) === 'inserted') run.counts.optedOut += 1;
+        } else if (run.pastDeadline()) {
+          run.counts.deferred += 1;
+        } else {
+          await sendOnce([key], write, person.email, () => decisionsEndingEmail({
+            orgName: org.name, projectName, count, lastDay, findingsUrl: `${publicOrigin()}/orgs/${org.slug}/projects/${projectId}/findings`,
+          }), run);
+        }
+      } catch {
+        run.counts.stepsFailed += 1;
+      }
     }
   }
 }
@@ -183,35 +241,34 @@ async function within<T>(work: Promise<T>, ms: number): Promise<T> {
   }
 }
 
+/** Writes one row of the log that keeps a key from being sent twice. */
+type Write<K> = (key: K, outcome: ReminderOutcome, failureCode: string | null) => Promise<'inserted' | 'duplicate'>;
+
 /** One outcome row, tried twice: the email is already out, so a single blip must not leave only a claim behind. */
-async function recordOutcome(lane: ReminderLane, key: Key, outcome: 'sent' | 'failed'): Promise<void> {
-  const row = { ...key, outcome, failureCode: outcome === 'failed' ? 'transport_error' : null };
+async function recordOutcome<K>(write: Write<K>, key: K, outcome: 'sent' | 'failed'): Promise<void> {
+  const failureCode = outcome === 'failed' ? 'transport_error' : null;
   let res: 'inserted' | 'duplicate';
   let retried = false;
   try {
-    res = await lane.insertReminderLog(row);
+    res = await write(key, outcome, failureCode);
   } catch {
     retried = true;
-    res = await lane.insertReminderLog(row);
+    res = await write(key, outcome, failureCode);
   }
   // The outcome row shares the claim's attempt; the unique keys admit the pair. On the retry,
   // 'duplicate' means the first try landed and only its reply was lost.
   if (res === 'duplicate' && !retried) throw new Error('The outcome row of a claimed attempt was refused by the unique keys.');
 }
 
-/** Claim every key of the group, send one email, record one outcome per claimed key with the claim's attempt. */
-async function sendGroup(lane: ReminderLane, org: Org, group: Key[], to: string, run: Run): Promise<void> {
-  // Resolved before any claim: a missing public origin throws here and leaves no claimed row behind.
-  const dashboardUrl = `${publicOrigin()}/orgs/${org.slug}/dashboard`;
-  const claimed: Key[] = [];
-  for (const key of group) {
-    const res = await lane.insertReminderLog({ ...key, outcome: 'claimed', failureCode: null });
-    if (res === 'inserted') claimed.push(key);
-  }
+/** Claims every key, sends one email about those it could claim, and records one outcome for each with the claim's attempt. */
+async function sendOnce<K>(keys: readonly K[], write: Write<K>, to: string, compose: (claimed: readonly K[]) => EmailContent, run: Run): Promise<void> {
+  // Composed once before any claim: a missing public origin throws here and leaves no claimed row behind.
+  compose(keys);
+  const claimed: K[] = [];
+  for (const key of keys) if (await write(key, 'claimed', null) === 'inserted') claimed.push(key);
   if (claimed.length === 0) return;
 
-  const content = { orgName: org.name, dueDate: claimed.map((k) => k.dueDate).sort()[0], dashboardUrl };
-  const email = claimed[0].kind === 'due' ? mitigationDueEmail(content) : mitigationOverdueEmail(content);
+  const email = compose(claimed);
   run.counts.attempted += 1;
   let outcome: 'sent' | 'failed';
   try {
@@ -226,10 +283,10 @@ async function sendGroup(lane: ReminderLane, org: Org, group: Key[], to: string,
   let unrecorded = 0;
   for (const key of claimed) {
     try {
-      await recordOutcome(lane, key, outcome);
+      await recordOutcome(write, key, outcome);
     } catch {
       unrecorded += 1;
     }
   }
-  if (unrecorded > 0) throw new Error(`${unrecorded} outcome row(s) of a sent group were not written.`);
+  if (unrecorded > 0) throw new Error(`${unrecorded} outcome row(s) of a sent email were not written.`);
 }

@@ -265,9 +265,13 @@ export type ReminderLogRow = {
   mitigationId: string; dueDate: CalendarDate; kind: ReminderKind; attempt: number; outcome: ReminderOutcome; at: UtcInstant;
 };
 export type ReminderLogInsert = Omit<ReminderLogRow, 'at'> & { failureCode: string | null };
+/** One attempt to tell one person that decisions of a project come to their last day. */
+export type EndNoticeRow = { projectId: string; lastDay: CalendarDate; userId: string; attempt: number; outcome: ReminderOutcome };
+/** What a notice needs of the projects named: their names, whom to tell (the current owners and admins), and what was sent before. */
+export type EndNoticeSource = { projects: Array<{ id: string; name: string }>; leadIds: string[]; log: EndNoticeRow[] };
 
 /**
- * What the reminder run may do in one organisation, and nothing more: exactly these five
+ * What the reminder run may do in one organisation, and nothing more: exactly these seven
  * members. Each method runs its own short transaction on the app lane with the organisation
  * set, so no transaction handle reaches the caller, and `reminder_log` is reached
  * through nothing else (NFR-SEC-09).
@@ -280,6 +284,21 @@ export interface ReminderLane {
   reminderLogRows(mitigationIds: readonly string[]): Promise<ReminderLogRow[]>;
   /** 'duplicate' when a unique key of reminder_log refuses the row (9.5). */
   insertReminderLog(row: ReminderLogInsert): Promise<'inserted' | 'duplicate'>;
+  /** An archived project is absent. */
+  endNoticeSource(projectIds: readonly string[]): Promise<EndNoticeSource>;
+  /** 'duplicate' when a unique key of end_notice_log refuses the row. */
+  insertEndNotice(row: EndNoticeRow & { failureCode: string | null }): Promise<'inserted' | 'duplicate'>;
+}
+
+/** Runs an insert of a log row; 'duplicate' where a unique key refuses it. Anything else propagates. */
+async function insertedOnce(insert: () => Promise<unknown>): Promise<'inserted' | 'duplicate'> {
+  try {
+    await insert();
+    return 'inserted';
+  } catch (e) {
+    if (isUniqueViolation(e)) return 'duplicate';
+    throw e;
+  }
 }
 
 /**
@@ -340,21 +359,33 @@ export async function systemContext<T>(orgId: string, purpose: 'reminders', cb: 
         WHERE "mitigationId" = ANY (${[...mitigationIds]}::text[])
         ORDER BY "mitigationId", "dueDate", "kind", "attempt", "at", "id"`),
 
-    insertReminderLog: async (row) => {
-      try {
-        await inOrg(orgId, (tx) => tx.reminderLog.create({
-          data: {
-            orgId, mitigationId: row.mitigationId, dueDate: new Date(`${row.dueDate}T00:00:00.000Z`), kind: row.kind,
-            attempt: row.attempt, outcome: row.outcome, failureCode: row.failureCode,
-          },
-        }));
-        return 'inserted' as const;
-      } catch (e) {
-        // Only a unique violation is the expected 'duplicate'; anything else propagates.
-        if (isUniqueViolation(e)) return 'duplicate' as const;
-        throw e;
-      }
-    },
+    insertReminderLog: (row) =>
+      insertedOnce(() => inOrg(orgId, (tx) => tx.reminderLog.create({
+        data: {
+          orgId, mitigationId: row.mitigationId, dueDate: new Date(`${row.dueDate}T00:00:00.000Z`), kind: row.kind,
+          attempt: row.attempt, outcome: row.outcome, failureCode: row.failureCode,
+        },
+      }))),
+
+    endNoticeSource: (projectIds) =>
+      inOrg(orgId, async (tx): Promise<EndNoticeSource> => {
+        const projects = await tx.project.findMany({ where: { id: { in: [...projectIds] }, archivedAt: null }, select: { id: true, name: true }, orderBy: { id: 'asc' } });
+        const leads = await tx.membership.findMany({ where: { status: 'active', role: { in: ['owner', 'admin'] } }, select: { userId: true }, orderBy: { userId: 'asc' } });
+        const log = await tx.$queryRaw<EndNoticeRow[]>`
+          SELECT "projectId", to_char("lastDay", 'YYYY-MM-DD') AS "lastDay", "userId", "attempt", "outcome"
+          FROM "end_notice_log"
+          WHERE "projectId" = ANY (${[...projectIds]}::text[])
+          ORDER BY "projectId", "lastDay", "userId", "attempt", "at", "id"`;
+        return { projects, leadIds: leads.map((m) => m.userId), log };
+      }),
+
+    insertEndNotice: (row) =>
+      insertedOnce(() => inOrg(orgId, (tx) => tx.endNoticeLog.create({
+        data: {
+          orgId, projectId: row.projectId, lastDay: new Date(`${row.lastDay}T00:00:00.000Z`), userId: row.userId,
+          attempt: row.attempt, outcome: row.outcome, failureCode: row.failureCode,
+        },
+      }))),
   };
 
   return cb(Object.freeze(lane));

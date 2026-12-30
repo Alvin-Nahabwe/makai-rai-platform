@@ -4746,10 +4746,10 @@
   {
     "task": "step 2, findings by type",
     "kind": "rule",
-    "changed": "__tests__/integration/system-context.test.ts::NFR-SEC-09 ADR-C5: the lane exposes exactly its five members and no transaction",
-    "replacedBy": "__tests__/integration/system-context.test.ts::NFR-SEC-09 ADR-C5: the lane exposes exactly its five members and no transaction",
-    "property": "The lane still has its five members and no transaction. Its rows carry how older findings stand (acceptances, questions moved), which the state of a finding is derived from.",
-    "proof": "The rows are still compared whole; the new part is written out for the one finding."
+    "replacedBy": "__tests__/integration/system-context.test.ts::NFR-SEC-09 ADR-C5: the lane exposes exactly its seven members and no transaction",
+    "property": "The lane has exactly the members named, is frozen and hands out no transaction. Two are new: `endNoticeSource` (the names of projects that are not archived, the ids of the current owners and admins, and the log of notices already sent) and `insertEndNotice`. The rows of `followUpRows` also carry how older findings stand.",
+    "proof": "__tests__/integration/system-context.test.ts::NFR-SEC-09 ADR-C5: the lane exposes exactly its seven members and no transaction; __tests__/integration/end-notices.test.ts::goes to every owner and admin 30 days before, with the project, the number, the day and the link, and nothing of the finding",
+    "deleted": "__tests__/integration/system-context.test.ts::NFR-SEC-09 ADR-C5: the lane exposes exactly its five members and no transaction"
   },
   {
     "task": "step 2, findings by type",
@@ -4782,5 +4782,13 @@
     "replacedBy": "__tests__/integration/isolation.test.ts::Home's changes and loader (plan 1B Task 9): changesSince and loadHome under ctx A return no row, id or name of B, whose changes are newer",
     "property": "A person of one organisation is told of no change in another one, whichever of the two they were a member of first.",
     "proof": "One property read became optional, because a change that nobody made names no person. The expected value is the same."
+  },
+  {
+    "task": "step 2, findings by type",
+    "kind": "rule",
+    "changed": "__tests__/integration/system-context.test.ts::(module)",
+    "replacedBy": "__tests__/integration/system-context.test.ts::NFR-SEC-09 ADR-C5: the lane exposes exactly its seven members and no transaction",
+    "property": "The file's own description gives the number of members that the test pins.",
+    "proof": "The test compares the lane's keys with the seven names, written out."
   }
 ]
