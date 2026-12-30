@@ -3,7 +3,7 @@ import { requireOrgContext, requireOrgContextWithIdentity } from '@/lib/auth/con
 import { NotFoundError, withOrg } from '@/lib/data/tenant';
 import { lookupUserNames } from '@/lib/data/identity';
 import { idempotentWrite, requestDigest } from '@/lib/data/idempotency';
-import { assertProjectWritable } from '@/lib/data/projectGuard';
+import { assertProjectWritableAlone } from '@/lib/data/projectGuard';
 import { readJsonBody } from '@/lib/http/jsonBody';
 import { asJsonObject, assertRequestId, parseRequestIdBody } from '@/lib/http/requestIdBody';
 import { projectHasRecords } from '@/lib/data/projects';
@@ -78,13 +78,14 @@ export async function PATCH(
     assertRequestId(raw);   // before the digest, which throws on a number
 
     // The edit runs once per request id; a replay re-reads the project and writes nothing.
-    // A project in another organisation is not visible under RLS: assertProjectWritable answers it 404.
+    // A project in another organisation is not visible under RLS: assertProjectWritableAlone answers it 404.
     const columns = metadataColumnValues(metadataResult.value);
     const digest = requestDigest({ path: { id }, body: raw });
     const outcome = await idempotentWrite(ctx, {
       table: 'request_receipts', route: ROUTE_PATCH, requestId: requestId as string, digest, actorUserId: identity.userId,
       write: async (tx) => {
-        await assertProjectWritable(tx, id);
+        // Alone: what the form says decides what an answer or a decision in flight may do, so each sees one state of it.
+        await assertProjectWritableAlone(tx, id);
         return tx.project.update({
           where: { id },
           data: {

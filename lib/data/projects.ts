@@ -5,7 +5,7 @@ import { descriptiveLine } from '@/lib/projects/metadataValues';
 import { projectActions, projectCanRecord, type ProjectActions } from '@/lib/projects/can';
 import { listStageReviews } from '@/lib/data/reviews';
 import { ConflictError } from '@/lib/http/errors';
-import { NotFoundError, withOrg } from '@/lib/data/tenant';
+import { NotFoundError, setActor, withOrg } from '@/lib/data/tenant';
 import { questionApplies, questionsInStage, runningContent } from '@/lib/content/loader';
 import { gateQuestionId, stagesThatApply } from '@/lib/project/applicability';
 import { personalDataMismatch } from '@/lib/project/personalDataMismatch';
@@ -155,11 +155,11 @@ export async function unarchiveProjectIn(tx: TenantTx, projectId: string): Promi
 }
 
 export async function archiveProject(ctx: OrgContext, actor: Actor, projectId: string): Promise<void> {
-  await withOrg(ctx, (tx) => archiveProjectIn(tx, projectId));
+  await withOrg(ctx, async (tx) => { await setActor(tx, actor.userId); await archiveProjectIn(tx, projectId); });
 }
 
 export async function unarchiveProject(ctx: OrgContext, actor: Actor, projectId: string): Promise<void> {
-  await withOrg(ctx, (tx) => unarchiveProjectIn(tx, projectId));
+  await withOrg(ctx, async (tx) => { await setActor(tx, actor.userId); await unarchiveProjectIn(tx, projectId); });
 }
 
 /**

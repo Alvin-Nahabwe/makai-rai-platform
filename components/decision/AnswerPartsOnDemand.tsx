@@ -33,7 +33,7 @@ export function AnswerPartsOnDemand({ load, onState, ...p }: AnswerPartFieldsPro
     if (state !== 'loading') return;
     let over = false;
     const end = (next: 'not_loaded' | 'shown', error?: unknown) => { if (over) return; over = true; if (next === 'not_loaded') reportClientError({ kind: 'error', error }); setFollow(box.current?.contains(document.activeElement) === true); setState(next); };
-    const late = setTimeout(() => end('not_loaded', new Error('the boxes of an answer did not load in time')), LOAD_MS);
+    const late = setTimeout(() => end('not_loaded', Object.assign(new Error('the boxes of an answer did not load in time'), { name: 'AnswerPartsLate' })), LOAD_MS);
     loadAnswerParts(load).then(() => end('shown'), (e) => end('not_loaded', e)).finally(() => clearTimeout(late));
     return () => { over = true; clearTimeout(late); };
     // Once for each try: `load` is the same for the life of the form.

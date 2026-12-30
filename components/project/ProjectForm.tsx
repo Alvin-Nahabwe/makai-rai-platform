@@ -36,7 +36,7 @@ type Mode = { mode: 'create' } | { mode: 'edit'; projectId: string; initial: Pro
 /** Every text-like field of the form, as strings. */
 const TEXT_FIELDS = [
   'name', 'aiSystemType', 'aiSystemTypeOther', 'description', 'institution', 'department', 'country', 'deploymentSector', 'targetPopulation',
-  'teamSize', 'datasetType', 'datasetSize', 'processesPersonalData', 'fundingSource', 'regulatoryContext', 'developmentStage',
+  'teamSize', 'datasetType', 'datasetSize', 'processesPersonalData', 'dataCollectionStarted', 'fundingSource', 'regulatoryContext', 'developmentStage',
 ] as const;
 /** The two dates, each the kit's DateField: three boxes, held as DateParts. */
 const DATE_FIELDS = ['projectStart', 'projectEnd'] as const;
@@ -83,7 +83,7 @@ export function submissionOf(form: FormState, editing: boolean): Submission {
     if (f === 'name' || f === 'description' || f === 'aiSystemTypeOther') continue;
     const v = form[f].trim();
     if (v === '') { if (editing) body[f] = null; continue; }
-    if (f === 'processesPersonalData') body[f] = v === 'true';
+    if (f === 'processesPersonalData' || f === 'dataCollectionStarted') body[f] = v === 'true';
     // A whole number goes as a number; any other text goes as typed, so the server refuses it with its own message beside
     // the field. Never Number() of other text: NaN is written as null and would clear the field silently.
     else if (f === 'teamSize') body[f] = /^\d+$/.test(v) ? Number(v) : v;
@@ -316,12 +316,16 @@ export default function NewProjectForm(p: Mode) {
             </div>
 
             <div className="form-row">
+              {select('developmentStage', L.developmentStage, LIFECYCLE_STAGE_WORDS)}
+              {select('dataCollectionStarted', L.dataCollectionStarted, PERSONAL_DATA_WORDS)}
+            </div>
+
+            <div className="form-row">
               {text('fundingSource', L.fundingSource)}
               {text('regulatoryContext', L.regulatoryContext, P.regulatoryContext)}
             </div>
 
             <div className="form-row">
-              {select('developmentStage', L.developmentStage, LIFECYCLE_STAGE_WORDS)}
               <Field id="teamSize" label={L.teamSize} error={fieldErrors.teamSize}>
                 <input id="teamSize" className={inputClass('teamSize')} {...fieldA('teamSize')} type="text" inputMode="numeric" value={form.teamSize} onChange={(e) => updateField('teamSize', e.target.value)} />
               </Field>

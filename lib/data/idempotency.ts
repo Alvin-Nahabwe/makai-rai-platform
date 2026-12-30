@@ -5,7 +5,7 @@ import { AppError, ValidationFailed } from '../http/errors';
 import { HTTP_COPY } from '../http/copy';
 import type { WriteOutcome } from '../../types/record';
 import { isConnectionLost, isDatabaseUnavailable } from './pgErrors';
-import { withOrg, type OrgContext, type TenantTx } from './tenant';
+import { setActor, withOrg, type OrgContext, type TenantTx } from './tenant';
 
 /**
  * Retry-safe writes (SRS 5.3 item 4; 9.5 rule 5; NFR-INT-02; FR-DEC-07).
@@ -182,6 +182,7 @@ async function receiptWrite<T>(ctx: OrgContext, a: ReceiptArgs<T>): Promise<Writ
         if (found.actorUserId !== a.actorUserId || found.route !== a.route || found.requestDigest !== a.digest) throw reused();
         return { replayed: true, value: await a.replay(tx, { rowId: found.rowId, result: found.result as ReceiptResult | null }) };
       }
+      await setActor(tx, a.actorUserId);
       const value = await a.write(tx);
       const { rowId, result } = a.receipt(value);
       await tx.requestReceipt.create({

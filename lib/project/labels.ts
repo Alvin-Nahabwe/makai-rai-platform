@@ -20,5 +20,5 @@ export const LIFECYCLE_STAGE_WORDS: Readonly<Record<string, string>> = {
   concept: 'Concept', development: 'Development', testing: 'Testing', deployed: 'Deployed', retired: 'Retired',
 };
 
-/** Whether the project holds personal data, keyed by the boolean written as text: `PERSONAL_DATA_WORDS[`${flag}`]`. */
+/** The answers to a yes or no question of the form (personal data, data collection), keyed by the boolean written as text: `PERSONAL_DATA_WORDS[`${flag}`]`. */
 export const PERSONAL_DATA_WORDS: Readonly<Record<'true' | 'false', string>> = { true: 'Yes', false: 'No' };

@@ -132,6 +132,7 @@ export const PROJECT_METADATA_FIELDS = [
   'deploymentSectorOther',
   'targetPopulation',
   'processesPersonalData',
+  'dataCollectionStarted',
   'datasetSize',
   'datasetType',
   'datasetTypeOther',

@@ -52,7 +52,7 @@ export default async function EditProjectPage({ params }: { params: Params }) {
     aiSystemType: m?.aiSystemType ?? null, aiSystemTypeOther: m?.aiSystemTypeOther ?? null, institution: m?.institution ?? null,
     department: m?.department ?? null, country: m?.country ?? null, developmentStage: m?.developmentStage ?? null,
     deploymentSector: m?.deploymentSector ?? null, targetPopulation: m?.targetPopulation ?? null,
-    processesPersonalData: m?.processesPersonalData ?? null, datasetSize: m?.datasetSize ?? null, datasetType: m?.datasetType ?? null,
+    processesPersonalData: m?.processesPersonalData ?? null, dataCollectionStarted: m?.dataCollectionStarted ?? null, datasetSize: m?.datasetSize ?? null, datasetType: m?.datasetType ?? null,
     datasetDescription: m?.datasetDescription ?? null, teamSize: m?.teamSize ?? null, fundingSource: m?.fundingSource ?? null,
     regulatoryContext: m?.regulatoryContext ?? null, projectStart: day(m?.projectStart ?? null), projectEnd: day(m?.projectEnd ?? null),
   };

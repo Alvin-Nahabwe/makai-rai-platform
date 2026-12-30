@@ -4,13 +4,25 @@ import type { GroupRow } from '@/lib/decision/groupRows';
 export const BOXES = ['group', 'cases', 'figure'] as const;
 export const EMPTY: GroupRow = { group: '', cases: '', figure: '' };
 
+/** "Refugees, 7, 0.42" on each of several lines, as from a text or a file of values: the columns, or null where the lines say something else. */
+function listed(lines: readonly string[]): string[][] | null {
+  if (lines.length < 2) return null;
+  for (const mark of [';', ',']) {
+    const cells = lines.map((l) => l.split(mark).map((c) => c.trim()));
+    if (cells.every((c) => (c.length === 2 || c.length === 3) && c[0] !== '' && /^\d+$/.test(c[1]))) return cells;
+  }
+  return null;
+}
+
 /**
  * Lines or columns pasted into the box `box` of row `at`, as from a spreadsheet: a line for each row, from that box to the right. They
  * fill the boxes there when all of these are empty, and are new rows below when one is not, so that nothing typed is replaced. What has
- * no box stays in the last one. Null for a single value, which the browser pastes. `last` is the last row that was filled.
+ * no box stays in the last one. Null for a single value, which the browser pastes. `last` is the last row that was filled. Lines without
+ * a tab are columns too where a comma or a semicolon stands before a number in each of them (`listed`).
  */
 export function pasteRows(rows: readonly GroupRow[], at: number, box: (typeof BOXES)[number], text: string): { rows: GroupRow[]; last: number } | null {
-  const lines = text.replace(/\r\n?/g, '\n').replace(/\n+$/, '').split('\n').map((l) => l.split('\t'));
+  const raw = text.replace(/\r\n?/g, '\n').replace(/\n+$/, '').split('\n');
+  const lines = (box === 'group' && !text.includes('\t') ? listed(raw) : null) ?? raw.map((l) => l.split('\t'));
   if (text.trim() === '' || (lines.length === 1 && lines[0].length === 1)) return null;
   const from = BOXES.indexOf(box);
   const boxOf = (column: number): (typeof BOXES)[number] => BOXES[Math.min(from + column, BOXES.length - 1)];

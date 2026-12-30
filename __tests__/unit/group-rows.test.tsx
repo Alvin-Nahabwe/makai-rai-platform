@@ -104,6 +104,10 @@ describe('the groups that a check compared (FR-DEC-01)', () => {
     expect(pasteRows(none, 0, 'group', 'Women\t412\t0.91\r\nMen\t530\t0.88\r\n')).toEqual({ rows: readGroups('Women\t412\t0.91\nMen\t530\t0.88'), last: 1 });
     // A column of numbers beside names that are there already.
     expect(pasteRows(readGroups('Women\t\t\nMen\t\t'), 0, 'cases', '412\n530\n')).toEqual({ rows: readGroups('Women\t412\t\nMen\t530\t'), last: 1 });
+    // Lines of a text: a comma or a semicolon before a number parts them. A name keeps its comma.
+    expect(pasteRows(none, 0, 'group', 'Refugees, 7, 0.42\nHosts, 530, 0.88')).toEqual({ rows: readGroups('Refugees\t7\t0.42\nHosts\t530\t0.88'), last: 1 });
+    expect(pasteRows(none, 0, 'group', 'Refugees; 7; 0,42\nHosts; 530; 0,88')).toEqual({ rows: readGroups('Refugees\t7\t0,42\nHosts\t530\t0,88'), last: 1 });
+    expect(pasteRows(none, 0, 'group', 'Women, rural\nWomen, urban')).toEqual({ rows: readGroups('Women, rural\t\t\nWomen, urban\t\t'), last: 1 });
     // A box in the way: new rows, below the one it was pasted in.
     expect(pasteRows(readGroups('Women\t412\t\nMen\t530\t'), 0, 'group', 'Boys\t12\nGirls\t14')).toEqual({ rows: readGroups('Women\t412\t\nBoys\t12\t\nGirls\t14\t\nMen\t530\t'), last: 2 });
     // More columns than boxes: nothing is dropped.

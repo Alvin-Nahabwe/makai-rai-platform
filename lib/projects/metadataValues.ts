@@ -26,6 +26,8 @@ function problem(field: string, value: unknown): string | null {
       return typeof value === 'string' && DATASET_SIZES.includes(value) ? null : M.datasetSize;
     case 'processesPersonalData':
       return typeof value === 'boolean' ? null : M.processesPersonalData;
+    case 'dataCollectionStarted':
+      return typeof value === 'boolean' ? null : M.dataCollectionStarted;
     case 'teamSize':
       return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 2_147_483_647 ? null : M.teamSize;
     case 'projectStart':

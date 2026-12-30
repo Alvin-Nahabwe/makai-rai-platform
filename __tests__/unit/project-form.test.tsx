@@ -177,3 +177,16 @@ describe('cases 5 and 6, and the actions', () => {
     expect(edited).toMatch(/href="\/orgs\/o\/projects\/p1"[^>]*>Cancel</);
   });
 });
+
+describe('the start of data collection', () => {
+  it('is a yes or no question beside the development status; no answer is sent as nothing, and clears it on edit', () => {
+    const html = renderToStaticMarkup(<ProjectForm mode="edit" projectId="p1" initial={{ name: 'P', description: '', dataCollectionStarted: true }} />);
+    const select = html.match(/<select[^>]*id="dataCollectionStarted"[^>]*>([\s\S]*?)<\/select>/)?.[1] ?? '';
+    expect([...select.matchAll(/<option[^>]*value="([^"]*)"[^>]*>([^<]*)</g)].map((m) => [m[1], m[2]])).toEqual([['', C.notChosen], ['true', 'Yes'], ['false', 'No']]);
+    expect(select).toMatch(/value="true" selected/);
+    expect(html).toContain(`>${C.labels.dataCollectionStarted}`);
+    expect(bodyOf(submissionOf(create({ dataCollectionStarted: 'false' }), false)).dataCollectionStarted).toBe(false);
+    expect(bodyOf(submissionOf(create(), false))).not.toHaveProperty('dataCollectionStarted');
+    expect(bodyOf(submissionOf(edit(), true)).dataCollectionStarted).toBeNull();
+  });
+});

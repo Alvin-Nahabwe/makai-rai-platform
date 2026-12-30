@@ -31,7 +31,7 @@ export function refusalOf(status: number): Refusal {
 
 /** The fields that sit in the form's collapsible "additional details" section. */
 const DETAIL_FIELDS: readonly string[] = [
-  'deploymentSector', 'datasetType', 'datasetSize', 'processesPersonalData', 'fundingSource', 'regulatoryContext', 'developmentStage',
+  'deploymentSector', 'datasetType', 'datasetSize', 'processesPersonalData', 'dataCollectionStarted', 'fundingSource', 'regulatoryContext', 'developmentStage',
   'teamSize', 'projectStart', 'projectEnd', 'institution', 'department', 'country', 'targetPopulation',
 ];
 

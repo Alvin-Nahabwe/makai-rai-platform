@@ -232,6 +232,14 @@ function inOrg<T>(orgId: string, cb: (tx: TenantTx) => Promise<T>, options?: Wit
   );
 }
 
+/**
+ * Names the person who acts to the database, for the rest of the transaction: the triggers that record what a project's form and its
+ * archive mark say put it on their rows (`project_facts`). It gives no right: row-level security reads the organisation alone.
+ */
+export async function setActor(tx: TenantTx, userId: string): Promise<void> {
+  await tx.$executeRaw`SELECT set_config('app.actor_id', ${userId}, true)`;
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // The reminder lane (SRS 6.6, ADR-C5).
 // ─────────────────────────────────────────────────────────────────────────────

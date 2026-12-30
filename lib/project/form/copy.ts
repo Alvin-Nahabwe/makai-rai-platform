@@ -20,6 +20,7 @@ export const PROJECT_FORM_COPY = Object.freeze({
     datasetType: 'Dataset type',
     datasetSize: 'Dataset size',
     processesPersonalData: 'Does the system use personal data?',
+    dataCollectionStarted: 'Has the team started to collect or receive data?',
     fundingSource: 'Funding source',
     regulatoryContext: 'Regulatory context',
     developmentStage: 'Development status',
