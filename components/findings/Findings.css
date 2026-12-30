@@ -457,7 +457,7 @@
 }
 
 .finding-group > h2:has(+ .ui-definition) + .ui-definition:has(+ .finding-group__what) {
-  margin-block-end: var(--space-1);
+  margin-block-end: var(--space-2);
 }
 
 .finding-group__what,
@@ -495,6 +495,12 @@
 
 .finding-closed > summary > h2 {
   display: inline;
+}
+
+/* A folded part of a form, or of the page's head, keeps room before what follows it. */
+.finding-form > .finding-history,
+.finding-header > .finding-history {
+  margin-block-end: var(--space-4);
 }
 
 /* S-15 of open questions: each question, the decision that holds, and what a form will do. */

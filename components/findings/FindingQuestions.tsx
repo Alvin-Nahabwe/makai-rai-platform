@@ -129,7 +129,7 @@ function Question({ d, items, i }: { d: FindingPageData; items: ItemsOfPage; i: 
   return (
     <li className="finding-question" data-item={i.id} data-question={i.questionId}>
       {headed ? null : <h3><bdi>{i.sentence}</bdi></h3>}
-      <p><span className="finding-line__state">{stateOf(i)}</span>{since === null ? null : <>{S}{since}</>}{i.tier === null || items.list.length === 1 ? null : <>{S}<TierWord tier={i.tier} /></>}</p>
+      <p><span className="finding-line__state">{stateOf(i)}</span>{i.tier === null || items.list.length === 1 ? null : <>{S}<TierWord tier={i.tier} /></>}{since === null ? null : <>{S}{since}</>}</p>
       {i.state !== 'open' ? null : <p>{C.settles[items.type]}</p>}
       {i.noControlCovers && i.state === 'open' ? <p className="finding-line__note">{FINDINGS_COPY.areas.noControlCovers}</p> : null}
       {shown === null ? null : <DecisionPanel d={shown} orgSlug={d.orgSlug} />}

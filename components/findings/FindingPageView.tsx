@@ -267,7 +267,13 @@ export function FindingPageView({ data, request = { kind: 'none' } }: { data: Fi
         {d.kind === 'earlier' && d.gapSentence !== null ? <p className="finding-header__question"><bdi>{d.title}</bdi></p> : null}
         {/* An earlier finding stands for one line, so a flagged question says so, as its line would. */}
         {d.kind === 'earlier' && d.controlCoverage === 'none_covered' ? <p className="finding-line__note">{FINDINGS_COPY.areas.noControlCovers}</p> : null}
-        <TermList idPrefix={TERMS_ID} items={findingTerms(d)} />
+        {/* A finding of open questions uses up to nine terms: folded, so that how it stands is in view on a phone. */}
+        {d.items === null ? <TermList idPrefix={TERMS_ID} items={findingTerms(d)} /> : (
+          <details className="finding-history">
+            <summary>{FINDING_ITEMS_COPY.page.terms}</summary>
+            <TermList idPrefix={TERMS_ID} items={findingTerms(d)} />
+          </details>
+        )}
         <p><bdi className="status-label">{d.stateLabel}</bdi>{d.tier === null ? null : <>{SEP}<TierWord tier={d.tier} /></>}</p>
         {acceptedLine === null ? null : <p>{acceptedLine}</p>}
         {d.closure === null ? null : d.closure.closedBy !== null ? (

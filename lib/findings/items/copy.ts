@@ -55,6 +55,7 @@ export const FINDING_ITEMS_COPY = Object.freeze({
   movedTo: 'Moved to a newer finding:',
   /** The page of one finding: its questions, the decisions about them, and what happened to each. */
   page: Object.freeze({
+    terms: 'What the words on this page mean',
     heading: 'What is in this finding',
     answerAgain: 'Answer again', openQuestion: 'Open the question',
     answered: (word: string, day: string): string => `Your team answered "${word}" on ${day}.`,
