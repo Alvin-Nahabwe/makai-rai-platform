@@ -31,6 +31,7 @@ export type SignOffPayload =
         primaryArea?: string; tier?: FindingTier; gapSentence?: string; noControlCovers?: boolean;
         askedOtherwise?: AskedOtherwise[]; options?: string[]; optionsBefore?: Record<string, string[]>;
         kind?: string; source?: string; answerParts?: AnswerPart[]; heldParts?: HeldPart[];
+        ruleBehind?: string; due?: string; findingSentences?: Record<string, string>; waived?: { label: string; prompt: string };
         evidenceExamples: string[]; helpText: string | null; example: string | null }>;
     }
   | { batch: 'help-and-reason-codes'; documentHelp: DocumentHelpFile; reasonCodes: ReasonCodeEntry[] }
@@ -94,6 +95,11 @@ function signedNames(id: string, v: Readonly<Record<string, readonly string[]>>)
 function signedObjects<T extends object>(v: readonly T[], problem: string): T[] {
   if (!Array.isArray(v) || !v.every((x) => typeof x === 'object' && x !== null && !Array.isArray(x))) throw new Error(`signOffPayload: ${problem}`);
   return structuredClone(v) as T[];
+}
+/** A copy of a map of texts. A spread of a string would be signed as its letters. */
+function signedTexts(v: unknown, problem: string): Record<string, string> {
+  if (typeof v !== 'object' || v === null || Array.isArray(v) || !Object.values(v).every((x) => typeof x === 'string')) throw new Error(`signOffPayload: ${problem}`);
+  return { ...(v as Record<string, string>) };
 }
 const isStage = (v: string): v is Stage => (STAGES as readonly string[]).includes(v);
 
@@ -193,6 +199,10 @@ export function signOffPayload(c: LoadedContent, batch: SignOffBatch): SignOffPa
           ...(q.source !== undefined && { source: q.source }),
           ...(q.answerParts !== undefined && { answerParts: signedObjects(q.answerParts, `question ${q.id} answerParts is not a list of parts`) }),
           ...(q.heldParts !== undefined && { heldParts: signedObjects(q.heldParts, `question ${q.id} heldParts is not a list of parts`) }),
+          ...(q.ruleBehind !== undefined && { ruleBehind: q.ruleBehind }),
+          ...(q.due !== undefined && { due: q.due }),
+          ...(q.findingSentences !== undefined && { findingSentences: signedTexts(q.findingSentences, `question ${q.id} findingSentences is not a map of texts`) }),
+          ...(q.waived !== undefined && { waived: signedTexts(q.waived, `question ${q.id} waived is not a map of texts`) as { label: string; prompt: string } }),
           evidenceExamples: [...q.evidenceExamples], helpText: q.helpText ?? null, example: q.example ?? null,
         };
       }),

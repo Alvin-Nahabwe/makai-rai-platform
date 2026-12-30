@@ -310,6 +310,14 @@ function partRows(a: AnswerPart): string[] {
   return rows;
 }
 
+/** How the signer's sheet names what a question's answers put on the list of open items, and until when an open item can wait. */
+const ITEM_WORDS: Readonly<Record<string, string>> = {
+  unknown: 'not known yet', concern: 'a check found a problem', not_in_place: 'not in place', required: 'a rule stands behind it and it is not settled', general: 'open',
+};
+const DUE_WORDS: Readonly<Record<string, string>> = {
+  before_data: 'until data collection has started or development begins', before_use: 'until testing begins', in_use: 'until the system is in use',
+};
+
 type TextTables = Record<Stage | 'help-and-reason-codes', string> & { 'other-content'?: string };
 
 /**
@@ -345,6 +353,10 @@ export function renderTextTables(c: LoadedContent, version: string): TextTables 
       });
       if (q.kind !== undefined) lines.push(`| Kind (not on a page) | ${cell(q.kind)} |`);
       if (q.source !== undefined) lines.push(`| Source (not on a page) | ${cell(q.source)} |`);
+      if (q.ruleBehind !== undefined) lines.push(`| A rule stands behind it (not on a page) | ${q.ruleBehind === 'exception' ? 'yes, and the body that made it can grant an exception' : 'yes, and nobody can grant an exception'} |`);
+      if (q.due !== undefined) lines.push(`| An open item can wait | ${DUE_WORDS[q.due] ?? cell(q.due)} |`);
+      for (const [type, s] of Object.entries(q.findingSentences ?? {})) lines.push(`| Open item, ${ITEM_WORDS[type] ?? type} | ${cell(s)} |`);
+      if (q.waived !== undefined) lines.push(`| Fifth answer, a waiver: label | ${cell(q.waived.label)} |`, `| Fifth answer, a waiver: prompt | ${cell(q.waived.prompt)} |`);
       for (const a of q.answerParts ?? []) lines.push(...partRows(a));
       for (const h of q.heldParts ?? []) lines.push(`| Not asked, ${h.part}: a document prints | ${cell(String(h.sentence))} |`);
       // Signed in the risk-mapping batch, and shown here beside the question it is about.

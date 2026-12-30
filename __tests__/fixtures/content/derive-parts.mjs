@@ -1,6 +1,6 @@
 // node __tests__/fixtures/content/derive-parts.mjs && npx tsx __tests__/fixtures/content/sign-parts.ts
 //
-// Writes the four versions whose questions have answer parts, from the committed 0.0.3-fixture, which stays the version without any.
+// Writes the six versions whose questions have answer parts, from the committed 0.0.3-fixture, which stays the version without any.
 // A second run leaves `git status` clean.
 //
 //   0.0.4-fixture  an examination, a safeguard: every text part held back, each with the sentence a document prints in its place.
@@ -9,6 +9,10 @@
 //   0.0.6-fixture  what a later version may change: Q-IP-04 also asks for the basis and has one result more, its concern is worded
 //                  otherwise under the same code; Q-PO-02 no longer asks for its text; Q-IP-25 is new.
 //   0.0.7-fixture  the code of Q-IP-04's concern is another one; Q-IP-08, which a document prints, is gone.
+//   0.0.8-fixture  raises items by type: every question has its kind, its due point and its sentences; three questions have a rule
+//                  behind them that a body can waive, Q-PP-13 with the fifth answer, and Q-PO-22 one that nobody can.
+//   0.0.9-fixture  what a later version may change of that: Q-PO-03 is a record now, Q-PP-14 has no rule behind it, Q-PP-20 is in
+//                  another risk area.
 //
 // Each has document field maps of its own, made from the frozen ones of `data/fieldmaps/`: 0.0.4 the same, 0.0.5 and later with a field
 // that prints one part (MC-20), a typed field of their own (MC-90), another label on a typed field (MC-12), one typed field fewer (MC-08)
@@ -79,17 +83,53 @@ const PARTS_7 = {
   ...PARTS_6,
   'Q-IP-04': examination([result(NONE, FIXED, { ...REWORDED, code: 'gap' }, TOO_LITTLE), MISSING, THRESHOLD, BASIS], 'groups'),
 };
+/** The kind of each question in 0.0.8, but for those with parts. A question that no list names is `general`. */
+const NO_RESULT = ['Q-PP-01'];
+const EXAMINED = ['Q-PP-04', 'Q-PP-05', 'Q-IP-02', 'Q-IP-03', 'Q-IP-06', 'Q-IP-07', 'Q-IP-11', 'Q-IP-13', 'Q-IP-14', 'Q-IP-15', 'Q-IP-16', 'Q-IP-17', 'Q-IP-18', 'Q-IP-19', 'Q-IP-22', 'Q-IP-24', 'Q-PO-12', 'Q-PO-21', 'Q-PO-24'];
+const SAFEGUARDS = ['Q-IP-21', 'Q-PO-03', 'Q-PO-05', 'Q-PO-08', 'Q-PO-09', 'Q-PO-11', 'Q-PO-13', 'Q-PO-14', 'Q-PO-16', 'Q-PO-17', 'Q-PO-18'];
+const RECORDS = ['Q-PP-02', 'Q-PP-03', 'Q-PP-08', 'Q-IP-01', 'Q-IP-10', 'Q-IP-12', 'Q-IP-20', 'Q-PO-10'];
+const kindOnly = (kind) => ({ kind, source: `Fixture source of a ${kind}.` });
+const each = (ids, own) => Object.fromEntries(ids.map((id) => [id, own]));
+const DUE = { 'pre-processing': 'before_data', 'in-processing': 'before_use', 'post-processing': 'in_use' };
+const ITEM = {
+  unknown: (id) => `Not known yet: the outcome of ${id}.`, concern: (id) => `The check of ${id} found a problem.`, not_in_place: (id) => `Not in place: what ${id} asks for.`,
+  required: (id) => `Not settled yet: what ${id} asks for.`, general: (id) => `Open: what ${id} asks for.`,
+};
+const typesOf = (q) => {
+  if (q.ruleBehind !== undefined) return ['required'];
+  if (q.kind === 'examination') return q.answerParts?.some((p) => p.id === 'result') ? ['unknown', 'concern'] : ['unknown'];
+  return { safeguard: ['not_in_place'], record: [] }[q.kind] ?? ['general'];
+};
+/** What a version that raises items by type says of a question: its due point and a sentence for each type. */
+function typed(q, stage) {
+  if (q.type === 'gate') return q;
+  const types = typesOf(q);
+  return { ...q, ...(types.some((t) => t !== 'concern' && t !== 'general') && { due: DUE[stage] }), ...(types.length > 0 && { findingSentences: Object.fromEntries(types.map((t) => [t, ITEM[t](q.id)])) }) };
+}
+const PARTS_8 = {
+  ...each(NO_RESULT, kindOnly('examination')),
+  ...each(EXAMINED, examination([result(NONE, CONCERN, TOO_LITTLE), MISSING], 'threshold', 'groups')),
+  ...each(SAFEGUARDS, kindOnly('safeguard')), ...each(RECORDS, kindOnly('record')),
+  ...PARTS_7,
+  'Q-PP-13': { ...only('duty'), ruleBehind: 'exception', waived: { label: 'No, a body waived it', prompt: 'Say for which data the body waived it.' } },
+  'Q-PP-14': { ...safeguard([IN_PLACE, BASIS]), ruleBehind: 'exception' },
+  'Q-PP-21': { ...safeguard([IN_PLACE, BASIS]), ruleBehind: 'exception' },
+  'Q-PO-22': { ...kindOnly('duty'), ruleBehind: 'no_exception' },
+};
+const PARTS_9 = { ...PARTS_8, 'Q-PO-03': kindOnly('record'), 'Q-PP-14': safeguard([IN_PLACE, BASIS]) };
 const NEW_QUESTION = { after: 'Q-IP-24', id: 'Q-IP-25', text: 'Have you tested the model on data from a site that gave no training data?' };
 const VERSIONS = [
   { version: '0.0.4-fixture', parts: PARTS_4 },
   { version: '0.0.5-fixture', parts: PARTS_5 },
   { version: '0.0.6-fixture', parts: PARTS_6, added: NEW_QUESTION },
   { version: '0.0.7-fixture', parts: PARTS_7, added: NEW_QUESTION, gone: 'Q-IP-08' },
+  { version: '0.0.8-fixture', parts: PARTS_8, added: NEW_QUESTION, gone: 'Q-IP-08', byType: true },
+  { version: '0.0.9-fixture', parts: PARTS_9, added: NEW_QUESTION, gone: 'Q-IP-08', byType: true, moved: 'Q-PP-20' },
 ];
 
 const MAPS = join(here, '..', '..', '..', 'data', 'fieldmaps');
 const TYPES = ['data_card', 'model_card', 'mitigation_plan'];
-const LATER = new Set(['0.0.5-fixture', '0.0.6-fixture', '0.0.7-fixture']);
+const LATER = new Set(['0.0.5-fixture', '0.0.6-fixture', '0.0.7-fixture', '0.0.8-fixture', '0.0.9-fixture']);
 function mapOf(type, version, gone) {
   const map = JSON.parse(readFileSync(join(MAPS, `${type}.json`), 'utf8'));
   if (gone !== undefined) for (const f of map.fields) f.sources = f.sources.filter((s) => s.questionId !== gone);
@@ -107,15 +147,17 @@ const hashes = {};
 /** `hashFieldMaps` of lib/content/fieldMapHash.ts, which this plain module cannot import; the loader refuses a map whose hash differs. */
 const sha256 = (s) => createHash('sha256').update(s).digest('hex');
 
-for (const { version, parts, added, gone } of VERSIONS) {
+for (const { version, parts, added, gone, byType, moved } of VERSIONS) {
   const bank = read('questionBank.json');
   const left = new Set(Object.keys(parts));
   for (const m of Object.values(bank.stages).flatMap((s) => s.modules)) {
     m.questions = m.questions.filter((q) => q.id !== gone).flatMap((q) => {
       const own = left.delete(q.id) ? { ...q, ...parts[q.id] } : q;
+      if (q.id === moved) own.primaryArea = q.gaps.find((g) => g !== q.primaryArea);
       return q.id === added?.after ? [own, { ...JSON.parse(JSON.stringify(q).replaceAll(q.id, added.id)), text: added.text }] : [own];
     });
   }
+  if (byType) for (const [stage, s] of Object.entries(bank.stages)) for (const m of s.modules) m.questions = m.questions.map((q) => typed(q, stage));
   if (left.size > 0) throw new Error(`derive-parts: ${version} has no ${[...left].join(', ')}`);
   bank.meta = { ...bank.meta, version, totalQuestions: Object.values(bank.stages).flatMap((s) => s.modules).flatMap((m) => m.questions).length };
   const areas = read('assessmentAreas.json');
@@ -128,7 +170,7 @@ for (const { version, parts, added, gone } of VERSIONS) {
   for (const type of TYPES) write(join(dir, 'fieldmaps', `${type}.json`), mapOf(type, version, gone));
   hashes[version] = sha256(TYPES.map((t) => `fieldmaps/${t}.json:${sha256(readFileSync(join(dir, 'fieldmaps', `${t}.json`)))}`).join('\n'));
 }
-for (const file of [join(here, 'index.json'), join(here, 'running-0.0.5', 'index.json')]) {
+for (const file of ['', 'running-0.0.5', 'running-0.0.8'].map((dir) => join(here, dir, 'index.json'))) {
   const index = JSON.parse(readFileSync(file, 'utf8'));
   write(file, { running: index.running, versions: index.versions, fieldMaps: Object.fromEntries(index.versions.filter((v) => hashes[v] !== undefined).map((v) => [v, hashes[v]])) });
 }

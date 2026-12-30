@@ -48,6 +48,7 @@ export type ItemState = {
   beside?: { decision: string };
 };
 
+export function typesOf(kind: RuleKind): readonly ItemType[];
 export function raisedType(a: Pick<RuleAnswer, 'status' | 'result' | 'kind'>): ItemType | null;
 export function settles(type: ItemType, a: Pick<RuleAnswer, 'status' | 'result' | 'kind'>): boolean;
 export function duePassed(due: DuePoint | null, facts: { stage: string | null; dataCollectionStarted: boolean | null }): boolean;

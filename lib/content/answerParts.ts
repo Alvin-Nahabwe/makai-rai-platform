@@ -33,6 +33,15 @@ const isObject = (v: unknown): v is Fields => typeof v === 'object' && v !== nul
 const show = (v: unknown): string => JSON.stringify(v) ?? String(v);
 const isPartId = (v: unknown): v is PartId => (PART_IDS as readonly unknown[]).includes(v);
 
+/** Says what is wrong with a text that a person reads; a blank one is named elsewhere. */
+export function checkText(v: unknown, where: string, max: number, say: (problem: string) => void): void {
+  if (typeof v !== 'string') return say(`${where} is not a text`);
+  if (v.trim() === '') return;
+  if (v !== v.trim()) return say(`${where} starts or ends with a space`);
+  if (UNSEEN.test(v)) say(`${where} has a line break, a double space or a character that cannot be seen`);
+  if (codePoints(v) > max) say(`${where} has ${codePoints(v)} characters; at most ${max} allowed`);
+}
+
 /** The content check of one question's `kind`, `source`, `answerParts` and `heldParts`. Each problem names the question. */
 export function checkAnswerParts(q: LoadedQuestion, report: (problem: string) => void): void {
   const say = (p: string): void => report(`question ${q.id}: ${p}`);
@@ -40,14 +49,7 @@ export function checkAnswerParts(q: LoadedQuestion, report: (problem: string) =>
   if (kind === undefined && source === undefined && parts === undefined && held === undefined) return;
   if (q.type === 'gate') return say('the gate has no answer parts, no kind and no source');
 
-  /** Says what is wrong with a text that a person reads; a blank one is named elsewhere. */
-  const text = (v: unknown, where: string, max: number): void => {
-    if (typeof v !== 'string') return say(`${where} is not a text`);
-    if (v.trim() === '') return;
-    if (v !== v.trim()) return say(`${where} starts or ends with a space`);
-    if (UNSEEN.test(v)) say(`${where} has a line break, a double space or a character that cannot be seen`);
-    if (codePoints(v) > max) say(`${where} has ${codePoints(v)} characters; at most ${max} allowed`);
-  };
+  const text = (v: unknown, where: string, max: number): void => checkText(v, where, max, say);
   /** A field that no rule knows is not on the signer's sheet either, so it is refused and not passed over. */
   const known = (v: Fields, where: string, fields: readonly string[]): void => {
     for (const k of Object.keys(v)) if (!fields.includes(k)) say(`${where}: ${show(k)} is not a known field`);

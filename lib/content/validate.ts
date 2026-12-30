@@ -3,6 +3,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { principleSlugMap } from '@/data/constants';
 import { checkAnswerParts } from '@/lib/content/answerParts';
+import { sentenceCount } from '@/lib/content/sentences';
+import { checkTypedFindings, usesTypedFindings } from '@/lib/content/typedFindings';
 import { codePoints } from '@/lib/content/codePoints';
 import { AREA_LINES_MAX, FINDING_TIERS, GAP_SENTENCE_MAX_WORDS, usesAreaFindings } from '@/lib/content/findingFields';
 import { buildLoadedContent } from '@/lib/content/loader';
@@ -65,10 +67,7 @@ export function calendarTime(v: unknown): number {
   return Date.parse(v as string);
 }
 
-/** The number of sentence ends in a text: runs of `.`, `!` or `?` followed by white space or the end. */
-export function sentenceCount(text: string): number {
-  return (text.match(/[.!?]+(?=\s|$)/g) ?? []).length;
-}
+export { sentenceCount };
 
 /**
  * A file's parsed JSON, or the problem of reading or parsing it. Decoded by `parseBytes`, as the bundle files are, so
@@ -330,6 +329,8 @@ function checkVersion(c: LoadedContent, bytes: ReadonlyMap<string, Buffer>, vers
   checkSourceLinks(c, opts.completeness, say);
   checkBlankTexts(c, say);
   for (const q of questions) checkAnswerParts(q, say);
+  const typed = usesTypedFindings(c);
+  for (const q of questions) checkTypedFindings(q, typed, say);
   if (opts.completeness) {
     // Decided by the version, never read from its data, so a later version that lost its labels fails here.
     const versionUsesLabels = wordsAnswersPerQuestion(c.semver);

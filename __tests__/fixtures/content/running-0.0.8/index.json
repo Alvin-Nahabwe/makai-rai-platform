@@ -1,0 +1,20 @@
+{
+  "running": "0.0.8-fixture",
+  "versions": [
+    "0.0.1-fixture",
+    "0.0.2-fixture",
+    "0.0.3-fixture",
+    "0.0.4-fixture",
+    "0.0.5-fixture",
+    "0.0.6-fixture",
+    "0.0.7-fixture",
+    "0.0.8-fixture"
+  ],
+  "fieldMaps": {
+    "0.0.4-fixture": "ae96c17c83aa8b4ff1282c43513aadc0fe2c4d1bda620dfcb2975cbcd1f64c3e",
+    "0.0.5-fixture": "0efae4f0692ba88ba8cecf93367ea22ef1ba6ab3765b2fc1f6d5d75de9eecade",
+    "0.0.6-fixture": "0efae4f0692ba88ba8cecf93367ea22ef1ba6ab3765b2fc1f6d5d75de9eecade",
+    "0.0.7-fixture": "a99aaae91e3eb54b7234b494095e6ba23bf940c83675eb62c17797b632b91980",
+    "0.0.8-fixture": "a99aaae91e3eb54b7234b494095e6ba23bf940c83675eb62c17797b632b91980"
+  }
+}

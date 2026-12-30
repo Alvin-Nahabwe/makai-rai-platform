@@ -114,6 +114,8 @@ describe('scripts/test-db/fixture-content.mjs', () => {
       ['fv_fixture_0_0_5', '0.0.5-fixture', 'published'],
       ['fv_fixture_0_0_6', '0.0.6-fixture', 'published'],
       ['fv_fixture_0_0_7', '0.0.7-fixture', 'published'],
+      ['fv_fixture_0_0_8', '0.0.8-fixture', 'published'],
+      ['fv_fixture_0_0_9', '0.0.9-fixture', 'published'],
     ]);
     // The hash is the one useFixtureContent and the live loader compute, so a save pins the same version either way.
     expect(rows.map((r) => r.contentHash)).toEqual(rows.map((r) => computeVersionBundleHash(`__tests__/fixtures/content/${r.semver}`)));

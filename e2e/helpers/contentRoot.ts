@@ -1,7 +1,7 @@
 import path from 'node:path';
 
 /** The content each value of E2E_CONTENT serves: a folder of the fixture content that holds only an index.json and links. */
-const RUNNING: Readonly<Record<string, string>> = { areas: 'running-0.0.3', parts: 'running-0.0.5' };
+const RUNNING: Readonly<Record<string, string>> = { areas: 'running-0.0.3', parts: 'running-0.0.5', typed: 'running-0.0.8' };
 
 /** Where the live server reads its content. An unknown value is refused, because the suite would run on other content without a word. */
 export function contentRootOf(value: string | undefined, fixtures: string): string {

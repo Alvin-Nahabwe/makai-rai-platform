@@ -1,5 +1,6 @@
 import type { DevelopmentStage } from '@prisma/client';
 import type { FieldMap } from './documents';
+import type { DuePoint, ItemType } from '@/lib/findings/itemState';
 import type { Stage, DocumentType } from './record';
 
 export type ContentSemver = string;
@@ -114,6 +115,14 @@ export interface ContentQuestion {
   answerParts?: readonly AnswerPart[];
   /** From 5.4.0: parts of the question's kind that this version does not ask for, each with the sentence a document prints in their place. */
   heldParts?: readonly HeldPart[];
+  /** From 5.4.0: a rule stands behind the question, and whether the body that made the rule can grant an exception from it. No screen shows it. */
+  ruleBehind?: 'exception' | 'no_exception';
+  /** From 5.4.0: until when an open item of the question can wait. Only where one of its types can. */
+  due?: DuePoint;
+  /** From 5.4.0: what an open item of the question says, for each type that its answers raise. A version that has them raises by type. */
+  findingSentences?: Readonly<Partial<Record<ItemType, string>>>;
+  /** From 5.4.0: a fifth answer, that a body with the authority waived what the question asks. It is stored as "Not yet" with a code. */
+  waived?: Readonly<{ label: string; prompt: string }>;
   evidenceExamples: readonly string[];
 }
 export interface ContentModule {

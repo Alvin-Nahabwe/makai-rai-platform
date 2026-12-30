@@ -3835,9 +3835,9 @@
     "task": "findings release, task 1",
     "kind": "wording",
     "changed": "__tests__/unit/fixture-content-bundle.test.ts::FR-CNT-01 (harness): the index lists both versions and runs 0.0.1-fixture",
-    "replacedBy": "__tests__/unit/fixture-content-bundle.test.ts::FR-CNT-01 (harness): the index lists the seven versions and runs 0.0.1-fixture",
-    "property": "The fixture index.json names 0.0.1-fixture as running and lists the fixture versions in order. The findings release added 0.0.3-fixture, so the list had three entries. Four versions whose questions have answer parts, 0.0.4-fixture to 0.0.7-fixture, make it seven, and the title says seven.",
-    "proof": "The same case: it reads index.json and compares it with running 0.0.1-fixture and the seven versions 0.0.1-fixture to 0.0.7-fixture."
+    "replacedBy": "__tests__/unit/fixture-content-bundle.test.ts::FR-CNT-01 (harness): the index lists the nine versions and runs 0.0.1-fixture",
+    "property": "The fixture index.json names 0.0.1-fixture as running and lists the fixture versions in order. The findings release added 0.0.3-fixture, so the list had three entries. Six versions whose questions have answer parts, 0.0.4-fixture to 0.0.9-fixture, make it nine, and the title says nine.",
+    "proof": "The same case: it reads index.json and compares it with running 0.0.1-fixture and the nine versions 0.0.1-fixture to 0.0.9-fixture."
   },
   {
     "task": "findings release, task 2",

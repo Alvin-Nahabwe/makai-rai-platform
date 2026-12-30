@@ -10,9 +10,9 @@ import { readContentIndex } from '@/lib/content/root';
 import { SIGN_OFF_BATCHES, signOffHash, signOffPayload, type SignOffBatch } from '@/lib/content/signoffs';
 import type { LoadedQuestion, PartId } from '@/types/content';
 
-/** The four fixture versions whose questions have answer parts, as `derive-parts.mjs` describes them. */
+/** The six fixture versions whose questions have answer parts, as `derive-parts.mjs` describes them. */
 
-const VERSIONS = ['0.0.4-fixture', '0.0.5-fixture', '0.0.6-fixture', '0.0.7-fixture'] as const;
+const VERSIONS = ['0.0.4-fixture', '0.0.5-fixture', '0.0.6-fixture', '0.0.7-fixture', '0.0.8-fixture', '0.0.9-fixture'] as const;
 const all = (v: string): LoadedQuestion[] => [...loadContent(v).questions.values()];
 const q = (v: string, id: string): LoadedQuestion => loadContent(v).questions.get(id)!;
 const asked = (v: string, id: string): PartId[] => (q(v, id).answerParts ?? []).map((p) => p.id);

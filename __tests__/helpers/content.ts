@@ -7,7 +7,7 @@ import { rememberFixtureRow, setRunningFixture } from '../setup/content';
 import { testDb } from './db';
 
 /**
- * The fixture content bundle's side of the test harness. `useFixtureContent` makes one of the seven
+ * The fixture content bundle's side of the test harness. `useFixtureContent` makes one of the nine
  * fixture versions the running content version and publishes its `framework_versions` row, so a decision
  * can be recorded against it. `computeVersionBundleHash` is for scripts and tests only; nothing under
  * `app/` or `lib/` imports it.
@@ -16,8 +16,8 @@ import { testDb } from './db';
  * has nothing to clean up.
  */
 
-/** 0.0.4 to 0.0.7 have answer parts; `__tests__/fixtures/content/derive-parts.mjs` says what each holds. */
-export type FixtureSemver = '0.0.1-fixture' | '0.0.2-fixture' | '0.0.3-fixture' | '0.0.4-fixture' | '0.0.5-fixture' | '0.0.6-fixture' | '0.0.7-fixture';
+/** 0.0.4 and later have answer parts, 0.0.8 and 0.0.9 raise items by type; `__tests__/fixtures/content/derive-parts.mjs` says what each holds. */
+export type FixtureSemver = '0.0.1-fixture' | '0.0.2-fixture' | '0.0.3-fixture' | '0.0.4-fixture' | '0.0.5-fixture' | '0.0.6-fixture' | '0.0.7-fixture' | '0.0.8-fixture' | '0.0.9-fixture';
 
 const FIXTURE_ROOT = join(process.cwd(), '__tests__', 'fixtures', 'content');
 const ROW_ID: Record<FixtureSemver, string> = {
@@ -28,6 +28,8 @@ const ROW_ID: Record<FixtureSemver, string> = {
   '0.0.5-fixture': 'fv_fixture_0_0_5',
   '0.0.6-fixture': 'fv_fixture_0_0_6',
   '0.0.7-fixture': 'fv_fixture_0_0_7',
+  '0.0.8-fixture': 'fv_fixture_0_0_8',
+  '0.0.9-fixture': 'fv_fixture_0_0_9',
 };
 const PUBLISHED_AT = new Date('2026-10-30T00:00:00Z');
 
