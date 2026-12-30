@@ -1,4 +1,4 @@
-import type { ItemState, ItemStateName, ItemType, RuleDecision } from '@/lib/findings/itemState';
+import type { DuePoint, ItemState, ItemStateName, ItemType, RuleDecision } from '@/lib/findings/itemState';
 import type { OrgRole } from '@prisma/client';
 import type {
   Stage, StoredDecisionStatus, DecisionStatus, ScopeAnswer, WithdrawalCode, OutsideRole, Decider,
@@ -97,8 +97,13 @@ export interface FindingView {
   /** Set for `source = 'item'` only, with `area`: the type of its open items, and each item with what became of it, in the order they were raised. */
   items?: FindingItems;
 }
-/** An item of a finding: one question, in the finding's type. `sentence` says what is the matter, in the words of the question. */
-export interface FindingItemView { id: string; questionId: string; sentence: string; state: ItemState; raisedBy: number }
+/**
+ * An item of a finding: one question, in the finding's type. `sentence` says what is the matter, in the words of the question. `until`: the last
+ * day of the decision that the state names. `found`: when a check first and last recorded a problem.
+ */
+export interface FindingItemView {
+  id: string; questionId: string; sentence: string; state: ItemState; raisedBy: number; due: DuePoint | null; until: CalendarDate | null; found: { first: UtcInstant; last: UtcInstant } | null;
+}
 export interface FindingItems { type: ItemType; list: FindingItemView[] }
 /** An area finding's name and line questions; lines carry no person. `moved`: those of them that stand on a newer finding now, where any does. */
 export interface AreaFindingSummary { name: string; retired: boolean; questionIds: string[]; moved?: string[] }

@@ -194,7 +194,7 @@ async function findingViews(tx: TenantTx, records: readonly FindingRecord[], tod
       openMitigations: open.length, hasNoMitigation: open.length === 0,
       overdueMitigations: current.filter((m) => isOverdue({ status: m.status as MitigationStatus, dueDate: day(m.dueDate) }, state, today)).length,
       ...(area === undefined ? {} : { area }),
-      ...(items.length === 0 ? {} : { items: { type: items[0].type, list: items.map((i) => ({ id: i.id, questionId: i.questionId, sentence: itemSentence(i), state: i.state, raisedBy: i.raisedBy })) } }),
+      ...(items.length === 0 ? {} : { items: { type: items[0].type, list: items.map((i) => ({ id: i.id, questionId: i.questionId, sentence: itemSentence(i), state: i.state, raisedBy: i.raisedBy, due: i.due, until: i.until, found: i.found })) } }),
     };
   });
 }

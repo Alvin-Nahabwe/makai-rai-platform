@@ -1,0 +1,57 @@
+import { duePassed, type DuePoint, type ItemStateName } from '@/lib/findings/itemState';
+import type { ItemDecisionView } from '@/types/api';
+
+/**
+ * An open question as the page of its finding shows it: how it stands, since when and why, the decision that holds, and why an earlier
+ * one does not count any more. Types and one rule of time, without the database, so that a component can import it.
+ */
+
+/** An answer, in the question's own word for it. */
+export interface AnswerOnPage { number: number; at: string; word: string }
+/** `on`: an instant, or the last day itself. `word`: of the answer that ended it. `row`: of the person who ended it by hand. */
+export interface EndedDecision {
+  decision: ItemDecisionView; how: 'answer' | 'ended' | 'first_use' | 'last_day' | 'no_stage'; on: string | null; word: string | null; row: ItemDecisionView | null;
+}
+export interface DueSince { at: string; because: 'stage' | 'no_stage' | 'data'; stage: string | null }
+export interface ItemOnPage {
+  id: string; questionId: string; state: ItemStateName; ruleBehind: 'exception' | 'no_exception' | null;
+  raised: AnswerOnPage;
+  /** The question's latest answer; null when it was withdrawn. */
+  latest: AnswerOnPage | null;
+  /** The number of the question's latest version, which a decision on the item names as the one the person saw. */
+  answerNumber: number;
+  /** Of a problem: when a check first and last recorded it. */
+  found: { first: string; last: string } | null;
+  /** Of a problem: the latest answer says that the check is not finished. */
+  unfinished: boolean;
+  due: DuePoint | null; dueSince: DueSince | null;
+  /** The answer or the withdrawal that ended it; null also where the personal data answer did (`scope`). */
+  settledBy: AnswerOnPage | null; scope: boolean;
+  /** The decision that the state rests on. */
+  decision: ItemDecisionView | null;
+  /** An exception that covers a part, beside a question that is open. */
+  beside: ItemDecisionView | null;
+  /** The latest decision, where it does not count any more. */
+  ended: EndedDecision | null;
+  /** The decisions before the latest, newest first. */
+  earlier: ItemDecisionView[];
+}
+
+export interface DueFact { fact: 'development_stage' | 'data_collection_started'; value: string | null; at: string }
+
+/** Since when the due point counts as passed, and the statement of the project's form that made it so. Null while it has not, and where the form never said anything. `facts` in the order of time. */
+export function dueSince(due: DuePoint, facts: readonly DueFact[]): DueSince | null {
+  let stage: string | null = null;
+  let dataCollectionStarted: boolean | null = null;
+  let since: DueSince | null = null;
+  // Before the form says anything every point has passed, on no day that could be named.
+  let passed = false;
+  for (const f of facts) {
+    if (f.fact === 'development_stage') stage = f.value; else dataCollectionStarted = f.value === null ? null : f.value === 'true';
+    const now = duePassed(due, { stage, dataCollectionStarted });
+    if (now && !passed) since = { at: f.at, because: f.fact === 'data_collection_started' ? 'data' : stage === null ? 'no_stage' : 'stage', stage };
+    if (!now) since = null;
+    passed = now;
+  }
+  return since;
+}

@@ -5,7 +5,7 @@ import { itemState, stateOfItems, type ItemState, type RuleAnswer, type RuleDeci
 import { FindingIntegrityError } from '@/lib/findings/lines';
 import { gateQuestionId } from '@/lib/project/applicability';
 import type { LoadedContent } from '@/types/content';
-import type { ItemFindingState, ScopeAnswer, Stage, StoredDecisionStatus } from '@/types/record';
+import type { CalendarDate, ItemFindingState, ScopeAnswer, Stage, StoredDecisionStatus } from '@/types/record';
 
 /**
  * The open items of projects, with what became of each (FR-FND-01, FR-FND-06). Every screen, list, document and job gets them here, in
@@ -29,7 +29,11 @@ type ProjectNow = { dataCollectionStarted: boolean | null; usesPersonalData: boo
 /** `readAt`: when the rows were read, in ISO 8601. */
 export interface ItemInputs { readAt: string; items: readonly ItemRow[]; answers: readonly ItemAnswer[]; decisions: readonly ItemDecision[]; projects: ReadonlyMap<string, ProjectNow> }
 export type ItemFilter = { projectIds?: readonly string[]; stage?: Stage; questionIds?: readonly string[]; findingIds?: readonly string[] };
-export type ItemWithState = ItemRow & { state: ItemState };
+/**
+ * `until`: the last day of the decision that its state names, the exception beside an open one included; null where there is no decision or it
+ * has none. `found`: when a check first and last recorded the problem; null for every other type.
+ */
+export type ItemWithState = ItemRow & { state: ItemState; until: CalendarDate | null; found: { first: string; last: string } | null };
 
 const iso = (d: Date): string => d.toISOString();
 const isoOrNull = (d: Date | null): string | null => (d === null ? null : d.toISOString());
@@ -140,13 +144,16 @@ export function itemsWithStates(inputs: ItemInputs, at: Date): ItemWithState[] {
     const k = key(item.projectId, item.questionId);
     const p = inputs.projects.get(item.projectId);
     if (p === undefined) throw new FindingIntegrityError(`items: item ${item.id} is of a project that was not read`);
+    const state = itemState({
+      item, items: items.get(k) ?? [], answers: answers.get(k) ?? [], decisions: decisions.get(k) ?? [], stages: p.stages, dataCollectionStarted: p.dataCollectionStarted,
+      switchedOff: isSwitchedOff(content, item.questionId, p),
+      at: iso(at), archivedAt: p.archivedAt,
+    });
+    const named = state.by?.decision ?? state.beside?.decision;
+    const found = item.type !== 'concern' ? [] : (answers.get(k) ?? []).filter((a) => a.number >= item.raisedBy && a.result === 'concern').map((a) => a.at);
     return {
-      ...item,
-      state: itemState({
-        item, items: items.get(k) ?? [], answers: answers.get(k) ?? [], decisions: decisions.get(k) ?? [], stages: p.stages, dataCollectionStarted: p.dataCollectionStarted,
-        switchedOff: isSwitchedOff(content, item.questionId, p),
-        at: iso(at), archivedAt: p.archivedAt,
-      }),
+      ...item, state, until: named === undefined ? null : decisions.get(k)?.find((d) => d.id === named)?.lastDay ?? null,
+      found: found.length === 0 ? null : { first: found[0], last: found[found.length - 1] },
     };
   });
 }
