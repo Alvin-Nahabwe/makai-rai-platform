@@ -10,6 +10,8 @@ import type { LoadedQuestion, QuestionBankFile } from '@/types/content';
 /** The parts of an answer as a person meets them in the whole form (FR-DEC-01): what shows, what goes, and where the focus is. */
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh() {}, push() {} }), usePathname: () => '/x', useParams: () => ({ slug: 'acme' }) }));
 const { DecisionForm } = await import('@/components/decision/DecisionForm');
+// The form fetches the boxes when they are asked for; here they are on the page from the start.
+await (await import('@/components/decision/AnswerPartsOnDemand')).loadAnswerParts();
 const { panelQuestion } = await import('@/lib/question/panelQuestion');
 
 const loaded = (id: string, semver: string): LoadedQuestion => {

@@ -17,6 +17,8 @@ import type { AnswerParts, FieldError } from '@/types/record';
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh() {} }), usePathname: () => '/x', useParams: () => ({ slug: 'acme' }) }));
 const { DecisionFields, fieldTarget } = await import('@/components/decision/DecisionFields');
 const { AnswerPartFields } = await import('@/components/decision/AnswerPartFields');
+// The form fetches the boxes when they are asked for; here they are on the page from the start.
+await (await import('@/components/decision/AnswerPartsOnDemand')).loadAnswerParts();
 const { answerDiffers } = await import('@/components/decision/DecisionForm');
 const { ChangedSince } = await import('@/components/decision/ChangedSince');
 const { adoptDraft, draftErrors, draftFromCurrent, isDraftValue, patchDraft, restoreDraft, toSaveBody } = await import('@/lib/question/draft');

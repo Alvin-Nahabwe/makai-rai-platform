@@ -7,7 +7,7 @@ import { DateField } from '@/components/ui/DateField';
 import { RadioCards } from '@/components/ui/RadioCards';
 import { Select } from '@/components/ui/Select';
 import { TextArea } from '@/components/ui/TextArea';
-import { AnswerPartFields } from '@/components/decision/AnswerPartFields';
+import { AnswerPartsOnDemand } from '@/components/decision/AnswerPartsOnDemand';
 import { OUTSIDE_ROLE_LABELS, REASON_OPTIONAL, SCOPE_OPTIONS, STATUS_OPTIONS, WHO_WHEN_COPY, countsAs, deciderLabel, reasonCount, whoWhenSummary } from '@/lib/decision/copy';
 import { answerLabel, answerPrompt } from '@/lib/question/answerWords';
 import { DECISION_FORM_COPY } from '@/lib/decision/form/copy';
@@ -258,7 +258,7 @@ export function DecisionFields({ data, value, errors, disabled, onChange, whoWhe
         <p role="status" className="visually-hidden">{arrived === undefined ? '' : DECISION_FORM_COPY.parts.arrived(arrived.label)}</p>
       )}
       {parts.length === 0 || value.parts === undefined ? null : (
-        <AnswerPartFields
+        <AnswerPartsOnDemand
           parts={parts} value={value.parts} lost={value.sinceTyped?.lostParts} prints={data.notApplicablePrints} errors={errors} disabled={disabled} erasedOn={current?.partTextsErased?.erasedOn}
           onChange={(next) => set({ parts: next })}
         />

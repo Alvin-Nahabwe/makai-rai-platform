@@ -509,3 +509,35 @@ test('a table pasted from a spreadsheet fills the rows, and Enter in a row saves
   await saveButton(page).click();
   await expectMovedOn(page, Q);
 });
+
+test('boxes that cannot be loaded say so, the answer can be saved without them, and trying again brings them', async ({ page, baseURL }) => {
+  const C = DECISION_FORM_COPY.parts;
+  const project = await openQuestion(page, 'owner', 'Q-IP-04', baseURL!);
+  // First held back, then refused.
+  let refuse = (): void => {};
+  const held = new Promise<void>((done) => { refuse = done; });
+  await page.route('**/_next/static/chunks/**', async (r) => { await held; await r.abort(); });
+  await fillValid(page, { reason: 'Compared by sex.' });
+  const boxes = page.locator('.answer-parts');
+  await expect(boxes).toHaveText(C.loading);
+  await lookAt(page, boxes, 'boxes-loading');
+  refuse();
+  await expect(boxes).toContainText(C.notLoaded);
+  await expect(page.locator('#decision-reason')).toHaveValue('Compared by sex.');
+  await lookAt(page, boxes, 'boxes-not-loaded');
+  await page.unroute('**/_next/static/chunks/**');
+  await boxes.getByRole('button', { name: C.tryAgain }).click();
+  await expect(page.getByRole('heading', { name: C.heading })).toBeVisible();
+  await saveButton(page).click();
+  await expectMovedOn(page, 'Q-IP-04');
+
+  await page.goto(questionPath(project, 'Q-PO-01'));
+  await page.route('**/_next/static/chunks/**', (r) => r.abort());
+  await fillValid(page, { reason: 'Checked each month.' });
+  await expect(page.locator('.answer-parts')).toContainText(C.notLoaded);
+  await saveButton(page).click();
+  await expect(page.locator('body')).toContainText('Saved');
+  await page.unroute('**/_next/static/chunks/**');
+  await page.goto(historyPath(project, 'Q-PO-01'));
+  await expect(page.locator('[data-version-number="1"]')).toContainText('Checked each month.');
+});
