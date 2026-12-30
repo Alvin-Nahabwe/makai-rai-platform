@@ -50,6 +50,7 @@ describe('the content check', () => {
     ['a sentence that is no text', 'Q-PO-01', (x) => { x.findingSentences.not_in_place = 3; }, 'findingSentences.not_in_place is not a text'],
     ['a record with a sentence', 'Q-PP-02', (x) => { x.findingSentences = { general: 'Not written.' }; }, 'raises nothing and has findingSentences'],
     ['no due point', 'Q-IP-04', (x) => { delete x.due; }, 'has no due point'],
+    ['a result whose code says something else than it means', 'Q-IP-04', (x) => { x.answerParts.find((p: Json) => p.id === 'result').choices.find((c: Json) => c.meaning === 'concern').code = 'gap'; }, 'the result "gap" means concern; the rule of states reads the code, so its code has to be "concern"'],
     ['a due point that is none', 'Q-IP-04', (x) => { x.due = 'before_training'; }, 'due "before_training" is not one of before_data, before_use, in_use'],
     ['a record with a due point', 'Q-PP-02', (x) => { x.due = 'in_use'; }, 'has a due point, and nothing it raises waits for one'],
     ['a general question with one', 'Q-PP-15', (x) => { x.due = 'in_use'; }, 'has a due point, and nothing it raises waits for one'],

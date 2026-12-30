@@ -62,6 +62,11 @@ export function checkTypedFindings(q: LoadedQuestion, required: boolean, report:
     }
   }
 
+  // `itemState` works from stored rows alone, without the content that would say what a code means.
+  for (const c of q.answerParts?.find((p) => p.id === 'result')?.choices ?? []) {
+    if (c.code !== c.meaning) say(`the result ${JSON.stringify(c.code)} means ${c.meaning}; the rule of states reads the code, so its code has to be ${JSON.stringify(c.meaning)}`);
+  }
+
   // A problem that was found and one whose kind is not settled are never "later", and what raises nothing cannot be due.
   const due: unknown = q.due;
   const needs = types.some((t) => t !== 'concern' && t !== 'general');

@@ -111,6 +111,8 @@ const PARTS_8 = {
   ...each(EXAMINED, examination([result(NONE, CONCERN, TOO_LITTLE), MISSING], 'threshold', 'groups')),
   ...each(SAFEGUARDS, kindOnly('safeguard')), ...each(RECORDS, kindOnly('record')),
   ...PARTS_7,
+  // Where findings have types a result's code is its meaning (`checkTypedFindings`).
+  'Q-IP-04': PARTS_6['Q-IP-04'],
   'Q-PP-13': { ...only('duty'), ruleBehind: 'exception', waived: { label: 'No, a body waived it', prompt: 'Say for which data the body waived it.' } },
   'Q-PP-14': { ...safeguard([IN_PLACE, BASIS]), ruleBehind: 'exception' },
   'Q-PP-21': { ...safeguard([IN_PLACE, BASIS]), ruleBehind: 'exception' },
