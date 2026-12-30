@@ -11,7 +11,7 @@ import { resetDb, testDb } from '../helpers/db';
 import { useFixtureContent } from '../helpers/content';
 import { clearSession, sessionFor } from '../helpers/authSession';
 import { captureLogs } from '../helpers/logCapture';
-import { addDecision, addProject, addStageReview, buildOrg, ctxFor, type OrgFixture } from '../helpers/recordFixture';
+import { addDecision, addFinding, addProject, addStageReview, buildOrg, ctxFor, type OrgFixture } from '../helpers/recordFixture';
 import { sealFixture } from '../helpers/sealFixture';
 import { withTriggersDisabled } from '../helpers/triggers';
 
@@ -95,6 +95,18 @@ describe('whether the answers of an issued document have changed since', () => {
     expect(await changed(after)).toEqual([false]);
     await answer({ questionId: 'Q-IP-14', status: 'done' });
     expect(await changed(after)).toEqual([true]);
+  });
+
+  it('a card is marked when a "Yes" that had put a finding line in place is taken back, and not where no finding ever held the question', async () => {
+    await addDecision(fx, project, { stage: 'in-processing', questionId: 'Q-IP-14', contentVersionId: content, status: 'partly', declaredDate: '2026-12-01', decidedBy: { kind: 'member', userId: fx.members.owner.userId } });
+    const line = await testDb.decisionVersion.findFirstOrThrow({ where: { projectId: project, questionId: 'Q-IP-14' } });
+    await addFinding(fx, project, { stage: 'in-processing', source: 'shortfall', questionId: 'Q-IP-14', decisionVersionId: line.id });
+    for (const questionId of ['Q-IP-14', 'Q-PP-04']) await answer({ questionId, status: 'done' });
+    for (const stage of ['in-processing', 'pre-processing'] as const) await sealStage(stage);
+    const [model, data] = [await issue('in-processing', 'model_card'), await issue('pre-processing', 'data_card')];
+    expect(await changed(model, data)).toEqual([false, false]);
+    for (const questionId of ['Q-IP-14', 'Q-PP-04']) await answer({ questionId, status: 'withdrawn', withdrawalCode: 'entered_in_error' });
+    expect(await changed(model, data)).toEqual([true, false]);
   });
 
   it('an answer of a question that no document prints marks none, and a plan only by what a plan lists', async () => {

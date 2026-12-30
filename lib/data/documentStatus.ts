@@ -46,7 +46,7 @@ function standingNow(content: LoadedContent, question: string, now: ReadonlyMap<
  */
 export async function documentStatuses(ctx: OrgContext, projectId: string, documents: readonly IssuedDocumentView[], logged: ReadonlySet<string> = new Set()): Promise<Map<string, DocumentStatus>> {
   if (documents.length === 0) return new Map();
-  const { seals, current } = await withOrg(ctx, async (tx) => {
+  const { seals, current, onFinding } = await withOrg(ctx, async (tx) => {
     const sealRows = await tx.seal.findMany({
       where: { id: { in: [...new Set(documents.flatMap((d) => d.seals.map((s) => s.sealId)))] } },
       select: { id: true, manifest: true, fingerprint: true, stageReview: { select: { stage: true } }, contentVersion: { select: { publishedAt: true, semver: true } } },
@@ -54,7 +54,9 @@ export async function documentStatuses(ctx: OrgContext, projectId: string, docum
     const rows = await tx.$queryRaw<Row[]>`
       SELECT DISTINCT ON ("questionId") "id", "questionId", "status", "scopeAnswer", "receivedAt" FROM "decision_versions"
       WHERE "projectId" = ${projectId} ORDER BY "questionId", "versionNumber" DESC`;
-    return { seals: sealRows, current: new Map(rows.map((r) => [r.questionId, r])) };
+    const lines = await tx.findingLine.findMany({ where: { projectId }, distinct: ['questionId'], select: { questionId: true } });
+    const alone = await tx.finding.findMany({ where: { projectId, source: 'shortfall' }, distinct: ['questionId'], select: { questionId: true } });
+    return { seals: sealRows, current: new Map(rows.map((r) => [r.questionId, r])), onFinding: new Set([...lines, ...alone].map((r) => r.questionId)) };
   });
   const sealOf = new Map(seals.map((s) => {
     const stage = s.stageReview.stage as Stage;
@@ -85,7 +87,10 @@ export async function documentStatuses(ctx: OrgContext, projectId: string, docum
     const lists = sources.filter((s) => s.kind === 'findings');
     return questions.some((q) => {
       const listed = lists.some((s) => s.stage === q.stage && (s.areas === undefined || (q.primaryArea !== undefined && s.areas.includes(q.primaryArea))));
-      return (printed.has(q.id) || listed) && change(q.id, q.stage)?.some((x) => printed.has(q.id) || x?.status === 'partly' || x?.status === 'not_yet') === true;
+      const other = printed.has(q.id) || listed ? change(q.id, q.stage) : null;
+      if (other === null || printed.has(q.id)) return other !== null;
+      // A finding that a "Yes" had put in place is open again when that answer is taken back.
+      return other.some((x) => x?.status === 'partly' || x?.status === 'not_yet') || (other[1] === null && onFinding.has(q.id));
     });
   };
   return new Map(documents.map((d) => [d.id, {
