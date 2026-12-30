@@ -143,6 +143,15 @@ describe('the draft record (Task 6)', () => {
     expect(textOf(resolveFields(loadFieldMap('data_card'), draftSnapshot(r, 'data_card', 'pre-processing'), {}), 'DC-03')?.text).toBe(`A national fund\n${DRAFT_PROJECT_MARK}`);
   });
 
+  it('holds the answers, and so names the deciders, in the order of the questions, in whatever order the answers were recorded', async () => {
+    const recorded = ['Q-IP-05', 'Q-IP-04', 'Q-IP-03', 'Q-IP-02', 'Q-IP-01'];
+    for (const q of recorded) await decide('in-processing', q);
+    const sealed = await sealAll();
+    const draft = draftSnapshot(await readDraft(), 'model_card', 'in-processing');
+    const seal = await readSealed({ ...sealed['in-processing'], documentType: 'model_card' });
+    for (const s of [draft, seal]) expect([...s.stages['in-processing']!.decisions.keys()]).toEqual([...recorded].sort());
+  });
+
   it('gate-derived Not applicable: with the gate answered No, Q-PP-13 and Q-PP-14 print GATE_DERIVED_NA in the draft as in a seal taken at the same moment', async () => {
     await decide('pre-processing', 'Q-PP-GATE-SENSITIVE', { status: null, scopeAnswer: 'no' });
     const sealed = await sealAll();

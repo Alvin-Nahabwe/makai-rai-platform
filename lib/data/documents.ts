@@ -138,16 +138,16 @@ function trusted(seal: SealRow, chosen: boolean): SealManifest | null {
   return null;
 }
 
-/** The rows a manifest names, read by their ids for either origin, so a draft and a seal are hydrated by the same code. */
+/** The rows a manifest names, read by their ids for either origin, so a draft and a seal are hydrated by the same code. In a stated order, so that a document lists the same things in the same order each time. */
 async function readRawStage(tx: TenantTx, stage: Stage, origin: StageOrigin, manifest: SealManifest): Promise<RawStage> {
   const ids = manifestIds(manifest);
   const decisionIds = manifest.decisions.flatMap((d) => ('id' in d ? [d.id] : []));
   const [decisions, findings, events, mitigations, risks] = [
-    await tx.decisionVersion.findMany({ where: { id: { in: decisionIds } }, select: DECISION_SELECT }),
-    await tx.finding.findMany({ where: { id: { in: [...ids.findings] } }, select: FINDING_SELECT }),
+    await tx.decisionVersion.findMany({ where: { id: { in: decisionIds } }, select: DECISION_SELECT, orderBy: { questionId: 'asc' } }),
+    await tx.finding.findMany({ where: { id: { in: [...ids.findings] } }, select: FINDING_SELECT, orderBy: [{ raisedAt: 'asc' }, { id: 'asc' }] }),
     await tx.findingEvent.findMany({ where: { id: { in: [...ids.findingEvents] } }, select: EVENT_SELECT, orderBy: { findingSeq: 'asc' } }),
     await tx.mitigationVersion.findMany({ where: { id: { in: [...ids.mitigationVersions] } }, select: MITIGATION_SELECT, orderBy: { findingSeq: 'asc' } }),
-    await tx.acceptedRisk.findMany({ where: { id: { in: [...ids.acceptedRisks] } }, select: RISK_SELECT }),
+    await tx.acceptedRisk.findMany({ where: { id: { in: [...ids.acceptedRisks] } }, select: RISK_SELECT, orderBy: [{ findingId: 'asc' }, { findingSeq: 'asc' }] }),
   ];
   // A named id with no row is a broken database, not a user's mistake: ids only in the message (NFR-PRIV-03).
   const of = originName(stage, origin);
