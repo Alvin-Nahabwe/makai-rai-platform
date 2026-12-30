@@ -193,9 +193,12 @@ facts AS (
             WHERE f."orgId" = s."orgId" AND f."projectId" = s.id AND mv."receivedAt" < w.t1
             ORDER BY mv."mitigationId", mv."versionNumber" DESC) latest
           WHERE latest.status NOT IN ('done', 'cancelled'))::int AS open_mitigations,
-         (SELECT count(*) FROM accepted_risks ar
+         -- Rows recorded, whether they still stand or not: accepted_risks holds those of before findings had types, item_decisions the later ones.
+         ((SELECT count(*) FROM accepted_risks ar
             JOIN findings f ON f."orgId" = ar."orgId" AND f.id = ar."findingId"
-            WHERE f."orgId" = s."orgId" AND f."projectId" = s.id AND ar."receivedAt" < w.t1)::int AS accepted_risks,
+            WHERE f."orgId" = s."orgId" AND f."projectId" = s.id AND ar."receivedAt" < w.t1)
+          + (SELECT count(*) FROM item_decisions i
+            WHERE i."orgId" = s."orgId" AND i."projectId" = s.id AND i.kind = 'accepted' AND i."receivedAt" < w.t1))::int AS accepted_risks,
          (SELECT count(*) FROM evidence e WHERE e."orgId" = s."orgId" AND e."projectId" = s.id AND e."uploadedAt" < w.t1)::int AS evidence,
          (SELECT count(*) FROM stage_reviews r WHERE r."orgId" = s."orgId" AND r."projectId" = s.id AND r."openedAt" < w.t1)::int AS reviews,
          (SELECT count(*) FROM seals sl JOIN stage_reviews r ON r."orgId" = sl."orgId" AND r.id = sl."stageReviewId"

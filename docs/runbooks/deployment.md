@@ -1048,6 +1048,9 @@ if it was created in the window or had a save in it.
   `--facilitated`. This is the figure that says whether anyone came back alone.
 - `findings`, `open_mitigations`, `accepted_risks`, `evidence`, `reviews`, `seals`, `documents`:
   counts for the project to date. Open mitigations are the latest versions not `done` or `cancelled`.
+  From content 5.4.0 on, each problem has a finding of its own, so `findings` is not comparable with a
+  report of an earlier month. `accepted_risks` counts acceptances recorded, those that have ended too.
+  An answer that a body waived counts as `not_yet` in `mix`.
 - `days_since_save`: days from the last save (or from creation, if none) to the end of the window.
   `stalled=yes` means that is above `--stalled-days` and some applicable stage is not complete.
 - A dash means the figure does not exist for that project.

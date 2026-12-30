@@ -150,6 +150,12 @@ beforeAll(async () => {
   const m2 = await addMitigationVersion(a, f1.id, { status: 'in_progress', owner: 'owner', dueDate: day(-30) });
   await addMitigationVersion(a, f1.id, { mitigationId: m2.mitigationId, status: 'done', owner: 'owner', dueDate: day(-30) });
   await addAcceptedRisk(a, f1.id, {});
+  // The same finding accepted again as risks are accepted now, and that acceptance ended by hand; the end is no acceptance.
+  const decision = { orgId: a.org.id, projectId: ids.p1, stage: 'pre-processing', findingId: f1.id, enteredById: a.members.owner.userId, enteredByRole: 'owner' as const, requestDigest: 'x' };
+  const accepted = await testDb.itemDecision.create({ data: {
+    ...decision, number: 1, kind: 'accepted', bearer: 'other_people', decidedOn: new Date(day(1)), decidedByRole: 'supervisor', lastDay: new Date(day(-30)), endsAt: new Date(at(-30, '21:00')), texts: '{"reason":"fixture"}', requestId: randomUUID(),
+  } });
+  await testDb.itemDecision.create({ data: { ...decision, number: 2, kind: 'ended', code: 'by_hand', endsDecisionId: accepted.id, texts: '{"reason":"fixture"}', requestId: randomUUID() } });
   const rev = await addStageReview(a, ids.p1, { stage: 'pre-processing' });
   const seal = await addSealRow(a, rev.id, { contentVersionId });
   // One document withdrawn now, one withdrawn two days from now: a report that ends today does not see the second withdrawal.
@@ -408,7 +414,7 @@ describe('usage report SQL', () => {
 
   it('counts findings, open mitigations, accepted risks, evidence, reviews, seals and documents not withdrawn', async () => {
     const r = rowOf((await runReport()).data, ids.p1)!;
-    expect(r).toMatchObject({ findings: 1, open_mitigations: 1, accepted_risks: 1, evidence: 1, reviews: 1, seals: 1, documents: 1 });
+    expect(r).toMatchObject({ findings: 1, open_mitigations: 1, accepted_risks: 2, evidence: 1, reviews: 1, seals: 1, documents: 1 });
   });
 
   it('leaves out an organisation named in exclude_orgs; a slug that matches nothing changes nothing', async () => {

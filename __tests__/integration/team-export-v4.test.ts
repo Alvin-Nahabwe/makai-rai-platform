@@ -10,6 +10,7 @@ import { withOrg } from '@/lib/data/tenant';
 import { readExportSnapshot } from '@/lib/data/export';
 import { resetDb, testDb } from '../helpers/db';
 import { useFixtureContent } from '../helpers/content';
+import { answer, gate } from '../helpers/itemSave';
 import { addProject, buildOrg, ctxFor, type OrgFixture } from '../helpers/recordFixture';
 
 /** The team export of answers with parts: every version keeps its own, and an empty, a never-asked and an erased part differ. */
@@ -83,6 +84,13 @@ describe('makrai.team-export/4', () => {
     expect(p.mitigationVersions).toMatchObject([{ heldBy: 'The ethics committee', askedOn: '2026-12-02' }]);
     expect(p.actionConfirmations).toMatchObject([{ versionId: m.id, confirmedById: fx.members.reviewer.userId }]);
     expect(p.endNotices).toMatchObject([{ lastDay: '2027-06-30', outcome: 'sent' }]);
+  });
+  it('an answer that a body waived has the words the person chose, not those of "not yet"', async () => {
+    await useFixtureContent('0.0.8-fixture');
+    await gate(fx, projectId, 'yes');
+    await answer(fx, projectId, 'Q-PP-13', { status: 'not_yet', waived: true });
+    const v = (await snapshot()).projects[0]!.decisionVersions.find((x) => x.questionId === 'Q-PP-13');
+    expect(v).toMatchObject({ status: 'not_yet', answerCode: 'waived', answerLabel: 'No, a body waived it' });
   });
   it('erased texts carry the time of their erasure, so they are not taken for texts nobody wrote', async () => {
     await decide({}, { codes: { result: 'concern' }, texts: {} });

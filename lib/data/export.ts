@@ -257,7 +257,7 @@ export async function readExportSnapshot(tx: TenantTx, scope: { projectId: strin
       decisionVersions: of(groups.decisionVersions, p.id).map((r) => ({
         ...(row('decision_versions', r) as ExportRow & { id: string }),
         // The label of the content version the answer was saved under, beside the stored status.
-        answerLabel: exportAnswerLabel(r.status, savedUnder.get(r.contentVersionId)?.questions.get(r.questionId)),
+        answerLabel: exportAnswerLabel(r.status, savedUnder.get(r.contentVersionId)?.questions.get(r.questionId), r.answerCode === 'waived'),
         parts: exportAnswerParts({ ...r, partCodes: r.partCodes as PartCodes | null }, savedUnder.get(r.contentVersionId)?.questions.get(r.questionId)),
         partTextsErasedAt: partTextsErasedAt.get(r.id) ?? null,
       })),
