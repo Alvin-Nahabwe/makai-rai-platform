@@ -107,6 +107,11 @@ describe('the groups that a check compared (FR-DEC-01)', () => {
     // Lines of a text: a comma or a semicolon before a number parts them. A name keeps its comma.
     expect(pasteRows(none, 0, 'group', 'Refugees, 7, 0.42\nHosts, 530, 0.88')).toEqual({ rows: readGroups('Refugees\t7\t0.42\nHosts\t530\t0.88'), last: 1 });
     expect(pasteRows(none, 0, 'group', 'Refugees; 7; 0,42\nHosts; 530; 0,88')).toEqual({ rows: readGroups('Refugees\t7\t0,42\nHosts\t530\t0,88'), last: 1 });
+    // A comma inside a number is no mark: the line stays whole, and nothing is split into wrong numbers.
+    for (const list of ['Refugees, 1,200\nWomen, 3,450', 'Refugees, 0,42\nWomen, 0,51', 'Refugees,1,200\nWomen,3,450']) {
+      expect(pasteRows(none, 0, 'group', list)?.rows.slice(0, 2).map((r) => [r.group, r.cases, r.figure]), list).toEqual(list.split('\n').map((l) => [l, '', '']));
+    }
+    expect(pasteRows(none, 0, 'group', 'Refugees, 7, 0,42\nHosts, 530, 0,88')).toEqual({ rows: readGroups('Refugees\t7\t0,42\nHosts\t530\t0,88'), last: 1 });
     expect(pasteRows(none, 0, 'group', 'Women, rural\nWomen, urban')).toEqual({ rows: readGroups('Women, rural\t\t\nWomen, urban\t\t'), last: 1 });
     // A box in the way: new rows, below the one it was pasted in.
     expect(pasteRows(readGroups('Women\t412\t\nMen\t530\t'), 0, 'group', 'Boys\t12\nGirls\t14')).toEqual({ rows: readGroups('Women\t412\t\nBoys\t12\t\nGirls\t14\t\nMen\t530\t'), last: 2 });
