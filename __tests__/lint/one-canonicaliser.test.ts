@@ -91,16 +91,16 @@ describe('one canonicaliser, safe for the client', () => {
   });
 
   it('NFR-MNT-05 ADR-C3: the integrity modules import only node: built-ins and each other', () => {
-    const allowed = ['./canonical.mjs', '../findings/state.mjs'];
+    const allowed = ['./canonical.mjs', '../findings/state.mjs', '../findings/itemState.mjs'];
     const seen: string[] = [];
-    for (const f of ['lib/integrity/canonical.mjs', 'lib/integrity/sealCheck.mjs', 'lib/findings/state.mjs'])
+    for (const f of ['lib/integrity/canonical.mjs', 'lib/integrity/sealCheck.mjs', 'lib/findings/state.mjs', 'lib/findings/itemState.mjs'])
       for (const spec of staticSpecifiers(join(ROOT, f))) {
         seen.push(`${f}: ${spec}`);
         expect(spec.startsWith('node:') || allowed.includes(spec), `${f} imports ${spec}`).toBe(true);
       }
-    expect(seen).toEqual(['lib/integrity/sealCheck.mjs: ./canonical.mjs', 'lib/integrity/sealCheck.mjs: ../findings/state.mjs']);
+    expect(seen).toEqual(['lib/integrity/sealCheck.mjs: ./canonical.mjs', 'lib/integrity/sealCheck.mjs: ../findings/state.mjs', 'lib/integrity/sealCheck.mjs: ../findings/itemState.mjs']);
     // No dynamic import either, which the static graph would not show.
-    for (const f of ['lib/integrity/canonical.mjs', 'lib/integrity/sealCheck.mjs', 'lib/findings/state.mjs'])
+    for (const f of ['lib/integrity/canonical.mjs', 'lib/integrity/sealCheck.mjs', 'lib/findings/state.mjs', 'lib/findings/itemState.mjs'])
       expect(readFileSync(join(ROOT, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, ''), f)   // JSDoc types use import(...)
         .not.toMatch(/\bimport\s*\(|\brequire\s*\(/);
   });

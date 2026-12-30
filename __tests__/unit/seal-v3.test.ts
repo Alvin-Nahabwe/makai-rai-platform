@@ -20,7 +20,7 @@ const SALT = Buffer.from('partTextsSalt-16');
 const version = (questionId: string, status: string | null, parts: { codes: Row | null; texts: string | null }, extra: Row = {}): Row => ({
   ...v1.rows.decision_versions[0], id: `dv-${questionId}`, questionId, versionNumber: 1, baseVersionNumber: null, status, contentVersionId: 'fv_fixture_0_0_1',
   reasonCode: status === 'not_yet' ? 'ny_planned_later' : null, receivedAt: '2026-11-02T08:11:00+00:00',
-  partCodes: parts.codes, partTexts: parts.texts, partTextsSalt: `\\x${SALT.toString('hex')}`, ...extra,
+  partCodes: parts.codes, partTexts: parts.texts, partTextsSalt: `\\x${SALT.toString('hex')}`, answerCode: null, ...extra,
 });
 const TEXTS = partTextsJson({ threshold: '5 points', missing: 'recordings' })!;
 /** One question for each line of the format's table. */
@@ -34,12 +34,12 @@ const QUESTIONS: Record<string, Row> = {
 const rowsOf = (over: Record<string, Row> = {}): Rows => ({
   seals: v1.rows.seals.map((s) => ({ ...s, id: 'sl-3' })), stage_reviews: v1.rows.stage_reviews, framework_versions: v1.rows.framework_versions,
   decision_versions: Object.entries(QUESTIONS).map(([q, r]) => ({ ...r, ...over[q] })),
-  decision_evidence: [], evidence: [], findings: [], finding_lines: [], finding_events: [], mitigation_versions: [], mitigation_evidence: [], accepted_risks: [],
+  decision_evidence: [], evidence: [], findings: [], finding_lines: [], finding_events: [], mitigation_versions: [], mitigation_evidence: [], accepted_risks: [], item_decisions: [], project_facts: [],
 });
 const plan = (format: ManifestPlan['format'] = FORMAT_V3): ManifestPlan => ({
-  sealId: 'sl-3', format, lines: [],
+  sealId: 'sl-3', format, lines: [], ...(format === FORMAT_V3 && { items: [], answers: [] }),
   questions: [...Object.keys(QUESTIONS).map((question) => ({ question, derivedFrom: null, version: `dv-${question}` })), { question: 'Q-PP-12', derivedFrom: null, version: null }],
-  ids: { decisionVersions: Object.keys(QUESTIONS).map((q) => `dv-${q}`), evidence: [], findings: [], findingEvents: [], mitigationVersions: [], acceptedRisks: [] },
+  ids: { decisionVersions: Object.keys(QUESTIONS).map((q) => `dv-${q}`), evidence: [], findings: [], findingEvents: [], mitigationVersions: [], acceptedRisks: [], ...(format === FORMAT_V3 && { items: [], history: [], itemDecisions: [], facts: [] }) },
 });
 const digest = (json: string) => saltedDigestHex(SALT, 'partTexts', json);
 const sealOf = (rows: Rows, p = plan(), tombstones: TombstoneRow[] = []) => {

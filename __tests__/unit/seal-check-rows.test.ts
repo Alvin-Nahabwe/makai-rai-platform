@@ -17,7 +17,8 @@ import type { FindingEventKind, MitigationStatus } from '@/types/record';
  */
 type Row = Record<string, unknown>;
 /** `/1` rows: a `/1` plan never reads `finding_lines` (the findings release's `/2` does), so these carry none. */
-type Rows = Record<Exclude<SealSourceTable, 'finding_lines'>, Row[]> & { finding_lines?: Row[] };
+type Later = 'finding_lines' | 'item_decisions' | 'project_facts';
+type Rows = Record<Exclude<SealSourceTable, Later>, Row[]> & { [K in Later]?: Row[] };
 
 const SALT = Buffer.from('000102030405060708090a0b0c0d0e0f', 'hex');
 const SALT_HEX = '\\x000102030405060708090a0b0c0d0e0f';
@@ -232,7 +233,7 @@ describe('lib/integrity/sealCheck.mjs: rows to manifest', () => {
   });
 
   it('NFR-MNT-05 (R2-21): SEAL_SOURCE_SQL has one row_to_json query per source table and tombstones, each taking $1', () => {
-    expect([...SEAL_SOURCE_TABLES]).toEqual(['seals', 'stage_reviews', 'framework_versions', 'decision_versions', 'decision_evidence', 'evidence', 'findings', 'finding_events', 'mitigation_versions', 'mitigation_evidence', 'accepted_risks', 'finding_lines']);
+    expect([...SEAL_SOURCE_TABLES]).toEqual(['seals', 'stage_reviews', 'framework_versions', 'decision_versions', 'decision_evidence', 'evidence', 'findings', 'finding_events', 'mitigation_versions', 'mitigation_evidence', 'accepted_risks', 'finding_lines', 'item_decisions', 'project_facts']);
     expect(Object.keys(SEAL_SOURCE_SQL).sort()).toEqual([...SEAL_SOURCE_TABLES, 'tombstones'].sort());
     for (const [table, sql] of Object.entries(SEAL_SOURCE_SQL)) {
       expect(sql).toMatch(/^SELECT row_to_json\(t\) AS r FROM \w+ t WHERE /);

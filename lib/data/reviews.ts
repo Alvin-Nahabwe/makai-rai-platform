@@ -15,10 +15,13 @@ import { listFindings } from '@/lib/data/findings';
 import { contentRefById, resolveRunningContentVersion } from '@/lib/data/framework';
 import { loadContent, questionApplies, questionsInStage } from '@/lib/content/loader';
 import { manifestIds, stageSnapshotIds } from '@/lib/seal/ids';
-import { stagePlan } from '@/lib/seal/manifest';
+import { stagePlan, withoutQuestions } from '@/lib/seal/manifest';
 import { readStagePlanRows } from '@/lib/seal/reads';
 import { latestSealRows, sealViews, type SealViewRow } from '@/lib/data/seals';
+import { canonicalJson } from '@/lib/integrity/canonical.mjs';
 import { trustedManifest } from '@/lib/integrity/sealCheck.mjs';
+import { loadRecords } from '@/lib/data/findingRecords';
+import type { SealManifest } from '@/types/seal';
 import { stageReviewName } from '@/lib/seal/reviewName';
 // A NUL or a lone surrogate cannot be stored as sent; the one rule, shared with findings text.
 import { FINDING_MESSAGES, NOT_STORABLE } from '@/lib/findings/validate';
@@ -239,14 +242,15 @@ export async function listStageReviews(ctx: OrgContext, projectId: string, stage
 }
 
 type IdSet = Awaited<ReturnType<typeof stageSnapshotIds>>;
-const ID_KEYS = ['decisionVersions', 'evidence', 'findings', 'findingEvents', 'mitigationVersions', 'acceptedRisks'] as const;
+const ID_KEYS = ['decisionVersions', 'evidence', 'findings', 'findingEvents', 'mitigationVersions', 'acceptedRisks', 'items', 'itemDecisions'] as const;
 type IdDiff = Record<(typeof ID_KEYS)[number], string[]>;
 
 /**
  * What differs between two id sets (FR-REV-05: row ids, never times), key by key: the ids in one set and
  * not the other. Null when nothing differs. Evidence cannot differ alone: a seal names evidence only through the
  * decision and mitigation versions that link it, and those links are append-only, so a changed evidence set always
- * comes with a changed version.
+ * comes with a changed version. A seal of an earlier format names no items: any item is new to it. The project's facts and the earlier
+ * answers that a state rests on are not compared: what they changed shows in the states (`changedStates`).
  */
 function idSetDiff(sealed: IdSet, now: IdSet): IdDiff | null {
   const diff = (a: readonly string[], b: readonly string[]) => {
@@ -254,7 +258,7 @@ function idSetDiff(sealed: IdSet, now: IdSet): IdDiff | null {
     const inB = new Set(b);
     return [...a.filter((x) => !inB.has(x)), ...b.filter((x) => !inA.has(x))];
   };
-  const d = Object.fromEntries(ID_KEYS.map((k) => [k, diff(sealed[k], now[k])])) as IdDiff;
+  const d = Object.fromEntries(ID_KEYS.map((k) => [k, diff(sealed[k] ?? [], now[k] ?? [])])) as IdDiff;
   return ID_KEYS.every((k) => d[k].length === 0) ? null : d;
 }
 
@@ -265,7 +269,7 @@ type IdChange = { changedQuestions: string[]; changedFindings: string[] };
  * ids whose own id, events, current mitigation versions or accepted risk differ, or that gained a line from one of those decision
  * versions (an area finding), each sorted (FR-REV-05). The rows are
  * append-only, so every id a seal or the stage names still has its row; the rows of all the differences are read
- * together, five statements in all (the versions' lines with the versions). The answer is keyed as the question is, so no review is paired with another's.
+ * together, seven statements in all (the versions' lines with the versions). An item counts for its finding; a decision for the finding of its item, the finding it is about, or the question. The answer is keyed as the question is, so no review is paired with another's.
  */
 async function idSetChanges(tx: TenantTx, diffs: ReadonlyMap<string, IdDiff>): Promise<Map<string, IdChange>> {
   if (diffs.size === 0) return new Map();
@@ -278,11 +282,15 @@ async function idSetChanges(tx: TenantTx, diffs: ReadonlyMap<string, IdDiff>): P
   const events = new Map((await tx.findingEvent.findMany({ where: { id: { in: all('findingEvents') } }, select: { id: true, findingId: true } })).map((r) => [r.id, r.findingId]));
   const mitigations = new Map((await tx.mitigationVersion.findMany({ where: { id: { in: all('mitigationVersions') } }, select: { id: true, findingId: true } })).map((r) => [r.id, r.findingId]));
   const risks = new Map((await tx.acceptedRisk.findMany({ where: { id: { in: all('acceptedRisks') } }, select: { id: true, findingId: true } })).map((r) => [r.id, r.findingId]));
+  const items = new Map((await tx.findingLine.findMany({ where: { id: { in: all('items') } }, select: { id: true, areaFindingId: true } })).map((r) => [r.id, r.areaFindingId]));
+  const decided = await tx.itemDecision.findMany({ where: { id: { in: all('itemDecisions') } }, select: { id: true, findingId: true, questionId: true, item: { select: { areaFindingId: true } } } });
+  const decidedFinding = new Map(decided.flatMap((r) => { const f = r.item?.areaFindingId ?? r.findingId; return f === null ? [] : [[r.id, f] as const]; }));
+  const decidedQuestion = new Map(decided.flatMap((r) => (r.item === null && r.findingId === null && r.questionId !== null ? [[r.id, r.questionId] as const] : [])));
   const sorted = (xs: Iterable<string>) => [...new Set(xs)].sort();
   const of = (ids: readonly string[], m: Map<string, string>) => ids.flatMap((id) => m.get(id) ?? []);
   return new Map([...diffs].map(([reviewId, d]) => [reviewId, {
-    changedQuestions: sorted(of(d.decisionVersions, questions)),
-    changedFindings: sorted([...d.findings, ...of(d.findingEvents, events), ...of(d.mitigationVersions, mitigations), ...of(d.acceptedRisks, risks),
+    changedQuestions: sorted([...of(d.decisionVersions, questions), ...of(d.itemDecisions, decidedQuestion)]),
+    changedFindings: sorted([...d.findings, ...of(d.findingEvents, events), ...of(d.mitigationVersions, mitigations), ...of(d.acceptedRisks, risks), ...of(d.items, items), ...of(d.itemDecisions, decidedFinding),
       ...d.decisionVersions.flatMap((id) => lineFindings.get(id) ?? [])]),
   }]));
 }
@@ -302,10 +310,29 @@ async function stageIdsNow(tx: TenantTx, content: LoadedContent, projectId: stri
     const q = (r as { questionId?: unknown; stage?: unknown }).questionId;
     if ((r as { stage?: unknown }).stage === stage && typeof q === 'string' && !known.has(q)) cut.add(q);
   }
-  const outside = (r: object) => cut.has((r as { questionId: string }).questionId);
-  // A line of a set-aside question goes with its versions, as the draft record does (`liveDecisionRows`).
-  const kept = cut.size === 0 ? rows : { ...rows, decision_versions: rows.decision_versions.filter((r) => !outside(r)), finding_lines: rows.finding_lines.filter((r) => !outside(r)) };
+  const kept = cut.size === 0 ? rows : withoutQuestions(rows, (_stage, question) => cut.has(question));
   return { ids: stagePlan(kept, { stage, content }).ids, cut: [...cut].sort() };
+}
+
+/** What a finding or an item reads as: its state and, of an item, what is decided beside it. */
+const stateText = (s: string | { state: string; beside?: unknown }) => (typeof s === 'string' ? s : canonicalJson({ state: s.state, beside: s.beside ?? null }));
+
+/**
+ * The findings of a seal of the third format that read differently now, by their own state or by one of their items': an acceptance ended,
+ * the system came into use, the project's form changed. Nobody has to have saved an answer for that, so no id tells it. `now` holds every
+ * finding and item of the stage.
+ */
+function changedStates(m: SealManifest, now: ReadonlyMap<string, string>): string[] {
+  if (!('items' in m)) return [];
+  const differs = (id: string, sealed: string) => now.has(id) && now.get(id) !== sealed;
+  return [...m.findings.filter((f) => differs(f.id, stateText(f.state))).map((f) => f.id), ...m.items.filter((i) => differs(i.id, stateText(i.state))).map((i) => i.finding)];
+}
+
+/** Every finding and open item of the stages, with what it reads as now. */
+async function statesNow(tx: TenantTx, stages: readonly { projectId: string; stage: string }[]): Promise<Map<string, string>> {
+  if (stages.length === 0) return new Map();
+  const records = await loadRecords(tx, { OR: stages.map(({ projectId, stage }) => ({ projectId, stage })) });
+  return new Map(records.flatMap((r) => [[r.finding.id, stateText(r.state)] as const, ...(r.items ?? []).map((i) => [i.id, stateText(i.state)] as const)]));
 }
 
 /** A review's latest seal as stored, and what changed since it: `unreadable` when its bytes are no readable manifest of it (it then compares nothing). */
@@ -321,7 +348,7 @@ async function reviewStates(tx: TenantTx, reviews: readonly { id: string; projec
   const latest = await latestSealRows(tx, reviews.map((r) => r.id));
   let content: LoadedContent | undefined;
   const nowOf = new Map<string, { ids: IdSet; cut: string[] }>();
-  const compared: { reviewId: string; seal: SealViewRow; diff: IdDiff | null; cut: string[] }[] = [];
+  const compared: { reviewId: string; seal: SealViewRow; diff: IdDiff | null; cut: string[]; manifest: SealManifest; at: { projectId: string; stage: string } }[] = [];
   for (const r of reviews) {
     const seal = latest.get(r.id) ?? null;
     if (seal === null) {
@@ -340,19 +367,21 @@ async function reviewStates(tx: TenantTx, reviews: readonly { id: string; projec
       now = await stageIdsNow(tx, content, r.projectId, r.stage as Stage);
       nowOf.set(key, now);
     }
-    compared.push({ reviewId: r.id, seal, diff: idSetDiff(manifestIds(gate.manifest), now.ids), cut: now.cut });
+    compared.push({ reviewId: r.id, seal, diff: idSetDiff(manifestIds(gate.manifest), now.ids), cut: now.cut, manifest: gate.manifest, at: { projectId: r.projectId, stage: r.stage } });
   }
   const changes = await idSetChanges(tx, new Map(compared.flatMap((c) => (c.diff === null ? [] : [[c.reviewId, c.diff] as const]))));
+  const states = await statesNow(tx, compared.filter((c) => 'items' in c.manifest).map((c) => c.at));
   for (const c of compared) {
+    const other = changedStates(c.manifest, states);
     const change = c.diff === null ? null : changes.get(c.reviewId);
     // idSetChanges answers every review it is asked about; a missing answer would read as "unchanged", so it throws.
     if (change === undefined) throw new Error(`reviews: no change list for review ${c.reviewId}`);
-    if (change === null && c.cut.length === 0) {
+    if (change === null && c.cut.length === 0 && other.length === 0) {
       out.set(c.reviewId, { seal: c.seal, changed: null, unreadable: false });
       continue;
     }
     const changedQuestions = [...new Set([...(change?.changedQuestions ?? []), ...c.cut])].sort();
-    out.set(c.reviewId, { seal: c.seal, changed: { sealNumber: c.seal.sealNumber, changedQuestions, changedFindings: change?.changedFindings ?? [] }, unreadable: false });
+    out.set(c.reviewId, { seal: c.seal, changed: { sealNumber: c.seal.sealNumber, changedQuestions, changedFindings: [...new Set([...(change?.changedFindings ?? []), ...other])].sort() }, unreadable: false });
   }
   return out;
 }
@@ -360,7 +389,8 @@ async function reviewStates(tx: TenantTx, reviews: readonly { id: string; projec
 /**
  * "Changed since seal N" (FR-REV-05): in one REPEATABLE READ snapshot, the ids the review's highest seal names
  * (`manifestIds` of its stored manifest) against the ids a seal of the stage taken now would name, planned on the
- * running content. Null when the review was never sealed or the two sets are equal. A question with a
+ * running content, and, for a seal of the third format, the states it holds against the states now. Null when the review was never
+ * sealed or nothing differs. A question with a
  * current decision that the running content no longer holds is listed as changed (S-16 says it is no longer in the
  * question set). A latest seal whose bytes are no readable manifest of it (`trustedManifest`; its fingerprint may still
  * match, so `SealView.bytesMatch` can be true) compares nothing and reads null here; `listStageReviews` flags it as

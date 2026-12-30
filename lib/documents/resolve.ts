@@ -66,7 +66,8 @@ export interface SealedFinding {
 export interface SealedLine {
   /** `raisingSemver`: the content version the raising version was saved under, as the seal names it. */
   id: string; areaFindingId: string; questionId: string; raisingVersionId: string; raisingSemver: string;
-  status: 'short' | 'in_place' | 'withdrawn'; answer: string | null;
+  /** `moved`: the question stands on a newer finding, which has its own state. */
+  status: 'short' | 'in_place' | 'withdrawn' | 'moved'; answer: string | null;
 }
 /** A stage as a seal holds it: the seal's own facts. */
 export type StageSeal = SealRef & { kind: 'sealed'; fingerprint: string; sealedAt: UtcInstant; sealedBy: UserRef; sealedByRole: OrgRole; enteredByPeople: number };

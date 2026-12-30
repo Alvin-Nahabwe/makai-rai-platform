@@ -1,8 +1,9 @@
 import type { OrgRole } from '@prisma/client';
 import type {
   Stage, StoredDecisionStatus, ScopeAnswer, OutsideRole, DeclaredPrecision, DeclaredDate, UtcInstant,
-  CalendarDate, EvidenceKind, FindingSource, PartCodes, FindingState, FindingEventKind, MitigationStatus, MitigationKind,
+  CalendarDate, EvidenceKind, FindingSource, PartCodes, FindingState, ItemFindingState, FindingEventKind, MitigationStatus, MitigationKind,
 } from './record';
+import type { DuePoint, ItemState, ItemType, RuleAnswer, RuleDecision, RuleKind } from '../lib/findings/itemState.mjs';
 
 export type SaltedDigest = { d: string };
 export type ManifestContent = { semver: string; contentHash: string };
@@ -67,9 +68,45 @@ export interface ManifestLine {
 export type SealManifestV2 = Omit<SealManifestV1, 'format'> & { format: 'makrai.seal/2'; lines: ManifestLine[] };
 /** The parts of an answer in a seal: its codes, and all its texts as one digest (null when none was filled). */
 export type ManifestParts = { codes: PartCodes; texts: SaltedDigest | null };
-/** `/3`: the same, and each answer's own entry has `parts`, null for an answer that has none. */
-export type ManifestDecisionV3 = Exclude<ManifestDecision, { id: string }> | (Extract<ManifestDecision, { id: string }> & { parts: ManifestParts | null });
-export type SealManifestV3 = Omit<SealManifestV2, 'format' | 'decisions'> & { format: 'makrai.seal/3'; decisions: ManifestDecisionV3[] };
+/** `/3`: each answer's own entry has `parts`, null for an answer that has none, and `code`, `waived` for a "No" that a body waived. */
+export type ManifestDecisionV3 = Exclude<ManifestDecision, { id: string }> | (Extract<ManifestDecision, { id: string }> & { parts: ManifestParts | null; code: 'waived' | null });
+export type ManifestAnswerRef = { id: string; number: number };
+/** An open item: one question in one type, from the answer that raised it, with its state when the stage was sealed. */
+export interface ManifestItem {
+  id: string; finding: string; question: string; type: ItemType; kind: RuleKind; ruleBehind: 'exception' | 'no_exception' | null; due: DuePoint | null; number: number;
+  answer: ManifestAnswerRef; at: UtcInstant; gate: { id: string; scopeAnswer: ScopeAnswer | null } | null;
+  state: { state: ItemState['state']; by: ItemState['by'] | null; after: ItemState['after'] | null; beside: ItemState['beside'] | null };
+}
+/** An answer that a state rests on: every version of a question with an item, from the one that raised its first. */
+export interface ManifestAnswer {
+  id: string; question: string; number: number; at: UtcInstant; status: RuleAnswer['status']; code: 'waived' | null; result: string | null;
+  /** Of the question in the version that the answer was given under: from the content, which the check does not read. */
+  kind: RuleKind;
+}
+/** A decision about an item, about a whole older finding, or about a question; and a row that ended one. */
+export interface ManifestItemDecision {
+  id: string; item: string | null; finding: string | null; question: string | null; number: number; findingSeq: number | null; kind: RuleDecision['kind']; code: string | null; ends: string | null;
+  answer: ManifestAnswerRef | null; stageFact: number; bearer: RuleDecision['bearer']; covers: RuleDecision['covers']; goOn: 'gap_stated' | 'replace' | 'retire' | null;
+  decidedBy: ManifestDecider; deciderRole: OrgRole | null; decidedOn: CalendarDate | null; lastDay: CalendarDate | null; endsAt: UtcInstant | null; lookAgainOn: CalendarDate | null;
+  texts: SaltedDigest | null; evidence: ManifestEvidence[]; enteredBy: string; enteredByRole: OrgRole; at: UtcInstant;
+}
+/** What the project's form said, and since when: every development stage and archiving, and the latest of the other two. */
+export interface ManifestFact { id: string; fact: 'development_stage' | 'data_collection_started' | 'uses_personal_data' | 'archived'; number: number; value: string | null; by: string | null; at: UtcInstant }
+export type ManifestFindingV3 = Omit<ManifestFinding, 'state' | 'events' | 'mitigations'> & {
+  state: FindingState | ItemFindingState; type: ItemType | null;
+  /** Of a finding of a single question from before findings had types: the number of the answer that raised it. */
+  raisingNumber: number | null;
+  /** The questions that stand on a newer finding now, and since when. */
+  moved: Array<{ question: string; finding: string; at: UtcInstant }>;
+  reportedBy: SaltedDigest | null; reportedHow: SaltedDigest | null; reportedOn: CalendarDate | null;
+  events: Array<ManifestFindingEvent & { at: UtcInstant }>;
+  mitigations: Array<ManifestMitigation & { at: UtcInstant; heldBy: SaltedDigest | null; askedOn: CalendarDate | null }>;
+};
+export type ManifestLineV3 = Omit<ManifestLine, 'status'> & { status: ManifestLine['status'] | 'moved' };
+export type SealManifestV3 = Omit<SealManifestV2, 'format' | 'decisions' | 'findings' | 'lines'> & {
+  format: 'makrai.seal/3'; decisions: ManifestDecisionV3[]; findings: ManifestFindingV3[]; lines: ManifestLineV3[];
+  items: ManifestItem[]; answers: ManifestAnswer[]; itemDecisions: ManifestItemDecision[]; facts: ManifestFact[];
+};
 /** Any format a stored seal may hold: `/1` (every seal before the findings release), `/2`, or `/3`. */
 export type SealManifest = SealManifestV1 | SealManifestV2 | SealManifestV3;
 export type SealCheckResult =

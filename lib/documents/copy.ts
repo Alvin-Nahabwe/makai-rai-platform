@@ -128,7 +128,7 @@ export const NO_RISK_AREA_GROUP = 'Raised by the team, no risk area';
  * earlier finding as the working report lists it under its area.
  */
 export const AREA_FINDING_SOURCE = 'Source: decisions on the questions behind this finding';
-export const LINE_STATUS_WORD = Object.freeze({ short: 'No decision', in_place: 'In place', withdrawn: 'Withdrawn' } as const);
+export const LINE_STATUS_WORD = Object.freeze({ short: 'No decision', in_place: 'In place', withdrawn: 'Withdrawn', moved: 'Moved to a newer finding' } as const);
 export const TIER_WORD = Object.freeze({ 'must-have': 'Must-have', 'good-practice': 'Good practice' } as const);
 export const areaLineText = (questionId: string, gap: string, answer: string | null, status: string, tier: string): string =>
   `- When raised: ${gap} Question ${questionId}, answer in this record: ${answer ?? status}. ${tier}.`;

@@ -4670,5 +4670,21 @@
     "replacedBy": "__tests__/integration/authz-cross-org.test.ts::NFR-SEC-02: every id segment of ROUTE_ACTIONS has a cross-organisation object",
     "property": "A path may name a decision and a body may name an open item. Another organisation's item answers 404, as its finding does.",
     "proof": "The generated cases of the file now run on the three routes, with the caller's own item and decision as the control."
+  },
+  {
+    "task": "step 2, findings by type",
+    "kind": "structure",
+    "changed": "__tests__/unit/seal-check-rows.test.ts::(module)",
+    "replacedBy": "__tests__/unit/seal-check-rows.test.ts::NFR-MNT-05 (R2-21): SEAL_SOURCE_SQL has one row_to_json query per source table and tombstones, each taking $1",
+    "property": "The file's module code builds makrai.seal/1 rows and plans for the cases below; the cases, their rows and their expectations are unchanged.",
+    "proof": "One type changed: rows of the first format need no list for the two tables that only the third reads (item_decisions, project_facts), as they already needed none for finding_lines. __tests__/unit/seal-v3-items.test.ts checks a seal of the second format against rows without those tables."
+  },
+  {
+    "task": "step 2, findings by type",
+    "kind": "rule",
+    "changed": "__tests__/unit/seal-check-rows.test.ts::NFR-MNT-05 (R2-21): SEAL_SOURCE_SQL has one row_to_json query per source table and tombstones, each taking $1",
+    "replacedBy": "__tests__/unit/seal-check-rows.test.ts::NFR-MNT-05 (R2-21): SEAL_SOURCE_SQL has one row_to_json query per source table and tombstones, each taking $1",
+    "property": "SEAL_SOURCE_SQL has exactly one row_to_json query per source table, each taking the organisation as $1, plus tombstones; the source tables gain item_decisions and project_facts, which makrai.seal/3 seals.",
+    "proof": "The case's list gains the two tables; every other assertion is unchanged and covers their queries as well."
   }
 ]

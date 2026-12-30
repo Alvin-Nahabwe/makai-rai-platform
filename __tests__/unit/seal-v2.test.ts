@@ -51,7 +51,7 @@ function areaRows(): Rows {
     decision_evidence: [], evidence: [],
     findings: [areaFinding('fa-1', 'PP-03')],
     finding_lines: [line('ln-2', 'fa-1', 'Q-PP-05', 'dv-05-1'), line('ln-1', 'fa-1', 'Q-PP-04', 'dv-04-1')],
-    finding_events: [], mitigation_versions: [], mitigation_evidence: [], accepted_risks: [],
+    finding_events: [], mitigation_versions: [], mitigation_evidence: [], accepted_risks: [], item_decisions: [], project_facts: [],
   };
 }
 const areaPlan = (): ManifestPlan => ({

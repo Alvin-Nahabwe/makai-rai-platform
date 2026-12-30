@@ -33,7 +33,7 @@ import { SEAL_SOURCE_SQL, checkSealRows, manifestFromRows, trustedManifest, type
 import {
   DOCUMENTS_COPY, ERASABLE_FIELDS, ETHICS_STATES, METADATA_KEYS, MSG_DOCUMENT_CHECK_FAILED, MSG_OTHER_SEAL_CHECK_FAILED, MSG_SEAL_CHECK_FAILED, DOCUMENT_TITLES, formatUtcDay,
 } from '@/lib/documents/copy';
-import { readStageRows, stagePlan } from '@/lib/seal/manifest';
+import { readStageRows, stagePlan, withoutQuestions } from '@/lib/seal/manifest';
 import { currentOrg } from '@/lib/seal/reads';
 import type {
   DocumentSnapshot, DraftReviewRef, SealedDecision, SealedFinding, SealedLine, SealedSnapshot, SealedStage, SnapshotProvenance, SnapshotStage, StageDraft, StageSeal,
@@ -434,7 +434,7 @@ const intCol = (r: Row, k: string): number => {
 
 /**
  * The stage rows with every version of each question whose current version the running content does not hold in that stage
- * removed, and every line of that question: the planner refuses such a question (`stagePlan`), and a draft must not answer 500 for it. The
+ * removed, and every line and open item of that question (`withoutQuestions`): the planner refuses such a question (`stagePlan`), and a draft must not answer 500 for it. The
  * predicate is the planner's own: the highest `versionNumber` of each (stage, question), and the content's questions of that
  * stage, so a question moved to another stage is cut as well as one removed. `orphans` holds each cut current version's id, a
  * withdrawal included, for the caller to log; `omittedAnswers` counts those that are not withdrawals, the answers the report
@@ -467,11 +467,8 @@ export function liveDecisionRows(rows: SealSourceRows, content: LoadedContent): 
     if (r.status !== 'withdrawn') omittedAnswers += 1;
   }
   if (cut.size === 0) return { rows, orphans: [], omittedAnswers: 0 };
-  // A line of a cut question goes with its versions: its raising version is one of them.
   return {
-    rows: {
-      ...rows, decision_versions: rows.decision_versions.filter((r) => !cut.has(key(r))), finding_lines: rows.finding_lines.filter((r) => !cut.has(key(r))),
-    },
+    rows: withoutQuestions(rows, (stage, question) => cut.has(`${stage}\u0000${question}`)),
     orphans: orphans.sort(), omittedAnswers,
   };
 }

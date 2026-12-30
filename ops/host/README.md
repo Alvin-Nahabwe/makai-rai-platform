@@ -49,7 +49,8 @@ secret or host-specific is read from the server `.env` (see "Rules").
 | `ops/host/seal-check.mjs` | `/usr/local/lib/makrai/seal-check.mjs`, mounted read-only into a throwaway container of the web image | root:root | 0644 | `install -m 0644`, from the stage (v0.6.0) |
 | `lib/integrity/canonical.mjs` | `/usr/local/lib/makrai/integrity/canonical.mjs`, the file the application runs (ADR-C3), mounted read-only | root:root | 0644 | `install -d -m 0755` the directory, then `install -m 0644`, from the stage (v0.6.0) |
 | `lib/integrity/sealCheck.mjs` | `/usr/local/lib/makrai/integrity/sealCheck.mjs`, the file the application runs (ADR-C3), mounted read-only | root:root | 0644 | `install -m 0644`, from the stage (v0.6.0) |
-| `lib/findings/state.mjs` | `/usr/local/lib/makrai/findings/state.mjs`, the one module `sealCheck.mjs` imports from outside `lib/integrity/`, mounted read-only | root:root | 0644 | `install -d -m 0755` the directory, then `install -m 0644`, from the stage (v0.6.0) |
+| `lib/findings/state.mjs` | `/usr/local/lib/makrai/findings/state.mjs`, one of the two modules `sealCheck.mjs` imports from outside `lib/integrity/`, mounted read-only | root:root | 0644 | `install -d -m 0755` the directory, then `install -m 0644`, from the stage (v0.6.0) |
+| `lib/findings/itemState.mjs` | `/usr/local/lib/makrai/findings/itemState.mjs`, the other of the two: the states of open items, which seals of the third format hold; mounted read-only | root:root | 0644 | `install -m 0644`, from the stage (first needed by the release that brings open items) |
 
 Owner and mode are what the command in the last column produces. They are not read
 back from the host.
@@ -972,20 +973,20 @@ copies mounted read-only and never the operator's checkout:
 | --- | --- |
 | `/usr/local/lib/makrai/seal-check.mjs` | `/ops/ops/host/seal-check.mjs` |
 | `/usr/local/lib/makrai/integrity/` (`canonical.mjs`, `sealCheck.mjs`) | `/ops/lib/integrity` |
-| `/usr/local/lib/makrai/findings/` (`state.mjs`) | `/ops/lib/findings` |
+| `/usr/local/lib/makrai/findings/` (`state.mjs`, `itemState.mjs`) | `/ops/lib/findings` |
 
 The log of the run then also holds `db_bytes=<n> unattached_bytes=<n>` and, per organisation id,
 `org=<id> held_bytes=<n> unattached_bytes=<n>`, the figures the database size alert is planned
 from. A failed seal makes the run end `Restore test FAILED: seals` and prints `RESTORE MISMATCH
 seals`; the log names the seal id and the field path of the first difference, never a value.
 
-**Install** (deployment.md 8.5 step 12; install the three files before the script, because the
+**Install** (deployment.md 8.5 step 12; install the five files before the script, because the
 script mounts them with `--mount type=bind`, which fails the run when a source is not there yet
 and creates nothing in its place):
 
 1. `install -d -m 0755 /usr/local/lib/makrai/integrity /usr/local/lib/makrai/findings`.
-2. For each of `ops/host/seal-check.mjs`, `lib/integrity/canonical.mjs`, `lib/integrity/sealCheck.mjs`
-   and `lib/findings/state.mjs`: stage it, then
+2. For each of `ops/host/seal-check.mjs`, `lib/integrity/canonical.mjs`, `lib/integrity/sealCheck.mjs`,
+   `lib/findings/state.mjs` and `lib/findings/itemState.mjs`: stage it, then
    `printf '%s  %s\n' '<sha256>' /root/makrai-stage/<name> | sha256sum -c --strict && install -m 0644 /root/makrai-stage/<name> <host path from the install map>`.
    Expect `OK` for each.
 3. Install `makrai-restore-test.sh` the same way (`install -m 0755`).
@@ -994,12 +995,13 @@ and creates nothing in its place):
    earlier script.
 
 **Drift.** The host copies are the application's own code, so they must match the image. Re-run
-this install-map step on every deploy, whether or not the four files changed, so that the host
-copies of `lib/integrity/` and `lib/findings/state.mjs` never drift from the image; the next
-01:00 `seals=` line is the check. A stale copy checks seals written by newer code and reports
+this install-map step on every deploy, whether or not the five files changed, so that the host
+copies of `lib/integrity/`, `lib/findings/state.mjs` and `lib/findings/itemState.mjs` never drift from the image; the next
+01:00 `seals=` line is the check. Without `itemState.mjs` beside it `sealCheck.mjs` does not load, and every
+run ends `Restore test FAILED: seals`. A stale copy checks seals written by newer code and reports
 `mismatched` for seals that are intact.
 
-**Rollback.** Reinstall the previous staged copy of `makrai-restore-test.sh`. The three installed
+**Rollback.** Reinstall the previous staged copy of `makrai-restore-test.sh`. The installed
 files are inert without it. While v0.5.0 serves, the schema has no seals table, so the updated
 script fails at `seals`; deployment.md 9.5 says what to expect and what to roll back.
 

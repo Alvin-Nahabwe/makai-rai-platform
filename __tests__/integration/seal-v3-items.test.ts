@@ -1,0 +1,346 @@
+import { createHash, randomUUID } from 'node:crypto';
+import { spawnSync } from 'node:child_process';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import Ajv from 'ajv';
+import { beforeEach, describe, expect, it } from 'vitest';
+import type { OrgRole } from '@prisma/client';
+import { loadContent } from '@/lib/content/loader';
+import { liveDecisionRows, readDraftRecord } from '@/lib/data/documents';
+import { loadRecords } from '@/lib/data/findingRecords';
+import { lineStates } from '@/lib/data/oldFindings';
+import { acceptRisk, addMitigation, reopenFinding } from '@/lib/data/findings';
+import { requestDigest } from '@/lib/data/idempotency';
+import { changedSinceSeal } from '@/lib/data/reviews';
+import { sealStageReview } from '@/lib/data/seals';
+import { raiseTeamFinding } from '@/lib/data/teamFindings';
+import { withOrg } from '@/lib/data/tenant';
+import { SEAL_SOURCE_SQL, checkSealRows, manifestFromRows, type SealSourceRows, type TombstoneRow } from '@/lib/integrity/sealCheck.mjs';
+import { readStageRows, stagePlan } from '@/lib/seal/manifest';
+import type { SealManifestV3 } from '@/types/seal';
+import type { Stage } from '@/types/record';
+import type { LoadedContent } from '@/types/content';
+import { resetDb, testDb } from '../helpers/db';
+import { withTriggersDisabled } from '../helpers/triggers';
+import { useFixtureContent as publishFixtureContent } from '../helpers/content';
+import { answer, decide, decideOnFinding, end, gate, stageIs, type Answer } from '../helpers/itemSave';
+import { addProject, addStageReview, buildOrg, ctxFor, type OrgFixture } from '../helpers/recordFixture';
+
+/**
+ * Seals of stages with open items (FR-REV-02, 03, 05, 06): what each names and says is what the application says of the same rows at that
+ * moment. Every record here is saved through the services that the pages use.
+ */
+let fx: OrgFixture;
+let p: string;
+beforeEach(async () => { await resetDb(); await publishFixtureContent('0.0.3-fixture'); fx = await buildOrg(); p = (await addProject(fx)).id; });
+
+const actor = (role: OrgRole) => ({ userId: fx.members[role].userId, role });
+const release = () => publishFixtureContent('0.0.8-fixture');
+const say = async (answers: Record<string, Answer>) => { for (const [q, a] of Object.entries(answers)) await answer(fx, p, q, a); };
+/** The finding from before findings had types that holds the question: its area's, or its own. */
+const old = (questionId: string) => testDb.finding.findFirstOrThrow({ where: { projectId: p, OR: [{ source: 'shortfall', questionId }, { source: 'area', lines: { some: { questionId } } }] } });
+const act = (findingId: string, status: 'planned' | 'done', more: object = {}) => {
+  const b = {
+    requestId: randomUUID(), what: 'Fix it.', ownerUserId: fx.members.owner.userId, dueDate: '2099-01-31', status, followsControl: null,
+    closureNote: status === 'done' ? 'It was done.' : null, cancelReason: null, evidenceIds: [], ...more,
+  };
+  return addMitigation(ctxFor(fx, 'owner'), actor('owner'), { ...b, projectId: p, findingId }, requestDigest(b));
+};
+const raiseByHand = async () => {
+  const b = { requestId: randomUUID(), stage: 'pre-processing' as const, title: 'A complaint', description: 'A clinic called.', riskArea: null, questionId: null, decisionVersionId: null };
+  return (await raiseTeamFinding(ctxFor(fx, 'owner'), actor('owner'), { ...b, projectId: p }, requestDigest(b))).value.id;
+};
+
+async function rowsOfOrg() {
+  const all = await testDb.$transaction(async (tx) => {
+    await tx.$executeRawUnsafe(`SET LOCAL TIME ZONE 'UTC'`);
+    return Object.fromEntries(await Promise.all(Object.entries(SEAL_SOURCE_SQL).map(async ([t, sql]) => [t, (await tx.$queryRawUnsafe<{ r: unknown }[]>(sql, fx.org.id)).map((x) => x.r)])));
+  });
+  const { tombstones, ...rows } = all;
+  return { rows: rows as unknown as SealSourceRows, tombstones: tombstones as TombstoneRow[] };
+}
+type Sealed = { reviewId: string; row: { id: string; manifest: Uint8Array; fingerprint: string; format: string }; manifest: SealManifestV3 };
+const check = async (s: Sealed) => checkSealRows({ sealId: s.row.id, manifestBytes: s.row.manifest, fingerprint: s.row.fingerprint, ...(await rowsOfOrg()) });
+async function sealOnly(stage: Stage = 'pre-processing'): Promise<Sealed> {
+  const { id: reviewId } = await addStageReview(fx, p, { stage });
+  const out = await sealStageReview(ctxFor(fx, 'reviewer'), actor('reviewer'), { requestId: randomUUID(), projectId: p, reviewId }, createHash('sha256').update(randomUUID()).digest('hex'));
+  const row = await testDb.seal.findUniqueOrThrow({ where: { id: out.value.id } });
+  return { reviewId, row, manifest: JSON.parse(Buffer.from(row.manifest).toString('utf8')) as SealManifestV3 };
+}
+
+const { $schema: _dialect, ...schema } = JSON.parse(readFileSync('docs/formats/seal-3.schema.json', 'utf8')) as Record<string, unknown>;
+const validate = new Ajv({ allErrors: true }).compile(schema);
+const byId = <T>(entries: ReadonlyArray<readonly [string, T]>) => Object.fromEntries([...entries].sort(([a], [b]) => (a < b ? -1 : 1)));
+
+/** Seals the stage and asserts what holds of every seal: the published shape, the rows check out, nothing changed yet, and it says what the application says. */
+async function seal(stage: Stage = 'pre-processing'): Promise<Sealed> {
+  const s = await sealOnly(stage);
+  expect(s.row.format).toBe('makrai.seal/3');
+  expect(validate(s.manifest), JSON.stringify(validate.errors)).toBe(true);
+  expect(await check(s)).toEqual({ kind: 'valid', erasedFields: 0, erasedFiles: 0, erasedOn: null, clockWarnings: [] });
+  expect(await changedSinceSeal(ctxFor(fx, 'viewer'), s.reviewId)).toBeNull();
+  const lines = await withOrg(ctxFor(fx, 'viewer'), async (tx) => lineStates(tx, p, (await loadRecords(tx, { projectId: p, stage, source: 'area' })).map((r) => ({ ...r.finding, source: 'area' as const }))));
+  const records = await withOrg(ctxFor(fx, 'viewer'), (tx) => loadRecords(tx, { projectId: p, stage }));
+  expect(byId(s.manifest.findings.map((f) => [f.id, f.state]))).toEqual(byId(records.map((r) => [r.finding.id, r.state])));
+  const plain = (x: { state: string; by?: unknown; after?: unknown; beside?: unknown }) => ({ state: x.state, by: x.by ?? null, after: x.after ?? null, beside: x.beside ?? null });
+  expect(byId(s.manifest.items.map((i) => [i.id, i.state]))).toEqual(byId(records.flatMap((r) => (r.items ?? []).map((i) => [i.id, plain(i.state)] as const))));
+  expect(byId(s.manifest.findings.map((f) => [f.id, f.moved.map((m) => m.finding)]))).toEqual(byId(records.map((r) => [r.finding.id, r.old.movedTo.map((m) => m.findingId)])));
+  expect(s.manifest.lines.map((l) => `${l.areaFindingId} ${l.questionId} ${l.status}`).sort()).toEqual([...lines].flatMap(([id, ls]) => ls.map((l) => `${id} ${l.questionId} ${l.status}`)).sort());
+  return s;
+}
+const itemStates = (s: Sealed) => s.manifest.items.map((i) => `${i.question} ${i.type} ${i.number}: ${i.state.state}`).sort();
+const changedAfter = async (s: Sealed) => {
+  const c = await changedSinceSeal(ctxFor(fx, 'viewer'), s.reviewId);
+  expect(await check(s)).toMatchObject({ kind: 'valid' });
+  return c === null ? null : { questions: c.changedQuestions, findings: c.changedFindings };
+};
+const findingOf = (s: Sealed, question: string) => s.manifest.items.find((i) => i.question === question)!.finding;
+
+describe('a seal of open items says what the application says', () => {
+  it('items of every type, with every kind of decision', async () => {
+    await release();
+    await stageIs(fx, p, 'development');
+    await gate(fx, p, 'yes');
+    await say({ 'Q-PP-04': { status: 'not_yet' }, 'Q-PP-05': { status: 'done', result: 'concern' }, 'Q-PP-06': { status: 'partly' }, 'Q-PP-13': { status: 'not_yet', waived: true }, 'Q-PP-14': { status: 'partly' }, 'Q-PP-21': { status: 'not_yet' }, 'Q-PP-02': { status: 'not_yet' } });
+    await decide(fx, p, 'Q-PP-04', 'not_examining');
+    await decide(fx, p, 'Q-PP-05', 'accepted');
+    await decide(fx, p, 'Q-PP-06', 'no_longer_applies');
+    await decide(fx, p, 'Q-PP-14', 'exception', { covers: 'part' });
+    await decide(fx, p, 'Q-PP-02', 'cannot_establish');
+    const s = await seal();
+    expect(itemStates(s)).toEqual([
+      'Q-PP-04 unknown 1: not_examining', 'Q-PP-05 concern 1: accepted', 'Q-PP-06 general 1: ended', 'Q-PP-13 required 1: exception', 'Q-PP-14 required 1: open', 'Q-PP-21 required 1: open',
+    ]);
+    expect(s.manifest.itemDecisions.map((d) => d.kind).sort()).toEqual(['accepted', 'cannot_establish', 'exception', 'exception', 'no_longer_applies', 'not_examining']);
+    expect(s.manifest.decisions.find((d) => d.question === 'Q-PP-13')).toMatchObject({ code: 'waived' });
+    expect(Buffer.from(s.row.manifest).toString('utf8')).not.toMatch(/Research ethics|REC-114|The reason|Head of the clinic|patients/);
+  });
+  it('the whole history of an answer: a problem found, looked at again, back, and a decision ended by hand', async () => {
+    await release();
+    await say({ 'Q-PP-05': { status: 'not_yet' } });
+    await say({ 'Q-PP-05': { status: 'done', result: 'concern' } });
+    const d = await decide(fx, p, 'Q-PP-05', 'accepted');
+    await end(fx, p, d.value[0]!.id);
+    await say({ 'Q-PP-05': { status: 'done', result: 'none' } });
+    await say({ 'Q-PP-05': { status: 'partly', result: 'concern' } });
+    const s = await seal();
+    expect(itemStates(s)).toEqual(['Q-PP-05 concern 1: earlier', 'Q-PP-05 concern 2: open', 'Q-PP-05 unknown 1: settled']);
+    expect(s.manifest.answers.map((a) => a.number).sort()).toEqual([1, 2, 3, 4]);
+  });
+  it('decisions that wait while no stage is given, and one of them ended by hand meanwhile', async () => {
+    await release();
+    await stageIs(fx, p, 'development');
+    await say({ 'Q-PP-04': { status: 'not_yet' }, 'Q-PP-05': { status: 'not_yet' } });
+    const hand = await raiseByHand();
+    await decide(fx, p, 'Q-PP-04', 'not_examining');
+    const d = (await decide(fx, p, 'Q-PP-05', 'not_examining')).value[0]!;
+    const whole = (await decideOnFinding(fx, p, hand, { bearer: 'project' })).value[0]!;
+    await stageIs(fx, p, null);
+    const seen = (s: Sealed) => [...itemStates(s), s.manifest.findings.find((f) => f.id === hand)!.state];
+    expect(seen(await seal())).toEqual(['Q-PP-04 unknown 1: open', 'Q-PP-05 unknown 1: open', 'open']);
+    await end(fx, p, d.id);
+    await end(fx, p, whole.id);
+    expect(seen(await seal())).toEqual(['Q-PP-04 unknown 1: open', 'Q-PP-05 unknown 1: open', 'open']);
+    await stageIs(fx, p, 'development');
+    expect(seen(await seal())).toEqual(['Q-PP-04 unknown 1: not_examining', 'Q-PP-05 unknown 1: open', 'open']);
+  });
+  it('a safeguard that waits for the first use, and one that is due', async () => {
+    await release();
+    await stageIs(fx, p, 'testing');
+    await say({ 'Q-PO-03': { status: 'not_yet' } });
+    expect(itemStates(await seal('post-processing'))).toEqual(['Q-PO-03 not_in_place 1: later']);
+    await stageIs(fx, p, 'deployed');
+    expect(itemStates(await seal('post-processing'))).toEqual(['Q-PO-03 not_in_place 1: open']);
+  });
+  it('the personal data answer: "No" settles, and the project\'s form has the last word', async () => {
+    await release();
+    await gate(fx, p, 'yes');
+    await say({ 'Q-PP-13': { status: 'not_yet' } });
+    await gate(fx, p, 'no');
+    expect(itemStates(await seal())).toEqual(['Q-PP-13 required 1: settled']);
+    const at = { orgId: fx.org.id, projectId: p };
+    await testDb.projectMetadata.upsert({ where: { orgId_projectId: at }, create: { ...at, processesPersonalData: true }, update: { processesPersonalData: true } });
+    await seal();
+    await testDb.projectMetadata.update({ where: { orgId_projectId: at }, data: { processesPersonalData: false } });
+    await seal();
+  });
+  it('the line of an older finding follows the same rule', async () => {
+    await say({ 'Q-PP-13': { status: 'partly' } });
+    await release();
+    await gate(fx, p, 'no');
+    expect((await seal()).manifest.lines.map((l) => l.status)).toEqual(['in_place']);
+    await testDb.projectMetadata.create({ data: { orgId: fx.org.id, projectId: p, processesPersonalData: true } });
+    expect((await seal()).manifest.lines.map((l) => l.status)).toEqual(['short']);
+  });
+  it.each(['0.0.3-fixture', '0.0.2-fixture'] as const)('older findings from %s: some questions moved, one accepted until a day, one accepted for good, one closed by an action, one by hand', async (from) => {
+    await publishFixtureContent(from);
+    await say({ 'Q-PP-04': { status: 'partly' }, 'Q-PP-05': { status: 'not_yet' } });
+    const first = await old('Q-PP-04');
+    await say({ 'Q-PP-02': { status: 'partly' } });
+    const second = await old('Q-PP-02');
+    const r = { requestId: randomUUID(), mode: 'accept' as const, acceptedBy: { kind: 'member' as const, userId: fx.members.owner.userId }, reason: 'Small.', lookAgainOn: null, lookAgainNote: null };
+    await acceptRisk(ctxFor(fx, 'owner'), actor('owner'), { ...r, projectId: p, findingId: second.id }, requestDigest(r));
+    await say({ 'Q-IP-01': { status: 'partly' } });
+    await release();
+    await seal();
+    await say({ 'Q-PP-05': { status: 'partly' } });
+    await act(first.id, 'planned');
+    const hand = await raiseByHand();
+    await stageIs(fx, p, 'development');
+    await decideOnFinding(fx, p, hand, { bearer: 'project' });
+    const s = await seal();
+    expect(s.manifest.findings.find((f) => f.id === hand)!.state).toBe('accepted');
+    expect(s.manifest.findings.flatMap((f) => f.moved.map((m) => m.question))).toEqual(['Q-PP-05']);
+    await decideOnFinding(fx, p, first.id);
+    await seal();
+    const b = { requestId: randomUUID(), reason: 'It is back.', eventCode: null };
+    await reopenFinding(ctxFor(fx, 'owner'), actor('owner'), { ...b, projectId: p, findingId: first.id }, requestDigest(b));
+    await seal();
+    await say({ 'Q-PP-04': { status: 'done', result: 'none' }, 'Q-PP-02': { status: 'not_yet' } });
+    await seal();
+    await seal('in-processing');
+  });
+  it('a stage that holds an item is never sealed in the second format, whatever the running questions are', async () => {
+    await release();
+    await say({ 'Q-PP-04': { status: 'not_yet' } });
+    await publishFixtureContent('0.0.3-fixture');
+    expect((await sealOnly()).row.format).toBe('makrai.seal/3');
+  });
+});
+
+describe('changed since the seal', () => {
+  it('by a new item, a decision on an item, on a question or on an older finding', async () => {
+    await say({ 'Q-PP-02': { status: 'partly' } });
+    const area = (await old('Q-PP-02')).id;
+    await release();
+    await stageIs(fx, p, 'development');
+    await say({ 'Q-PP-04': { status: 'not_yet' } });
+    let s = await seal();
+    await decide(fx, p, 'Q-PP-04', 'not_examining');
+    expect(await changedAfter(s)).toEqual({ questions: [], findings: [findingOf(s, 'Q-PP-04')] });
+    s = await seal();
+    await decide(fx, p, 'Q-PP-04', 'cannot_establish', { goOn: 'gap_stated' });
+    expect(await changedAfter(s)).toEqual({ questions: ['Q-PP-04'], findings: [] });
+    s = await seal();
+    await decideOnFinding(fx, p, area);
+    expect(await changedAfter(s)).toEqual({ questions: [], findings: [area] });
+    s = await seal();
+    await say({ 'Q-PP-21': { status: 'not_yet' } });
+    expect(await changedAfter(s)).toMatchObject({ questions: ['Q-PP-21'], findings: [(await seal()).manifest.items.find((i) => i.question === 'Q-PP-21')!.finding] });
+  });
+  it('by nobody\'s save in the stage: the system came into use, and what rested on that reads differently', async () => {
+    await release();
+    await stageIs(fx, p, 'testing');
+    await say({ 'Q-PO-03': { status: 'not_yet' }, 'Q-PP-05': { status: 'done', result: 'concern' }, 'Q-PP-04': { status: 'not_yet' } });
+    await decide(fx, p, 'Q-PP-05', 'accepted', { bearer: 'project' });
+    const [pre, post] = [await seal(), await seal('post-processing')];
+    await stageIs(fx, p, 'development');
+    // A new fact alone changes nothing that the seal says.
+    expect([await changedAfter(pre), await changedAfter(post)]).toEqual([null, null]);
+    await stageIs(fx, p, 'deployed');
+    expect(await changedAfter(pre)).toEqual({ questions: [], findings: [findingOf(pre, 'Q-PP-05')] });
+    expect(await changedAfter(post)).toEqual({ questions: [], findings: [findingOf(post, 'Q-PO-03')] });
+  });
+  it('an item that is new to a seal of the second format', async () => {
+    await say({ 'Q-PP-04': { status: 'partly' } });
+    const s = await sealOnly();
+    expect(s.row.format).toBe('makrai.seal/2');
+    await release();
+    expect(await changedAfter(s)).toBeNull();
+    await say({ 'Q-PP-04': { status: 'not_yet' } });
+    const [item] = await testDb.findingLine.findMany({ where: { projectId: p, type: { not: null } } });
+    expect((await changedAfter(s))!.findings).toContain(item!.areaFindingId);
+  });
+});
+
+describe('a question with an item that the running questions no longer hold', () => {
+  const without = (c: LoadedContent, id: string): LoadedContent => ({ ...c, questions: new Map([...c.questions].filter(([q]) => q !== id)) });
+  it('leaves the draft with everything of its own, and the draft can still be built', async () => {
+    await say({ 'Q-PP-05': { status: 'partly' } });
+    await release();
+    await stageIs(fx, p, 'development');
+    await say({ 'Q-PP-04': { status: 'not_yet' }, 'Q-PP-05': { status: 'not_yet' }, 'Q-PP-06': { status: 'partly' } });
+    await decide(fx, p, 'Q-PP-04', 'not_examining');
+    await decide(fx, p, 'Q-PP-04', 'cannot_establish', { goOn: 'gap_stated' });
+    const less = without(loadContent('0.0.8-fixture'), 'Q-PP-04');
+    const rows = await withOrg(ctxFor(fx, 'viewer'), (tx) => readStageRows(tx, p, 'pre-processing'));
+    expect(() => stagePlan(rows, { stage: 'pre-processing', content: less })).toThrow(/Q-PP-04/);
+    const live = liveDecisionRows(rows, less);
+    const { rows: all } = await rowsOfOrg();
+    const { id: reviewId } = await addStageReview(fx, p, { stage: 'pre-processing' });
+    const header = { id: 'draft', orgId: fx.org.id, stageReviewId: reviewId, sealNumber: 1, contentVersionId: (all.framework_versions[0] as { id: string }).id, sealedById: 'u', sealedByRole: 'reviewer', sealedAt: new Date().toISOString() };
+    const review = await rowsOfOrg();
+    const m = manifestFromRows({ ...live.rows, stage_reviews: review.rows.stage_reviews, seals: [header] }, { sealId: 'draft', ...stagePlan(live.rows, { stage: 'pre-processing', content: less }) }) as SealManifestV3;
+    expect(m.items.map((i) => i.question).sort()).toEqual(['Q-PP-05', 'Q-PP-06']);
+    expect(m.itemDecisions).toEqual([]);
+    expect(m.findings.filter((f) => f.source === 'item').every((f) => m.items.some((i) => i.finding === f.id))).toBe(true);
+  });
+  it('an older finding of one question stays, without the number of the answer that is set aside', async () => {
+    await publishFixtureContent('0.0.2-fixture');
+    await say({ 'Q-PP-04': { status: 'partly' } });
+    await release();
+    const less = without(loadContent('0.0.8-fixture'), 'Q-PP-04');
+    const live = liveDecisionRows(await withOrg(ctxFor(fx, 'viewer'), (tx) => readStageRows(tx, p, 'pre-processing')), less);
+    expect(stagePlan(live.rows, { stage: 'pre-processing', content: less }).ids).toMatchObject({ history: [], findings: [(await old('Q-PP-04')).id] });
+  });
+  it('the draft record of a stage with items reads the same states as a seal', async () => {
+    await release();
+    await say({ 'Q-PP-04': { status: 'not_yet' }, 'Q-PP-05': { status: 'done', result: 'concern' } });
+    const draft = await withOrg(ctxFor(fx, 'viewer'), (tx) => readDraftRecord(tx, p, actor('viewer')), { isolationLevel: 'RepeatableRead' });
+    const s = await seal();
+    const m = draft.stages['pre-processing'].manifest as SealManifestV3;
+    expect(m.items.map((i) => [i.id, i.state])).toEqual(s.manifest.items.map((i) => [i.id, i.state]));
+  });
+});
+
+describe('damage and erasure after the seal', () => {
+  it('NFR-INT-07: the nightly check reads it from copies of its five files alone, as the host has them', async () => {
+    await release();
+    await stageIs(fx, p, 'development');
+    await say({ 'Q-PP-05': { status: 'done', result: 'concern' }, 'Q-PP-04': { status: 'not_yet' } });
+    await decide(fx, p, 'Q-PP-05', 'accepted');
+    const s = await seal();
+    const dir = mkdtempSync(join(tmpdir(), 'seal-check-'));
+    try {
+      for (const f of ['ops/host/seal-check.mjs', 'lib/integrity/canonical.mjs', 'lib/integrity/sealCheck.mjs', 'lib/findings/state.mjs', 'lib/findings/itemState.mjs']) {
+        mkdirSync(dirname(join(dir, f)), { recursive: true });
+        copyFileSync(f, join(dir, f));
+      }
+      const run = async () => {
+        const { rows, tombstones } = await rowsOfOrg();
+        const input = Object.entries({ ...rows, tombstones }).map(([t, list]) => [`#rows ${t} ${fx.org.id}`, ...list.map((x) => JSON.stringify(x))].join('\n')).join('\n');
+        const out = spawnSync(process.execPath, [join(dir, 'ops/host/seal-check.mjs'), 'check'], { input, encoding: 'utf8', cwd: dir });
+        return [out.status, out.stdout.trim(), out.stderr.trim()];
+      };
+      expect(await run()).toEqual([0, 'seals=1 valid=1 mismatched=0 erased_fields=0 erased_files=0', '']);
+      await withTriggersDisabled('project_facts', async () => { await testDb.$executeRaw`UPDATE project_facts SET value = 'testing' WHERE "projectId" = ${p} AND fact = 'development_stage'`; });
+      const id = s.manifest.facts[0]!.id;
+      expect(await run()).toEqual([1, `seals=1 valid=0 mismatched=1 erased_fields=0 erased_files=0\nseal=${s.row.id} result=mismatch first_difference=facts[${id}].value`, '']);
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+  it('a row changed or gone behind the application\'s back breaks the seal', async () => {
+    await release();
+    await say({ 'Q-PP-05': { status: 'done', result: 'concern' }, 'Q-PP-04': { status: 'not_yet' } });
+    await decide(fx, p, 'Q-PP-05', 'accepted');
+    const s = await seal();
+    const d = s.manifest.itemDecisions[0]!.id;
+    await withTriggersDisabled('item_decisions', async () => { await testDb.$executeRaw`UPDATE item_decisions SET "endsAt" = "endsAt" + interval '1 year' WHERE id = ${d}`; });
+    expect(await check(s)).toMatchObject({ kind: 'mismatch', firstDifference: `itemDecisions[${d}].endsAt` });
+  });
+  it.each([['item_decisions', 'texts'], ['findings', 'reportedBy'], ['findings', 'reportedHow'], ['mitigation_versions', 'heldBy']])('%s.%s erased by the operator\'s function reads as erased', async (table, field) => {
+    await release();
+    await say({ 'Q-PP-05': { status: 'done', result: 'concern' } });
+    await decide(fx, p, 'Q-PP-05', 'accepted');
+    const hand = await raiseByHand();
+    await act(hand, 'planned');
+    // No page writes the last three yet: the columns are filled as the migration allows them.
+    await withTriggersDisabled('findings', async () => { await testDb.$executeRaw`UPDATE findings SET "reportedBy" = 'A clinic lead', "reportedHow" = 'By phone' WHERE id = ${hand}`; });
+    await withTriggersDisabled('mitigation_versions', async () => { await testDb.$executeRaw`UPDATE mitigation_versions SET "heldBy" = 'The ministry', "askedOn" = '2026-12-01' WHERE "findingId" = ${hand}`; });
+    const s = await seal();
+    const id = table === 'item_decisions' ? s.manifest.itemDecisions[0]!.id : table === 'findings' ? hand : (await testDb.mitigationVersion.findFirstOrThrow({ where: { findingId: hand } })).id;
+    await testDb.$executeRawUnsafe(`SELECT erase_text_field($1, $2, $3, $4, 'ER-1', 'INSTR-1')`, fx.org.id, table, id, field);
+    expect(await check(s)).toMatchObject({ kind: 'valid', erasedFields: 1 });
+    await sealOnly();
+  });
+});
