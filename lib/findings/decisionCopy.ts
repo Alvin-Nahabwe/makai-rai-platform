@@ -30,7 +30,7 @@ export const DECISION_FIELDS_COPY = Object.freeze({
   notExaminingNoStage: 'Your project form gives no development stage. Choose the stage in the project form first.',
   code: 'Choose why it no longer applies.',
   leavesOpen: 'Write what stays open because this cannot be found out.',
-  lookAgainOn: 'Enter the day to look again.',
+  lookAgainOn: 'Enter the day to check again.',
   lookAgainPast: 'This day has passed. Enter a later day.',
   goOn: 'People rely on this system. Choose what happens: go on with the gap stated, replace the system, or retire it.',
   evidenceId: 'The linked record is not part of this project. Choose another, or remove the link.',

@@ -27,11 +27,13 @@ export const GENERIC_FIELD_TEXT = FINDINGS_COPY.genericField;
  * every text of `FINDINGS_COPY.fields`, the one group the server's messages and the forms' own checks read.
  */
 export const FIELD_TEXTS: ReadonlySet<string> = new Set(Object.values(FINDINGS_COPY.fields));
+/** A form's own group of sentences that the server says of its boxes; functions among them are passed over. */
+export type KnownTexts = Readonly<Record<string, unknown>>;
 const TOO_LONG = /^This is [\d,]+ characters\. The limit is [\d,]+\.$/;
 
-/** The text a field shows for the server's message on it: the message when it is one of ours, else the fixed sentence. */
-export function fieldText(message: string): string {
-  return FIELD_TEXTS.has(message) || TOO_LONG.test(message) ? message : GENERIC_FIELD_TEXT;
+/** The text a field shows for the server's message on it: the message when it is one of ours, or of the form's own `known` ones, else the fixed sentence. */
+export function fieldText(message: string, known: KnownTexts = {}): string {
+  return FIELD_TEXTS.has(message) || TOO_LONG.test(message) || Object.values(known).includes(message) ? message : GENERIC_FIELD_TEXT;
 }
 
 /** What to show after a write that did not save: a sentence for `role="alert"`, the field errors to place, and a conflict body to render. */
@@ -79,7 +81,7 @@ export function closedByText(c: FindingClosedConflict, timeZone?: string): strin
  * 7.5.7), 7.4.4's closed-finding sentence, and, for the refusals the SRS words no text for, one plain sentence each.
  * `again` is the action's own button label for a form with no Retry button; omitted, the lines say "Select Retry.".
  */
-export function writeFailure(outcome: SendOutcome<unknown>, kept: string, timeZone?: string, again?: string): WriteFailure | null {
+export function writeFailure(outcome: SendOutcome<unknown>, kept: string, timeZone?: string, again?: string, known?: KnownTexts): WriteFailure | null {
   if (outcome.kind === 'saved') return null;
   const base = { fields: [] as FieldError[], conflict: null, retry: false };
   if (outcome.kind === 'not_saved') {
@@ -112,10 +114,10 @@ export function writeFailure(outcome: SendOutcome<unknown>, kept: string, timeZo
     if (body.code === 'area_already_open') return { ...base, text: FINDINGS_COPY.failures.areaAlreadyOpen };
   }
   if (status === 422 && body.code === 'area_needs_new_save') {
-    return { ...base, fields: (body.fields ?? []).map((f) => ({ field: f.field, message: fieldText(f.message) })), text: FINDINGS_COPY.failures.areaNeedsNewSave };
+    return { ...base, fields: (body.fields ?? []).map((f) => ({ field: f.field, message: fieldText(f.message, known) })), text: FINDINGS_COPY.failures.areaNeedsNewSave };
   }
   if (status === 422 && body.fields !== undefined && body.fields.length > 0) {
-    const fields = body.fields.map((f) => ({ field: f.field, message: fieldText(f.message) }));
+    const fields = body.fields.map((f) => ({ field: f.field, message: fieldText(f.message, known) }));
     return { ...base, fields, text: FINDINGS_COPY.failures.entry(fields.length), fieldsOnly: true };
   }
   if (status === 404) return { ...base, text: FINDINGS_COPY.failures.outOfDate };

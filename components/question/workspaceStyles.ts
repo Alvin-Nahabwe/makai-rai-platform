@@ -31,3 +31,4 @@ import '@/components/suggestions/ControlCard.css';
 import '@/components/findings/TierWord.css';
 import '@/components/project/PersonalDataDiffers.css';
 import '@/components/findings/DecisionPanel.css';
+import '@/components/question/BesideAnswer.css';

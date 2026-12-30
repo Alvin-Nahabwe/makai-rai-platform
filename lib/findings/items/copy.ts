@@ -89,6 +89,8 @@ export const FINDING_ITEMS_COPY = Object.freeze({
       coversWord: Object.freeze({ all: 'Yes', part: 'No, only a part', not_sure: 'Not sure' }),
       toConfirm: 'To confirm', noRecord: 'No letter is linked. Only your team\'s word stands for this exception.',
       goOnWithout: 'What your team does until then', bringBack: 'Look at it again if', ends: 'Ends', endsInUse: 'When people start to use the system',
+      leavesOpen: 'What stays open', lookAgain: 'Check again on', goOn: 'What happens now',
+      goOnWord: Object.freeze({ gap_stated: 'Your team goes on, and says that this is not known', replace: 'Your team replaces the system', retire: 'Your team stops using it' }),
       code: 'What happened', codes: Object.freeze({ not_done_any_more: 'The project stopped doing what this question is about', recorded_by_mistake: 'It was listed by mistake' }),
       erased: (day: string): string => `The texts of this decision were erased on ${day}.`,
     }),

@@ -5,6 +5,8 @@ import { testDb } from '../__tests__/helpers/db';
 import { FORM_COPY } from '../lib/decision/form/page/copy';
 import { EXCEPTION_COPY as X } from '../lib/findings/exception/copy';
 import { EFFECTS_COPY } from '../lib/question/effects/copy';
+import { LIMIT_COPY } from '../lib/question/limit/copy';
+import { LIMIT_FORM_COPY as L } from '../lib/question/limit/form/copy';
 import { STANDING_COPY } from '../lib/question/standing/copy';
 import { expectNoSeriousA11yViolations } from './helpers/a11y';
 import { closeOpenedContexts } from './helpers/contexts';
@@ -130,6 +132,8 @@ test('an accepted problem: a new check asks whether it is worse, says what each 
   const ask = page.getByRole('group', { name: STANDING_COPY.legend.worse });
   await expect(ask).toBeVisible();
   await expect(form(page)).toContainText('We check by hand.');
+  await expect(page.locator('[data-region="beside"]')).toContainText('Accepted as a risk until 1 Jun 2099.');
+  if (process.env.PARTS_SHOTS) for (const width of [1280, 375]) { await page.setViewportSize({ width, height: 3000 }); await page.screenshot({ path: `${process.env.PARTS_SHOTS}/page-standing-${width}.png`, fullPage: true }); }
   await shoot(page, 'form-standing');
   await sound(page, 'the question about a decision');
   await page.locator('#decision-reason').fill('Checked again with the same groups.');
@@ -140,6 +144,43 @@ test('an accepted problem: a new check asks whether it is worse, says what each 
   await ask.getByRole('radio', { name: STANDING_COPY.no, exact: true }).check();
   await saveButton(page).click();
   await expectMovedOn(page, 'Q-PP-18', 'Supervisor');
+});
+
+test('nobody can find it out any more: recorded apart from the answer, read by a viewer, changed and ended', async ({ page, baseURL }) => {
+  const project = await openQuestion(page, 'owner', 'Q-PP-02', baseURL!);
+  const region = page.locator('[data-region="limit"]');
+  await region.getByRole('button', { name: LIMIT_COPY.record }).click();
+  const f = page.getByRole('form', { name: L.heading });
+  await expect(f.getByLabel(L.leavesOpen)).toBeFocused();
+  await f.getByRole('button', { name: L.submit }).click();
+  await sound(page, 'the record, refused');
+  await f.getByLabel(L.leavesOpen).fill('Nobody knows who labelled the images.');
+  await f.getByLabel(/Who decided/).selectOption({ index: 1 });
+  await f.getByLabel(L.reason).fill('The hospital has closed.');
+  await fillDate(page, L.lookAgainOn, '1', '6', '2099');
+  const shot = process.env.PARTS_SHOTS;
+  if (shot) for (const width of [1280, 375]) { await page.setViewportSize({ width, height: 3000 }); await region.screenshot({ path: `${shot}/limit-form-${width}.png` }); }
+  await f.getByRole('button', { name: L.submit }).click();
+  await expect(region.getByText(L.saved)).toBeVisible();
+  await expect(region.getByRole('button', { name: LIMIT_COPY.change })).toBeVisible();
+  await expect(region).toContainText('Nobody knows who labelled the images.');
+  await sound(page, 'the record that stands');
+  if (shot) for (const width of [1280, 375]) { await page.setViewportSize({ width, height: 3000 }); await page.screenshot({ path: `${shot}/page-limit-${width}.png`, fullPage: true }); }
+
+  await actAsSeat(page, 'viewer');
+  await page.goto(questionPath(project, 'Q-PP-02'));
+  await expect(region).toContainText('The hospital has closed.');
+  await expect(region.getByRole('button')).toHaveCount(0);
+
+  await actAsSeat(page, 'owner');
+  await page.goto(questionPath(project, 'Q-PP-02'));
+  await region.getByRole('button', { name: LIMIT_COPY.change }).click();
+  await page.getByRole('form', { name: L.headingChange }).getByRole('button', { name: L.end }).click();
+  const e = page.getByRole('form', { name: L.headingEnd });
+  await e.getByLabel(L.endWhy).fill('We found the list.');
+  await e.getByRole('button', { name: L.end }).click();
+  await expect(region.getByText(L.ended)).toBeVisible();
+  await expect(region.getByRole('button', { name: LIMIT_COPY.record })).toBeVisible();
 });
 
 test('a person who may not say that a question does not apply is told whom to ask', async ({ page, baseURL }) => {

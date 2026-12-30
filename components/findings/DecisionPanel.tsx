@@ -38,6 +38,7 @@ export function DecisionPanel({ d, orgSlug }: { d: ItemDecisionView; orgSlug: st
     say(P.lastDay, d.lastDay === null ? P.noLastDay : formatDay(d.lastDay));
   }
   if (d.kind === 'not_examining') { say(P.goOnWithout, text('goOnWithout')); say(P.bringBack, text('bringBack')); say(P.ends, P.endsInUse); }
+  if (d.kind === 'cannot_establish') { say(P.leavesOpen, text('leavesOpen')); say(P.lookAgain, d.lookAgainOn === null ? null : formatDay(d.lookAgainOn)); say(P.goOn, d.goOn === null ? null : P.goOnWord[d.goOn as keyof typeof P.goOnWord] ?? d.goOn); }
   if (d.kind === 'no_longer_applies') say(P.code, d.code === null ? null : P.codes[d.code as keyof typeof P.codes] ?? d.code);
   if (d.decidedBy !== null) say(P.decidedBy, <><bdi>{deciderLabel(d.decidedBy, '', 'record')}</bdi>{accepterClause(d.decidedBy.kind, d.deciderRole)}{P.on('', formatDay(d.receivedAt))}</>);
   say(P.why, text('reason'));

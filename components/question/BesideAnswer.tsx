@@ -1,0 +1,41 @@
+import type { ReactElement, ReactNode } from 'react';
+import { DecisionPanel, EndedSentence } from '@/components/findings/DecisionPanel';
+import { ListLink } from '@/components/ui/ListLink';
+import type { QuestionStanding } from '@/lib/data/questionItems';
+import { standingWords } from '@/lib/findings/itemWords';
+import { formatDay } from '@/lib/format/dates';
+import { BESIDE_COPY as C } from '@/lib/question/beside/copy';
+import type { ItemDecisionView } from '@/types/api';
+import '@/components/question/workspaceStyles';
+
+/** What stands beside an answer (FR-FND-05), drawn on the server for every reader of the page: a person who may answer and one who only reads see the same. */
+
+/** The decision about the question's open finding: the one that holds, the one that covers a part, or the last one and how it ended. */
+export function StandingBeside({ orgSlug, projectId, s }: { orgSlug: string; projectId: string; s: QuestionStanding }): ReactElement {
+  const shown = s.decision ?? s.beside;
+  return (
+    <section data-region="beside" aria-labelledby="s12-beside" className="beside-answer">
+      <h2 id="s12-beside">{C.heading}</h2>
+      {shown === null ? null : (
+        <>
+          <p>{`${standingWords({ id: s.findingId, state: s.state, partly: s.beside !== null, until: shown.lastDay, due: s.due })}.`}</p>
+          <DecisionPanel d={shown} orgSlug={orgSlug} />
+        </>
+      )}
+      {s.ended === null ? null : <EndedSentence e={s.ended} />}
+      <p><ListLink href={`/orgs/${orgSlug}/projects/${projectId}/findings/${s.findingId}`}>{C.finding}</ListLink></p>
+    </section>
+  );
+}
+
+/** The record that nobody can answer the question any more, with the button of a person who may change it. */
+export function LimitBeside({ orgSlug, d, children }: { orgSlug: string; d: ItemDecisionView; children?: ReactNode }): ReactElement {
+  return (
+    <section data-region="limit" aria-labelledby="s12-limit" className="beside-answer">
+      <h2 id="s12-limit">{C.limitHeading}</h2>
+      <p>{C.limit(formatDay(d.receivedAt))}</p>
+      <DecisionPanel d={d} orgSlug={orgSlug} />
+      {children}
+    </section>
+  );
+}

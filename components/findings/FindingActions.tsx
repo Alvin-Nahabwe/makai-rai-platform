@@ -14,7 +14,7 @@ import '@/components/ui/dateFieldStyles';
 import { UI_COPY } from '@/lib/ui/copy';
 import './Findings.css';
 import { requestIdFor, sendWrite, type RetryState } from '@/lib/client/retrySafeWrite';
-import { characterCount, KEPT_IN_FORM, reasonErrors, writeFailure, type WriteFailure } from '@/lib/findings/formRules';
+import { characterCount, KEPT_IN_FORM, reasonErrors, writeFailure, type WriteFailure, type KnownTexts } from '@/lib/findings/formRules';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import type { FieldError } from '@/types/record';
 
@@ -26,7 +26,7 @@ import type { FieldError } from '@/types/record';
  * is a new request and not a replay of the first.
  */
 /** `again` is the label of the button that sends this write: its failure lines say "Select <again> again.". */
-export function useFindingWrite(url: string, kept: string, again: string): {
+export function useFindingWrite(url: string, kept: string, again: string, known?: KnownTexts): {
   phase: 'idle' | 'saving' | 'slow'; failure: WriteFailure | null;
   send: <T>(body: Record<string, unknown>) => Promise<{ status: number; body: T } | null>;
   clearFailure: () => void;
@@ -44,7 +44,7 @@ export function useFindingWrite(url: string, kept: string, again: string): {
       const next = requestIdFor(retry.current, body);
       retry.current = next.state;
       const outcome = await sendWrite<T>(url, 'POST', { requestId: next.requestId, ...body }, { onSlow: () => setPhase('slow') });
-      const failed = writeFailure(outcome, kept, undefined, again);
+      const failed = writeFailure(outcome, kept, undefined, again, known);
       if (failed !== null || outcome.kind !== 'saved') {
         setFailure(failed);
         return null;
@@ -55,7 +55,7 @@ export function useFindingWrite(url: string, kept: string, again: string): {
       busy.current = false;
       setPhase('idle');
     }
-  }, [url, kept, again]);
+  }, [url, kept, again, known]);
   return { phase, failure, send, clearFailure: () => setFailure(null) };
 }
 
@@ -76,15 +76,15 @@ export function StatusLine({ children, ref }: { children?: ReactNode; ref?: Ref<
   return <div aria-live="polite" role={has ? 'status' : undefined} ref={ref} tabIndex={ref === undefined ? undefined : -1} className={ref === undefined ? undefined : 'finding-status-focusable'}>{has ? children : null}</div>;
 }
 
-/** The summary a failed Save shows and takes focus (WCAG 3.3.1): one link per field, to `target` (`prefix` and the field's name unless the form says otherwise). */
-export function ErrorSummary({ summary, errors, focusKey, prefix = '', target = (field) => `${prefix}${field}` }: { summary: string; errors: readonly FieldError[]; focusKey: number; prefix?: string; target?: (field: string) => string }): ReactElement | null {
+/** The summary a failed Save shows and takes focus (WCAG 3.3.1): one link per field, to `target` (`prefix` and the field's name unless the form says otherwise); a refusal that has no box on the form (`target` gives null) is a sentence without a link. */
+export function ErrorSummary({ summary, errors, focusKey, prefix = '', target = (field) => `${prefix}${field}` }: { summary: string; errors: readonly FieldError[]; focusKey: number; prefix?: string; target?: (field: string) => string | null }): ReactElement | null {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => { if (errors.length > 0) ref.current?.focus(); }, [focusKey]);   // eslint-disable-line react-hooks/exhaustive-deps -- only a new Save press moves focus
   if (errors.length === 0) return null;
   return (
     <div role="alert" tabIndex={-1} ref={ref} className="form-error">
       <p>{summary}</p>
-      <ul>{errors.map((e) => <li key={e.field}><a href={`#${target(e.field)}`}>{e.message}</a></li>)}</ul>
+      <ul>{errors.map((e) => <li key={e.field}>{target(e.field) === null ? e.message : <a href={`#${target(e.field)}`}>{e.message}</a>}</li>)}</ul>
     </div>
   );
 }

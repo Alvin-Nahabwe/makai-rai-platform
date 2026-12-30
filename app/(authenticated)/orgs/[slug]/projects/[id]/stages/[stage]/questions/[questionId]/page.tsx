@@ -20,6 +20,10 @@ import { QuestionContent } from '@/components/question/QuestionContent';
 import { MarkShape } from '@/components/ui/StatusMark';
 import { QuestionTopStrip } from '@/components/question/QuestionTopStrip';
 import { PositionStrip } from '@/components/question/PositionStrip';
+import { LimitBeside, StandingBeside } from '@/components/question/BesideAnswer';
+import type { QuestionStanding } from '@/lib/data/questionItems';
+import type { ItemDecisionView } from '@/types/api';
+import { LimitRecord } from '@/components/question/LimitRecord';
 import { DecisionSlot } from '@/components/question/DecisionSlot';
 import { HeadingFocusCue } from '@/components/question/HeadingFocusCue';
 import { neighbourOf } from '@/components/question/neighbour';
@@ -105,10 +109,12 @@ function readingRegions(data: QuestionPanelData, openWork: QuestionOpenWork | nu
  * The page itself renders no part of the decision for a person who may record: no "Current decision", no answer form, no
  * withdraw, no way on. Exported so a unit test renders the markup without the loader.
  */
-export function QuestionPanelRegions({ data, openWork, route, stage, arrival, differs }: {
+export function QuestionPanelRegions({ data, openWork, route, stage, arrival, differs, standing = null, limit = null }: {
   data: QuestionPanelData; openWork?: QuestionOpenWork | null; route?: ReactNode; stage: StagePageData; arrival?: ReactNode;
   /** The personal data question's marker (step 0, R7), drawn under the code line; the page gives one only when the two answers differ. */
   differs?: ReactNode;
+  /** What stands beside the answer: the decision about the question's open finding, and the record that nobody can answer the question any more. */
+  standing?: QuestionStanding | null; limit?: ItemDecisionView | null;
 }) {
   const question = data.question;
   const doesNotApply = switchedOff(data);
@@ -147,6 +153,10 @@ export function QuestionPanelRegions({ data, openWork, route, stage, arrival, di
       <SealNote seals={data.seals} nextVersionNumber={(data.current?.versionNumber ?? 0) + 1} />
     </section>
   ) : null;
+  const limitForm = doesNotApply || data.items?.limit === undefined ? null : (
+    <LimitRecord orgSlug={data.orgSlug} projectId={data.projectId} questionId={question.id} answerNumber={data.current?.versionNumber ?? null} inUse={data.items.limit.inUse} record={limit}
+      members={data.members} viewer={data.viewer} />
+  );
   return (
     <div className="question-page">
       <ArchivedBanner archived={data.projectArchived} />
@@ -219,7 +229,10 @@ export function QuestionPanelRegions({ data, openWork, route, stage, arrival, di
           ) : null}
           {/* A reader's sealed copy is in the reader's aside; a writer's seal note stands above the decision card. */}
           {reading === null ? sealNote : null}
+          {standing === null ? null : <StandingBeside orgSlug={data.orgSlug} projectId={data.projectId} s={standing} />}
           <DecisionSlot data={data} next={next} stageHref={stageHref} openFindingsOnQuestion={openFindingsOnQuestion} />
+          {/* After the answer's card, so that recording this is not taken for a way to save the answer. */}
+          {limit === null ? (limitForm === null ? null : <div data-region="limit" className="beside-answer">{limitForm}</div>) : <LimitBeside orgSlug={data.orgSlug} d={limit}>{limitForm}</LimitBeside>}
         </div>
         <div className="question-workspace__guide">
           {reading === null ? null : reading.aside}
@@ -300,7 +313,7 @@ export default async function QuestionPage({
   const stageData = await stagePage;
   // The project's name is for the title only, and the marker is drawn here on the server; the regions (and the client
   // form inside them) get the panel as before.
-  const { projectName: _projectName, personalDataDiffers, standing: _standing, limit: _limit, ...data } = panel;
+  const { projectName: _projectName, personalDataDiffers, standing, limit, ...data } = panel;
   // The project and stage the panel just found: the stage's load answers null only for a project it cannot see, which the
   // panel has already refused (notFound). A null here is a defect, not a page to show without its strips.
   if (stageData === null) throw new Error(`QuestionPage: the stage list of ${stage} was not found for a project the panel found`);
@@ -319,7 +332,7 @@ export default async function QuestionPage({
   ) : undefined;
   return (
     <>
-      <QuestionPanelRegions data={data} openWork={openWork} route={route} stage={stageData} arrival={arrival} differs={differs} />
+      <QuestionPanelRegions data={data} openWork={openWork} route={route} stage={stageData} arrival={arrival} differs={differs} standing={standing} limit={limit} />
       <RememberProject userId={data.viewer.userId} orgSlug={slug} projectId={data.projectId} />
     </>
   );
