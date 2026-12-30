@@ -20,11 +20,11 @@ const shown = () => screen.queryByRole('group', { name: 'Which groups did you co
 describe('the boxes of an answer, loaded when they are needed', () => {
   // A fresh module each time: once loaded, the code stays for the page.
   let M: typeof import('@/components/decision/AnswerPartsOnDemand');
-  let AnswerBoxes: typeof import('@/components/decision/AnswerBoxes')['AnswerBoxes'];
+  let AnswerBoxes: typeof import('@/components/decision/AnswerPartFields')['AnswerPartFields'];
   beforeEach(async () => {
     vi.resetModules();
     M = await import('@/components/decision/AnswerPartsOnDemand');
-    ({ AnswerBoxes } = await import('@/components/decision/AnswerBoxes'));
+    ({ AnswerPartFields: AnswerBoxes } = await import('@/components/decision/AnswerPartFields'));
     vi.useFakeTimers(); reported.mockClear();
   });
   afterEach(() => { cleanup(); vi.useRealTimers(); });
@@ -109,6 +109,32 @@ describe('the boxes of an answer, loaded when they are needed', () => {
     });
   });
 
+  it('are fetched at once, and said to load, for a person who has pressed something on the page, wherever they stand', async () => {
+    vi.useRealTimers();
+    vi.stubGlobal('IntersectionObserver', class { observe() {} disconnect() {} });
+    Object.defineProperty(navigator, 'userActivation', { configurable: true, value: { hasBeenActive: true } });
+    render(<M.AnswerPartsBlock {...props} />);
+    expect(screen.getByRole('status').textContent).toBe(C.loading);
+    await vi.waitFor(() => expect(shown()).toBeTruthy());
+    Reflect.deleteProperty(navigator, 'userActivation');
+    vi.unstubAllGlobals();
+  });
+  it('of a question that has only parts, bring no code of the boxes about decisions', async () => {
+    vi.useRealTimers();
+    const fetched = vi.fn();
+    vi.doMock('@/components/decision/AnswerBoxes', () => { fetched(); return { AnswerBoxes: () => <p>About a decision</p> }; });
+    const { AnswerPartsBlock } = M;
+    const { rerender } = render(<AnswerPartsBlock {...props} />);
+    await vi.waitFor(() => expect(shown()).toBeTruthy());
+    expect(fetched).not.toHaveBeenCalled();
+    const typed = screen.getByRole('group', { name: 'Which groups did you compare?' });
+    rerender(<AnswerPartsBlock {...props} decisions={{ draft: { status: 'partly' }, data: {}, records: [], onDraft: () => {} } as never} />);
+    expect(screen.getAllByRole('status')[0].textContent).toBe(C.loading);
+    expect(await screen.findByText('About a decision')).toBeTruthy();
+    // The parts that stood there are the same boxes, so nobody who types in one loses it.
+    expect(shown()).toBe(typed);
+    vi.doUnmock('@/components/decision/AnswerBoxes');
+  });
   it('leave the focus with a person who went on typing while they were loaded again', async () => {
     let arrive: (m: { AnswerBoxes: typeof AnswerBoxes }) => void = () => {};
     const load = vi.fn<() => Promise<{ AnswerBoxes: typeof AnswerBoxes }>>().mockRejectedValueOnce(new Error('gone')).mockImplementation(() => new Promise((r) => { arrive = r; }));

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, type ReactElement } from 'react';
-import { AnswerPartFields, type AnswerPartFieldsProps } from '@/components/decision/AnswerPartFields';
+import type { AnswerPartFieldsProps } from '@/components/decision/AnswerPartFields';
 import { ExceptionFields } from '@/components/findings/ExceptionFields';
 import { Button } from '@/components/ui/Button';
 import { RadioCards } from '@/components/ui/RadioCards';
@@ -91,14 +91,14 @@ function StandingBlock({ data, draft, onDraft, errors, disabled }: DecisionBoxes
   );
 }
 
-/** Every box that an answer brings with it beside the reason: the parts of the answer, the question about a decision that stands, and the exception. */
+/** The boxes about decisions that an answer brings with it: the question about one that stands, and the exception. Its parts have their own code (AnswerPartFields.tsx). */
 export function AnswerBoxes({ decisions, ...p }: AnswerBoxesProps): ReactElement {
   const at = { errors: p.errors, disabled: p.disabled };
+  if (decisions === undefined) return <></>;
   return (
     <>
-      {p.parts.length === 0 ? null : <AnswerPartFields {...p} />}
-      {decisions === undefined ? null : <StandingBlock {...decisions} {...at} />}
-      {decisions !== undefined && takesException(decisions.draft, decisions.data) ? <ExceptionBlock {...decisions} {...at} /> : null}
+      <StandingBlock {...decisions} {...at} />
+      {takesException(decisions.draft, decisions.data) ? <ExceptionBlock {...decisions} {...at} /> : null}
     </>
   );
 }

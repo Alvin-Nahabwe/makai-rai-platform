@@ -40,6 +40,8 @@ test.afterEach(closeOpenedContexts);
  */
 const BUDGET = 300_000;
 const HEAVIEST = 3;
+/** A full-HD window: the page fetches the boxes of a saved answer when they come near it, so a low window can leave them out of the count. */
+const WINDOW = { width: 1920, height: 1080 };
 /**
  * The stylesheets one question page fetches. Each costs a request and its headers. More means a new sheet was added
  * outside a styles entry, or an entry's file was split because a page imports one of its sheets alone
@@ -112,7 +114,7 @@ test.describe('the real content through nginx', () => {
           await expect(page.locator('.seal-note'), `${shown}: the note on its seal`).toBeVisible();
         }
         if (state === 'read-only') await expect(page.locator('.still-open__what'), shown).toHaveText(/ŋŋanda/);
-      });
+      }, WINDOW);
       expectRendered(m, path, path, shown, true);
       const letterBytes = questionId === null ? 0 : letterFileBytes(m.parts);
       const bytes = m.total - letterBytes + (m.iconFetched ? 0 : ICON_BYTES);

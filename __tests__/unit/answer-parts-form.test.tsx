@@ -64,10 +64,10 @@ describe('what the page is given', () => {
     for (const gone of ['Fixture source', '"kind"', '"heldParts"', '"sentence"', '"gapSentence"']) expect(text).not.toContain(gone);
   });
 
-  it('a question without parts is given as before', () => {
+  it('a question without parts is given whole, without what nothing on the page reads', () => {
     const q = loaded('Q-IP-05');
-    const { gapSentence: _gap, ...rest } = q;
-    expect(panelQuestion(q)).toEqual(rest);
+    const gone = ['gapSentence', 'optionGapMap', 'principle', 'gaps', 'controlsNotSuggested', 'primaryArea', 'moduleId'];
+    expect(panelQuestion(q)).toEqual(Object.fromEntries(Object.entries(q).filter(([k]) => !gone.includes(k))));
   });
 });
 
