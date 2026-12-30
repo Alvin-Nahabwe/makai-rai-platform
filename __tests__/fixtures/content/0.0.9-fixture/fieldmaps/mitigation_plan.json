@@ -11,19 +11,24 @@
         {
           "kind": "meta",
           "item": "review"
+        },
+        {
+          "kind": "stage",
+          "stage": "review",
+          "show": "facts"
         }
       ],
       "typedAddition": false
     },
     {
       "fieldId": "MP-02",
-      "label": "Number of findings and mitigations",
+      "label": "In numbers",
       "section": "Scope",
       "sources": [
         {
-          "kind": "findings",
+          "kind": "stage",
           "stage": "review",
-          "filter": "counts"
+          "show": "numbers"
         },
         {
           "kind": "mitigations",
@@ -36,28 +41,25 @@
     {
       "fieldId": "MP-03",
       "label": "Open findings and their mitigations",
-      "section": "Open findings and accepted risks",
+      "section": "What is open",
       "sources": [
         {
-          "kind": "findings",
+          "kind": "stage",
           "stage": "review",
-          "filter": "open"
-        },
-        {
-          "kind": "mitigations",
-          "stage": "review",
-          "filter": "current"
+          "show": "open"
         }
       ],
       "typedAddition": false
     },
     {
-      "fieldId": "MP-04",
-      "label": "Controls the framework suggests for open findings",
-      "section": "Open findings and accepted risks",
+      "fieldId": "MP-14",
+      "label": "Questions that should be answered by now",
+      "section": "What is open",
       "sources": [
         {
-          "kind": "mapping"
+          "kind": "stage",
+          "stage": "review",
+          "show": "due"
         }
       ],
       "typedAddition": false
@@ -65,41 +67,103 @@
     {
       "fieldId": "MP-06",
       "label": "Accepted risks",
-      "section": "Open findings and accepted risks",
+      "section": "What the team decided",
       "sources": [
         {
-          "kind": "accepted_risks",
-          "stage": "review"
+          "kind": "stage",
+          "stage": "review",
+          "show": "accepted"
+        }
+      ],
+      "typedAddition": false
+    },
+    {
+      "fieldId": "MP-12",
+      "label": "Exceptions and waivers",
+      "section": "What the team decided",
+      "sources": [
+        {
+          "kind": "stage",
+          "stage": "review",
+          "show": "exceptions"
+        }
+      ],
+      "typedAddition": false
+    },
+    {
+      "fieldId": "MP-16",
+      "label": "Checks that the team decided not to make",
+      "section": "What the team decided",
+      "sources": [
+        {
+          "kind": "stage",
+          "stage": "review",
+          "show": "not_examining"
+        }
+      ],
+      "typedAddition": false
+    },
+    {
+      "fieldId": "MP-13",
+      "label": "What cannot be found out any more",
+      "section": "What the team decided",
+      "sources": [
+        {
+          "kind": "stage",
+          "stage": "review",
+          "show": "limits"
+        }
+      ],
+      "typedAddition": false
+    },
+    {
+      "fieldId": "MP-15",
+      "label": "To confirm",
+      "section": "What the team decided",
+      "sources": [
+        {
+          "kind": "stage",
+          "stage": "review",
+          "show": "to_confirm"
+        }
+      ],
+      "typedAddition": false
+    },
+    {
+      "fieldId": "MP-11",
+      "label": "Not due yet",
+      "section": "Not due yet, closed or not applicable",
+      "sources": [
+        {
+          "kind": "stage",
+          "stage": "review",
+          "show": "later"
         }
       ],
       "typedAddition": false
     },
     {
       "fieldId": "MP-05",
-      "label": "What the team recorded about each closed finding",
-      "section": "Findings closed by a mitigation or a changed decision",
+      "label": "Closed findings",
+      "section": "Not due yet, closed or not applicable",
       "sources": [
         {
-          "kind": "findings",
+          "kind": "stage",
           "stage": "review",
-          "filter": "closed_by_mitigation"
-        },
-        {
-          "kind": "mitigations",
-          "stage": "review",
-          "filter": "done"
+          "show": "closed"
         }
       ],
       "typedAddition": false
     },
     {
       "fieldId": "MP-07",
-      "label": "Questions of this stage with no decision",
-      "section": "Questions left unanswered or recorded as not applicable",
+      "label": "Other questions of this stage with no answer",
+      "section": "Not due yet, closed or not applicable",
       "sources": [
         {
-          "kind": "meta",
-          "item": "no_decision"
+          "kind": "stage",
+          "stage": "review",
+          "show": "unanswered"
         }
       ],
       "typedAddition": false
@@ -107,11 +171,12 @@
     {
       "fieldId": "MP-08",
       "label": "Questions recorded as not applicable, and why",
-      "section": "Questions left unanswered or recorded as not applicable",
+      "section": "Not due yet, closed or not applicable",
       "sources": [
         {
-          "kind": "meta",
-          "item": "not_applicable"
+          "kind": "stage",
+          "stage": "review",
+          "show": "not_applicable"
         }
       ],
       "typedAddition": false

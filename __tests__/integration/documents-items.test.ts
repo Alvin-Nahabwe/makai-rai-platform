@@ -64,7 +64,7 @@ describe('a "No" to personal data that the project form contradicts', () => {
     expect(entry('Q-PP-13')).toMatchObject({ none: true });
     const [plan, card] = [await draftOf('mitigation_plan', 'pre-processing'), await draftOf('data_card', 'pre-processing')];
     expect(plan['MP-08'] ?? '').not.toContain('Q-PP-14');
-    expect(plan['MP-07']).toContain('Q-PP-13');
+    expect(plan['MP-14']).toContain('Q-PP-13');
     expect(card['DC-35']).toContain('Status: Not yet');
     const { noDecision, byStatus } = await sealPreview(ctxFor(fx, 'owner'), viewer(), reviewId);
     expect([noDecision.includes('Q-PP-13'), byStatus.not_yet]).toEqual([true, 1]);

@@ -134,9 +134,30 @@ const VERSIONS = [
 const MAPS = join(here, '..', '..', '..', 'data', 'fieldmaps');
 const TYPES = ['data_card', 'model_card', 'mitigation_plan'];
 const LATER = new Set(['0.0.5-fixture', '0.0.6-fixture', '0.0.7-fixture', '0.0.8-fixture', '0.0.9-fixture']);
+/** The mitigation plan of a version whose questions stand on the list one by one: what each field shows of the stage. */
+const PLAN = [
+  ['Scope', 'MP-01', 'Stage and review', { kind: 'meta', item: 'review' }, 'facts'],
+  ['Scope', 'MP-02', 'In numbers', 'numbers', { kind: 'mitigations', stage: 'review', filter: 'counts' }],
+  ['What is open', 'MP-03', 'Open findings and their mitigations', 'open'],
+  ['What is open', 'MP-14', 'Questions that should be answered by now', 'due'],
+  ['What the team decided', 'MP-06', 'Accepted risks', 'accepted'],
+  ['What the team decided', 'MP-12', 'Exceptions and waivers', 'exceptions'],
+  ['What the team decided', 'MP-16', 'Checks that the team decided not to make', 'not_examining'],
+  ['What the team decided', 'MP-13', 'What cannot be found out any more', 'limits'],
+  ['What the team decided', 'MP-15', 'To confirm', 'to_confirm'],
+  ['Not due yet, closed or not applicable', 'MP-11', 'Not due yet', 'later'],
+  ['Not due yet, closed or not applicable', 'MP-05', 'Closed findings', 'closed'],
+  ['Not due yet, closed or not applicable', 'MP-07', 'Other questions of this stage with no answer', 'unanswered'],
+  ['Not due yet, closed or not applicable', 'MP-08', 'Questions recorded as not applicable, and why', 'not_applicable'],
+  ['Notes and stage seal', 'MP-09', 'Team note to the reader', { kind: 'typed' }],
+  ['Notes and stage seal', 'MP-10', 'Sealed by, seal number and date', { kind: 'meta', item: 'seals' }],
+];
+const planFields = () => PLAN.map(([section, fieldId, label, ...sources]) => ({ fieldId, label, section, sources: sources.map((s) => (typeof s === 'string' ? { kind: 'stage', stage: 'review', show: s } : s)), typedAddition: false }));
+const BY_TYPE = new Set(['0.0.8-fixture', '0.0.9-fixture']);
 function mapOf(type, version, gone) {
   const map = JSON.parse(readFileSync(join(MAPS, `${type}.json`), 'utf8'));
   if (gone !== undefined) for (const f of map.fields) f.sources = f.sources.filter((s) => s.questionId !== gone);
+  if (type === 'mitigation_plan' && BY_TYPE.has(version)) return { ...map, fields: planFields() };
   if (type !== 'model_card' || !LATER.has(version)) return map;
   const at = (id) => map.fields.findIndex((f) => f.fieldId === id);
   map.fields[at('MC-12')].label = 'Name of the training dataset';

@@ -1,0 +1,229 @@
+import { questionsInStage } from '@/lib/content/loader';
+import { CONFIRM_COPY } from '@/lib/question/confirm/copy';
+import { sectionsOf, type SectionKey } from '@/lib/findings/sections';
+import type { StageShow } from '@/types/documents';
+import type { FindingTier, LoadedQuestion } from '@/types/content';
+import type { ManifestItemDecision, SealManifestV3 } from '@/types/seal';
+import type { MitigationVersionView } from '@/types/api';
+import { NONE, TIER_WORD } from '../copy';
+import type { SealedFinding, SinceSeal, SnapshotStage } from '../resolve';
+import type { OpenQuestion, PaperFinding, StageView } from '../stageView';
+import { acceptanceLines, closedLines, day, decisionLines, decisionsOf, factLines, joined, mitigationLine, mitigationNotes, questionLines, stageWord, workLine, type Lines, type Paper } from './block';
+import { MOMENT_COPY, OPEN_COPY as C, OPEN_HEADINGS, PLAN_COPY as P } from './copy';
+
+/**
+ * The lists of a document that show what a stage's record says of its open questions and decisions (a `stage` source of a field map). Each
+ * question of the stage stands in one of them, by its state; the test of the histories asks for that. Pure: `StageTools` lends what the
+ * resolver of the document knows of titles, controls, mitigations and evidence.
+ */
+export interface StageTools extends Paper {
+  /** The finding as the document names it. */
+  title: (f: SealedFinding) => string;
+  titleSources: (f: SealedFinding) => Lines['sources'];
+  /** Below the name of a finding from before findings had types, or of one raised by hand: where it comes from, its area, what it says and how it closed. */
+  olderBody: (f: SealedFinding) => Lines;
+  /** The controls that fit an open finding, as one line; null where none is suggested for it. */
+  controls: (f: SealedFinding) => string | null;
+  /** The line that stands where controls would, while no control may be suggested yet. */
+  controlsLater: string | null;
+  /** The mitigations of a finding that are real work, with their text, place and status word. */
+  mitigations: (f: SealedFinding) => Array<{ m: MitigationVersionView; what: string; status: string; overdue: boolean; whole: Lines; done: Lines; source: Lines['sources'] }>;
+  /** The answers "Not applicable" of the stage, with their reasons; null where there is none. */
+  notApplicable: () => Lines | null;
+  /** The field that shows a list, for a pointer to it. */
+  fieldOf: (show: StageShow) => string | null;
+  areaPlace: (areaId: string | null) => number;
+  /** That of the questions that a finding holds, as the findings page takes it. */
+  tierOf: (f: PaperFinding) => FindingTier | null;
+}
+/** `omit`: the list is empty and its field is left out. */
+export type StageField = Lines & { omit?: true };
+
+const said = (...lines: string[]): Lines => ({ lines, sources: [] });
+const none = said(NONE);
+/** Blocks with an empty line between them, each under its number. */
+const numbered = (blocks: readonly Lines[]): Lines => joined(blocks.map((b, i) => ({ lines: [...(i === 0 ? [] : ['']), `${i + 1}. ${b.lines[0]}`, ...b.lines.slice(1)], sources: b.sources })));
+
+export function stageField(show: StageShow, s: SnapshotStage, v: StageView, since: SinceSeal | null, t: StageTools): StageField {
+  switch (show) {
+    case 'facts': return said(...factLines(v.project), ...sinceLines(s, v, since));
+    case 'numbers': return numbers(s, v);
+    case 'open': return openFindings(v, t);
+    case 'due': return due(v.unanswered.now);
+    case 'accepted': return accepted(v, t);
+    case 'exceptions': return decided(v, t, 'exception');
+    case 'not_examining': return decided(v, t, 'not_examining');
+    case 'limits': return limits(s, v, t);
+    case 'to_confirm': return toConfirm(s, v);
+    case 'later': return later(v, t);
+    case 'closed': return closed(v, t);
+    case 'unanswered': return unanswered(v);
+    case 'not_applicable': return notApplicable(v, t);
+    default: { const never: never = show; throw new Error(`documents: no list of a stage is called ${JSON.stringify(never)}`); }
+  }
+}
+
+/** What the seal could not know, for a document made of it. */
+function sinceLines(s: SnapshotStage, v: StageView, since: SinceSeal | null): string[] {
+  if (since === null || s.seal.kind !== 'sealed') return [];
+  return [
+    ...(since.stage === null ? [] : [P.sealedAs(day(s.seal.sealedAt), day(since.stage.at), since.stage.value === null ? null : stageWord(since.stage.value))]),
+    ...(since.inUseSince === null || v.project.stage?.value === 'deployed' ? [] : [P.inUseSince(day(since.inUseSince))]),
+    ...(since.newerSeal === null ? [] : [P.newerSeal(day(since.newerSeal))]),
+  ];
+}
+
+const inState = (v: StageView, state: OpenQuestion['state']): OpenQuestion[] => v.questions.filter((q) => q.state === state);
+const acceptedWhole = (v: StageView): PaperFinding[] => v.findings.filter((f) => f.source !== 'item' && (f.state === 'accepted' || f.state === 'closed_accepted_risk'));
+
+function numbers(s: SnapshotStage, v: StageView): Lines {
+  const asked = questionsInStage((s.record as NonNullable<typeof s.record>).own, s.stage).filter((q) => !s.derived.has(q.id) && q.answerParts?.some((p) => p.id === 'result'));
+  const known = asked.filter((q) => s.decisions.get(q.id)?.row.partCodes?.result !== undefined);
+  const [risks, exceptions, unexamined] = [inState(v, 'accepted').length + acceptedWhole(v).length, inState(v, 'exception').length, inState(v, 'not_examining').length];
+  return said(
+    P.open(v.findings.filter((f) => f.state === 'open').length, inState(v, 'open').length), P.dueNoAnswer(v.unanswered.now.length), P.notDue(inState(v, 'later').length + v.unanswered.later.length), P.toConfirm(v.toConfirm.length),
+    ...(asked.length === 0 ? [] : [P.results(known.length, asked.length)]), ...(risks === 0 ? [] : [P.accepted(risks)]), ...(exceptions === 0 ? [] : [P.exception(exceptions)]), ...(unexamined === 0 ? [] : [P.notExamining(unexamined)]), P.counting,
+  );
+}
+
+/** By heading in the order of the findings page, without its rule that puts overdue work first: two documents of one seal list alike on any day. */
+function bySection(findings: readonly PaperFinding[], t: StageTools): Array<{ key: SectionKey; findings: PaperFinding[] }> {
+  const of = new Map(findings.map((f) => [f.id, f]));
+  return sectionsOf(findings.map((f) => ({
+    id: f.id, kind: f.source === 'shortfall' ? 'earlier' as const : f.source, state: f.state, raisedAt: f.sealed.finding.raisedAt, type: f.type, overdue: false, again: false,
+    tier: t.tierOf(f), openQuestions: f.source === 'item' ? f.questions.filter((q) => q.state === 'open').length : f.short.length, areaOrder: t.areaPlace(f.sealed.finding.riskArea),
+  }))).map(({ key, ids }) => ({ key, findings: ids.map((id) => of.get(id) as PaperFinding) }));
+}
+
+function openFindings(v: StageView, t: StageTools): Lines {
+  const open = v.findings.filter((f) => f.state === 'open');
+  const problems = inState(v, 'open').filter((q) => q.type === 'concern').length;
+  const risks = inState(v, 'accepted').filter((q) => q.type === 'concern').length;
+  const lead = [...(open.length === 0 ? [P.noFinding] : problems === 0 ? [P.noProblem] : []), ...(problems === 0 && risks > 0 ? [P.problemsAccepted(risks, t.fieldOf('accepted'))] : [])];
+  if (open.length === 0) return said(...lead);
+  const parts = bySection(open, t).map(({ key, findings }) => {
+    const heading = OPEN_HEADINGS[key as keyof typeof OPEN_HEADINGS];
+    return joined([said(heading.name, heading.what), numbered(findings.map((f) => openFinding(f, v, t)))]);
+  });
+  const suggests = open.some((f) => f.type !== 'concern' && f.type !== 'unknown');
+  return apart([...(lead.length === 0 ? [] : [said(...lead)]), ...parts, ...(t.controlsLater !== null && suggests ? [said(t.controlsLater)] : [])]);
+}
+const apart = (parts: readonly Lines[]): Lines => joined(parts.map((x, i) => (i === 0 ? x : { lines: ['', ...x.lines], sources: x.sources })));
+
+function openFinding(f: PaperFinding, v: StageView, t: StageTools): Lines {
+  const work = t.mitigations(f.sealed);
+  const controls = f.type === 'concern' || f.type === 'unknown' ? null : t.controls(f.sealed);
+  const mitigations = joined([
+    ...(work.length === 0 ? [said('Mitigations: None')] : work.map(({ m, whole }) => joined([whole, mitigationNotes(m, t), m.status === 'done' ? said(...f.questions.map((q) => workLine(q, m.receivedAt))) : said()]))),
+    controls === null ? said() : said(controls),
+  ]);
+  if (f.source !== 'item') return joined([olderFinding(f, v, t), mitigations]);
+  const questions = f.questions.map((q) => {
+    if (q.state === 'open') return questionLines(q, t);
+    if (q.over !== null) return joined([said(C.question(q.sentence, q.questionId, null)), closedLines(q, t)]);
+    // It stands whole in the list of its own state.
+    return said(workLine(q, q.latest.at));
+  });
+  // A problem has a finding of its own, so its sentence is the finding's name.
+  return joined([...(f.type === 'concern' ? [] : [said(t.title(f.sealed))]), ...questions, mitigations]);
+}
+/** A finding from before findings had types, or one raised by hand: today's lines, where a report came from, what became of its acceptance, and the questions that stand on newer findings. */
+function olderFinding(f: PaperFinding, v: StageView, t: StageTools): Lines {
+  const moved = f.moved.length === 0 || f.acceptance !== null ? said() : said(P.movedSince(f.moved.map((m) => C.movedOne(m.question, day(m.at))).join(', ')));
+  return joined([{ lines: [t.title(f.sealed)], sources: t.titleSources(f.sealed) }, reportedLines(f, t), t.olderBody(f.sealed), moved, f.acceptance === null ? said() : acceptanceLines(f, v.at, t)]);
+}
+function reportedLines({ id, sealed: { reported: r } }: PaperFinding, t: StageTools): Lines {
+  if (r === undefined) return said();
+  const who = t.text('findings', id, 'reportedBy', r.by);
+  if (who === null) throw new Error(`documents: finding ${id} was reported from outside, by nobody and with no tombstone for it`);
+  const how = t.text('findings', id, 'reportedHow', r.how);
+  const source = (field: string): Lines['sources'][number] => ({ sourceTable: 'findings', sourceId: id, field });
+  return { lines: [P.reported(who, how, r.on === null ? null : day(r.on))], sources: [source('reportedBy'), ...(how === null ? [] : [source('reportedHow')])] };
+}
+
+const questionLine = (q: LoadedQuestion): string => P.question(q.id, q.text);
+function due(questions: readonly LoadedQuestion[]): Lines {
+  if (questions.length === 0) return none;
+  const place = (q: LoadedQuestion): number => (q.due === undefined ? 3 : ['before_data', 'before_use', 'in_use'].indexOf(q.due));
+  const [must, others] = [questions.filter((q) => q.tier === 'must-have'), questions.filter((q) => q.tier !== 'must-have')].map((qs) => [...qs].sort((x, y) => place(x) - place(y)));
+  return apart([...(must.length === 0 ? [] : [said(P.mustHaves, ...must.map(questionLine))]), ...(others.length === 0 ? [] : [said(P.others, ...others.map(questionLine))])]);
+}
+
+/** The mitigations of a finding that is not open, one line each, with what a done one rests on. */
+const workOf = (f: PaperFinding, t: StageTools): Lines => joined(t.mitigations(f.sealed).map(({ m, what, status, overdue, done, source }) => joined([{ lines: [mitigationLine(m, what, status, overdue)], sources: source }, mitigationNotes(m, t), done])));
+const findingOf = (v: StageView, q: OpenQuestion): PaperFinding => {
+  const f = v.findings.find((x) => x.id === q.findingId);
+  if (f === undefined) throw new Error(`documents: finding ${q.findingId} of ${q.questionId} is not in its stage`);
+  return f;
+};
+/** The questions of a stage in one decided state, each whole, with the work on its finding under the last of them. */
+function decidedBlocks(v: StageView, t: StageTools, state: 'accepted' | 'exception' | 'not_examining'): Lines[] {
+  const questions = inState(v, state);
+  return questions.map((q, i) => {
+    const f = findingOf(v, q);
+    // Under an open finding, or in a list further down, the same work is told once: with the finding's first question here.
+    const first = f.state !== 'open' && !questions.slice(0, i).some((x) => x.findingId === f.id);
+    return joined([questionLines(q, t), first ? workOf(f, t) : said()]);
+  });
+}
+function decided(v: StageView, t: StageTools, state: 'exception' | 'not_examining'): StageField {
+  const blocks = decidedBlocks(v, t, state);
+  return blocks.length === 0 ? { ...said(), omit: true } : numbered(blocks);
+}
+function accepted(v: StageView, t: StageTools): Lines {
+  const older = acceptedWhole(v).sort((x, y) => (x.sealed.finding.raisedAt < y.sealed.finding.raisedAt ? -1 : 1));
+  const blocks = [...decidedBlocks(v, t, 'accepted'), ...older.map((f) => joined([olderFinding(f, v, t), workOf(f, t)]))];
+  return blocks.length === 0 ? none : numbered(blocks);
+}
+
+function limits(s: SnapshotStage, v: StageView, t: StageTools): StageField {
+  if (v.limits.size === 0) return { ...said(), omit: true };
+  const own = (s.record as NonNullable<typeof s.record>).own;
+  return numbered([...v.limits].sort(([x], [y]) => (x < y ? -1 : 1)).map(([id, d]) => joined([said(P.question(id, own.questions.get(id)?.text ?? id)), decisionLines(d, t)])));
+}
+
+/** What the record does not back yet, and which kinds of decision nobody took in this stage, ended ones counted. */
+function toConfirm(s: SnapshotStage, v: StageView): Lines {
+  const kinds = new Set((s.manifest as SealManifestV3).itemDecisions.map((d: ManifestItemDecision) => d.kind));
+  const missing = [...(kinds.has('exception') ? [] : [P.nobody.exception]), ...(kinds.has('not_examining') ? [] : [P.nobody.not_examining]), ...(kinds.has('cannot_establish') ? [] : [P.nobody.limit])];
+  return said(...(v.toConfirm.length === 0 ? [P.noneToConfirm] : v.toConfirm.map((c) => `${P.question(c.questionId, c.text)} ${CONFIRM_COPY.why[c.why]}`)), ...(missing.length === 0 ? [] : [P.nobody.line(missing)]));
+}
+
+function later(v: StageView, t: StageTools): Lines {
+  const waiting = Map.groupBy(inState(v, 'later'), (q) => {
+    if (q.due === null) throw new Error(`documents: question ${q.questionId} waits for no moment`);
+    return q.due;
+  });
+  if (waiting.size === 0) return none;
+  const moments = (['before_data', 'before_use', 'in_use'] as const).flatMap((d) => { const qs = waiting.get(d); return qs === undefined ? [] : [{ d, qs }]; });
+  return apart(moments.map(({ d, qs }) => joined([said(MOMENT_COPY[d]), ...qs.map((q) => joined([said(C.question(q.sentence, q.questionId, q.tier === null ? null : TIER_WORD[q.tier])), decisionsOf(q, t)]))])));
+}
+
+function closed(v: StageView, t: StageTools): Lines {
+  const blocks = v.findings.filter((f) => f.state !== 'open').flatMap((f): Lines[] => {
+    if (f.source !== 'item') return f.state === 'accepted' || f.state === 'closed_accepted_risk' ? [] : [joined([olderFinding(f, v, t), workOf(f, t)])];
+    if (f.again !== null) {
+      const { findingId, at } = f.again;
+      const to = v.findings.find((x) => x.id === findingId);
+      if (to === undefined) throw new Error(`documents: finding ${findingId}, on which those of ${f.id} were raised again, is not in its stage`);
+      return [said(t.title(f.sealed), P.raisedAgain(day(at), t.title(to.sealed)))];
+    }
+    const over = f.questions.filter((q) => q.over !== null && q.over.why !== 'no_longer');
+    if (over.length === 0) return [];
+    const questions = over.map((q) => joined([said(C.question(q.sentence, q.questionId, null)), closedLines(q, t)]));
+    // The work on a finding that a decision or a day still holds stands with that decision.
+    return [joined([...(f.type === 'concern' ? [] : [said(t.title(f.sealed))]), ...questions, f.questions.every((q) => q.over !== null) ? workOf(f, t) : said()])];
+  });
+  return blocks.length === 0 ? none : numbered(blocks);
+}
+
+function unanswered({ unanswered: { later: waiting, noMoment } }: StageView): Lines {
+  if (waiting.length + noMoment.length === 0) return none;
+  return apart([...(waiting.length === 0 ? [] : [said(P.laterHeading, ...waiting.map(questionLine))]), ...(noMoment.length === 0 ? [] : [said(P.noMoment, ...noMoment.map(questionLine))])]);
+}
+
+function notApplicable(v: StageView, t: StageTools): Lines {
+  const answers = t.notApplicable();
+  const gone = v.questions.filter((q) => q.over?.why === 'no_longer').map((q) => joined([said(C.question(q.sentence, q.questionId, null)), closedLines(q, t)]));
+  return answers === null && gone.length === 0 ? none : joined([...(answers === null ? [] : [answers]), ...gone]);
+}

@@ -12,7 +12,7 @@ import { useFixtureContent as publishFixtureContent } from '../helpers/content';
 import { resetDb, testDb } from '../helpers/db';
 import { answer, decide, stageIs } from '../helpers/itemSave';
 import { HISTORIES, Q } from '../helpers/paperHistories';
-import { addProject, addStageReview, buildOrg, ctxFor, type OrgFixture } from '../helpers/recordFixture';
+import { addFindingEvent, addProject, addStageReview, buildOrg, ctxFor, type OrgFixture } from '../helpers/recordFixture';
 
 /**
  * What every document reads of a stage's open questions and decisions (FR-DOC-01, FR-DOC-05). It must be what the pages show of the same rows, so
@@ -162,6 +162,12 @@ describe('a whole finding', () => {
     expect(await of('older, accepted and opened again', 'area')).toMatchObject({ state: 'open', acceptance: { kind: 'older', end: { how: 'reopened' } } });
     p = (await addProject(fx)).id;
     expect(await of('older, accepted and accepted again', 'area')).toMatchObject({ state: 'accepted', acceptance: { kind: 'decision', end: null } });
+  });
+  it('names the first of two causes that undid an acceptance', async () => {
+    await run('raised by the team, accepted past its last day');
+    const f = await testDb.finding.findFirstOrThrow({ where: { projectId: p } });
+    await addFindingEvent(fx, f.id, { kind: 'withdrawn' });
+    expect((await fromDraft('pre-processing')).findings[0]).toMatchObject({ state: 'withdrawn', acceptance: { end: { how: 'last_day' } } });
   });
   it('names the questions that stand on newer findings, and those that are still short on it', async () => {
     const f = await of('older, accepted, one question on a newer finding', 'area');

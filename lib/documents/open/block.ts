@@ -23,9 +23,9 @@ export interface Paper {
   /** One evidence item as this document prints it. */
   evidence: (e: EvidenceItemView) => string;
   /** A typed text of a row: the text, the line that stands for an erased one, or null where none was typed. */
-  text: (table: 'accepted_risks' | 'mitigation_versions', id: string, field: string, value: string | null) => string | null;
+  text: (table: 'accepted_risks' | 'findings' | 'mitigation_versions', id: string, field: string, value: string | null) => string | null;
   /** The field that holds the block of a question's problem, or null where this document has none. */
-  see: (q: OpenQuestion) => string | null;
+  see: (questionId: string) => string | null;
   /** The field that lists what cannot be found out. */
   limitField: string | null;
   /** The day on which a document is made of a seal; null for a draft, whose states are of its own day. */
@@ -33,9 +33,9 @@ export interface Paper {
 }
 export interface Lines { lines: string[]; sources: RowRef[] }
 
-const day = (at: UtcInstant | CalendarDate): string => formatDay(at, PLATFORM_ZONE);
-const sentences = (...all: Array<string | null | false>): string => all.filter((s) => typeof s === 'string').join(' ');
-const joined = (all: readonly Lines[]): Lines => ({ lines: all.flatMap((l) => l.lines), sources: all.flatMap((l) => l.sources) });
+export const day = (at: UtcInstant | CalendarDate): string => formatDay(at, PLATFORM_ZONE);
+export const sentences = (...all: Array<string | null | false>): string => all.filter((s) => typeof s === 'string').join(' ');
+export const joined = (all: readonly Lines[]): Lines => ({ lines: all.flatMap((l) => l.lines), sources: all.flatMap((l) => l.sources) });
 const evidenceSources = (e: EvidenceItemView): RowRef[] => [null, ...(e.kind === 'file' ? ['fileName'] : ['url', 'label'])].map((field) => ({ sourceTable: 'evidence', sourceId: e.id, field }));
 
 const printed = (q: OpenQuestion, a: PaperAnswer): PrintedAnswer => {
@@ -74,7 +74,7 @@ export function questionLines(q: OpenQuestion, p: Paper): Lines {
 }
 
 /** The decision that stands on a question, or how the last one ended. */
-function decisionsOf(q: OpenQuestion, p: Paper): Lines {
+export function decisionsOf(q: OpenQuestion, p: Paper): Lines {
   const stands = q.decision ?? q.part;
   if (stands !== null) return decisionLines(stands, p, q.state);
   return { lines: endLines(q), sources: [] };
@@ -182,7 +182,7 @@ function endLines(q: OpenQuestion): string[] {
 export function closedLines(q: OpenQuestion, p: Paper): Lines {
   if (q.over === null) throw new Error(`documents: question ${q.questionId} of item ${q.id} is not closed`);
   const o = q.over;
-  const see = (): string | null => { const f = p.see({ ...q, type: 'concern' }); return f === null ? null : C.see(f); };
+  const see = (): string | null => { const f = p.see(q.questionId); return f === null ? null : C.see(f); };
   let own: Lines;
   switch (o.why) {
     case 'settled': own = { lines: [C.settled(wordOf(o.answer), day(o.answer.at)), ...resultOf(q, o.answer)], sources: [] }; break;
@@ -305,7 +305,7 @@ export function factLines({ stage, setBackFrom, dataCollectionStarted, archivedA
     : stage.by === null ? C.stageUnsigned(stageWord(word)) : C.stage(stageWord(word), day(stage.at), stage.by.name);
   return [sentences(at, setBackFrom !== null && C.setBack(stageWord(setBackFrom))), C.data(dataCollectionStarted), ...(archivedAt === null ? [] : [C.archived(day(archivedAt))])];
 }
-function stageWord(stage: string): string {
+export function stageWord(stage: string): string {
   if (!Object.hasOwn(LIFECYCLE_STAGE_WORDS, stage)) throw new Error(`documents: no word for the development stage "${stage}"`);
   return LIFECYCLE_STAGE_WORDS[stage];
 }

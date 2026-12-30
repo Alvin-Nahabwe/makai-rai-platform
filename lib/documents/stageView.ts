@@ -76,6 +76,8 @@ export interface PaperFinding {
   acceptance: WholeAcceptance | null;
   /** Of one from before findings had types: its questions that stand on newer findings, and those still short on it. */
   moved: ManifestFindingV3['moved']; short: string[];
+  /** Of a finding of open items: the findings on which its questions were raised again, where each of them was. */
+  again: { findingId: string; at: UtcInstant } | null;
 }
 export interface PaperProject {
   stage: RecordedFact | null;
@@ -143,9 +145,12 @@ export function stageView(s: SnapshotStage): StageView | null {
     const stands = s.lines.filter((l) => l.areaFindingId === entry.id && l.status === 'short').map((l) => l.questionId);
     const own = f.finding.questionId;
     const answer = own === null ? undefined : s.decisions.get(own)?.row.status;
+    const mine = m.items.filter((i) => i.finding === entry.id);
+    const later = mine.every((i) => i.state.state === 'earlier') ? mine.flatMap((i) => m.items.filter((x) => x.question === i.question && x.type === i.type && x.number > i.number)).sort((x, y) => y.number - x.number)[0] : undefined;
     return {
       id: entry.id, source: f.finding.source, state: f.finding.state, type: entry.type, sealed: f, entry, questions: questions.filter((q) => q.findingId === entry.id),
       acceptance: acceptanceOf(entry, f, m.itemDecisions.filter((d) => d.finding === entry.id && d.item === null), { stages, at, archivedAt: project.archivedAt, decision, rule }), moved: entry.moved,
+      again: later === undefined ? null : { findingId: later.finding, at: get(record.answers, later.answer.id, 'answer').row.receivedAt.toISOString() },
       short: f.finding.source === 'shortfall' && own !== null && entry.moved.length === 0 && (answer === 'partly' || answer === 'not_yet') ? [own] : [...new Set(stands)].sort(),
     };
   });

@@ -9,8 +9,8 @@ import type { DecisionBearer, ExceptionCovers } from '@/types/api';
 const until = (day: string | null): string => (day === null ? ', with no last day' : ` until ${day}`);
 
 export const OPEN_COPY = Object.freeze({
-  /** `sentence` ends with its own full stop. `tier`: null where the question is asked in no version at hand. */
-  question: (sentence: string, code: string, tier: string | null): string => `${sentence} (${code}).${tier === null ? '' : ` ${tier}.`}`,
+  /** `tier`: null where it is said elsewhere, or where no version at hand asks the question. */
+  question: (sentence: string, code: string, tier: string | null): string => `${sentence.replace(/\.$/, '')} (${code}).${tier === null ? '' : ` ${tier}.`}`,
   reported: (first: string, last: string | null): string => `The team reported this problem on ${first}${last === null ? '' : `, and again on ${last}`}.`,
   notCheckedSince: 'Not checked again since.',
   unfinished: 'The check is not finished.',
@@ -147,3 +147,42 @@ export const OPEN_HEADINGS = Object.freeze({
 
 /** The moment at which a question that is not due yet counts as open. */
 export const MOMENT_COPY: Readonly<Record<DuePoint, string>> = { before_data: 'When data collection or development starts', before_use: 'When testing starts', in_use: 'When the system is in use' };
+
+const count = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
+/** The lists of the mitigation plan and what each says when it is empty. */
+export const PLAN_COPY = Object.freeze({
+  open: (findings: number, questions: number): string => `${count(findings, 'open finding', 'open findings')}, ${count(questions, 'open question', 'open questions')}.`,
+  dueNoAnswer: (n: number): string => `Besides these, ${n === 1 ? '1 question that should be answered by now has no answer' : `${n} questions that should be answered by now have no answer`}.`,
+  notDue: (n: number): string => `${n === 1 ? '1 question is' : `${n} questions are`} not due yet.`,
+  toConfirm: (n: number): string => `${n === 1 ? '1 answer is' : `${n} answers are`} to confirm.`,
+  results: (n: number, of: number): string => `Of the ${count(of, 'question', 'questions')} in this stage that ${of === 1 ? 'asks' : 'ask'} what a check showed, ${n} ${n === 1 ? 'has' : 'have'} a result recorded.`,
+  accepted: (n: number): string => `Accepted as a risk: ${n}.`,
+  exception: (n: number): string => `Under an exception: ${n}.`,
+  notExamining: (n: number): string => `Decided not to examine: ${n}.`,
+  /** Beside the numbers: they count something else than they did. */
+  counting: 'Since version 5.4.0 of the questions, findings are sorted by what is the matter. Do not compare their number with an older plan.',
+
+  noFinding: 'No open finding is recorded.',
+  noProblem: 'No open problem is recorded.',
+  problemsAccepted: (n: number, field: string | null): string => `${n === 1 ? '1 problem is' : `${n} problems are`} accepted as a risk${field === null ? '' : `: see ${field}`}.`,
+  mustHaves: 'Must-have questions',
+  others: 'Other questions',
+  question: (code: string, text: string): string => `${code}: ${text}`,
+  noneToConfirm: 'No answer is to confirm.',
+  nobody: Object.freeze({
+    exception: 'an exception or a waiver', not_examining: 'a check that the team decided not to make', limit: 'something that cannot be found out',
+    line: (what: readonly string[]): string => `In this stage nobody recorded ${what.length < 3 ? what.join(', or ') : `${what.slice(0, -1).join(', ')}, or ${what.at(-1)}`}.`,
+  }),
+  laterHeading: 'Not due yet',
+  noMoment: 'No set moment',
+  raisedAgain: (day: string, finding: string): string => `Raised again on ${day}. See "${finding}".`,
+  movedSince: (codes: string): string => `On newer findings now: ${codes}.`,
+  reported: (who: string, how: string | null, day: string | null): string =>
+    `Reported from outside the team, by ${who}.${how === null ? '' : ` How it reached the team: ${how}.`}${day === null ? '' : ` Day it reached the team: ${day}.`}`,
+
+  // What changed after the seal that the document is made of.
+  sealedAs: (sealed: string, since: string, stage: string | null): string =>
+    `This document shows the record as it was sealed on ${sealed}. Since ${since} the project form ${stage === null ? 'gives no development stage' : `gives the stage "${stage}"`}.`,
+  inUseSince: (day: string): string => `The system came into use on ${day}, after the seal. Decisions that held only until then have ended.`,
+  newerSeal: (day: string): string => `A newer seal of this stage exists, made on ${day}.`,
+});

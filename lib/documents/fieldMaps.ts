@@ -1,14 +1,18 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DOCUMENT_TYPES, type DocumentType, type Stage } from '@/types/record';
-import type { FieldMap, FieldMapEntry, FieldSource } from '@/types/documents';
+import type { FieldMap, FieldMapEntry, FieldSource, StageShow } from '@/types/documents';
 import type { ContentSemver, LoadedContent } from '@/types/content';
 import { hashFieldMaps } from '@/lib/content/fieldMapHash';
+import { usesTypedFindings } from '@/lib/content/typedFindings';
 import { loadContent, ownFieldMaps, runningContent } from '@/lib/content/loader';
 import { readFieldMapBytes } from '@/lib/content/root';
 import { PROJECT_FIELDS } from './copy';
 
-const KINDS: readonly string[] = ['record', 'record_option', 'record_part', 'findings', 'mitigations', 'accepted_risks', 'project', 'typed', 'meta', 'mapping'];
+const KINDS: readonly string[] = ['record', 'record_option', 'record_part', 'findings', 'mitigations', 'accepted_risks', 'project', 'typed', 'meta', 'mapping', 'stage'];
+const SHOWS: Readonly<Record<StageShow, true>> = {
+  facts: true, numbers: true, open: true, due: true, accepted: true, exceptions: true, not_examining: true, limits: true, to_confirm: true, later: true, closed: true, unanswered: true, not_applicable: true,
+};
 
 /**
  * The field maps of the three documents (FR-DOC-01, FR-DOC-02; SRS 10.3). `data/fieldmaps/<type>.json` holds the maps of every
@@ -36,6 +40,7 @@ const SOURCE_KEYS: { readonly [K in Kind]: Readonly<Record<KeysOf<K>, true>> } =
   typed: { kind: true, structured: true },
   meta: { kind: true, item: true },
   mapping: { kind: true },
+  stage: { kind: true, stage: true, show: true },
 };
 const ENTRY_KEYS: Readonly<Record<keyof FieldMapEntry, true>> = { fieldId: true, label: true, section: true, sources: true, typedAddition: true };
 
@@ -62,6 +67,10 @@ function checkSource(entry: FieldMapEntry, s: FieldSource, content: LoadedConten
   checkFindingsText(entry, s);
   if (s.kind === 'project' && !PROJECT_FIELDS.includes(s.field)) return fail(entry.fieldId, `project field "${s.field}" is not a project column`);
   if (s.kind === 'typed' && s.structured !== undefined && s.structured !== 'ethics_approval') return fail(entry.fieldId, `typed structure "${String(s.structured)}" is not known`);
+  if (s.kind === 'stage') {
+    if (!Object.hasOwn(SHOWS, s.show)) fail(entry.fieldId, `a stage source cannot show "${String(s.show)}"`);
+    if (!usesTypedFindings(content)) fail(entry.fieldId, `a stage source needs questions that stand on the list one by one, and those of content ${content.semver} do not`);
+  }
   if (s.kind !== 'record' && s.kind !== 'record_option' && s.kind !== 'record_part') return;
   const q = content.questions.get(s.questionId);
   if (q === undefined) return fail(entry.fieldId, `question ${s.questionId} is not in content ${content.semver}`);

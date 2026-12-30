@@ -8,12 +8,14 @@ import type {
   AcceptedRiskView, ContentRef, DeciderView, ErasedMark, EvidenceItemView, FindingEventView, FindingView, ItemDecisionView, MitigationVersionView, UserRef,
 } from '@/types/api';
 import type { AnswerKey, FindingTier, LoadedContent, LoadedQuestion, PartId } from '@/types/content';
-import type { FieldMap, FieldMapEntry, FieldSource, RecordPart, SourceStage } from '@/types/documents';
+import type { FieldMap, FieldMapEntry, FieldSource, RecordPart, SourceStage, StageShow } from '@/types/documents';
 import type { ManifestFact, SealManifest, SealRef } from '@/types/seal';
 import { answerLabel } from '@/lib/question/answerWords';
 import { listedContents, loadContent, runningContent } from '@/lib/content/loader';
 import { controlSuggestionsOn, controlsForArea, controlsForQuestion, questionAreaIds, withoutControls, type ControlGroup } from '@/lib/content/suggestions';
 import { outsideRoleSentence, ROLE_LABEL } from './outsideRole';
+import { stageField, type StageTools } from './open/fields';
+import { stageView, type StageView } from './stageView';
 import { accepterLine } from '@/lib/findings/labels';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { usesAreaFindings } from '@/lib/content/findingFields';
@@ -48,7 +50,7 @@ export {
   STATEMENT, SEALED_NOTE, NOT_RECORDED, NOT_RECORDED_AT_ISSUE, PROJECT_MARK, TYPED_MARK, NO_EVIDENCE, formatUtcDay, utcSecond,
 } from './copy';
 import {
-  DRAFT_PROJECT_MARK, NOT_RECORDED, NOT_RECORDED_AT_ISSUE, NOT_RECORDED_YET, NOT_SEALED, PERSONAL_DATA_DIFFERS_DRAFT, PERSONAL_DATA_DIFFERS_SEALED, PROJECT_MARK, TYPED_AT_ISSUE, TYPED_MARK, NO_EVIDENCE,
+  DRAFT_PROJECT_MARK, NOT_RECORDED, NOT_RECORDED_AT_ISSUE, NOT_RECORDED_YET, NOT_SEALED, PERSONAL_DATA_DIFFERS_DRAFT, PERSONAL_DATA_DIFFERS_SEALED, PROJECT_MARK, TYPED_AT_ISSUE, TYPED_MARK, NO_EVIDENCE, NONE,
 } from './copy';
 
 /** One decision version of a seal's manifest with the people, evidence and erasure marks of its row. */
@@ -60,6 +62,8 @@ export interface SealedDecision {
 }
 export interface SealedFinding {
   finding: FindingView; mitigations: MitigationVersionView[]; acceptedRisk: AcceptedRiskView | null; events: FindingEventView[];
+  /** Of a finding that somebody outside the team reported. A text is null where none was given and once it was erased. */
+  reported?: { by: string | null; how: string | null; on: CalendarDate | null };
 }
 /**
  * One line of an area finding as a seal holds it, from `/2` on: its raising version, and its
@@ -156,9 +160,9 @@ export type SealedSnapshot = DocumentSnapshot & {
 export const OTHER_COMPANIONS: Readonly<Record<string, string>> = { aiSystemType: 'aiSystemTypeOther', deploymentSector: 'deploymentSectorOther', datasetType: 'datasetTypeOther' };
 
 export type RowRef = { sourceTable: string; sourceId: string; field: string | null };
-export interface ResolvedPart { text: string | null; provenance: string; sources: RowRef[]; /** The stages it read, by `stageKey`. */ stageKeys: string[]; /** Decision versions whose extract this part printed. */ decisionIds: string[]; /** It says that something is not recorded, so the preview marks its field. */ gap?: true; /** The question its text speaks of, and whether the text begins with it. */ question?: { id: string; text: string; stands: boolean } }
+export interface ResolvedPart { text: string | null; provenance: string; sources: RowRef[]; /** The stages it read, by `stageKey`. */ stageKeys: string[]; /** Decision versions whose extract this part printed. */ decisionIds: string[]; /** It says that something is not recorded, so the preview marks its field. */ gap?: true; /** Its list is empty, and a field that holds nothing else is left out. */ omit?: true; /** The question its text speaks of, and whether the text begins with it. */ question?: { id: string; text: string; stands: boolean } }
 export type SourceResolver<K extends FieldSource['kind']> = (
-  source: Extract<FieldSource, { kind: K }>, snap: DocumentSnapshot, typed: Readonly<Record<string, string>>, entry: FieldMapEntry, seen: Map<string, string>,
+  source: Extract<FieldSource, { kind: K }>, snap: DocumentSnapshot, typed: Readonly<Record<string, string>>, entry: FieldMapEntry, seen: Map<string, string>, map?: Pick<FieldMap, 'fields'>,
 ) => ResolvedPart;
 
 const part = (p: Partial<ResolvedPart> = {}): ResolvedPart => ({ text: null, provenance: '', sources: [], stageKeys: [], decisionIds: [], ...p });
@@ -558,8 +562,6 @@ function typedPart(entry: FieldMapEntry, structured: 'ethics_approval' | undefin
 
 // Findings, mitigations, accepted risks ---------------------------------------------------------------------
 
-const NONE = 'None';
-
 /**
  * A risk area as a document prints it: its name, then its code; the code alone when no content read here names it.
  * The name comes from `namingContent` (a sealed stage's own content version), else from the running content.
@@ -688,7 +690,8 @@ function lineTexts(f: FindingView, sealed: SnapshotStage, layout: LoadedContent 
   const statusWord = (l: SealedLine): string =>
     (l.status === 'in_place' && l.answer === null && sealed.derived.has(l.questionId) ? GATE_DERIVED_NA : LINE_STATUS_WORD[l.status]);
   return own.filter(({ l }) => all || l.status === 'short').map(({ l, w }) => (all
-    ? areaLineText(l.questionId, raisedGap(l), l.answer, statusWord(l), TIER_WORD[w.tier])
+    // The answer to a question that stands on a newer finding is that finding's matter: beside this one it could read as settled.
+    ? areaLineText(l.questionId, raisedGap(l), l.status === 'moved' ? null : l.answer, statusWord(l), TIER_WORD[w.tier])
     : shortLineText(sealedGap(l, w, sealed, layout, snap))));
 }
 
@@ -942,12 +945,36 @@ function inAreas(f: FindingView, areas: readonly string[] | undefined, layout: L
   }
 }
 
+/** What a document prints below a finding's name: where it comes from, its area, what it says, its state and what closed it. `sources` takes the rows the text came from. */
+function findingBody(sf: SealedFinding, sealed: SnapshotStage, layout: LoadedContent | null, snap: DocumentSnapshot, o: { raisedOn: boolean; allLines: boolean }, sources: RowRef[]): string[] {
+  const f = sf.finding;
+  let head: string[];
+  switch (f.source) {
+    case 'area': case 'item':
+      head = [AREA_FINDING_SOURCE, riskAreaLine(f, f.riskArea, sealed, snap)];
+      break;
+    case 'shortfall': case 'team': {
+      const version = f.decisionVersionId === null ? undefined : [...sealed.decisions.values()].find((d) => d.row.id === f.decisionVersionId)?.row.versionNumber;
+      const origin = f.source === 'team' || f.questionId === null ? 'Raised by the team' : questionSource(f.questionId, version);
+      sources.push({ sourceTable: 'findings', sourceId: f.id, field: 'title' }, { sourceTable: 'findings', sourceId: f.id, field: 'description' });
+      const shortfall = f.source === 'shortfall' && f.questionId !== null;
+      // In the area layout an earlier finding is printed under its question's primary area in the layout content.
+      const area = earlierFindingArea(f, layout) ?? f.riskArea;
+      head = [`Source: ${origin}`, riskAreaLine(f, area, sealed, snap),
+        ...(f.description === null && shortfall ? [] : [`Description: ${textOf(snap, 'findings', f.id, 'description', f.description)}`])];
+      break;
+    }
+    default: return unknownFindingSource(f.source, 'findingBody');
+  }
+  return [...head, ...(o.raisedOn ? [`Raised on: ${formatUtcDay(f.raisedAt)}`] : []),
+    findingStatusLine(findingStateWord(sf, snap)), ...closingLines(sf, snap), ...(f.source === 'area' ? lineTexts(f, sealed, layout, snap, o.allLines) : [])];
+}
+
 function resolveFindings(source: Extract<FieldSource, { kind: 'findings' }>, snap: DocumentSnapshot): ResolvedPart {
   const sealed = stageSource(source.stage, snap);
   const gap = stageGap(snap, sealed);
   if (gap !== null || sealed === null) return part({ text: gap });
   if (source.filter === 'counts') return findingCounts(sealed, snap);
-  const versions = new Map([...sealed.decisions.values()].map((d) => [d.row.id, d.row.versionNumber]));
   const wanted = (state: FindingView['state']): boolean => {
     if (source.filter === 'open') return state === 'open';
     if (source.filter === 'closed_by_mitigation') return state === 'closed_mitigation';
@@ -959,30 +986,8 @@ function resolveFindings(source: Extract<FieldSource, { kind: 'findings' }>, sna
   // The mitigation plan prints every line of an area finding with its answer and tier; the cards its short lines only.
   const allLines = snap.documentType === 'mitigation_plan';
   const sources: RowRef[] = [];
-  const listing = items.length === 0 ? source.noneText ?? NONE : items.map((sf, i) => {
-    const f = sf.finding;
-    let head: string[];
-    switch (f.source) {
-      case 'area': case 'item':
-        head = [AREA_FINDING_SOURCE, riskAreaLine(f, f.riskArea, sealed, snap)];
-        break;
-      case 'shortfall': case 'team': {
-        const version = f.decisionVersionId === null ? undefined : versions.get(f.decisionVersionId);
-        const origin = f.source === 'team' || f.questionId === null ? 'Raised by the team' : questionSource(f.questionId, version);
-        sources.push({ sourceTable: 'findings', sourceId: f.id, field: 'title' }, { sourceTable: 'findings', sourceId: f.id, field: 'description' });
-        const shortfall = f.source === 'shortfall' && f.questionId !== null;
-        // In the area layout an earlier finding is printed under its question's primary area in the layout content.
-        const area = earlierFindingArea(f, layout) ?? f.riskArea;
-        head = [`Source: ${origin}`, riskAreaLine(f, area, sealed, snap),
-          ...(f.description === null && shortfall ? [] : [`Description: ${textOf(snap, 'findings', f.id, 'description', f.description)}`])];
-        break;
-      }
-      default: return unknownFindingSource(f.source, 'resolveFindings');
-    }
-    return [`${i + 1}. ${findingTitle(f, sealed, snap)}`, ...head,
-      ...(source.filter === 'open' ? [`Raised on: ${formatUtcDay(f.raisedAt)}`] : []),
-      findingStatusLine(findingStateWord(sf, snap)), ...closingLines(sf, snap), ...(f.source === 'area' ? lineTexts(f, sealed, layout, snap, allLines) : [])].join('\n');
-  }).join('\n\n');
+  const listing = items.length === 0 ? source.noneText ?? NONE : items.map((sf, i) =>
+    [`${i + 1}. ${findingTitle(sf.finding, sealed, snap)}`, ...findingBody(sf, sealed, layout, snap, { raisedOn: source.filter === 'open', allLines }, sources)].join('\n')).join('\n\n');
   const text = source.preface === undefined ? listing : `${source.preface}\n${listing}`;
   return part({ text, sources, stageKeys: [stageKey(sealed)] });
 }
@@ -1050,14 +1055,27 @@ function currentMitigations(sealed: SnapshotStage, snap: DocumentSnapshot): Reso
     // A closing record prints nothing here; its row stays a source of the document, as it was when it printed.
     for (const m of mitigations) if (isClosingRecord(m, snap)) sources.push({ sourceTable: 'mitigation_versions', sourceId: m.id, field: 'what' });
     const blocks = mitigations.filter((m) => !isClosingRecord(m, snap)).map((m, j) => {
-      const status = word(MITIGATION_STATUS_WORD, m.status, 'mitigation status');
       const late = isOverdue({ status: m.status, dueDate: m.dueDate }, finding.state, snap.today) ? ' (overdue)' : '';
       const [what, ...rest] = mitigationLines(m, sealed, snap, sources);
-      return [`Mitigation ${j + 1}: ${what}`, ...rest, `Status: ${status}${late}`].join('\n');
+      return [`Mitigation ${j + 1}: ${what}`, ...rest, `Status: ${word(MITIGATION_STATUS_WORD, m.status, 'mitigation status')}${late}`].join('\n');
     });
     return [`${i + 1}. ${findingTitle(finding, sealed, snap)}`, ...(blocks.length === 0 ? ['Mitigations: None'] : blocks)].join('\n');
   }).join('\n\n');
   return part({ text, sources, stageKeys: [stageKey(sealed)] });
+}
+
+/** What a done mitigation rests on: its closure note, and the evidence that it is done. `sources` takes the rows the text came from. */
+function doneLines(m: MitigationVersionView, snap: DocumentSnapshot, sources: RowRef[]): string[] {
+  const lines: string[] = [];
+  if (m.closureNote !== null || erasedAt(snap, 'mitigation_versions', m.id, 'closureNote') !== null) {
+    lines.push(`Closure note: ${textOf(snap, 'mitigation_versions', m.id, 'closureNote', m.closureNote)}`);
+    sources.push({ sourceTable: 'mitigation_versions', sourceId: m.id, field: 'closureNote' });
+  }
+  if (m.evidence.length > 0) {
+    lines.push(doneEvidenceLine(m.evidence.map((e) => evidenceItem(e, snap)).join('; ')));
+    sources.push(...evidenceRows(m.evidence));
+  }
+  return lines;
 }
 
 function resolveMitigations(source: Extract<FieldSource, { kind: 'mitigations' }>, snap: DocumentSnapshot): ResolvedPart {
@@ -1080,15 +1098,7 @@ function resolveMitigations(source: Extract<FieldSource, { kind: 'mitigations' }
     const [what, ...rest] = mitigationLines(m, sealed, snap, sources);
     const lines = [`${i + 1}. ${what}`, ...(plan ? [`Finding: ${findingTitle(finding, sealed, snap)}`] : []), ...rest];
     if (plan) sources.push(...titleSourceOf(finding));
-    if (m.closureNote !== null || erasedAt(snap, 'mitigation_versions', m.id, 'closureNote') !== null) {
-      lines.push(`Closure note: ${textOf(snap, 'mitigation_versions', m.id, 'closureNote', m.closureNote)}`);
-      sources.push({ sourceTable: 'mitigation_versions', sourceId: m.id, field: 'closureNote' });
-    }
-    if (m.evidence.length > 0) {
-      lines.push(doneEvidenceLine(m.evidence.map((e) => evidenceItem(e, snap)).join('; ')));
-      sources.push(...evidenceRows(m.evidence));
-    }
-    return lines.join('\n');
+    return [...lines, ...doneLines(m, snap, sources)].join('\n');
   }).join('\n\n');
   return part({ text, sources, stageKeys: [stageKey(sealed)] });
 }
@@ -1266,6 +1276,28 @@ function mappedControls(snap: DocumentSnapshot): ResolvedPart {
   if (c === null) return part({ text: CONTROLS_AFTER_APPROVAL, stageKeys: [stageKey(s)] });
   const sources: RowRef[] = [];
   const layout = layoutOf(s, snap);
+  const { coverageOf, controlsOf } = controlsIn(c, s, snap);
+  const listed = ({ finding }: SealedFinding) => {
+    if (finding.state !== 'open') return false;
+    switch (finding.source) {
+      case 'area': case 'item': return coverageOf(finding) !== 'no_open_line';
+      case 'team': case 'shortfall': return finding.riskArea !== null || finding.questionId !== null;
+      default: return unknownFindingSource(finding.source, 'mappedControls');
+    }
+  };
+  // In the area layout, in MP-03's order.
+  const open = s.findings.filter(listed);
+  const blocks = (layout === null ? open : inAreaOrder(open, s, layout)).map(({ finding }) => {
+    if (finding.source !== 'area') sources.push({ sourceTable: 'findings', sourceId: finding.id, field: 'title' });
+    return [findingTitle(finding, s, snap), ...controlsOf(finding)];
+  });
+  const text = blocks.length === 0 ? NONE : blocks.map((b, i) => [`${i + 1}. ${b[0]}`, ...b.slice(1)].join('\n')).join('\n\n');
+  return part({ text, sources, stageKeys: [stageKey(s)] });
+}
+
+/** What the framework suggests for the findings of a stage, by the controls of `c`: whether one covers a finding's open lines, and the two lines that say where from and which. */
+function controlsIn(c: LoadedContent, s: SnapshotStage, snap: DocumentSnapshot): { coverageOf: (f: FindingView) => ControlCoverage; controlsOf: (f: FindingView) => [place: string, controls: string] } {
+  const layout = layoutOf(s, snap);
   /** An area finding's lines as the content the controls come from reads them; none for the other findings. */
   const linesOf = (finding: SealedFinding['finding']): ShownLine[] => {
     if (finding.source !== 'area') return [];
@@ -1279,18 +1311,7 @@ function mappedControls(snap: DocumentSnapshot): ResolvedPart {
     return own.map((l) => shownLine(l, c));
   };
   const coverageOf = (finding: SealedFinding['finding']): ControlCoverage => controlCoverage(finding, c, linesOf(finding));
-  const listed = ({ finding }: SealedFinding) => {
-    if (finding.state !== 'open') return false;
-    switch (finding.source) {
-      case 'area': case 'item': return coverageOf(finding) !== 'no_open_line';
-      case 'team': case 'shortfall': return finding.riskArea !== null || finding.questionId !== null;
-      default: return unknownFindingSource(finding.source, 'mappedControls');
-    }
-  };
-  // In the area layout, in MP-03's order.
-  const open = s.findings.filter(listed);
-  const blocks = (layout === null ? open : inAreaOrder(open, s, layout)).map(({ finding }) => {
-    if (finding.source !== 'area') sources.push({ sourceTable: 'findings', sourceId: finding.id, field: 'title' });
+  const controlsOf = (finding: FindingView): [string, string] => {
     const leftOut = controlsLeftOut(finding, c, linesOf(finding));
     const names = (groups: ControlGroup[]) => withoutControls(groups, leftOut).flatMap((g) => g.controls.map((x) => `${x.control.id} ${x.control.name}`));
     const listOf = (xs: string[]) => (xs.length === 0 ? NONE : xs.join('; '));
@@ -1298,15 +1319,69 @@ function mappedControls(snap: DocumentSnapshot): ResolvedPart {
     const area = earlierFindingArea(finding, layout) ?? finding.riskArea;
     const controlsLine = (text: string) => (coverageOf(finding) === 'none_covered' ? FINDINGS_COPY.areas.noControlCovers : text);
     if (area !== null) {
-      return [findingTitle(finding, s, snap), riskAreaLine(finding, area, s, snap), controlsLine(`Controls: ${listOf(names(controlsForArea(c, area)))}`)];
+      return [riskAreaLine(finding, area, s, snap), controlsLine(`Controls: ${listOf(names(controlsForArea(c, area)))}`)];
     }
     const q = finding.questionId as string;
     const { first, rest } = controlsForQuestion(c, q, []);
     const areas = questionAreaIds(c, q).map((a) => areaText(snap, a, s));
-    return [findingTitle(finding, s, snap), `Risk areas of question ${q}: ${listOf(areas)}`, controlsLine(`Controls: ${listOf(names([...first, ...rest]))}`)];
-  });
-  const text = blocks.length === 0 ? NONE : blocks.map((b, i) => [`${i + 1}. ${b[0]}`, ...b.slice(1)].join('\n')).join('\n\n');
-  return part({ text, sources, stageKeys: [stageKey(s)] });
+    return [`Risk areas of question ${q}: ${listOf(areas)}`, controlsLine(`Controls: ${listOf(names([...first, ...rest]))}`)];
+  };
+  return { coverageOf, controlsOf };
+}
+
+// The lists of open questions and decisions -------------------------------------------------------------------
+
+/** What `stageField` borrows of the document it stands in. `map`: the document's layout, for a pointer from one of its fields to another. */
+function stageTools(s: SnapshotStage, view: StageView, snap: DocumentSnapshot, map: Pick<FieldMap, 'fields'>, stage: SourceStage): StageTools {
+  const layout = layoutOf(s, snap);
+  const c = controlsContent(snap);
+  const controls = c === null ? null : controlsIn(c, s, snap);
+  const areas = [...(layout?.areas.keys() ?? [])];
+  const fieldOf = (show: StageShow): string | null => map.fields.find((e) => e.sources.some((x) => x.kind === 'stage' && x.show === show && x.stage === stage))?.fieldId ?? null;
+  return {
+    evidence: (e) => evidenceItem(e, snap),
+    text: (table, id, field, value) => (value === null && erasedAt(snap, table, id, field) === null ? null : textOf(snap, table, id, field, value)),
+    see: (questionId) => {
+      const problem = view.questions.find((q) => q.questionId === questionId && q.type === 'concern');
+      if (problem === undefined) return null;
+      const open = view.findings.some((f) => f.id === problem.findingId && f.state === 'open');
+      return fieldOf(problem.over !== null ? (open ? 'open' : 'closed') : problem.state === 'accepted' ? 'accepted' : 'open');
+    },
+    limitField: fieldOf('limits'), madeOn: snap.provenance.kind === 'sealed' ? snap.today : null, fieldOf,
+    title: ({ finding }) => findingTitle(finding, s, snap), titleSources: ({ finding }) => titleSourceOf(finding),
+    olderBody: (sf) => { const sources: RowRef[] = []; return { lines: findingBody(sf, s, layout, snap, { raisedOn: true, allLines: true }, sources), sources }; },
+    controls: ({ finding }) => {
+      if (controls === null) return null;
+      if (finding.source === 'area' || finding.source === 'item' ? controls.coverageOf(finding) === 'no_open_line' : finding.riskArea === null && finding.questionId === null) return null;
+      return controls.controlsOf(finding)[1];
+    },
+    controlsLater: controls === null ? CONTROLS_AFTER_APPROVAL : null,
+    mitigations: ({ finding, mitigations }) => mitigations.filter((m) => !isClosingRecord(m, snap)).map((m, i) => {
+      const [status, overdue] = [word(MITIGATION_STATUS_WORD, m.status, 'mitigation status'), isOverdue({ status: m.status, dueDate: m.dueDate }, finding.state, snap.today)];
+      const [text, rests]: [RowRef[], RowRef[]] = [[], []];
+      const [what, ...rest] = mitigationLines(m, s, snap, text);
+      const done = m.status === 'done' ? doneLines(m, snap, rests) : [];
+      return { m, what, status, overdue, whole: { lines: [`Mitigation ${i + 1}: ${what}`, ...rest, `Status: ${status}${overdue ? ' (overdue)' : ''}`], sources: text }, done: { lines: done, sources: rests }, source: text };
+    }),
+    notApplicable: () => { const p = notApplicableList(snap); return p.text === null || p.text === NONE ? null : { lines: p.text.split('\n'), sources: p.sources }; },
+    areaPlace: (id) => (id === null || !areas.includes(id) ? areas.length : areas.indexOf(id)),
+    tierOf: ({ source, sealed: { finding }, questions }) => {
+      const held = source === 'item' ? questions.map((q) => q.questionId) : source === 'area' ? s.lines.filter((l) => l.areaFindingId === finding.id).map((l) => l.questionId) : finding.questionId === null ? [] : [finding.questionId];
+      const asked = [...new Set(held)].filter((id) => layout?.questions.has(id));
+      return layout === null || asked.length === 0 ? null : areaTier(asked, layout);
+    },
+  };
+}
+
+function stagePart(source: Extract<FieldSource, { kind: 'stage' }>, snap: DocumentSnapshot, map: Pick<FieldMap, 'fields'>): ResolvedPart {
+  const s = stageSource(source.stage, snap);
+  const gap = stageGap(snap, s);
+  // An empty draft still has its numbers, its unanswered questions and what nobody recorded: only a stage with no seal has nothing to say.
+  if (s === null) return part({ text: gap });
+  const view = stageView(s);
+  if (view === null) throw new Error(`documents: a field shows the open questions of the ${s.stage} stage, whose record holds none`);
+  const { lines, sources, omit } = stageField(source.show, s, view, 'sinceSeal' in snap ? (snap as SealedSnapshot).sinceSeal ?? null : null, stageTools(s, view, snap, map, source.stage));
+  return part({ text: lines.length === 0 ? null : lines.join('\n'), sources, stageKeys: [stageKey(s)], ...(omit === true && { omit: true as const }) });
 }
 
 export const SOURCE_RESOLVERS: { [K in FieldSource['kind']]: SourceResolver<K> } = {
@@ -1325,6 +1400,7 @@ export const SOURCE_RESOLVERS: { [K in FieldSource['kind']]: SourceResolver<K> }
   accepted_risks: (s, snap) => resolveAcceptedRisks(s, snap),
   meta: (s, snap) => resolveMeta(s, snap),
   mapping: (_s, snap) => mappedControls(snap),
+  stage: (s, snap, _typed, _entry, _seen, map) => stagePart(s, snap, map ?? { fields: [] }),
 };
 
 // resolveFields ------------------------------------------------------------------------------------------------
@@ -1372,7 +1448,7 @@ export function resolveFields(map: FieldMap, snap: DocumentSnapshot, typed: Read
   const values: Readonly<Record<string, string>> = draft ? {} : typed;
   const seen = firstFields(map);
 
-  const parts = map.fields.map((e) => e.sources.map((s) => (isDeferred(s) ? null : SOURCE_RESOLVERS[s.kind as 'record'](s as never, snap, values, e, seen))));
+  const parts = map.fields.map((e) => e.sources.map((s) => (isDeferred(s) ? null : SOURCE_RESOLVERS[s.kind as 'record'](s as never, snap, values, e, seen, map))));
   const typedAdditions = map.fields.map((e) => (e.typedAddition ? typedPart(e, undefined, values) : null));
 
   const usedStages = new Set(parts.flat().flatMap((p) => p?.stageKeys ?? []));
@@ -1384,8 +1460,9 @@ export function resolveFields(map: FieldMap, snap: DocumentSnapshot, typed: Read
 
   const sources = new Map<string, RowRef>();
   const incomplete = new Set<string>();   // fields with a gap the preview marks (FR-DOC-08): see the rules below
-  const fields: ResolvedField[] = map.fields.map((e, i) => {
+  const fields: ResolvedField[] = map.fields.flatMap((e, i) => {
     const own = parts[i] as ResolvedPart[];
+    if (own.length > 0 && own.every((p) => p.omit === true)) return [];
     const addition = typedAdditions[i];
     const all = [...own, ...(addition === null ? [] : [addition])];
     // Each part with the source it came from; the typed addition is a typed part after the map's sources.

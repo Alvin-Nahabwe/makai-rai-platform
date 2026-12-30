@@ -14,7 +14,7 @@ import { addProject, buildOrg, ctxFor, type OrgFixture } from '../helpers/record
 /** The sentences that every document prints about an open question or a decision (FR-DOC-01), over the histories of `paperHistories.ts`. */
 let fx: OrgFixture;
 let p: string;
-const paper: Paper = { evidence: (e) => `file ${e.fileName}`, see: (q) => (q.type === 'concern' ? 'MP-03' : null), limitField: 'MP-13', madeOn: null, text: (_table, _id, _field, value) => value };
+const paper: Paper = { evidence: (e) => `file ${e.fileName}`, see: () => 'MP-03', limitField: 'MP-13', madeOn: null, text: (_table, _id, _field, value) => value };
 const today = () => formatDay(new Date(), PLATFORM_ZONE);
 const twoDaysAgo = () => formatDay(new Date(Date.now() - 2 * 86_400_000).toISOString().slice(0, 10));
 const read = async (stage: 'pre-processing' | 'in-processing' | 'post-processing'): Promise<StageView> => {
@@ -28,7 +28,7 @@ const OWNER = () => `${fx.members.owner.name}, Owner in the organisation at the 
 const SAW = 'What the comparison showed: The team saw a difference that concerns it.';
 const HELD = ['This version does not ask what would have concerned the team.', 'This version does not ask which groups were compared.'];
 const DUE = () => `Counts as open since ${today()}, when the project form gave the stage "Testing".`;
-const PROBLEM = () => ['The check of Q-PP-04 found a problem. (Q-PP-04). Good practice.', `The team reported this problem on ${today()}.`, SAW, ...HELD];
+const PROBLEM = () => ['The check of Q-PP-04 found a problem (Q-PP-04). Good practice.', `The team reported this problem on ${today()}.`, SAW, ...HELD];
 const ACCEPTED = () => [
   'Accepted as a risk until 30 Jun 2099.', 'Affected if it goes wrong: other people.',
   'Accepted for them by: Head of the clinic, for The patients of the clinic, on 1 Dec 2026. This is the team\'s own entry. The platform does not record whether that person saw it.',
@@ -40,7 +40,7 @@ beforeEach(async () => { await resetDb(); await publishFixtureContent('0.0.8-fix
 
 describe('an open question', () => {
   it('that nobody examined, raised after it was due', async () => {
-    expect(await block('a check not made')).toEqual(['Not known yet: the outcome of Q-PP-04. (Q-PP-04). Good practice.', `Answer: "Not yet", on ${today()}.`]);
+    expect(await block('a check not made')).toEqual(['Not known yet: the outcome of Q-PP-04 (Q-PP-04). Good practice.', `Answer: "Not yet", on ${today()}.`]);
   });
   it('a problem prints its report, whatever was answered after it', async () => {
     expect(await block('a problem found')).toEqual(PROBLEM());
@@ -63,7 +63,7 @@ describe('an open question', () => {
     expect(questionLines(earlier, paper).lines[1]).toBe(`The team reported this problem on 6 Nov 2026, and again on ${today()}.`);
   });
   it('a check answered "Yes" with no result', async () => {
-    expect(await block('"Not yet", then "Yes" with no result')).toEqual(['Not known yet: the outcome of Q-PP-04. (Q-PP-04). Good practice.', `Answer: "Done", on ${today()}.`, 'Result: not recorded.']);
+    expect(await block('"Not yet", then "Yes" with no result')).toEqual(['Not known yet: the outcome of Q-PP-04 (Q-PP-04). Good practice.', `Answer: "Done", on ${today()}.`, 'Result: not recorded.']);
   });
   it('says since when it is due, by what the project form said', async () => {
     await stageIs(fx, p, 'concept');

@@ -19,6 +19,8 @@ export const SEALED_NOTE = 'The platform keeps this seal. No outside body has ti
  */
 export const sealedNote = (count: number): string =>
   (count === 1 ? SEALED_NOTE : 'The platform keeps the seals this document is made from. No outside body has time-stamped them.');
+/** A list with nothing in it. */
+export const NONE = 'None';
 export const NOT_RECORDED = 'Not recorded';                                           // FR-DOC-02, D1
 export const NOT_RECORDED_AT_ISSUE = 'Not recorded: this stage had no seal when the document was issued'; // FR-DOC-05, D3
 

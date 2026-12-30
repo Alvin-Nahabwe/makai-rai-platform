@@ -1,0 +1,214 @@
+import { randomUUID } from 'node:crypto';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { draftSnapshot, issueDocument, readDocumentSnapshot, readDraftRecord } from '@/lib/data/documents';
+import { requestDigest } from '@/lib/data/idempotency';
+import { sealStageReview } from '@/lib/data/seals';
+import { withOrg } from '@/lib/data/tenant';
+import { loadFieldMapOf } from '@/lib/documents/fieldMaps';
+import { resolveFields } from '@/lib/documents/resolve';
+import { stageView, type OpenQuestion } from '@/lib/documents/stageView';
+import { formatDay } from '@/lib/format/dates';
+import { PLATFORM_ZONE } from '@/lib/format/zone';
+import type { Stage } from '@/types/record';
+import { useFixtureContent as publishFixtureContent } from '../helpers/content';
+import { resetDb, testDb } from '../helpers/db';
+import { answer, decide, gate, stageIs } from '../helpers/itemSave';
+import { HISTORIES, Q } from '../helpers/paperHistories';
+import { addEvidence, addFinding, addMitigationVersion, addProject, addStageReview, buildOrg, ctxFor, type OrgFixture } from '../helpers/recordFixture';
+
+/** The mitigation plan of a stage whose questions stand on the list one by one (FR-DOC-01, FR-DOC-02): what is open first, then what was decided. */
+let fx: OrgFixture;
+let p: string;
+const owner = () => ({ userId: fx.members.owner.userId, role: 'owner' as const });
+const today = () => formatDay(new Date(), PLATFORM_ZONE);
+type Plan = Record<string, string>;
+const textOf = (r: ReturnType<typeof resolveFields>): Plan => Object.fromEntries(r.fields.map((f) => [f.fieldId, f.text ?? '']));
+async function draft(stage: Stage) {
+  const record = await withOrg(ctxFor(fx, 'owner'), (tx) => readDraftRecord(tx, p, owner()), { isolationLevel: 'RepeatableRead' });
+  const snap = draftSnapshot(record, 'mitigation_plan', stage);
+  const resolved = resolveFields(loadFieldMapOf('mitigation_plan', snap.chosen.manifest.content.semver), snap, {});
+  return { snap, view: stageView(snap.chosen)!, resolved, plan: textOf(resolved) };
+}
+async function seal(stage: Stage) {
+  const { id: reviewId } = await addStageReview(fx, p, { stage });
+  const b = { requestId: randomUUID(), reviewId };
+  const { value } = await sealStageReview(ctxFor(fx, 'owner'), owner(), { ...b, projectId: p }, requestDigest(b));
+  return { reviewId, sealId: value.id };
+}
+async function sealed(s: { reviewId: string; sealId: string }) {
+  const snap = await withOrg(ctxFor(fx, 'owner'), (tx) => readDocumentSnapshot(tx, { projectId: p, ...s, documentType: 'mitigation_plan' }), { isolationLevel: 'RepeatableRead' });
+  return textOf(resolveFields(loadFieldMapOf('mitigation_plan', snap.chosen.manifest.content.semver), snap, {}));
+}
+/** The fields that hold a question's block: its sentence with its code. */
+const placesOf = (plan: Plan, q: Pick<OpenQuestion, 'sentence' | 'questionId'>): string[] => Object.keys(plan).filter((f) => plan[f].includes(`${q.sentence.replace(/\.$/, '')} (${q.questionId}).`));
+const PLACE = { open: 'MP-03', later: 'MP-11', accepted: 'MP-06', exception: 'MP-12', not_examining: 'MP-16' } as const;
+
+beforeEach(async () => { await resetDb(); await publishFixtureContent('0.0.8-fixture'); fx = await buildOrg(); p = (await addProject(fx)).id; });
+
+describe('every history has each of its questions and findings in one place', () => {
+  it.each(HISTORIES.map((h) => [h.name, h] as const))('%s', async (_name, h) => {
+    await h.run(fx, p);
+    const { view, plan, resolved } = await draft(h.stage);
+    const open = new Set(view.findings.filter((f) => f.state === 'open').map((f) => f.id));
+    for (const q of view.questions) {
+      // A closed question stands under its finding: with the open ones while the finding is open. One that is not done any more is a question that does not apply.
+      const place = q.over !== null ? (q.over.why === 'no_longer' ? 'MP-08' : open.has(q.findingId) ? 'MP-03' : 'MP-05') : PLACE[q.state as keyof typeof PLACE];
+      expect([q.questionId, q.type, placesOf(plan, q)]).toEqual([q.questionId, q.type, [place]]);
+      if (q.over === null && q.type === 'concern') expect(plan[place]).toContain('The team reported this problem on ');
+      if (q.over === null && q.type === 'concern') expect(plan['MP-05']).not.toMatch(new RegExp(`${q.questionId}[^\\n]*\\nSettled`));
+    }
+    for (const id of view.limits.keys()) expect(plan['MP-13']).toContain(`${id}: `);
+    expect('MP-13' in plan).toBe(view.limits.size > 0);
+    expect('MP-12' in plan).toBe(view.questions.some((q) => q.state === 'exception'));
+    expect('MP-16' in plan).toBe(view.questions.some((q) => q.state === 'not_examining'));
+    for (const c of view.toConfirm) expect(plan['MP-15']).toContain(`${c.questionId}: `);
+    for (const q of view.unanswered.now) expect(plan['MP-14']).toContain(`${q.id}: ${q.text}`);
+    for (const q of [...view.unanswered.later, ...view.unanswered.noMoment]) expect(plan['MP-07']).toContain(`${q.id}: ${q.text}`);
+    expect(Object.values(plan).join('\n')).not.toMatch(/undefined|null|\[object|NaN/);
+    // Whatever a person typed and the plan prints can be erased from it.
+    const erasable = new Set(resolved.sources.map((x) => `${x.sourceTable} ${x.field}`));
+    if (view.questions.some((q) => q.decision !== null || q.over?.why === 'by_mistake' || q.over?.why === 'no_longer') || view.limits.size > 0) expect(erasable).toContain('item_decisions texts');
+  });
+
+  it('says the same from a seal as from a draft of the same moment, but for the seal itself', async () => {
+    await stageIs(fx, p, 'testing');
+    await answer(fx, p, Q.check, { status: 'done', result: 'concern' });
+    await answer(fx, p, Q.rule, { status: 'not_yet' });
+    const a = await draft('pre-processing');
+    const b = await sealed(await seal('pre-processing'));
+    const { 'MP-01': _r, 'MP-09': _n, 'MP-10': _s, ...own } = a.plan;
+    expect(b).toMatchObject(own);
+    expect(Object.keys(b)).toEqual(Object.keys(a.plan));
+  });
+});
+
+describe('what is open', () => {
+  it('stands under its heading, problems first, with the work and the controls that fit it', async () => {
+    await stageIs(fx, p, 'testing');
+    await answer(fx, p, Q.general, { status: 'partly' });
+    await answer(fx, p, Q.rule, { status: 'not_yet' });
+    await answer(fx, p, Q.check, { status: 'done', result: 'concern' });
+    const finding = (await testDb.findingLine.findFirstOrThrow({ where: { projectId: p, questionId: Q.check } })).areaFindingId;
+    await addMitigationVersion(fx, finding, { status: 'planned', owner: 'assessor', dueDate: '2026-01-15', heldBy: 'The hospital', askedOn: '2025-12-01' });
+    const { plan } = await draft('pre-processing');
+    const lines = plan['MP-03'].split('\n');
+    const at = (l: string) => { const i = lines.indexOf(l); if (i < 0) throw new Error(`no line "${l}" in\n${plan['MP-03']}`); return i; };
+    expect(at('Problems found')).toBe(0);
+    expect(lines[1]).toBe('The team reported each of these after a check, and no clean check stands since. The framework has no control for them yet.');
+    expect(at('Problems found')).toBeLessThan(at('Not settled yet'));
+    expect(at('Not settled yet')).toBeLessThan(at('Not finished'));
+    expect(lines[at('1. The check of Q-PP-04 found a problem (Q-PP-04). Good practice.') + 1]).toBe(`The team reported this problem on ${today()}.`);
+    expect(at('Depends on: The hospital, asked on 1 Dec 2025')).toBeGreaterThan(at('Due: 15 Jan 2026'));
+    expect(at('Status: Planned (overdue)')).toBeLessThan(at('Not settled yet'));
+    expect(plan['MP-03']).not.toContain('Not in place');
+    expect(plan).not.toHaveProperty('MP-04');
+  });
+  it('says plainly that no problem is open, and that some were accepted', async () => {
+    expect((await draft('pre-processing')).plan['MP-03']).toBe('No open finding is recorded.');
+    await stageIs(fx, p, 'testing');
+    await answer(fx, p, Q.check, { status: 'done', result: 'concern' });
+    await decide(fx, p, Q.check, 'accepted');
+    expect((await draft('pre-processing')).plan['MP-03']).toBe('No open finding is recorded.\n1 problem is accepted as a risk: see MP-06.');
+    await answer(fx, p, Q.rule, { status: 'not_yet' });
+    expect((await draft('pre-processing')).plan['MP-03'].split('\n').slice(0, 3)).toEqual(['No open problem is recorded.', '1 problem is accepted as a risk: see MP-06.', '']);
+  });
+  it('names the work that is done, and that the question was not answered again', async () => {
+    const h = HISTORIES.find((x) => x.name === 'a problem, work done and confirmed by nobody')!;
+    await h.run(fx, p);
+    const { plan } = await draft('pre-processing');
+    expect(plan['MP-03']).toContain('Status: Done\nNot confirmed by a second person.\nQ-PP-04: no new check since, so the problem is still open.');
+  });
+  it('a finding raised by hand from a report names who, how and when, each only where it was given', async () => {
+    await addFinding(fx, p, { stage: 'pre-processing', source: 'team', riskArea: 'PP-01' });
+    const f = await testDb.finding.findFirstOrThrow({ where: { projectId: p } });
+    const { withTriggersDisabled } = await import('../helpers/triggers');
+    await withTriggersDisabled('findings', () => testDb.finding.update({ where: { id: f.id }, data: { reportedBy: 'A nurse', reportedHow: 'By phone', reportedOn: new Date('2026-12-03') } }));
+    const { plan, resolved } = await draft('pre-processing');
+    expect(plan['MP-03']).toContain('Raised by the team\nThe team wrote these down itself.');
+    expect(plan['MP-03']).toContain('Reported from outside the team, by A nurse. How it reached the team: By phone. Day it reached the team: 3 Dec 2026.');
+    expect(resolved.sources).toEqual(expect.arrayContaining([{ sourceTable: 'findings', sourceId: f.id, field: 'reportedBy' }, { sourceTable: 'findings', sourceId: f.id, field: 'reportedHow' }]));
+  });
+});
+
+describe('the numbers and the facts beneath them', () => {
+  it('counts findings, questions, what should be answered by now, what waits, and the checks with a result', async () => {
+    await stageIs(fx, p, 'testing');
+    await answer(fx, p, Q.check, { status: 'done', result: 'concern' });
+    await answer(fx, p, Q.check2, { status: 'done' });
+    await answer(fx, p, Q.rule, { status: 'not_yet' });
+    await decide(fx, p, Q.rule, 'exception');
+    const { plan, view } = await draft('pre-processing');
+    const lines = plan['MP-02'].split('\n');
+    expect(lines[0]).toBe('1 open finding, 1 open question.');
+    expect(lines[1]).toBe(`Besides these, ${view.unanswered.now.length} questions that should be answered by now have no answer.`);
+    expect(lines).toContain('2 answers are to confirm.');
+    expect(lines.find((l) => l.startsWith('Of the '))).toMatch(/^Of the \d+ questions in this stage that ask what a check showed, 1 has a result recorded\.$/);
+    expect(lines).toContain('Under an exception: 1.');
+    expect(plan['MP-02']).not.toMatch(/Accepted as a risk|not to examine/);
+    expect(lines).toContain('Since version 5.4.0 of the questions, findings are sorted by what is the matter. Do not compare their number with an older plan.');
+    expect(lines.at(-1)).toMatch(/^Mitigations planned: 0/);
+  });
+  it('names the stage of the project, and what changed after the seal', async () => {
+    await stageIs(fx, p, 'testing');
+    await answer(fx, p, Q.check, { status: 'done', result: 'concern' });
+    const first = await seal('pre-processing');
+    expect((await sealed(first))['MP-01'].split('\n').slice(1)).toEqual(['Development stage: Testing, from the project form. Nobody recorded since when.', 'Data collection: not stated.']);
+    await stageIs(fx, p, 'deployed');
+    await stageIs(fx, p, 'development');
+    await seal('pre-processing');
+    const after = (await sealed(first))['MP-01'].split('\n').slice(3);
+    expect(after).toEqual([
+      `This document shows the record as it was sealed on ${today()}. Since ${today()} the project form gives the stage "Development".`,
+      `The system came into use on ${today()}, after the seal. Decisions that held only until then have ended.`,
+      `A newer seal of this stage exists, made on ${today()}.`,
+    ]);
+  });
+});
+
+describe('what was decided, and what is to confirm', () => {
+  it('names in one line what nobody recorded, and leaves out the fields that would be empty', async () => {
+    const { plan } = await draft('pre-processing');
+    expect(plan['MP-15']).toBe('No answer is to confirm.\nIn this stage nobody recorded an exception or a waiver, a check that the team decided not to make, or something that cannot be found out.');
+    expect(plan['MP-06']).toBe('None');
+    expect(Object.keys(plan)).not.toEqual(expect.arrayContaining(['MP-12']));
+  });
+  it('counts a decision that has ended as one that was recorded', async () => {
+    await HISTORIES.find((x) => x.name === 'a waiver ended by hand')!.run(fx, p);
+    const { plan } = await draft('pre-processing');
+    expect(plan['MP-15'].split('\n').at(-1)).toBe('In this stage nobody recorded a check that the team decided not to make, or something that cannot be found out.');
+  });
+  it('an accepted problem keeps its report, its reason and the work on it', async () => {
+    await stageIs(fx, p, 'testing');
+    await answer(fx, p, Q.check, { status: 'done', result: 'concern' });
+    await decide(fx, p, Q.check, 'accepted');
+    const finding = (await testDb.findingLine.findFirstOrThrow({ where: { projectId: p, questionId: Q.check } })).areaFindingId;
+    await addMitigationVersion(fx, finding, { status: 'done', owner: 'assessor', dueDate: '2026-12-20', evidenceIds: [(await addEvidence(fx, p, { kind: 'file' })).id] });
+    const text = (await draft('pre-processing')).plan['MP-06'];
+    expect(text).toMatch(/^1\. The check of Q-PP-04 found a problem \(Q-PP-04\)\. Good practice\.\nThe team reported this problem on /);
+    expect(text).toContain('Accepted as a risk until 30 Jun 2099.');
+    expect(text).toMatch(/\nMitigation: .*, Done\.\nNot confirmed by a second person\./);
+  });
+});
+
+it('an older finding does not repeat the answer to a question that stands on a newer one', async () => {
+  await HISTORIES.find((x) => x.name === 'older, accepted, one question on a newer finding')!.run(fx, p);
+  const { plan } = await draft('pre-processing');
+  expect(plan['MP-06']).toMatch(/Question Q-PP-04, answer in this record: Moved to a newer finding\./);
+  expect(plan['MP-03']).toContain('The check of Q-PP-04 found a problem (Q-PP-04).');
+});
+
+it('the whole plan can be issued and stored', async () => {
+  await stageIs(fx, p, 'testing');
+  await gate(fx, p, 'yes');
+  await answer(fx, p, Q.check, { status: 'done', result: 'concern' });
+  await decide(fx, p, Q.check, 'accepted');
+  await answer(fx, p, Q.duty, { status: 'not_yet', waived: true });
+  const s = await seal('pre-processing');
+  const b = { requestId: randomUUID(), sealId: s.sealId, documentType: 'mitigation_plan' as const, typedFields: {} };
+  const { value } = await issueDocument(ctxFor(fx, 'owner'), owner(), { ...b, projectId: p, reviewId: s.reviewId }, requestDigest({ path: { id: p, reviewId: s.reviewId }, body: b }));
+  const text = (await testDb.issuedDocument.findUniqueOrThrow({ where: { id: value.id } })).plainText!;
+  expect(text).toContain('Under a waiver, with no last day.');
+  expect(text).toContain('Accepted as a risk until 30 Jun 2099.');
+  const sources = await testDb.issuedDocumentSource.findMany({ where: { documentId: value.id, sourceTable: 'item_decisions' } });
+  expect(sources).toHaveLength(2);
+});

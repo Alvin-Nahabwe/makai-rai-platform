@@ -34,7 +34,7 @@ import { contentWithFieldMaps } from '@/lib/documents/fieldMaps';
 import { firstFields } from '@/lib/documents/resolve';
 import { PROJECT_FORM_COPY } from '@/lib/project/form/copy';
 import { ANSWER_KEYS, type AnswerPart, type LoadedContent, type QuestionText } from '@/types/content';
-import type { FieldMap, FieldMapEntry, FieldSource, RecordPart, SourceStage } from '@/types/documents';
+import type { FieldMap, FieldMapEntry, FieldSource, RecordPart, SourceStage, StageShow } from '@/types/documents';
 import { DOCUMENT_TYPES, type Stage } from '@/types/record';
 
 import {
@@ -393,6 +393,15 @@ const FINDING_WORDS = { all: 'every finding, withdrawn ones too', open: 'the ope
 const META_WORDS = { seals: 'the seals the document was made from: who sealed, the number and the date', deciders: 'the names or roles of those who made the decisions printed above',
   no_decision: 'the questions of the stage that have no decision', not_applicable: 'the questions of the stage recorded as not applicable, each with its reason', review: 'the stage and the name of the review, with whom it was prepared for' } as const;
 
+const SHOW_WORDS: Readonly<Record<StageShow, string>> = {
+  facts: 'what the project form says of the development stage and data collection, and what changed after the seal', numbers: 'how many findings and questions are open, not due yet, to confirm or decided',
+  open: 'the open findings under what is the matter, each with its questions, its actions and the controls that fit it', due: 'the questions with no answer that should have one by now',
+  accepted: 'the risks that were accepted, of questions and of whole findings', exceptions: 'the exceptions and waivers that cover everything; the field is left out when there is none',
+  not_examining: 'the checks that the team decided not to make; the field is left out when there is none', limits: 'what the team recorded that it cannot find out any more; the field is left out when there is none',
+  to_confirm: 'the answers with no result, record or letter behind them, and what nobody recorded in the stage', later: 'the open questions whose moment has not come', closed: 'the closed findings, with what closed each question',
+  unanswered: 'the other questions with no answer: not due yet, or with no set moment', not_applicable: 'the questions answered "Not applicable", and those that no longer apply, each with its reason',
+};
+
 /**
  * What a document prints for one source of a field, in words, by the rules of the resolver (lib/documents/resolve.ts): an answer that
  * several fields read prints whole in the first and the others only point to it, and an answer always prints its question and evidence.
@@ -424,6 +433,7 @@ export function sourceWords(s: FieldSource, entry: FieldMapEntry, map: Pick<Fiel
     case 'typed': return s.structured === undefined ? 'what the team types when it makes the document' : 'the ethics review as the team types it when it makes the document: its state, the committee, the reference, the date, and why and by whom none was needed';
     case 'meta': return META_WORDS[s.item] ?? s.item;
     case 'mapping': return 'the controls that the framework suggests for each open finding';
+    case 'stage': return `${SHOW_WORDS[s.show]} (${stageOf(s.stage)})`;
   }
 }
 

@@ -65,7 +65,9 @@ const SEAL_SELECT = {
 } satisfies Prisma.SealSelect;
 
 type SealRow = Prisma.SealGetPayload<{ select: typeof SEAL_SELECT }>;
-type FindingRow = Prisma.FindingGetPayload<{ select: typeof FINDING_SELECT }>;
+/** What a document reads of a finding: its row, and who outside the team reported it. */
+const DOCUMENT_FINDING = { ...FINDING_SELECT, reportedBy: true, reportedHow: true, reportedOn: true } satisfies Prisma.FindingSelect;
+type FindingRow = Prisma.FindingGetPayload<{ select: typeof DOCUMENT_FINDING }>;
 type EventRow = Prisma.FindingEventGetPayload<{ select: typeof EVENT_SELECT }>;
 type MitigationRow = Prisma.MitigationVersionGetPayload<{ select: typeof MITIGATION_SELECT }>;
 /** The confirmations of actions that a manifest holds; the formats before the third have none. */
@@ -137,7 +139,7 @@ async function readRawStage(tx: TenantTx, stage: Stage, origin: StageOrigin, man
   const decisionIds = manifest.decisions.flatMap((d) => ('id' in d ? [d.id] : []));
   const [decisions, findings, events, mitigations, risks] = [
     await tx.decisionVersion.findMany({ where: { id: { in: decisionIds } }, select: ANSWER_SELECT, orderBy: { questionId: 'asc' } }),
-    await tx.finding.findMany({ where: { id: { in: [...ids.findings] } }, select: FINDING_SELECT, orderBy: [{ raisedAt: 'asc' }, { id: 'asc' }] }),
+    await tx.finding.findMany({ where: { id: { in: [...ids.findings] } }, select: DOCUMENT_FINDING, orderBy: [{ raisedAt: 'asc' }, { id: 'asc' }] }),
     await tx.findingEvent.findMany({ where: { id: { in: [...ids.findingEvents] } }, select: EVENT_SELECT, orderBy: { findingSeq: 'asc' } }),
     await tx.mitigationVersion.findMany({ where: { id: { in: [...ids.mitigationVersions] } }, select: MITIGATION_SELECT, orderBy: { findingSeq: 'asc' } }),
     await tx.acceptedRisk.findMany({ where: { id: { in: [...ids.acceptedRisks] } }, select: RISK_SELECT, orderBy: [{ findingId: 'asc' }, { findingSeq: 'asc' }] }),
@@ -285,7 +287,9 @@ async function hydrateStages(tx: TenantTx, raw: ReadonlyMap<Stage, RawStage>, to
           id: x.id, findingId: x.findingId, kind: x.kind as FindingEventView['kind'], eventCode: x.eventCode, reason: x.reason,
           by: person(x.id, x.byId), at: x.at.toISOString(), findingSeq: x.findingSeq,
         }));
-        return { finding: view, mitigations, acceptedRisk, events };
+        const gone = erasedFindings.get(f.id);
+        const reported = f.reportedBy !== null || f.reportedHow !== null || f.reportedOn !== null || gone?.has('reportedBy') === true || gone?.has('reportedHow') === true;
+        return { finding: view, mitigations, acceptedRisk, events, ...(reported && { reported: { by: f.reportedBy, how: f.reportedHow, on: f.reportedOn === null ? null : day(f.reportedOn) } }) };
       });
 
     const enteredByPeople = new Set([...decisions.values()].map((d) => d.row.enteredById)).size;
