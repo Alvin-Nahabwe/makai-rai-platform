@@ -77,10 +77,10 @@ export async function readOldFacts(tx: TenantTx, findings: readonly OldFinding[]
   // Where some questions have moved, the others decide: the finding is over when they are in place or withdrawn.
   const mixed = old.filter((f) => { const ls = linesOf.get(f.id) ?? []; return ls.some((l) => l.moved !== null) && ls.some((l) => l.moved === null); });
   const rest = new Map<string, LineState[]>();
-  for (const [projectId, fs] of Map.groupBy(mixed, (f) => f.projectId)) {
-    const rows = await tx.finding.findMany({ where: { id: { in: fs.map((f) => f.id) } }, select: { id: true, questionId: true, decisionVersionId: true } });
-    const source = new Map(fs.map((f) => [f.id, f.source]));
-    for (const [id, states] of await lineStates(tx, projectId, rows.map((r) => ({ ...r, source: source.get(r.id) as FindingSource })))) rest.set(id, states);
+  if (mixed.length > 0) {
+    const rows = new Map((await tx.finding.findMany({ where: { id: { in: mixed.map((f) => f.id) } }, select: { id: true, questionId: true, decisionVersionId: true } })).map((r) => [r.id, r]));
+    const asked = mixed.map((f) => { const r = rows.get(f.id); return { ...f, questionId: r?.questionId ?? null, decisionVersionId: r?.decisionVersionId ?? null }; });
+    for (const [id, states] of await linesOfProjects(tx, asked)) rest.set(id, states);
   }
 
   for (const f of old) {
@@ -114,16 +114,22 @@ export async function readOldFacts(tx: TenantTx, findings: readonly OldFinding[]
  * version per question, a withdrawal included, picked over all the project's versions), restated here because importing
  * it would make lib/data/decisions.ts and the findings modules import each other. Keep the two in step.
  */
-export async function currentVersions(
-  tx: TenantTx, projectId: string, questionIds: readonly string[],
-): Promise<Map<string, { id: string; status: string | null; scopeAnswer: string | null; baseVersionNumber: number | null; semver: string }>> {
+export async function currentVersions(tx: TenantTx, projectId: string, questionIds: readonly string[]): Promise<Map<string, CurrentVersion>> {
+  return (await currentVersionsOf(tx, [projectId], questionIds)).get(projectId) ?? new Map();
+}
+type CurrentVersion = { id: string; status: string | null; scopeAnswer: string | null; baseVersionNumber: number | null; semver: string };
+
+/** The same for several projects, by project. */
+async function currentVersionsOf(tx: TenantTx, projectIds: readonly string[], questionIds: readonly string[]): Promise<Map<string, Map<string, CurrentVersion>>> {
   const ids = [...new Set(questionIds)];
-  if (ids.length === 0) return new Map();
+  const out = new Map(projectIds.map((p) => [p, new Map<string, CurrentVersion>()]));
+  if (ids.length === 0) return out;
   const rows = await tx.decisionVersion.findMany({
-    where: { projectId, questionId: { in: ids } }, distinct: ['questionId'], orderBy: [{ questionId: 'asc' }, { versionNumber: 'desc' }],
-    select: { id: true, questionId: true, status: true, scopeAnswer: true, baseVersionNumber: true, contentVersion: { select: { semver: true } } },
+    where: { projectId: { in: [...out.keys()] }, questionId: { in: ids } }, distinct: ['projectId', 'questionId'], orderBy: [{ projectId: 'asc' }, { questionId: 'asc' }, { versionNumber: 'desc' }],
+    select: { id: true, projectId: true, questionId: true, status: true, scopeAnswer: true, baseVersionNumber: true, contentVersion: { select: { semver: true } } },
   });
-  return new Map(rows.map(({ contentVersion, ...r }) => [r.questionId, { ...r, semver: contentVersion.semver }]));
+  for (const { contentVersion, projectId, ...r } of rows) out.get(projectId)?.set(r.questionId, { ...r, semver: contentVersion.semver });
+  return out;
 }
 
 /** The gate question a question carries a condition on in `content` (FR-CNT-04), or null. */
@@ -136,8 +142,12 @@ export function gateOf(content: LoadedContent, questionId: string): string | nul
  * used, as for open items (`isSwitchedOff`, lib/data/items.ts). Before findings had types the answer alone counted.
  */
 export async function gateNoCounts(tx: TenantTx, projectId: string): Promise<boolean> {
-  if (!usesTypedFindings(runningContent())) return true;
-  return (await tx.projectMetadata.findFirst({ where: { projectId }, select: { processesPersonalData: true } }))?.processesPersonalData !== true;
+  return (await gateNoContradicted(tx, [projectId])).size === 0;
+}
+/** The projects of `projectIds` where it does not count. */
+async function gateNoContradicted(tx: TenantTx, projectIds: readonly string[]): Promise<Set<string>> {
+  if (!usesTypedFindings(runningContent())) return new Set();
+  return new Set((await tx.projectMetadata.findMany({ where: { projectId: { in: [...projectIds] }, processesPersonalData: true }, select: { projectId: true } })).map((m) => m.projectId));
 }
 
 /**
@@ -165,9 +175,15 @@ type LineSource = Pick<FindingView, 'id' | 'source' | 'questionId' | 'decisionVe
  * `moved`, whatever its answer says now.
  */
 export async function lineStates(tx: TenantTx, projectId: string, findings: readonly LineSource[]): Promise<Map<string, LineState[]>> {
+  return linesOfProjects(tx, findings.map((f) => ({ ...f, projectId })));
+}
+
+/** `lineStates` for findings of several projects, in the same number of statements as for one. */
+async function linesOfProjects(tx: TenantTx, findings: ReadonlyArray<LineSource & { projectId: string }>): Promise<Map<string, LineState[]>> {
   const out = new Map<string, LineState[]>();
   const pairs: Array<{ findingId: string; questionId: string; raisingId: string }> = [];
   const areaIds: string[] = [];
+  const projectOf = new Map(findings.map((f) => [f.id, f.projectId]));
   for (const f of findings) {
     out.set(f.id, []);
     switch (f.source) {
@@ -184,7 +200,7 @@ export async function lineStates(tx: TenantTx, projectId: string, findings: read
   }
   if (areaIds.length > 0) {
     const rows = await tx.findingLine.findMany({
-      where: { projectId, areaFindingId: { in: areaIds } }, select: { areaFindingId: true, questionId: true, decisionVersionId: true },
+      where: { projectId: { in: [...new Set(projectOf.values())] }, areaFindingId: { in: areaIds } }, select: { areaFindingId: true, questionId: true, decisionVersionId: true },
       orderBy: [{ areaFindingId: 'asc' }, { questionId: 'asc' }],
     });
     for (const l of rows) pairs.push({ findingId: l.areaFindingId, questionId: l.questionId, raisingId: l.decisionVersionId });
@@ -193,12 +209,15 @@ export async function lineStates(tx: TenantTx, projectId: string, findings: read
   const movedOf = Map.groupBy(await oldLines(tx, [...new Set(pairs.map((l) => l.findingId))]), (l) => l.findingId);
   const running = runningContent();
   const questions = [...new Set(pairs.map((l) => l.questionId))];
-  const current = await currentVersions(tx, projectId, [...questions, ...questions.map((q) => gateOf(running, q)).filter((g): g is string => g !== null)]);
-  const counts = await gateNoCounts(tx, projectId);
+  const projectIds = [...new Set(projectOf.values())];
+  const currentOf = await currentVersionsOf(tx, projectIds, [...questions, ...questions.map((q) => gateOf(running, q)).filter((g): g is string => g !== null)]);
+  const contradicted = await gateNoContradicted(tx, projectIds);
   const raising = new Map((await tx.decisionVersion.findMany({
     where: { id: { in: [...new Set(pairs.map((l) => l.raisingId))] } }, select: { id: true, versionNumber: true },
   })).map((v) => [v.id, v.versionNumber]));
   for (const l of pairs) {
+    const projectId = projectOf.get(l.findingId) as string;
+    const current = currentOf.get(projectId) as Map<string, CurrentVersion>;
     const cur = current.get(l.questionId);
     const raisedBy = raising.get(l.raisingId);
     if (cur === undefined || raisedBy === undefined) {
@@ -212,7 +231,7 @@ export async function lineStates(tx: TenantTx, projectId: string, findings: read
     if (movedTo !== null) status = 'moved';
     else if (!removed) {
       const gate = gateOf(running, l.questionId);
-      const gateNo = gate !== null && current.get(gate)?.scopeAnswer === 'no' && counts;
+      const gateNo = gate !== null && current.get(gate)?.scopeAnswer === 'no' && !contradicted.has(projectId);
       status = lineStatus({ versionNumber: raisedBy }, { status: currentStatus, baseVersionNumber: cur.baseVersionNumber }, gateNo);
     }
     (out.get(l.findingId) as LineState[]).push({
