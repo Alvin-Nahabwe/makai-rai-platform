@@ -61,6 +61,13 @@ describe('the groups that a check compared (FR-DEC-01)', () => {
       .toBe('Women (1204 cases): sensitivity 0.81\nRefugees (7 cases): 0.42\nMen (number of cases not recorded): 0.79');
   });
 
+  it('left empty read as not recorded', () => {
+    for (const texts of [{}, { groups: '' }, { groups: '\t\t\n\t\t' }]) {
+      expect(partRows({ status: 'done', parts: { codes: {}, texts }, partTextsErased: null }, q as never).find((r) => r.id === 'groups')?.value).toBe('Not recorded');
+    }
+    expect(groupWords('\t\t', true)).toBe('');
+  });
+
   it('say what a row leaves out', () => {
     expect(groupWords('\t120\t0.8', true)).toBe('Group not named (120 cases): 0.8');
     expect(groupWords('Women\t120\t', true)).toBe('Women (120 cases): no figure recorded');
