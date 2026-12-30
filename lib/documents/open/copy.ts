@@ -172,7 +172,7 @@ export const PLAN_COPY = Object.freeze({
   counting: 'Since version 5.4.0 of the questions, findings are sorted by what is the matter. Do not compare their number with an older plan.',
 
   noFinding: 'No open finding is recorded.',
-  noProblem: 'No open problem is recorded.',
+  noProblem: 'No problem that a check found is open.',
   problemsAccepted: (n: number, field: string | null): string => `${n === 1 ? '1 problem is' : `${n} problems are`} accepted as a risk${field === null ? '' : `: see ${field}`}.`,
   mustHaves: 'Must-have questions',
   others: 'Other questions',
@@ -202,5 +202,6 @@ export const CARD_COPY = Object.freeze({
   accepted: 'Accepted as a risk', exception: 'Under an exception', notExamining: 'Decided not to examine', limits: 'Cannot be found out any more',
   acceptedWhole: (day: string | null): string => (day === null ? 'Accepted as a risk.' : `Accepted as a risk until ${day}.`),
   dueNoAnswer: (n: number): string => `${n === 1 ? '1 question that should be answered by now has no answer' : `${n} questions that should be answered by now have no answer`}.`,
+  otherStageOlder: (stage: Stage): string => `Whether a check found a problem in the ${stage} stage cannot be said here: its seal is from before the record kept problems apart.`,
   otherStage: (n: number, stage: Stage): string => `${n === 1 ? '1 open problem is' : `${n} open problems are`} recorded for the ${stage} stage. The mitigation plan of that stage lists ${n === 1 ? 'it' : 'them'}.`,
 });

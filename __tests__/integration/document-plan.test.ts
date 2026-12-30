@@ -71,6 +71,10 @@ describe('every history has each of its questions and findings in one place', ()
     for (const c of view.toConfirm) expect(plan['MP-15']).toContain(`${c.questionId}: `);
     for (const q of view.unanswered.now) expect(plan['MP-14']).toContain(`${q.id}: ${q.text}`);
     for (const q of [...view.unanswered.later, ...view.unanswered.noMoment]) expect(plan['MP-07']).toContain(`${q.id}: ${q.text}`);
+    // Each piece of work that the numbers count stands in one place, and no field sends its reader to itself.
+    for (const m of view.findings.flatMap((f) => f.sealed.mitigations)) expect([m.what, Object.keys(plan).filter((k) => plan[k].includes(m.what as string))]).toEqual([m.what, [expect.any(String)]]);
+    for (const [field, text] of Object.entries(plan)) expect(text).not.toContain(`See ${field}.`);
+    expect(plan['MP-02']).toContain(`${new Set([...view.questions.filter((q) => q.state === 'open').map((q) => q.questionId), ...view.findings.filter((f) => f.state === 'open').flatMap((f) => f.short)]).size} open question`);
     expect(Object.values(plan).join('\n')).not.toMatch(/undefined|null|\[object|NaN/);
     // Whatever a person typed and the plan prints can be erased from it.
     const erasable = new Set(resolved.sources.map((x) => `${x.sourceTable} ${x.field}`));
@@ -151,7 +155,7 @@ describe('what is open', () => {
     await decide(fx, p, Q.check, 'accepted');
     expect((await draft('pre-processing')).plan['MP-03']).toBe('No open finding is recorded.\n1 problem is accepted as a risk: see MP-06.');
     await answer(fx, p, Q.rule, { status: 'not_yet' });
-    expect((await draft('pre-processing')).plan['MP-03'].split('\n').slice(0, 3)).toEqual(['No open problem is recorded.', '1 problem is accepted as a risk: see MP-06.', '']);
+    expect((await draft('pre-processing')).plan['MP-03'].split('\n').slice(0, 3)).toEqual(['No problem that a check found is open.', '1 problem is accepted as a risk: see MP-06.', '']);
   });
   it('names the work that is done, and that the question was not answered again', async () => {
     const h = HISTORIES.find((x) => x.name === 'a problem, work done and confirmed by nobody')!;
@@ -239,6 +243,10 @@ describe('what was decided, and what is to confirm', () => {
     expect((await draft('pre-processing')).plan['MP-05']).toContain(`The team reported a problem on ${today()}. See MP-03.`);
     await decide(fx, p, Q.check, 'accepted');
     expect((await draft('pre-processing')).plan['MP-05']).toContain(`The team reported a problem on ${today()}. See MP-06.`);
+    // Cleared, it stands in the same list; not done any more, with what does not apply.
+    const { value: [d] } = await decide(fx, p, Q.check, 'no_longer_applies');
+    expect(d.kind).toBe('no_longer_applies');
+    expect((await draft('pre-processing')).plan['MP-05']).toContain(`The team reported a problem on ${today()}. See MP-08.`);
   });
   it('a finding whose questions were all raised again names the newer one, and says nothing else', async () => {
     await HISTORIES.find((x) => x.name.startsWith('raised again on another finding'))!.run(fx, p);

@@ -5,6 +5,8 @@ import { documentSummaries, draftSnapshot, issueDocument, listDocuments, preview
 import { requestDigest } from '@/lib/data/idempotency';
 import { sealStageReview } from '@/lib/data/seals';
 import { withOrg } from '@/lib/data/tenant';
+import { eatDate } from '@/lib/followup/overdue';
+import { erasureDates } from '@/lib/data/views';
 import { loadFieldMapOf } from '@/lib/documents/fieldMaps';
 import { layoutStage, typedEntries, type DocumentSnapshot, type SealedSnapshot, type SnapshotStage } from '@/lib/documents/resolve';
 import type { DocumentType, Stage } from '@/types/record';
@@ -89,7 +91,7 @@ describe('what a stage holds of its open questions', () => {
     await testDb.$executeRawUnsafe(`SELECT erase_text_field($1, 'item_decisions', $2, 'texts', 'ER-1', 'INSTR-1')`, fx.org.id, id);
     await testDb.$executeRawUnsafe(`SELECT erase_text_field($1, 'evidence', $2, 'fileName', 'ER-1', 'INSTR-1')`, fx.org.id, letter);
     const s = await sealed(made);
-    expect(recordOf(s.chosen).decisions.get(id)).toMatchObject({ texts: null, textsErased: { erasedOn: new Date().toISOString().slice(0, 10) } });
+    expect(recordOf(s.chosen).decisions.get(id)).toMatchObject({ texts: null, textsErased: { erasedOn: eatDate(new Date()) } });
     expect(s.erasures.evidence.get(letter)?.has('fileName')).toBe(true);
   });
 
@@ -183,4 +185,18 @@ it('a row that a seal names and that is gone stops the document, and is not left
   await sealed(s);
   await withTriggersDisabled('item_decisions', async () => { await testDb.itemDecision.deleteMany({ where: { id: d.id } }); });
   await expect(sealed(s)).rejects.toThrow('that have no row');
+});
+
+it('the day of an erasure is counted like the days beside it: the platform\'s for texts of this record\'s own kind, UTC for those that issued documents print', async () => {
+  await stageIs(fx, p, 'testing');
+  await answer(fx, p, 'Q-PP-04', { status: 'done', result: 'concern' });
+  const { value: [d] } = await decide(fx, p, 'Q-PP-04', 'accepted');
+  const version = await testDb.decisionVersion.findFirstOrThrow({ where: { projectId: p, questionId: 'Q-PP-04' } });
+  await testDb.$transaction(async (tx) => {
+    for (const [table, id, field] of [['item_decisions', d.id, 'texts'], ['decision_versions', version.id, 'reason']]) await tx.$queryRaw`SELECT erase_text_field(${fx.org.id}, ${table}, ${id}, ${field}, 'ER-1', 'INSTR-1')::text`;
+  });
+  // Half past midnight in Kampala, the evening before in UTC.
+  await withTriggersDisabled('tombstones', async () => { await testDb.$executeRaw`UPDATE tombstones SET "at" = '2026-12-30T21:30:00Z' WHERE "orgId" = ${fx.org.id}`; });
+  const days = await withOrg(ctxFor(fx, 'owner'), async (tx) => [await erasureDates(tx, 'item_decisions', [d.id]), await erasureDates(tx, 'decision_versions', [version.id])]);
+  expect([days[0].get(d.id)?.get('texts'), days[1].get(version.id)?.get('reason')]).toEqual(['2026-12-31', '2026-12-30']);
 });

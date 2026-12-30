@@ -70,7 +70,9 @@ async function walk(h: PaperHistory): Promise<void> {
       const stands = q.over === null && q.state !== 'later';
       expect([q.questionId, q.type, q.state, whole.includes(headOf(q))]).toEqual([q.questionId, q.type, q.state, stands]);
       if (stands && q.state === 'accepted') { expect(whole).toContain(`See ${RISKS[type]}.`); expect(card[RISKS[type]]).toContain(headOf(q)); }
-      else if (stands && at !== null) expect(whole.split('\n').some((l) => l.endsWith(`See ${at}.`))).toBe(true);
+      // The field with the answer says nothing of a question whose answer was withdrawn, but for a problem or a decision.
+      else if (stands && at !== null && (q.found !== null || q.decision !== null || !q.latest.withdrawn)) expect(whole.split('\n').some((l) => l.endsWith(`See ${at}.`))).toBe(true);
+      else if (stands) expect(whole.split('\n').some((l) => l.endsWith(`See ${String(at)}.`))).toBe(false);
       // Beside the answer that the card prints, whatever was answered after it.
       if (at !== null && q.over === null && q.found !== null) expect(card[at]).toContain(`The team reported a problem on ${today()}.${q.state === 'open' ? ' It is still open.' : ''}`);
       if (at !== null && q.waiver !== null) expect(card[at]).toMatch(/A waiver was recorded on .* It ended /);
@@ -211,6 +213,7 @@ describe('a card made of an old seal and a new one', () => {
     const { first } = await oldSealThen('post-processing', 'in-processing');
     const { card } = await sealed('model_card', first);
     expect(card['MC-34']).toContain('The check of Q-IP-04 found a problem (Q-IP-04).');
+    expect(card['MC-34']).toContain('Whether a check found a problem in the post-processing stage cannot be said here: its seal is from before the record kept problems apart.');
   });
   it('keeps its list of findings where its own stage has only the old seal', async () => {
     const { second } = await oldSealThen('in-processing', 'post-processing');

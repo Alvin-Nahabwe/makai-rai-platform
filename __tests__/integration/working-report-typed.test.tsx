@@ -75,7 +75,11 @@ describe('every history has each of its questions, findings and decisions in one
     // A question is recorded as done only where nothing about it is open or rests on a decision, and has one line among those that do not apply.
     const held = new Set([...questions.filter((q) => q.over === null && q.state !== 'later').map((q) => q.questionId), ...views.flatMap((v) => [...v.limits.keys()])]);
     expect(s.inPlace.filter((q) => held.has(q.questionId))).toEqual([]);
-    for (const q of questions.filter((x) => x.over?.why === 'no_longer')) expect(s.doesNotApply.filter((d) => d.questionId === q.questionId)).toHaveLength(1);
+    // What is not done any more stands there, unless the team answered the question again since.
+    for (const q of questions.filter((x) => x.over?.why === 'no_longer')) {
+      const again = q.latest.at > (q.over as { decision: { receivedAt: string } }).decision.receivedAt;
+      expect([s.doesNotApply, s.inPlace].map((rows) => rows.filter((d) => d.questionId === q.questionId).length)).toEqual(again ? [0, 1] : [1, 0]);
+    }
     // A question on the list is not also one that nobody answered.
     const onList = new Set(questions.filter((q) => q.over === null).map((q) => q.questionId));
     expect(s.mustHaves.flatMap((m) => [...m.questions, ...(m.others ?? [])]).filter((q) => onList.has(q.questionId))).toEqual([]);
@@ -319,6 +323,14 @@ describe('each question in one place, once', () => {
     await answer(fx, p, 'Q-PO-04', { status: 'partly' });
     await decide(fx, p, 'Q-PO-04', 'no_longer_applies', { code: 'recorded_by_mistake' });
     expect((await report()).summary.doesNotApply.map((r) => r.questionId)).toEqual(['Q-PP-15']);
+    // Behind the personal data question: ended first, and then switched off.
+    p = (await addProject(fx)).id;
+    await stageIs(fx, p, 'testing');
+    await gate(fx, p, 'yes');
+    await answer(fx, p, 'Q-PP-14', { status: 'not_yet' });
+    await decide(fx, p, 'Q-PP-14', 'no_longer_applies');
+    await gate(fx, p, 'no');
+    expect((await report()).summary.doesNotApply.map((r) => r.questionId).sort()).toEqual(['Q-PP-13', 'Q-PP-14']);
   });
   it('leaves the day that a question counts from to the plan, and says that the texts of a decision were erased', async () => {
     await stageIs(fx, p, 'concept');

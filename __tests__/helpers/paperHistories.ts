@@ -92,6 +92,14 @@ const histories = (Q: Asked): readonly PaperHistory[] => [
     await answer(fx, p, Q.duty, { status: 'not_yet', waived: true }, { extra: { exception: { ...BOXES, evidenceId: letter }, evidenceIds: [letter] } });
   }),
   says('something not done any more', Q.check, [PROBLEM], (fx, p) => decide(fx, p, Q.check, 'no_longer_applies')),
+  says('something not done any more, and checked again without a problem', Q.check, [PROBLEM], async (fx, p) => { await decide(fx, p, Q.check, 'no_longer_applies'); await answer(fx, p, Q.check, CLEAN); }),
+  says('a check not made, then a problem that is not done any more', Q.check, [NOT_YET, PROBLEM], (fx, p) => decide(fx, p, Q.check, 'no_longer_applies')),
+  says('a check not made, then a problem that a clean check cleared', Q.check, [NOT_YET, PROBLEM, CLEAN]),
+  says('work on a question that is not due yet', Q.rule, [NOT_YET], async (fx, p) => addMitigationVersion(fx, await ownFinding(p, Q.rule), { status: 'planned', owner: 'assessor', dueDate: '2026-01-15' }), 'concept'),
+  says('work on something not done any more', Q.check, [PROBLEM], async (fx, p) => {
+    await addMitigationVersion(fx, await ownFinding(p, Q.check), { status: 'planned', owner: 'assessor', dueDate: '2026-01-15' });
+    await decide(fx, p, Q.check, 'no_longer_applies');
+  }),
   says('something listed by mistake', Q.general, [NOT_YET], (fx, p) => decide(fx, p, Q.general, 'no_longer_applies', { code: 'recorded_by_mistake' })),
   says('something that cannot be found out', Q.check, [NOT_YET], (fx, p) => decide(fx, p, Q.check, 'cannot_establish')),
   says('the same about a record', Q.record, [NOT_YET], (fx, p) => decide(fx, p, Q.record, 'cannot_establish')),

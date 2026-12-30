@@ -1,4 +1,5 @@
 import type { CalendarDate, EvidenceKind } from '../../types/record';
+import { PLATFORM_ZONE } from '@/lib/format/zone';
 import type { EvidenceItemView, UserRef } from '../../types/api';
 import { lookupUserNames } from './identity';
 import type { TenantTx } from './tenant';
@@ -96,13 +97,15 @@ export async function evidenceViews(tx: TenantTx, ids: readonly string[]): Promi
   return out;
 }
 
-/** FR-REV-08: for each id of `targetTable` with an erased free-text field, the UTC date each such field was erased, by its digest field name. */
+/** The erased texts that stand among days of the platform's own zone. The others keep the UTC day that issued documents print. */
+const IN_PLATFORM_DAYS = ['texts', 'partTexts', 'heldBy', 'reportedBy', 'reportedHow'];
+/** FR-REV-08: for each id of `targetTable` with an erased free-text field, the date each such field was erased, by its digest field name. */
 export async function erasureDates(tx: TenantTx, targetTable: string, ids: readonly string[]): Promise<Map<string, Map<string, CalendarDate>>> {
   const wanted = [...new Set(ids)];
   const out = new Map<string, Map<string, CalendarDate>>();
   if (wanted.length === 0) return out;
   const rows = await tx.$queryRaw<{ targetId: string; field: string; erasedOn: CalendarDate }[]>`
-    SELECT "targetId", "field", to_char(min("at") AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS "erasedOn"
+    SELECT "targetId", "field", to_char(min("at") AT TIME ZONE CASE WHEN "field" = ANY (${IN_PLATFORM_DAYS}::text[]) THEN ${PLATFORM_ZONE} ELSE 'UTC' END, 'YYYY-MM-DD') AS "erasedOn"
     FROM "tombstones" WHERE "targetTable" = ${targetTable} AND "field" IS NOT NULL AND "targetId" = ANY (${wanted}::text[])
     GROUP BY "targetId", "field"`;
   for (const r of rows) out.set(r.targetId, (out.get(r.targetId) ?? new Map<string, CalendarDate>()).set(r.field, r.erasedOn));

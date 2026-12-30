@@ -1421,7 +1421,7 @@ function stageTools(s: SnapshotStage, view: StageView, snap: DocumentSnapshot, m
       const problem = view.questions.find((q) => q.questionId === questionId && q.type === 'concern');
       if (problem === undefined) return null;
       const open = view.findings.some((f) => f.id === problem.findingId && f.state === 'open');
-      return fieldOf(problem.over !== null ? (open ? 'open' : 'closed') : problem.state === 'accepted' ? 'accepted' : 'open');
+      return fieldOf(problem.over?.why === 'no_longer' ? 'not_applicable' : problem.over !== null ? (open ? 'open' : 'closed') : problem.state === 'accepted' ? 'accepted' : 'open');
     },
     limitField: fieldOf('limits'), answerField: (questionId) => answerField(map, questionId), otherStages: otherStagesOf(snap, map, s.stage), madeOn: snap.provenance.kind === 'sealed' ? snap.today : null, fieldOf,
     title: ({ finding }) => findingTitle(finding, s, snap), titleSources: ({ finding }) => titleSourceOf(finding),
@@ -1449,12 +1449,13 @@ function stageTools(s: SnapshotStage, view: StageView, snap: DocumentSnapshot, m
   };
 }
 
-/** The stages that a document prints answers from, but for `own`, with the number of their open problems. */
+/** The stages that a document prints answers from, but for `own`, with the number of their open problems: null where the seal holds no problems. */
 function otherStagesOf(snap: DocumentSnapshot, map: Pick<FieldMap, 'fields'>, own: Stage): StageTools['otherStages'] {
   const read = new Set(map.fields.flatMap((e) => e.sources.flatMap((x) => (x.kind === 'record' || x.kind === 'record_option' ? [mapQuestion(snap, x.questionId).stage] : []))));
   return STAGES.filter((stage) => stage !== own && read.has(stage)).map((stage) => {
     const s = snap.stages[stage];
-    return { stage, problems: (s === null ? null : viewOf(s))?.questions.filter((q) => q.type === 'concern' && q.state === 'open').length ?? 0 };
+    if (s === null) return { stage, problems: 0 };
+    return { stage, problems: viewOf(s)?.questions.filter((q) => q.type === 'concern' && q.state === 'open').length ?? null };
   });
 }
 

@@ -390,7 +390,7 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
       }
     }
     for (const q of view?.questions ?? []) {
-      if (q.over?.why !== 'no_longer' || doesNotApply.some((x) => x.stage === st && x.questionId === q.questionId)) continue;
+      if (!goneNow(q)) continue;
       doesNotApply.push({ stage: st, questionId: q.questionId, questionText: q.asked?.text ?? q.sentence, questionWhenAnswered: false, answer: null, why: closedLines(q, paperWithoutFields(snapOf(st))).lines.join('\n') });
     }
   }
@@ -454,6 +454,8 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
   }
 }
 
+/** Whether the team stopped doing what the question is about and has given no answer to it since. */
+const goneNow = (q: OpenQuestion): boolean => q.over?.why === 'no_longer' && q.latest.at <= q.over.decision.receivedAt;
 function typedViewOf(r: DraftRecord, stage: Stage): StageView {
   const view = viewOf(r.stages[stage]);
   if (view === null) throw new Error(`workingReport: the questions in use sort findings by type, and the draft of the ${stage} stage holds none of them`);
@@ -461,7 +463,7 @@ function typedViewOf(r: DraftRecord, stage: Stage): StageView {
 }
 /** The questions that are open or rest on a decision, so that a "Yes" to one is not work that is done. */
 const heldQuestions = (view: StageView): Set<string> => {
-  const holds = (q: OpenQuestion): boolean => q.over === null && q.state !== 'later';
+  const holds = (q: OpenQuestion): boolean => (q.over === null && q.state !== 'later') || goneNow(q);
   return new Set([...view.questions.filter(holds).map((q) => q.questionId), ...view.limits.keys()]);
 };
 
