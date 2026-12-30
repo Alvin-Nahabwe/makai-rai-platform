@@ -1,5 +1,6 @@
 import type { TenantTx } from '@/lib/data/tenant';
 import { runningContent } from '@/lib/content/loader';
+import { usesTypedFindings } from '@/lib/content/typedFindings';
 import { acceptanceEnd, type StageFact } from '@/lib/findings/itemState';
 import { FindingIntegrityError, lineStatus } from '@/lib/findings/lines';
 import { unknownFindingSource } from '@/lib/findings/source';
@@ -125,6 +126,15 @@ export function gateOf(content: LoadedContent, questionId: string): string | nul
 }
 
 /**
+ * Whether a "No" to the personal data question counts for the lines of older findings: not when the project's form says that personal data is
+ * used, as for open items (`isSwitchedOff`, lib/data/items.ts). Before findings had types the answer alone counted.
+ */
+export async function gateNoCounts(tx: TenantTx, projectId: string): Promise<boolean> {
+  if (!usesTypedFindings(runningContent())) return true;
+  return (await tx.projectMetadata.findFirst({ where: { projectId }, select: { processesPersonalData: true } }))?.processesPersonalData !== true;
+}
+
+/**
  * One line's live status: an area finding's line, or the one question an earlier (shortfall) finding stands for,
  * with the question's current version. `removed` when running content no longer holds the question; such a line counts as
  * withdrawn and shows under "Question removed". `currentSemver` is the content version the current answer was given under, whose
@@ -142,7 +152,7 @@ type LineSource = Pick<FindingView, 'id' | 'source' | 'questionId' | 'decisionVe
  * The live lines of each finding of `findings`, in question id order: an area finding's lines from `finding_lines`,
  * an earlier (shortfall) finding's one question with the version that raised it; a team finding has none (an empty list). Each
  * status is `lineStatus` of the raising version, the question's current version (`currentVersions`, the decision service's rule) and whether the
- * question's gate, in running content (read once per call), now answers "no". A line's question always has a
+ * question's gate, in running content (read once per call), now answers "no" and that counts (`gateNoCounts`). A line's question always has a
  * current version and its raising version is readable, both rows of this project (finding_lines_check_refs; a shortfall finding
  * names its raising version): either missing is `FindingIntegrityError`. A `source` this function does not know is
  * `UnknownFindingSourceError` (the same named error as every other reader). A finding of open items has none here. A line whose question stands on a newer finding is
@@ -178,6 +188,7 @@ export async function lineStates(tx: TenantTx, projectId: string, findings: read
   const running = runningContent();
   const questions = [...new Set(pairs.map((l) => l.questionId))];
   const current = await currentVersions(tx, projectId, [...questions, ...questions.map((q) => gateOf(running, q)).filter((g): g is string => g !== null)]);
+  const counts = await gateNoCounts(tx, projectId);
   const raising = new Map((await tx.decisionVersion.findMany({
     where: { id: { in: [...new Set(pairs.map((l) => l.raisingId))] } }, select: { id: true, versionNumber: true },
   })).map((v) => [v.id, v.versionNumber]));
@@ -195,7 +206,7 @@ export async function lineStates(tx: TenantTx, projectId: string, findings: read
     if (movedTo !== null) status = 'moved';
     else if (!removed) {
       const gate = gateOf(running, l.questionId);
-      const gateNo = gate !== null && current.get(gate)?.scopeAnswer === 'no';
+      const gateNo = gate !== null && current.get(gate)?.scopeAnswer === 'no' && counts;
       status = lineStatus({ versionNumber: raisedBy }, { status: currentStatus, baseVersionNumber: cur.baseVersionNumber }, gateNo);
     }
     (out.get(l.findingId) as LineState[]).push({

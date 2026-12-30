@@ -408,7 +408,7 @@ export async function saveDecision(
         finding = raised === null ? null : { source: 'item', findingId: raised.findingId, lineId: raised.lineId, createdArea: raised.createdFinding };
         // An item that was on the list before this answer may be under a decision; one that it raised is not.
         if (a.exception !== undefined || (raised === null && a.status !== null)) decided = await decideWithAnswer(tx, ctx, actor, row, a, request);
-        switchedOn = await raiseSwitchedOn(tx, ctx, row, request, loaded, new Date());
+        if (switchesOthersOff(a.questionId)) switchedOn = await raiseSwitchedOn(tx, ctx, { projectId: a.projectId, userId: actor.userId }, { scope: current?.scopeAnswer ?? null }, request, loaded, new Date());
       } else {
         finding = await onShortfallSaved(tx, ctx, {
           id: row.id, projectId: row.projectId, stage: row.stage, questionId: row.questionId, status: row.status, enteredById: row.enteredById,
@@ -523,8 +523,9 @@ export async function withdrawDecision(
       // A withdrawal can turn a line short (or withdrawn), so it takes the area keys of the question's lines.
       const loaded = loadContent(content.semver);
       await lockAreasForDecisionSave(tx, a.projectId, current.stage as Stage, a.questionId, 'withdrawn', loaded);
-      switchedOn = await raiseSwitchedOn(tx, ctx, { id: created.id, projectId: a.projectId, stage: current.stage as Stage, questionId: a.questionId, enteredById: actor.userId },
-        { requestId: a.requestId, digest }, loaded, new Date());
+      if (switchesOthersOff(a.questionId)) {
+        switchedOn = await raiseSwitchedOn(tx, ctx, { projectId: a.projectId, userId: actor.userId }, { scope: current.scopeAnswer as ScopeAnswer | null }, { requestId: a.requestId, digest }, loaded, new Date());
+      }
       return viewById(tx, created.id);
     },
   });

@@ -29,7 +29,7 @@ import {
 } from '@/lib/data/findingRecords';
 import { itemDecisionViews, DECISION_SELECT } from '@/lib/data/itemDecisions';
 import { logRaised, raiseFromOldFinding, type RaisedItem } from '@/lib/data/itemWrites';
-import { currentVersions, gateOf, lineStates, type LineState } from '@/lib/data/oldFindings';
+import { currentVersions, gateNoCounts, gateOf, lineStates, type LineState } from '@/lib/data/oldFindings';
 import { isOver } from '@/lib/findings/itemState';
 import type { ItemWithState } from '@/lib/data/items';
 import { questionOfAnswer } from '@/lib/question/changedSince';
@@ -965,6 +965,7 @@ async function decisionClosures(
     where: { id: { in: open.map((r) => r.finding.decisionVersionId as string) } }, select: { id: true, versionNumber: true },
   });
   const raisedBy = new Map(raising.map((v) => [v.id, v.versionNumber]));
+  const counts = await gateNoCounts(tx, projectId);
   for (const r of open) {
     const questionId = r.finding.questionId as string;
     const cur = current.get(questionId);
@@ -976,7 +977,7 @@ async function decisionClosures(
     } else if (cur !== undefined && cur.status === 'withdrawn' && cur.baseVersionNumber !== null
       && cur.baseVersionNumber === raisedBy.get(r.finding.decisionVersionId as string)) {
       closure = { reason: 'decision_withdrawn', decisionVersionId: cur.id };
-    } else if (gateNow !== undefined && gateNow.scopeAnswer === 'no') {
+    } else if (gateNow !== undefined && gateNow.scopeAnswer === 'no' && counts) {
       closure = { reason: 'gate_no', decisionVersionId: gateNow.id };
     }
     const acted = closure !== null && r.current.some((m) =>

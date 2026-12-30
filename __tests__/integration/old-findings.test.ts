@@ -16,6 +16,7 @@ import { resetDb, testDb } from '../helpers/db';
 import { withTriggersDisabled } from '../helpers/triggers';
 import { useFixtureContent as publishFixtureContent } from '../helpers/content';
 import { captureLogs } from '../helpers/logCapture';
+import { callRoute, sessionAs } from '../helpers/routeDriver';
 import { answer, decide, decideOnFinding, end, gate, itemsOf, onList, stageIs, type Answer } from '../helpers/itemSave';
 import { addProject, buildOrg, ctxFor, type OrgFixture } from '../helpers/recordFixture';
 
@@ -108,6 +109,42 @@ describe('the personal data answer switches a question on again', () => {
     await gate(fx, p.id, 'yes');
     await answer(fx, p.id, DUTY, { status: 'not_yet' });
     expect((await itemsOf(fx, p.id)).map((i) => [i.number, i.state.state])).toEqual([[1, 'open']]);
+  });
+
+  it('and so does the project\'s form, when it says that personal data is used', async () => {
+    const p = await addProject(fx);
+    const says = async (processesPersonalData: boolean) => {
+      sessionAs(fx.members.owner.userId);
+      const res = await callRoute('app/api/v1/orgs/[slug]/projects/[id]/route.ts', 'PATCH', { slug: fx.org.slug, params: { id: p.id }, body: { requestId: randomUUID(), processesPersonalData } });
+      expect(res.status).toBe(200);
+    };
+    await before(p.id, { [DUTY]: 'partly' });
+    const f = await old(p.id);
+    await release();
+    await gate(fx, p.id, 'no');
+    await act(p.id, f.id, 'done');
+    await says(false);
+    expect([await itemsOf(fx, p.id), await linesOf(p.id, f.id)]).toEqual([[], { [DUTY]: 'in_place' }]);
+    const { lines } = await captureLogs(() => says(true));
+    expect(JSON.stringify(lines).split('FINDING_LINE_ADDED').length - 1).toBe(1);
+    expect([await onList(fx, p.id), await linesOf(p.id, f.id)]).toEqual([{ required: 'open' }, { [DUTY]: 'moved' }]);
+    await says(true);
+    await gate(fx, p.id, 'yes');
+    expect(await itemsOf(fx, p.id)).toHaveLength(1);
+  });
+
+  it('a "No" that the form contradicts switches nothing off: no acceptance over a rule, and no closing', async () => {
+    const p = await addProject(fx);
+    await before(p.id, { [DUTY]: 'partly' });
+    const f = await old(p.id);
+    await release();
+    await testDb.projectMetadata.create({ data: { orgId: fx.org.id, projectId: p.id, processesPersonalData: true } });
+    await gate(fx, p.id, 'no');
+    expect(await linesOf(p.id, f.id)).toEqual({ [DUTY]: 'short' });
+    await expect(decideOnFinding(fx, p.id, f.id)).rejects.toMatchObject({ extra: { fields: [{ field: 'findingId', message: M.ruleBehind }] } });
+    await expect(closeByLines(p.id, f.id)).rejects.toMatchObject({ status: 422 });
+    await act(p.id, f.id, 'done');
+    expect(await onList(fx, p.id)).toEqual({ required: 'open' });
   });
 
   it('leaves an item alone that somebody ended as no longer applying', async () => {

@@ -4,6 +4,7 @@ import { ruleKindOf, usesTypedFindings } from '@/lib/content/typedFindings';
 import { itemState, type ItemState, type RuleAnswer, type RuleDecision, type RuleItem, type RuleKind, type StageFact } from '@/lib/findings/itemState';
 import { FindingIntegrityError } from '@/lib/findings/lines';
 import { gateQuestionId } from '@/lib/project/applicability';
+import type { LoadedContent } from '@/types/content';
 import type { ItemFindingState, ScopeAnswer, Stage, StoredDecisionStatus } from '@/types/record';
 
 /**
@@ -123,6 +124,13 @@ function kindOfAnswer(a: Pick<AnswerRow, 'questionId' | 'status'>, semver: strin
   return q === undefined ? 'general' : ruleKindOf(q);
 }
 
+/**
+ * Whether the project's answers switch the question off: it depends on the personal data question, that one was answered "No", and the
+ * project's form does not say otherwise. A "No" that the form contradicts settles nothing; an empty form contradicts nothing.
+ */
+export const isSwitchedOff = (content: LoadedContent, questionId: string, project: Pick<ProjectNow, 'scope' | 'usesPersonalData'>): boolean =>
+  content.questions.has(questionId) && project.usesPersonalData !== true && !questionApplies(content, questionId, project.scope);
+
 /** The state of each item at `at`, in the order of `inputs.items`. Pure. */
 export function itemsWithStates(inputs: ItemInputs, at: Date): ItemWithState[] {
   const content = runningContent();
@@ -136,8 +144,7 @@ export function itemsWithStates(inputs: ItemInputs, at: Date): ItemWithState[] {
       ...item,
       state: itemState({
         item, items: items.get(k) ?? [], answers: answers.get(k) ?? [], decisions: decisions.get(k) ?? [], stages: p.stages, dataCollectionStarted: p.dataCollectionStarted,
-        // A "No" that the project's form contradicts settles nothing. An empty form contradicts nothing.
-        switchedOff: content.questions.has(item.questionId) && p.usesPersonalData !== true && !questionApplies(content, item.questionId, p.scope),
+        switchedOff: isSwitchedOff(content, item.questionId, p),
         at: iso(at), archivedAt: p.archivedAt,
       }),
     };

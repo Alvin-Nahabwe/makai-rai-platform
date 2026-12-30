@@ -1,11 +1,12 @@
-import { acceptanceStands, keptByOldFinding } from '@/lib/data/areaFindings';
+import { acceptanceStands, keptByOldFinding, lockAreasForDecisionSave } from '@/lib/data/areaFindings';
 import { AreaLineRefusedError, classifyAreaWriteRefusal } from '@/lib/data/areaLineRefusal';
 import { derivedRequestId } from '@/lib/data/idempotency';
-import { itemsWithStates, readItemInputs, type ItemAnswer, type ItemInputs, type ItemRow } from '@/lib/data/items';
+import { isSwitchedOff, itemsWithStates, readItemInputs, type ItemAnswer, type ItemInputs, type ItemRow } from '@/lib/data/items';
 import type { OrgContext, TenantTx } from '@/lib/data/tenant';
-import { loadContent, questionApplies, runningContent } from '@/lib/content/loader';
+import { loadContent, runningContent } from '@/lib/content/loader';
 import { ruleKindOf, usesTypedFindings } from '@/lib/content/typedFindings';
 import { isOver, itemRaisedBy, unknownAfterEnding, type ItemStateName, type ItemType, type RuleKind } from '@/lib/findings/itemState';
+import { gateQuestionId } from '@/lib/project/applicability';
 import { logSecurityEvent } from '@/lib/security-logger';
 import type { LoadedContent, LoadedQuestion } from '@/types/content';
 import type { Actor, ScopeAnswer, Stage } from '@/types/record';
@@ -97,28 +98,42 @@ export async function raiseFromOldFinding(tx: TenantTx, ctx: OrgContext, finding
 }
 
 /**
- * After the personal data answer `gate` was saved or taken back, and the one before it was "No": the items of the questions that apply again.
- * An item that a question already has follows that answer by itself. A question without one is still on its finding from before findings had
- * types, unless that was closed or accepted meanwhile, and then no list would name what its answer says is missing. The caller holds the
- * keys of `lockAreasForDecisionSave`.
+ * After a save that can switch questions on again, the personal data answer or the project's form: the items of the questions that did not
+ * apply `before` and do now (`isSwitchedOff`). An item that a question already has follows by itself. A question without one is still on its
+ * finding from before findings had types, unless that was closed or accepted meanwhile, and then no list would name what its answer says is
+ * missing. `before` names what the save changed. The caller holds the keys that `lockAreasForDecisionSave` takes for the personal data question.
  */
-export async function raiseSwitchedOn(tx: TenantTx, ctx: OrgContext, gate: Omit<Version, 'versionNumber'>, request: Request, content: LoadedContent, at: Date): Promise<RaisedItem[]> {
-  if (!usesTypedFindings(content) || content.questions.get(gate.questionId)?.type !== 'gate') return [];
-  const [now, was] = (await tx.decisionVersion.findMany({
-    where: { projectId: gate.projectId, questionId: gate.questionId }, orderBy: { versionNumber: 'desc' }, take: 2, select: { scopeAnswer: true },
-  })).map((v) => v.scopeAnswer as ScopeAnswer | null);
-  const again = [...content.questions.values()].filter((q) => q.condition?.questionId === gate.questionId
-    && questionApplies(content, q.id, now ?? null) && !questionApplies(content, q.id, was ?? null)).map((q) => q.id).sort();
-  const lost: string[] = [];
-  if (again.length > 0) {
-    const inputs = await readItemInputs(tx, { projectIds: [gate.projectId], questionIds: again });
-    for (const id of again) {
-      const last = inputs.answers.findLast((a) => a.questionId === id);
-      if ((last?.status !== 'partly' && last?.status !== 'not_yet') || inputs.items.some((i) => i.questionId === id)) continue;
-      if (!(await keptByOldFinding(tx, gate.projectId, id, content.questions.get(id)?.ruleBehind !== undefined))) lost.push(id);
-    }
+export async function raiseSwitchedOn(
+  tx: TenantTx, ctx: OrgContext, by: { projectId: string; userId: string }, before: { scope?: ScopeAnswer | null; usesPersonalData?: boolean | null },
+  request: Request, content: LoadedContent, at: Date,
+): Promise<RaisedItem[]> {
+  const { projectId } = by;
+  const conditional = [...content.questions.values()].filter((q) => q.condition !== undefined).sort((a, b) => (a.id < b.id ? -1 : 1));
+  if (!usesTypedFindings(content) || conditional.length === 0) return [];
+  const inputs = await readItemInputs(tx, { projectIds: [projectId], questionIds: conditional.map((q) => q.id) });
+  const now = inputs.projects.get(projectId);
+  if (now === undefined) throw new Error(`items: project ${projectId} was not read`);
+  const raised: RaisedItem[] = [];
+  for (const q of conditional) {
+    if (isSwitchedOff(content, q.id, now) || !isSwitchedOff(content, q.id, { ...now, ...before })) continue;
+    const last = inputs.answers.findLast((a) => a.questionId === q.id);
+    if ((last?.status !== 'partly' && last?.status !== 'not_yet') || inputs.items.some((i) => i.questionId === q.id)) continue;
+    if (await keptByOldFinding(tx, projectId, q.id, q.ruleBehind !== undefined)) continue;
+    raised.push(...await raiseFromOldFinding(tx, ctx, { projectId, stage: q.stage }, [q.id], by.userId, request, at));
   }
-  return raiseFromOldFinding(tx, ctx, gate, lost, gate.enteredById, request, at);
+  return raised;
+}
+
+/**
+ * After a save of the project's form, which holds the project's row alone: the items of the questions that apply again because the form now
+ * says that personal data is used, against a "No" to the question about it. `was`: what the form said before.
+ */
+export async function raiseAfterForm(tx: TenantTx, ctx: OrgContext, by: { projectId: string; userId: string }, was: boolean | null, now: boolean | null, request: Request): Promise<RaisedItem[]> {
+  const content = runningContent();
+  const gate = gateQuestionId(content);
+  if (now !== true || was === true || gate === null || !usesTypedFindings(content)) return [];
+  await lockAreasForDecisionSave(tx, by.projectId, (content.questions.get(gate) as LoadedQuestion).stage, gate, null, content);
+  return raiseSwitchedOn(tx, ctx, by, { usesPersonalData: was }, request, content, new Date());
 }
 
 /** NFR-OBS-01: what a write put on the list, after its transaction committed, never for a repeat; ids only. */
