@@ -10,11 +10,10 @@ import { VersionEvidenceList } from '@/components/evidence/VersionEvidenceList';
 import { FindingSuggestions, findingSuggestionCount } from '@/components/suggestions/FindingSuggestions';
 import { AreaCloseBox, AreaEarlier, AreaLines, UseControlLinks, usesControlLinks } from '@/components/findings/AreaFindingParts';
 import { DecideOnItems } from '@/components/findings/DecideOnItems';
-import { DecisionPanel } from '@/components/findings/DecisionPanel';
+import { DecisionPanel, EndedSentence } from '@/components/findings/DecisionPanel';
 import { DecideSection, FindingQuestions, formBase } from '@/components/findings/FindingQuestions';
 import { FINDING_ITEMS_COPY } from '@/lib/findings/items/copy';
 import { DECIDE_COPY } from '@/lib/findings/items/form/copy';
-import { isOver } from '@/lib/findings/itemState';
 import { historyOf } from '@/components/findings/findingHistory';
 import { FormRequestLine } from '@/components/findings/FormRequestLine';
 import { FocusAcceptOnArrival } from '@/components/findings/FocusAcceptOnArrival';
@@ -95,14 +94,16 @@ function decisionClosureText(v: MitigationOnPage['current']): string | null {
   return null;
 }
 
-/** What a mitigation that is done leaves to say while its question is still open: its answer has not changed. */
+/** What a mitigation that is done leaves to say while its question is still open: whether the question was answered since. */
 function DoneNote({ d, v }: { d: FindingPageData; v: MitigationOnPage['current'] }): ReactElement | null {
-  const open = d.items?.list.filter((i) => !isOver(i.state) && i.state !== 'later') ?? [];
+  const open = d.items?.list.filter((i) => i.state === 'open') ?? [];
   if (v.status !== 'done' || open.length === 0) return null;
+  const P = FINDING_ITEMS_COPY.page;
   const one = open.length === 1 ? open[0] : null;
+  const since = one?.latest != null && Date.parse(one.latest.at) > Date.parse(v.receivedAt) ? one.latest : null;
   return (
     <p>
-      {FINDING_ITEMS_COPY.page.done(formatDay(v.receivedAt), one?.latest?.word ?? null)}
+      {P.done(formatDay(v.receivedAt))} {one === null ? P.doneSeveral : since === null ? P.doneNotAnswered : P.doneAnswered(since.word, formatDay(since.at))}
       {one === null || one.href === null ? null : <> <ListLink href={one.href}>{FINDING_ITEMS_COPY.page.answerAgain}<span className="visually-hidden">{DECIDE_COPY.about(one.sentence)}</span></ListLink></>}
     </p>
   );
@@ -182,8 +183,8 @@ function findingTerms(d: FindingPageData): TermListItem[] {
     || (d.items?.canDecide === true && !['required', 'unknown'].includes(d.items.type));
   const excepted = d.items?.type === 'required' && items.some((i) => i.ruleBehind === 'exception');
   const used = new Set<string>([f.source === 'shortfall' ? d.version?.status : null, d.closeByDecision?.status,
-    // What settles a rule-bound question names this answer.
-    d.items?.type === 'required' && items.some((i) => i.state === 'open') ? 'not_applicable' : null].filter((x): x is DecisionStatus => x !== null && x !== undefined && x !== 'withdrawn'));
+    // What settles an open question names this answer.
+    items.some((i) => i.state === 'open') ? 'not_applicable' : null].filter((x): x is DecisionStatus => x !== null && x !== undefined && x !== 'withdrawn'));
   const statuses = (Object.keys(STATUS_TERMS) as DecisionStatus[]).filter((s) => used.has(s)).map((s) => STATUS_TERMS[s]);
   // The gate's cause sentences. The header's closure line ("…no longer applies: the team answered No to the personal
   // data question.") comes before the line with the stage; the close box's ("…the personal data question, so this question
@@ -204,11 +205,13 @@ function Acceptance({ d }: { d: FindingPageData }): ReactElement | null {
   if (w === null) return null;
   const O = FINDING_ITEMS_COPY.page.old;
   const shown = w.standing ?? w.waits;
-  if (shown === null && w.renew === null) return null;
+  if (shown === null && w.renew === null && w.ended === null) return null;
+  const next = w.refused === null ? (w.canDecide ? O.renewBoth : d.canReopen ? O.renewReopenAsk : O.renewAsk) : d.canReopen ? O.renewReopen : null;
   return (
     <section aria-label={FINDING_ITEMS_COPY.sections.accepted.name} className="finding-section">
-      {w.renew === null ? null : <p className="finding-will">{w.renew.again === null ? O.renewNoDay(formatDay(w.renew.on)) : O.renewDue(formatDay(w.renew.on), formatDay(w.renew.again))}</p>}
+      {w.renew === null ? null : <p className="finding-will">{w.renew.again === null ? O.renewNoDay(formatDay(w.renew.on)) : O.renewDue(formatDay(w.renew.on), formatDay(w.renew.again))}{next === null ? null : ` ${next}`}</p>}
       {w.waits === null ? null : <p>{O.waits}</p>}
+      {w.ended === null ? null : <><EndedSentence e={w.ended} /><DecisionPanel d={w.ended.decision} orgSlug={d.orgSlug} /></>}
       {shown === null ? null : <DecisionPanel d={shown} orgSlug={d.orgSlug} />}
     </section>
   );
@@ -282,6 +285,7 @@ export function FindingPageView({ data, request = { kind: 'none' } }: { data: Fi
         ) : d.closure.cause === null ? null : <p>{CAUSE_TEXT[d.closure.cause]}</p>}
         <p>
           {d.sourceLabel}{SEP}{STAGE_NAMES[f.stage]}
+          {d.whole === null || f.source === 'team' ? null : <>{SEP}{FINDING_ITEMS_COPY.page.old.before}</>}
           {f.riskArea === null ? null : <>{SEP}{F.riskArea} <bdi>{named(f.riskArea, d.riskAreaName)}</bdi></>}
         </p>
         {d.kind !== 'earlier' || d.movedTo.length === 0 ? null : (
@@ -327,7 +331,7 @@ export function FindingPageView({ data, request = { kind: 'none' } }: { data: Fi
         <FormRequestLine refusal={request.kind === 'refused' ? { control: request.control, reason: request.reason } : null}
           opener={request.kind === 'none' ? null : `${request.kind}:${request.control ?? ''}`} />
         {d.whole === null || f.state !== 'open' || f.source === 'team' ? null : <p>{FINDING_ITEMS_COPY.page.old.closes}</p>}
-        {onlyEnding(d) ? <p>{FINDINGS_COPY.fields.nothingOpen}</p> : null}
+        {onlyEnding(d) ? <p>{f.state === 'moved' ? FINDINGS_COPY.fields.allMoved : FINDINGS_COPY.fields.nothingOpen}</p> : null}
         {d.mitigations.length === 0 ? (
           <p>{F.noMitigations}</p>
         ) : (
@@ -339,13 +343,16 @@ export function FindingPageView({ data, request = { kind: 'none' } }: { data: Fi
       {d.kind === 'team' ? ways : null}
       {/* No person closes a finding of open items or opens it again: its answers do. */}
       {d.items === null ? null : <DecideSection d={d} items={d.items} />}
-      {f.source === 'item' || f.state === 'moved' ? null : <section aria-labelledby="f-close" className="finding-section">
-        <h2 id="f-close">{F.otherWays}</h2>
+      {/* Of a finding whose questions moved only an open form is left here, so that it keeps its text. */}
+      {f.source === 'item' ? null : <section aria-labelledby={f.state === 'moved' ? undefined : 'f-close'} className="finding-section">
+        {f.state === 'moved' ? null : <h2 id="f-close">{F.otherWays}</h2>}
+        {d.whole !== null && d.archived && f.state !== 'moved' ? <p>{FINDING_ITEMS_COPY.page.decide.archived}</p> : null}
         <FocusAcceptOnArrival acceptFormShown={d.whole === null && d.canAccept && f.state === 'open'} />
         <FindingActions
           orgSlug={d.orgSlug} projectId={d.projectId} findingId={f.id} findingTitle={d.title}
-          closed={closed} withdrawn={f.state === 'withdrawn'} canReopen={d.canReopen} canWithdraw={d.canWithdraw}
+          closed={closed} withdrawn={f.state === 'withdrawn'} moved={f.state === 'moved'} canReopen={d.canReopen} canWithdraw={d.canWithdraw}
           cannotAccept={d.canAccept ? d.whole?.refused ?? null : d.archived ? null : onlyRolesCanText('risk:accept')}
+          cannotAcceptAgain={d.canAccept && closed ? d.whole?.refused ?? null : null}
           cannotReopen={d.archived ? null : onlyRolesCanText('finding:reopen')}
           acceptForm={d.whole !== null ? wholeForms(d, d.whole) : d.canAccept && (f.state === 'open' || f.state === 'closed_accepted_risk') ? (
             <AcceptRiskForm key={`${f.state}:${f.acceptedRisk?.id ?? 'none'}:${f.acceptedRisks.length}`} orgSlug={d.orgSlug} projectId={d.projectId} findingId={f.id} members={d.members} viewer={d.viewer}

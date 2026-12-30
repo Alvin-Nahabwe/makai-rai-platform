@@ -9,7 +9,7 @@ import type { FindingTier } from '@/types/content';
 
 /** An answer, in the question's own word for it. */
 export interface AnswerOnPage { number: number; at: string; word: string }
-/** `on`: an instant, or the last day itself. `word`: of the answer that ended it. `row`: of the person who ended it by hand. */
+/** `on`: an instant, or the last day itself. `word`: of the answer that ended it; null where that answer was withdrawn. `row`: of the person who ended it by hand. */
 export interface EndedDecision {
   decision: ItemDecisionView; how: 'answer' | 'ended' | 'first_use' | 'last_day' | 'no_stage'; on: string | null; word: string | null; row: ItemDecisionView | null;
 }
@@ -25,7 +25,10 @@ export interface ItemOnPage {
   found: { first: string; last: string } | null;
   /** Of a problem: the latest answer says that the check is not finished. */
   unfinished: boolean;
-  due: DuePoint | null; dueSince: DueSince | null;
+  /** Of a problem: saying that it no longer applies lists the question again as not examined, because its last answer leaves the check open. */
+  comesBack: boolean;
+  /** `notDue`: its moment has not come, whatever was decided about it. `dueSince`: null too where the answer that raised it came after that moment. */
+  due: DuePoint | null; notDue: boolean; dueSince: DueSince | null;
   /** The answer or the withdrawal that ended it; null also where the personal data answer did (`scope`). */
   settledBy: AnswerOnPage | null; scope: boolean;
   /** The decision that the state rests on. */
@@ -39,7 +42,8 @@ export interface ItemOnPage {
 }
 
 /** A question on the page of its finding, with what the running questions say about it. */
-export interface PageItem extends ItemOnPage { sentence: string; tier: FindingTier | null; href: string | null; noControlCovers: boolean }
+/** `asksResult`: its answer says what a check showed, so "Yes" alone does not settle it. */
+export interface PageItem extends ItemOnPage { asksResult: boolean; sentence: string; tier: FindingTier | null; href: string | null; noControlCovers: boolean }
 /** One thing that happened to a question of the finding: an answer, an answer that was withdrawn, or a decision or its end. */
 export type ItemLogEntry = { questionId: string; at: string; by: UserRef } & ({ kind: 'answer'; word: string } | { kind: 'withdrawal' } | { kind: 'decision'; decision: ItemDecisionView });
 /** What the project's form makes impossible for a decision that rests on nobody using the system: it is in use, or no stage is given. */
@@ -56,10 +60,13 @@ export function dueSince(due: DuePoint, facts: readonly DueFact[]): DueSince | n
   let since: DueSince | null = null;
   // Before the form says anything every point has passed, on no day that could be named.
   let passed = false;
-  for (const f of facts) {
+  for (const [i, f] of facts.entries()) {
     if (f.fact === 'development_stage') stage = f.value; else dataCollectionStarted = f.value === null ? null : f.value === 'true';
+    // One save of the form states several facts at one moment: what they say together counts.
+    if (facts[i + 1]?.at === f.at) continue;
     const now = duePassed(due, { stage, dataCollectionStarted });
-    if (now && !passed) since = { at: f.at, because: f.fact === 'data_collection_started' ? 'data' : stage === null ? 'no_stage' : 'stage', stage };
+    const byData = due === 'before_data' && dataCollectionStarted === true && (stage === null || !duePassed(due, { stage, dataCollectionStarted: null }));
+    if (now && !passed) since = { at: f.at, because: byData ? 'data' : stage === null ? 'no_stage' : 'stage', stage };
     if (!now) since = null;
     passed = now;
   }

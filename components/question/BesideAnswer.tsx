@@ -23,6 +23,8 @@ export function StandingBeside({ orgSlug, projectId, s }: { orgSlug: string; pro
         </>
       )}
       {s.ended === null ? null : <EndedSentence e={s.ended} />}
+      {/* It counts again once a stage is given, so it is shown whole. The finding's page keeps those that are over. */}
+      {s.ended?.how === 'no_stage' ? <DecisionPanel d={s.ended.decision} orgSlug={orgSlug} /> : null}
       <p><ListLink href={`/orgs/${orgSlug}/projects/${projectId}/findings/${s.findingId}`}>{C.finding}</ListLink></p>
     </section>
   );

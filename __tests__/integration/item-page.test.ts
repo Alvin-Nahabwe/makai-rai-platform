@@ -48,8 +48,25 @@ describe('an open question', () => {
     await stageIs(fx, p, 'concept');
     await answer(fx, p, IN_USE, { status: 'not_yet' });
     expect(await onPage(IN_USE)).toMatchObject({ state: 'later', due: 'in_use', dueSince: null });
+    expect(await onPage(IN_USE)).toMatchObject({ notDue: true });
     await stageIs(fx, p, 'deployed');
-    expect(await onPage(IN_USE)).toMatchObject({ state: 'open', due: 'in_use', dueSince: { at: await stageAt(2), because: 'stage', stage: 'deployed' } });
+    expect(await onPage(IN_USE)).toMatchObject({ state: 'open', due: 'in_use', notDue: false, dueSince: { at: await stageAt(2), because: 'stage', stage: 'deployed' } });
+  });
+  it('names no day of the project\'s form where the answer that raised it came later', async () => {
+    await stageIs(fx, p, 'deployed');
+    await answer(fx, p, IN_USE, { status: 'not_yet' });
+    expect(await onPage(IN_USE)).toMatchObject({ state: 'open', due: 'in_use', dueSince: null });
+  });
+  it('a problem says whether "Not examined" follows when it no longer applies, as the save does', async () => {
+    const returns = async () => (await onPage(CONCERN, 'concern')).comesBack;
+    await answer(fx, p, CONCERN, { status: 'done', result: 'concern' });
+    expect(await returns()).toBe(false);
+    for (const last of [{ status: 'not_yet' }, { status: 'partly' }, { status: 'done', result: 'too_little' }, { status: 'partly', result: 'concern' }] as const) {
+      await answer(fx, p, CONCERN, last);
+      expect([last, await returns()]).toEqual([last, true]);
+    }
+    await answer(fx, p, 'Q-PP-09', { status: 'partly' });
+    expect((await onPage('Q-PP-09')).comesBack).toBe(false);
   });
 });
 
@@ -139,6 +156,10 @@ describe('since when a question is due', () => {
     ['the latest time, when it was set back between', ['before_use', [stage('testing', '1'), stage('concept', '2'), stage('deployed', '3')]], { at: '3', because: 'stage', stage: 'deployed' }],
     ['the stage was emptied', ['before_use', [stage('concept', '1'), stage(null, '2')]], { at: '2', because: 'no_stage', stage: null }],
     ['collection began', ['before_data', [stage('concept', '1'), data('true', '2')]], { at: '2', because: 'data', stage: 'concept' }],
+    ['the stage, where "No" to data collection was saved with it', ['before_data', [data('false', '1'), stage('testing', '1')]], { at: '1', because: 'stage', stage: 'testing' }],
+    ['collection, where an early stage was saved with it', ['before_data', [data('true', '1'), stage('concept', '1')]], { at: '1', because: 'data', stage: 'concept' }],
+    ['the stage, where both were saved and it is enough alone', ['before_data', [data('true', '1'), stage('testing', '1')]], { at: '1', because: 'stage', stage: 'testing' }],
+    ['no stage, where only "No" to data collection was stated', ['before_data', [data('false', '1')]], { at: '1', because: 'no_stage', stage: null }],
     ['it is not due now', ['before_data', [stage('concept', '1'), data('false', '2')]], null],
   ])('%s', (_name, args, want) => { expect(dueSince(...args)).toEqual(want); });
 });

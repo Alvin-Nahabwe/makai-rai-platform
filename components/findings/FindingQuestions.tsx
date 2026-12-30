@@ -57,23 +57,28 @@ function Question({ d, items, i }: { d: FindingPageData; items: ItemsOfPage; i: 
   const shown = i.decision ?? i.beside;
   const end = endable(i);
   const over = isOver(i.state);
+  // One that waits for the project's stage counts again, so it is shown; one that is over is the first of the earlier ones.
+  const waits = i.ended?.how === 'no_stage' ? i.ended.decision : null;
+  const earlier = i.ended === null || waits !== null || i.earlier.some((e) => e.id === i.ended?.decision.id) ? i.earlier : [i.ended.decision, ...i.earlier];
   // A finding of one problem is headed by its sentence already.
   const headed = items.list.length === 1 && i.sentence === d.title;
   return (
     <li className="finding-question" data-item={i.id} data-question={i.questionId}>
       {headed ? null : <h3><bdi>{i.sentence}</bdi></h3>}
       <p><span className="finding-line__state">{stateOf(i)}</span>{i.tier === null || items.list.length === 1 ? null : <>{S}<TierWord tier={i.tier} /></>}{since === null ? null : <>{S}{since}</>}</p>
-      {i.state !== 'open' ? null : <p>{C.settles[items.type]}</p>}
+      {i.state !== 'open' ? null : <p>{C.settles[items.type === 'unknown' && !i.asksResult ? 'unknownNoResult' : items.type]}</p>}
       {i.noControlCovers && i.state === 'open' ? <p className="finding-line__note">{FINDINGS_COPY.areas.noControlCovers}</p> : null}
       {shown === null ? null : <DecisionPanel d={shown} orgSlug={d.orgSlug} />}
       {i.ended === null ? null : <EndedSentence e={i.ended} />}
-      {!items.canDecide || over ? null : (
-        <DecideOnItems {...formBase(d, items.barred)} offers={end === null ? [] : [{ kind: 'end', label: DECIDE_COPY.open.end, about: i.sentence, questions: null, decisionId: end.id }]} />
+      {waits === null ? null : <DecisionPanel d={waits} orgSlug={d.orgSlug} />}
+      {/* Kept in its place when the question is over, so that a form somebody is writing in keeps its text. */}
+      {!items.canDecide ? null : (
+        <DecideOnItems {...formBase(d, items.barred)} offers={end === null || over ? [] : [{ kind: 'end', label: DECIDE_COPY.open.end, about: i.sentence, questions: null, decisionId: end.id }]} />
       )}
-      {i.earlier.length === 0 ? null : (
+      {earlier.length === 0 ? null : (
         <details className="finding-history">
-          <summary>{C.earlier(i.earlier.length)}</summary>
-          {i.earlier.map((e) => <Fragment key={e.id}><p className="finding-line__state">{C.was[e.kind as keyof typeof C.was]?.(formatDay(e.receivedAt))}</p><DecisionPanel d={e} orgSlug={d.orgSlug} /></Fragment>)}
+          <summary>{C.earlier(earlier.length)}</summary>
+          {earlier.map((e) => <Fragment key={e.id}><p className="finding-line__state">{C.was[e.kind as keyof typeof C.was]?.(formatDay(e.receivedAt))}</p><DecisionPanel d={e} orgSlug={d.orgSlug} /></Fragment>)}
         </details>
       )}
       {i.href === null ? <p className="finding-line__note">{FINDINGS_COPY.areas.removedLine}</p>
@@ -99,7 +104,7 @@ const projectFormOf = (d: FindingPageData): string => `/orgs/${d.orgSlug}/projec
 export function offersOf(items: ItemsOfPage): DecisionOffer[] {
   const still = items.list.filter((i) => !isOver(i.state));
   const asked = (i: PageItem) => ({
-    itemId: i.id, answerNumber: i.answerNumber, sentence: i.sentence, standing: i.decision === null && i.beside === null ? null : stateOf(i), unfinished: i.unfinished, href: i.href,
+    itemId: i.id, answerNumber: i.answerNumber, sentence: i.sentence, standing: i.decision === null && i.beside === null ? null : stateOf(i), comesBack: i.comesBack, notDue: i.notDue, href: i.href,
   });
   const offer = (kind: keyof typeof DECIDE_COPY.open & DecisionOffer['kind'], of: PageItem[]): DecisionOffer[] => (of.length === 0 ? [] : [{ kind, label: DECIDE_COPY.open[kind], questions: of.map(asked) }]);
   return [
@@ -119,12 +124,15 @@ export function DecideSection({ d, items }: { d: FindingPageData; items: ItemsOf
   const words: ReactNode[] = [];
   if (!over && d.archived) words.push(W.archived);
   else if (!over) {
-    words.push(W.intro);
-    if (items.type === 'required') words.push(items.list.some((i) => i.ruleBehind === 'exception') ? W.ruleException : W.rule);
+    const exception = items.type === 'required' && items.list.some((i) => i.ruleBehind === 'exception');
+    // Nobody can record why the work is not done where a rule asks for it, or where the check can no longer be put off.
+    const canWait = items.type !== 'required' && !(items.type === 'unknown' && items.barred !== null);
+    words.push(canWait ? `${W.intro} ${W.why}` : W.intro);
+    if (items.type === 'required') words.push(exception && items.canExcept ? W.ruleException : W.rule);
     if (items.type === 'unknown' && items.canDecide && items.barred !== null) {
       words.push(<>{items.barred === 'in_use' ? W.notExaminingInUse : W.notExaminingNoStage} <ListLink href={projectFormOf(d)}>{C.projectForm}</ListLink></>);
     }
-    if (!items.canDecide) words.push(offers.length > 0 ? W.onlyException : W.onlyOwners);
+    if (!items.canDecide) words.push(!exception ? W.onlyOwners : items.canExcept ? W.onlyException : W.whoException);
   }
   return (
     <section aria-labelledby={over ? undefined : 'f-decide'} className="finding-section">

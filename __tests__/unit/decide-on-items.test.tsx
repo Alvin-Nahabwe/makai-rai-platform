@@ -14,7 +14,7 @@ vi.mock('@/lib/client/reportClientError', () => ({ reportClientError: mocks.repo
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: mocks.refresh, push: vi.fn() }) }));
 vi.mock('@/lib/client/retrySafeWrite', async (original) => ({ ...(await original<typeof import('@/lib/client/retrySafeWrite')>()), sendWrite: mocks.send }));
 
-const q = (n: number, over: Partial<FormQuestion> = {}): FormQuestion => ({ itemId: `i${n}`, answerNumber: n, sentence: `Sentence ${n}.`, standing: null, unfinished: false, href: `/q/${n}`, ...over });
+const q = (n: number, over: Partial<FormQuestion> = {}): FormQuestion => ({ itemId: `i${n}`, answerNumber: n, sentence: `Sentence ${n}.`, standing: null, comesBack: false, notDue: false, href: `/q/${n}`, ...over });
 const base: Omit<DecideOnItemsProps, 'offers'> = {
   orgSlug: 'org', projectId: 'p1', findingId: 'f1', members: [{ userId: 'u1', name: 'Grace A.' }, { userId: 'u2', name: 'Okello J.' }], viewer: { userId: 'u1', name: 'Grace A.' }, barred: null,
 };
@@ -106,6 +106,31 @@ describe('accepting', () => {
     await open('accepted');
     expect(screen.getByText(C.alreadyDecided('Accepted as a risk until 30 Jun 2027'))).toBeTruthy();
   });
+  it('with one question says that it replaces the decision, and speaks of no tick box', async () => {
+    show([offer('accepted', [q(1, { standing: 'Accepted as a risk until 30 Jun 2027' })])]);
+    await open('accepted');
+    expect(screen.getByRole('form').textContent).toContain(C.replaces('Accepted as a risk until 30 Jun 2027'));
+    expect(screen.getByRole('form').textContent).not.toContain('Ticking');
+  });
+  it('of a question that is not due says that it waits again afterwards', async () => {
+    show([offer('accepted', [q(1, { notDue: true })])]);
+    await open('accepted');
+    fillAccept();
+    expect(screen.getByText(C.will.acceptedProjectLater('30 Sep 2099', '1 Oct 2099'))).toBeTruthy();
+    fireEvent.click(screen.getByRole('radio', { name: C.others }));
+    expect(screen.getByText(C.will.acceptedLater('30 Sep 2099', '1 Oct 2099'))).toBeTruthy();
+  });
+  it('keeps the box for a linked record open once it needed another look', async () => {
+    mocks.send.mockResolvedValueOnce({ kind: 'rejected', status: 422, body: { error: 'x', code: 'validation_failed', fields: [{ field: 'evidenceId', message: DECISION_FIELDS_COPY.evidenceId }] } });
+    show([offer('accepted', [q(1)])]);
+    await open('accepted');
+    fillAccept();
+    await press(C.submit.accepted);
+    const box = () => screen.getByText(C.record).closest('details') as HTMLDetailsElement;
+    expect(box().open).toBe(true);
+    type(C.why.accepted, 'We check by hand every day.');
+    expect(box().open).toBe(true);
+  });
   it('of a whole finding names the finding and no question', async () => {
     show([offer('accepted', null)]);
     await open('accepted');
@@ -131,6 +156,37 @@ describe('when something changed meanwhile', () => {
     await press(C.submit.accepted);
     expect(sent()[2]).toMatchObject({ items: [{ itemId: 'i1', answerNumber: 2 }], reason: 'We check by hand.' });
   });
+  it('of several questions never chooses the one that is left', async () => {
+    const page = show([offer('accepted', [q(1), q(2)])]);
+    await open('accepted');
+    fireEvent.click(screen.getByLabelText('Sentence 1.')); fillAccept();
+    page.again([offer('accepted', [q(2)])]);
+    expect((screen.getByLabelText('Sentence 2.') as HTMLInputElement).checked).toBe(false);
+    await press(C.submit.accepted);
+    expect(mocks.send).not.toHaveBeenCalled();
+    expect(within(screen.getByRole('alert')).getByText(DECISION_FIELDS_COPY.items)).toBeTruthy();
+  });
+  it.each([
+    ['not_examining', 'kind', DECISION_FIELDS_COPY.notExaminingInUse], ['accepted', 'findingId', DECISION_FIELDS_COPY.ruleBehind], ['accepted', 'items', DECISION_FIELDS_COPY.itemsOutOfDate],
+  ] as const)('a refusal without a box on the form (%s, %s) is said in full, leads nowhere, takes the focus, and loads the page again', async (kind, field, message) => {
+    mocks.send.mockResolvedValueOnce({ kind: 'rejected', status: 422, body: { error: 'x', code: 'validation_failed', fields: [{ field, message }] } });
+    show([offer(kind, [q(1)])]);
+    await open(kind);
+    if (kind === 'accepted') fillAccept();
+    else { type(C.goOnWithout, 'One clinic only'); type(C.bringBack, 'A second clinic joins'); type(C.why.not_examining, 'No budget.'); fireEvent.change(screen.getByLabelText(C.decidedBy), { target: { value: 'member:u1' } }); }
+    await press(C.submit[kind]);
+    const summary = screen.getByRole('alert');
+    expect(summary.textContent).toContain(message);
+    expect(within(summary).queryByRole('link')).toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(summary));
+    expect(mocks.refresh).toHaveBeenCalledTimes(1);
+  });
+  it('that nothing is left is not said of a question that only this decision is barred for', async () => {
+    const page = show([offer('not_examining', [q(1)])]);
+    await open('not_examining');
+    page.again([], { barred: 'in_use' });
+    expect(screen.getByRole('alert').textContent).toBe(C.barredNow);
+  });
   it('says that nothing is left when the question is over, keeps the text, and offers no save', async () => {
     mocks.send.mockResolvedValueOnce({ ...moved, body: { error: 'x', code: 'item_over' } });
     const page = show([offer('accepted', [q(1)])]);
@@ -151,6 +207,8 @@ describe('saying that it no longer applies', () => {
     await open('no_longer_applies');
     expect(screen.getByRole('form').textContent).toMatch(new RegExp(`^${C.heading.no_longer_applies}Have you fixed it\\?`));
     expect(screen.getByRole('link', { name: C.fixedLink }).getAttribute('href')).toBe('/q/1');
+    // Not on the link, which leaves the form.
+    expect(document.activeElement).toBe(screen.getAllByRole('radio')[0]);
     for (const r of screen.getAllByRole('radio')) expect((r as HTMLInputElement).checked).toBe(false);
     fill();
     await press(C.submit.no_longer_applies);
@@ -160,11 +218,11 @@ describe('saying that it no longer applies', () => {
     expect(sent()[2]).toMatchObject({ kind: 'no_longer_applies', code: 'not_done_any_more', items: [{ itemId: 'i1', answerNumber: 1 }] });
   });
   it('says that a check which is not finished comes back as not examined', async () => {
-    show([offer('no_longer_applies', [q(1, { unfinished: true }), q(2)])]);
+    show([offer('no_longer_applies', [q(1, { comesBack: true }), q(2)])]);
     await open('no_longer_applies');
-    expect(screen.queryByText(C.unfinished, { exact: false })).toBeNull();
+    expect(screen.queryByText(C.comesBack, { exact: false })).toBeNull();
     fireEvent.click(screen.getByLabelText('Sentence 1.'));
-    expect(screen.getByText(C.unfinished, { exact: false })).toBeTruthy();
+    expect(screen.getByText(C.comesBack, { exact: false })).toBeTruthy();
   });
 });
 

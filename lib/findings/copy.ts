@@ -88,6 +88,7 @@ const FIELDS = Object.freeze({
   areaNeedsNewSave: 'This finding waits until a decision on one of its questions is saved again or withdrawn.',
   cancelledFinal: 'A cancelled mitigation cannot be changed.',
   nothingOpen: 'No question of this finding is open any more. Mark the mitigation done, or cancel it.',
+  allMoved: 'The questions of this finding are on newer findings now. Mark the mitigation done here, or cancel it, and add new ones there.',
   notStorable: 'This contains a character that cannot be stored. Remove it and try again.',
 } as const);
 
@@ -209,10 +210,10 @@ export const FINDINGS_COPY = Object.freeze({
     /** 409 `finding_moved`: every question of a finding from before findings had types stands on a newer finding. */
     moved: 'Not saved. All questions of this finding have been answered again and are on newer findings now. Go on there.',
     /** 409 `accept_form_changed`: the form was opened before findings had types. */
-    acceptFormChanged: 'Not saved. Accepting a risk now also asks who bears the consequence, and for a last day. Reload this page and fill in the new form.',
-    /** 409 `finding_follows_items`: a finding of open items is closed and opened by its answers and decisions alone. */
+    acceptFormChanged: 'Not saved. Accepting a risk now also asks who is affected if it goes wrong, and for a last day. Reload this page and fill in the new form.',
     /** After 409 `item_over`, `answer_moved` or `decision_not_standing`: the page has loaded the new state, and the form keeps its text. */
     changedMeanwhile: 'Not saved. Something about this finding changed while you were writing. The page now shows how things stand, and your text is still here. Read it, then save again or cancel.',
+    /** 409 `finding_follows_items`: a finding of open items is closed and opened by its answers and decisions alone. */
     followsItems: 'Not saved. This finding is open while one of its questions is. Answer the question again, or record a decision on it.',
     areaAlreadyOpen: 'Not reopened. This risk area already has an open finding. Use that one instead.',
     /** 422 `area_needs_new_save`: the form's line; the field carries `fields.areaNeedsNewSave`. */

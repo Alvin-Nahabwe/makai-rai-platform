@@ -68,13 +68,14 @@ export const FINDING_ITEMS_COPY = Object.freeze({
         : `It counts as open since ${day}, when your project form gave the stage "${stage}".`),
     noStage: 'Your project form gives no development stage, so every question counts as open. Choose the stage in the project form.',
     projectForm: 'Open the project form',
-    /** What settles an open question, by the finding's type. */
+    /** What settles an open question, by the finding's type. `unknownNoResult`: the question does not ask what the check showed. */
     settles: Object.freeze({
-      concern: 'This closes when a new check finds nothing that concerns your team, and you record that result.',
+      concern: 'This closes when a new check finds nothing that concerns your team, and you record that result. It also closes when an Owner or Admin answers "Not applicable".',
       required: 'This closes when the answer is "Yes", or "Not applicable" from an Owner or Admin.',
-      not_in_place: 'This closes when the answer is "Yes".',
-      unknown: 'This closes when the check is finished and you record its result. "Yes" without a result leaves it open.',
-      general: 'This closes when the answer is "Yes".',
+      not_in_place: 'This closes when the answer is "Yes" or "Not applicable".',
+      unknown: 'This closes when the check is finished and you record its result, or when the answer is "Not applicable". "Yes" without a result leaves it open.',
+      unknownNoResult: 'This closes when the check is finished and the answer is "Yes", or when the answer is "Not applicable".',
+      general: 'This closes when the answer is "Yes" or "Not applicable".',
     }),
     withdrawnStays: 'The answer was withdrawn. The question stays here until it is answered again.',
     settledOn: (word: string, day: string): string => `Your team answered "${word}" on ${day}.`,
@@ -92,6 +93,7 @@ export const FINDING_ITEMS_COPY = Object.freeze({
       leavesOpen: 'What stays open', lookAgain: 'Check again on', goOn: 'What happens now',
       goOnWord: Object.freeze({ gap_stated: 'Your team goes on, and says that this is not known', replace: 'Your team replaces the system', retire: 'Your team stops using it' }),
       code: 'What happened', codes: Object.freeze({ not_done_any_more: 'The project stopped doing what this question is about', recorded_by_mistake: 'It was listed by mistake' }),
+      erasedOn: (day: string): string => `Text erased, on ${day}`,
       erased: (day: string): string => `The texts of this decision were erased on ${day}.`,
     }),
     /** A decision that does not count any more: what it was, then how it ended. */
@@ -102,6 +104,7 @@ export const FINDING_ITEMS_COPY = Object.freeze({
     }),
     ended: Object.freeze({
       answer: (word: string, day: string): string => `That ended on ${day}, when your team answered "${word}".`,
+      withdrawn: (day: string): string => `That ended on ${day}, when the answer was withdrawn.`,
       worse: (name: string, day: string): string => `That ended on ${day}, when ${name} answered that the problem is, or may be, worse than what was accepted.`,
       notAll: (name: string, day: string): string => `That ended on ${day}, when ${name} answered that the exception does not, or may not, cover everything still missing.`,
       byHand: (name: string, day: string): string => `${name} ended it on ${day}.`,
@@ -113,9 +116,12 @@ export const FINDING_ITEMS_COPY = Object.freeze({
     /** The section with the forms. */
     decide: Object.freeze({
       heading: 'Record a decision instead',
-      intro: 'Do the work, then answer the question again. If your team will not do it now, an Owner or Admin can record why.',
+      intro: 'Do the work, then answer the question again.',
+      why: 'If your team will not do it now, an Owner or Admin can record why.',
       rule: 'You cannot accept this as a risk.',
       ruleException: 'You cannot accept this as a risk. If a body with the authority granted an exception, record it here.',
+      /** For a person who may not record an exception. */
+      whoException: 'Owners, Admins and Assessors can record an exception here. Only Owners and Admins can record that a question no longer applies.',
       onlyOwners: 'Only Owners and Admins can record a decision here.',
       onlyException: 'You can record an exception. Only Owners and Admins can record that a question no longer applies.',
       notExaminingInUse: 'You cannot decide to go on without examining this: your project form says that the system is in use.',
@@ -123,12 +129,21 @@ export const FINDING_ITEMS_COPY = Object.freeze({
       archived: 'While the project is archived no decision can be recorded, and no last day is reached.',
     }),
     /** On a mitigation that is done while its question is still open. */
-    done: (day: string, word: string | null): string => (word === null ? `Done on ${day}. The answers still say that something is missing.` : `Done on ${day}. The answer still says "${word}".`),
+    done: (day: string): string => `Done on ${day}.`,
+    doneNotAnswered: 'The question has not been answered again since.',
+    doneAnswered: (word: string, day: string): string => `Your team answered "${word}" on ${day}, and the question is still open.`,
+    doneSeveral: 'Some questions of this finding are still open.',
     /** A finding from before findings had types. */
     old: Object.freeze({
       closes: 'When you mark a mitigation as done and no other is open, this finding closes. A question that is still answered "Not yet" or "Partly" is then listed again in a new finding.',
-      renewNoDay: (day: string): string => `This risk was accepted on ${day} with no last day. Nobody recorded who is affected if it goes wrong. It still counts as closed. Accept it again with a last day, or reopen it.`,
-      renewDue: (day: string, again: string): string => `This risk was accepted on ${day}, to be checked again on ${again}. It still counts as closed. Accept it again with a last day, or reopen it.`,
+      renewNoDay: (day: string): string => `This risk was accepted on ${day} with no last day. Nobody recorded who is affected if it goes wrong. It still counts as closed.`,
+      renewDue: (day: string, again: string): string => `This risk was accepted on ${day}, to be checked again on ${again}. It still counts as closed.`,
+      /** What the person who reads it can do about it: accept and reopen, reopen alone, neither. */
+      renewBoth: 'Accept it again with a last day, or reopen it.',
+      renewReopen: 'You can reopen it.',
+      renewReopenAsk: 'You can reopen it. An Owner or Admin can also accept it again with a last day.',
+      renewAsk: 'An Owner or Admin can accept it again with a last day, or reopen it.',
+      before: 'From before findings were sorted by what is the matter',
       waits: 'This risk was accepted, but the acceptance does not count at the moment, because your project form gives no development stage.',
     }),
     /** In the history, after the day: what happened, and to which question. */

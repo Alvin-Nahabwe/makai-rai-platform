@@ -137,7 +137,7 @@ export function DateBoxes(p: {
   error: string | null; errorId: string;
 }): ReactElement {
   return (
-    <fieldset id={p.id} className="ui-date" aria-describedby={p.error ? p.errorId : undefined}>
+    <fieldset id={p.id} tabIndex={-1} className="ui-date" aria-describedby={p.error ? p.errorId : undefined}>
       <legend className="ui-date__legend">{p.legend}</legend>
       {p.error ? <KitFieldError id={p.errorId} message={p.error} /> : null}
       <div className="ui-date__parts">
@@ -158,9 +158,13 @@ export type FindingActionsProps = {
   orgSlug: string; projectId: string; findingId: string; findingTitle: string;
   /** The finding is closed by a mitigation or an accepted risk. */
   closed: boolean; withdrawn: boolean;
+  /** Its questions stand on newer findings: nothing is offered here, and a form that is open keeps its text. */
+  moved?: boolean;
   canReopen: boolean; canWithdraw: boolean;
   /** M-26: shown where an action is absent for the role (UX-17); null where the role holds it. */
   cannotAccept: string | null; cannotReopen: string | null;
+  /** Why a closed finding cannot be accepted again. */
+  cannotAcceptAgain?: string | null;
   /** The accepted-risk form (a client component), rendered here so it sits in "Other ways to change this finding". */
   acceptForm: ReactNode;
 };
@@ -253,9 +257,10 @@ export function FindingActions(p: FindingActionsProps): ReactElement {
 
   return (
     <div>
-      {p.withdrawn ? null : p.closed ? (
+      {p.withdrawn || p.moved ? <>{accept}</> : p.closed ? (
         <>
         {accept}
+        {p.cannotAcceptAgain ? <p className="finding-note">{p.cannotAcceptAgain}</p> : null}
         {p.canReopen ? (
           open === 'reopen' ? (
             <form method="post" className="finding-form" onSubmit={(e) => { e.preventDefault(); void submit('reopen'); }} noValidate>

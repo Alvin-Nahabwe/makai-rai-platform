@@ -11,6 +11,7 @@ import { InlineConfirm } from '@/components/ui/InlineConfirm';
 import { RadioCards } from '@/components/ui/RadioCards';
 import { Select } from '@/components/ui/Select';
 import { FieldError as KitFieldError } from '@/components/ui/TextInput';
+import { DECISION_FIELDS_COPY } from '@/lib/findings/decisionCopy';
 import { eatDate } from '@/lib/followup/overdue';
 import { formatDay } from '@/lib/format/dates';
 import { decisionBody, decisionFormErrors, emptyDecision, encodeDecider, type DecisionDraft, type DecisionFormKind } from '@/lib/findings/decisionForm';
@@ -23,8 +24,11 @@ import { OUTSIDE_ROLES, type FieldError } from '@/types/record';
 import type { DecisionBearer, EvidenceItemView } from '@/types/api';
 import './Findings.css';
 
-/** A question that a decision can be about. `standing`: the decision that this one would replace, in the page's words. */
-export interface FormQuestion { itemId: string; answerNumber: number; sentence: string; standing: string | null; unfinished: boolean; href: string | null }
+/**
+ * A question that a decision can be about. `standing`: the decision that this one would replace, in the page's words. `comesBack`: once it no longer
+ * applies, the question is listed as not examined. `notDue`: its moment has not come.
+ */
+export interface FormQuestion { itemId: string; answerNumber: number; sentence: string; standing: string | null; comesBack: boolean; notDue: boolean; href: string | null }
 export interface DecisionFormProps {
   orgSlug: string; projectId: string; findingId: string; kind: DecisionFormKind;
   /** The decision that ends, for `kind: 'end'`, and what it is about. */
@@ -41,13 +45,13 @@ export interface DecisionFormProps {
 const dayAfter = (day: string): string => formatDay(new Date(Date.parse(`${day}T00:00:00.000Z`) + 86_400_000).toISOString().slice(0, 10));
 
 /** What the page will say once this is saved, and from which day it is open again; null while the person has not said enough. */
-export function consequence(kind: DecisionFormKind, d: DecisionDraft): string | null {
+export function consequence(kind: DecisionFormKind, d: DecisionDraft, notDue = false): string | null {
   const last = dueDateOf(d.lastDay);
   switch (kind) {
     case 'end': return C.will.end;
     case 'no_longer_applies': return C.will.no_longer_applies;
     case 'not_examining': return last === null ? C.will.not_examining : C.will.not_examiningUntil(dayAfter(last));
-    case 'accepted': return last === null ? null : (d.bearer === 'project' ? C.will.acceptedProject : C.will.accepted)(formatDay(last), dayAfter(last));
+    case 'accepted': return last === null ? null : C.will[d.bearer === 'project' ? (notDue ? 'acceptedProjectLater' : 'acceptedProject') : notDue ? 'acceptedLater' : 'accepted'](formatDay(last), dayAfter(last));
     case 'exception': return exceptionWill(d);
   }
 }
@@ -57,7 +61,8 @@ export function consequence(kind: DecisionFormKind, d: DecisionDraft): string | 
  * it no longer applies, record an exception, end a decision. Every rule is the server's; `decisionFormErrors` says the same before a round trip.
  *
  * What was typed is kept until it is saved or cancelled. When something changed meanwhile the page is loaded again beneath the form, which then
- * holds the new answers' numbers, so a second press decides on what the person can see. A question that is over leaves the form.
+ * holds the new answers' numbers, so a second press decides on what the person can see. A question that is over leaves the form, and the one that is
+ * left then is not chosen for the person.
  */
 export function DecisionOnItemsForm(p: DecisionFormProps): ReactElement {
   const router = useRouter();
@@ -65,7 +70,9 @@ export function DecisionOnItemsForm(p: DecisionFormProps): ReactElement {
   const { kind } = p;
   const whole = p.questions === null;
   const questions = p.questions ?? [];
-  const only = questions.length === 1 ? questions[0] : null;
+  // Needs no tick: the one question that the form was opened for.
+  const [openedFor] = useState(questions.length === 1 ? questions[0].itemId : null);
+  const only = questions.length === 1 && questions[0].itemId === openedFor ? questions[0] : null;
   const [draft, setDraft] = useState<DecisionDraft>(emptyDecision);
   const [records, setRecords] = useState<EvidenceItemView[]>([]);
   const [upload, setUpload] = useState({ uploading: [] as string[], failed: [] as string[], linkAdding: false, linkNotAdded: false, linkTyped: false });
@@ -78,9 +85,9 @@ export function DecisionOnItemsForm(p: DecisionFormProps): ReactElement {
   const form = useRef<HTMLFormElement>(null);
   const base = `/api/v1/orgs/${encodeURIComponent(p.orgSlug)}/projects/${encodeURIComponent(p.projectId)}`;
   const url = kind === 'exception' ? `${base}/exceptions` : kind === 'end' ? `${base}/item-decisions/${encodeURIComponent(p.decisionId ?? '')}/end` : `${base}/item-decisions`;
-  const w = useFindingWrite(url, KEPT_IN_FORM, C.submit[kind]);
+  const w = useFindingWrite(url, KEPT_IN_FORM, C.submit[kind], DECISION_FIELDS_COPY);
 
-  // One question needs no tick, and the project's form can leave one choice only: both follow the page, not what was chosen before it changed.
+  // The project's form can leave one choice only: it follows the page, not what was chosen before it changed.
   const value: DecisionDraft = {
     ...draft, items: only !== null ? [only.itemId] : draft.items.filter((i) => questions.some((q) => q.itemId === i)),
     bearer: kind === 'accepted' && p.barred !== null ? 'other_people' : draft.bearer, evidenceId: records[0]?.id ?? null,
@@ -88,15 +95,21 @@ export function DecisionOnItemsForm(p: DecisionFormProps): ReactElement {
   const change = (to: Partial<DecisionDraft>) => { setDraft((d) => ({ ...d, ...to })); setErrors([]); setConfirming(false); w.clearFailure(); };
   const all = [...errors, ...(w.failure?.fields ?? [])];
   const err = (f: string): string | null => all.find((e) => e.field === f)?.message ?? null;
+  /** The boxes this form shows now. A refusal of anything else is said without a link. */
+  const boxes: readonly string[] = [
+    ...(whole || only !== null ? [] : ['items']), 'reason', ...(kind === 'end' ? [] : ['decidedBy', 'code', 'goOnWithout', 'bringBack', 'lastDay', 'reference', 'evidenceId', 'body', 'coverage', 'covers']),
+    ...(p.barred === null ? ['bearer'] : []), ...(kind === 'exception' || value.bearer === 'other_people' ? ['inCharge', 'onBehalfOf', 'decidedOn'] : []),
+  ];
   const nothingLeft = p.gone || (!whole && questions.length === 0);
 
-  useEffect(() => { form.current?.querySelector<HTMLElement>('a[href], input, select, textarea')?.focus(); }, []);
+  useEffect(() => { form.current?.querySelector<HTMLElement>('input, select, textarea')?.focus(); }, []);
   useEffect(() => { if (confirming) form.current?.querySelector<HTMLElement>('.ui-confirm__actions button')?.focus(); }, [confirming]);
 
   const send = async () => {
     if (stored.current) return;
     const sent = await w.send(decisionBody(kind, value, whole ? { findingId: p.findingId } : { items: questions.map((q) => ({ itemId: q.itemId, answerNumber: q.answerNumber })) }));
-    if (sent === null) { setConfirming(false); return; }
+    // A refusal that names a box takes the focus to the summary.
+    if (sent === null) { setConfirming(false); setAttempt((n) => n + 1); return; }
     stored.current = true; setIsStored(true);
     p.onSaved();
   };
@@ -109,8 +122,8 @@ export function DecisionOnItemsForm(p: DecisionFormProps): ReactElement {
     if (problems.length > 0) return;
     if (kind === 'no_longer_applies') setConfirming(true); else void send();
   };
-  // A refusal because something changed: the page beneath the form is loaded again, and the form stays with its text.
-  const stale = w.failure?.stale === true;
+  // A refusal because something changed, or one that the form did not foresee: the page beneath it is loaded again, and the form stays with its text.
+  const stale = w.failure !== null && (w.failure.stale === true || w.failure.fields.length > 0);
   useEffect(() => { if (stale) router.refresh(); }, [stale, router]);
 
   const area = (f: 'reason' | 'goOnWithout' | 'bringBack', label: string, hint?: string, rows = 3) => (
@@ -140,8 +153,12 @@ export function DecisionOnItemsForm(p: DecisionFormProps): ReactElement {
       ]}
       groups={[{ label: C.outsideGroup, options: OUTSIDE_ROLES.map((r) => ({ value: encodeDecider({ kind: 'outside_role', role: r }), label: C.outside(OUTSIDE_ROLE_LABELS[r]) })) }]} />
   );
+  // Opened for its error, it stays open when the error is gone.
+  const recordBox = useRef<HTMLDetailsElement>(null);
+  const recordError = err('evidenceId') !== null;
+  useEffect(() => { if (recordError && recordBox.current !== null) recordBox.current.open = true; }, [recordError]);
   const record = (
-    <details className="finding-history" open={err('evidenceId') === null ? undefined : true}>
+    <details className="finding-history" ref={recordBox}>
       <summary>{kind === 'exception' ? C.recordException : C.record}</summary>
       <fieldset id={`${id}-evidenceId`} tabIndex={-1} aria-label={kind === 'exception' ? C.recordException : C.record}>
         {kind === 'exception' ? <p className="finding-note">{C.recordExceptionHint}</p> : null}
@@ -152,16 +169,17 @@ export function DecisionOnItemsForm(p: DecisionFormProps): ReactElement {
     </details>
   );
   const projectForm = <a href={`/orgs/${p.orgSlug}/projects/${p.projectId}/edit`}>{C.projectForm}</a>;
-  const will = consequence(kind, value);
-  const unfinished = questions.some((q) => value.items.includes(q.itemId) && q.unfinished);
+  const chosen = questions.filter((q) => value.items.includes(q.itemId));
+  const will = consequence(kind, value, chosen.length > 0 && chosen.every((q) => q.notDue));
+  const comesBack = kind === 'no_longer_applies' && chosen.some((q) => q.comesBack);
 
   return (
     <form method="post" ref={form} className="finding-form" onSubmit={(e) => { e.preventDefault(); submit(); }} noValidate aria-labelledby={`${id}-h`}>
       <h3 id={`${id}-h`}>{C.heading[kind]}</h3>
       {kind !== 'no_longer_applies' ? null : <p>{C.fixed}{only?.href ? <>{' '}<a href={only.href}>{C.fixedLink}</a></> : null}</p>}
-      <ErrorSummary summary={C.summary(all.length)} errors={all} focusKey={attempt} target={(field) => `${id}-${field}${field === 'lastDay' || field === 'decidedOn' ? '-day' : ''}`} />
+      <ErrorSummary summary={C.summary(all.length)} errors={all} focusKey={attempt} target={(field) => (boxes.includes(field) ? `${id}-${field}${field === 'lastDay' || field === 'decidedOn' ? '-day' : ''}` : null)} />
       {kind === 'end' ? (p.about === undefined ? null : <p>{C.one} <strong>{p.about}</strong></p>)
-        : only !== null ? <p>{C.one} <strong>{only.sentence}</strong>{only.standing === null ? null : <> {C.alreadyDecided(only.standing)}</>}</p>
+        : only !== null ? <p>{C.one} <strong>{only.sentence}</strong>{only.standing === null ? null : <> {C.replaces(only.standing)}</>}</p>
           : questions.length === 0 ? null : (
             <div id={`${id}-items`} tabIndex={-1}>
               <CheckboxGroup name={`${id}-items`} legend={C.questions[kind]} legendHint={C.onlyTicked} values={value.items} onChange={(items) => change({ items })} error={err('items') ?? undefined}
@@ -185,7 +203,7 @@ export function DecisionOnItemsForm(p: DecisionFormProps): ReactElement {
       {kind === 'end' ? area('reason', C.why.end, undefined, 2) : null}
       {kind !== 'accepted' ? null : <>{day('lastDay', C.lastDay)}{line('reference', C.reference, C.referenceHint)}{record}</>}
       {kind !== 'not_examining' ? null : <>{day('lastDay', C.lastDayOptional)}<p className="finding-note">{C.lastDayOptionalHint}</p></>}
-      {will === null && !unfinished ? null : <p id={`${id}-will`} className="finding-will">{will}{kind === 'no_longer_applies' && unfinished ? ` ${C.unfinished}` : null}</p>}
+      {will === null ? null : <p id={`${id}-will`} className="finding-will">{will}{comesBack ? ` ${C.comesBack}` : null}</p>}
       {confirming ? (
         <InlineConfirm objectName={C.confirm.title} consequence={C.confirm.consequence} actionLabel={C.confirm.action} destructive busy={w.phase !== 'idle' || isStored}
           onConfirm={send} onCancel={() => { setConfirming(false); requestAnimationFrame(() => form.current?.querySelector<HTMLElement>('button[type="submit"]')?.focus()); }} />
@@ -196,7 +214,7 @@ export function DecisionOnItemsForm(p: DecisionFormProps): ReactElement {
           <Button variant="secondary" onClick={p.onCancel}>{C.cancel}</Button>
         </div>
       )}
-      {nothingLeft && !isStored ? <p role="alert" className="finding-alert">{C.nothingLeft}</p>
+      {nothingLeft && !isStored ? <p role="alert" className="finding-alert">{kind === 'not_examining' && p.barred !== null ? C.barredNow : C.nothingLeft}</p>
         : w.failure !== null && w.failure.fields.length === 0 ? <p role="alert" className="finding-alert"><FailureText text={w.failure.text} name={w.failure.nameInText} /></p> : null}
       <StatusLine>{w.phase === 'saving' ? C.saving : w.phase === 'slow' ? C.slow : ''}</StatusLine>
     </form>

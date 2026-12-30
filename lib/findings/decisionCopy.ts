@@ -12,12 +12,12 @@ export const DECISION_FIELDS_COPY = Object.freeze({
   items: 'Choose at least one open question of this finding.',
   ruleBehind: 'This finding holds a question with a rule behind it that is not settled yet. Such a question cannot be accepted as a risk. Settle it first, or record an exception when you answer it again.',
   ruleWithoutException: 'This finding holds a question with a rule behind it that is not settled yet. Such a question cannot be accepted as a risk. Settle it first.',
-  itemsOutOfDate: 'Reload the page: the open questions of this finding have changed.',
+  itemsOutOfDate: 'Reload the page: what this decision is about has changed since you opened it.',
   notAsked: 'Reload the page: this question is not asked any more.',
   kind: 'Choose what was decided.',
   reason: 'Write the reason.',
   decidedBy: 'Choose who decided.',
-  bearer: 'Choose who bears the consequence: your own project or other people.',
+  bearer: 'Choose who is affected if it goes wrong: your own project or other people.',
   bearerInUse: 'Your project form says the system is in use, so a problem can no longer be accepted for your own project alone. Choose "other people" and name the person in charge who accepts it.',
   bearerNoStage: 'Your project form gives no development stage. Choose the stage in the project form first, or choose "other people".',
   lastDay: 'Enter the last day it holds.',
@@ -45,6 +45,6 @@ export const DECISION_FIELDS_COPY = Object.freeze({
 export const DECISION_REFUSALS = Object.freeze({
   itemOver: 'Not saved. This question is not open any more. Reload the page to see what became of it.',
   answerMoved: 'Not saved. This question was answered again after you opened the page. Reload the page to see the new answer.',
-  notStanding: 'Not saved. This decision ended or was replaced after you opened the page. Reload the page to see how things stand.',
+  notStanding: 'Not saved. This decision has ended or was replaced. Reload the page to see how things stand.',
   kindNotForItem: 'This decision is not possible for this question. Choose one of the others beside it.',
 });

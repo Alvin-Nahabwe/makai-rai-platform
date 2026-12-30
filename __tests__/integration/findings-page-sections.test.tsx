@@ -122,7 +122,10 @@ describe('the findings page, sorted by what is the matter', () => {
   });
   it('says what the page is for while there is no finding, and that nothing is open once all are closed', async () => {
     expect(text(markup(await load({ projectId: empty.id })))).toContain('No findings yet. One appears here when');
+    // Without a finding there is no number to compare.
+    expect(text(markup(await load({ projectId: empty.id })))).not.toContain('Do not compare their number');
     const t = text(markup(await load({ projectId: done.id })));
+    expect(t).toContain('Do not compare their number');
     expect(t).toContain('Nothing is open now.');
     expect(t).toContain('Closed (1)');
   });

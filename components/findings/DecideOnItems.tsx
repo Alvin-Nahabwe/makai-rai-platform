@@ -45,7 +45,8 @@ async function loadForm(load: Load): Promise<Boxes> {
 /**
  * The buttons that open the forms of a decision (FR-FND-05), and the form in their place. The code of the forms is fetched at the first
  * press, because few visits need it. The page always renders this component for a person who may decide, with no offer where there is
- * nothing to decide, so that "Saved." and the text of an open form survive the refresh that follows a save or a refusal.
+ * nothing to decide, so that "Saved." and the text of an open form survive the refresh that follows a save or a refusal. A project that is
+ * archived meanwhile takes the form away.
  *
  * Focus: a form opens on its first field, Cancel puts focus back on its button, and a save puts it on the saved line.
  */

@@ -1203,7 +1203,7 @@
       "group": "Findings and follow-up",
       "concept": "Accepted risk",
       "term": "accepted risk",
-      "definition": "A decision to live with a risk until a set day. It records who accepted it and why.",
+      "definition": "A decision to live with a risk instead of removing it. It records who accepted it and why.",
       "ownerDecision": false,
       "defineOnFirstUse": true,
       "retired": []

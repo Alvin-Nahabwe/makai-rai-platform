@@ -4,9 +4,9 @@ import { itemLine, FindingIntegrityError, areaTier, controlChoice, controlCovera
 import { isOver, type ItemStateName } from '@/lib/findings/itemState';
 import { sectionsOf, type SectionKey } from '@/lib/findings/sections';
 import { usesAreaFindings } from '@/lib/content/findingFields';
-import { itemsAndLog, statedStage } from '@/lib/data/itemPage';
+import { itemsAndLog, statedStages } from '@/lib/data/itemPage';
 import { DECISION_FIELDS_COPY } from '@/lib/findings/decisionCopy';
-import type { Barred, ItemsOfPage, PageItem } from '@/lib/findings/itemPage';
+import type { EndedDecision, Barred, ItemsOfPage, PageItem } from '@/lib/findings/itemPage';
 import { lineOrder } from '@/lib/findings/itemWords';
 import { usesTypedFindings } from '@/lib/content/typedFindings';
 import { questionOfAnswer } from '@/lib/question/changedSince';
@@ -668,21 +668,31 @@ export interface FindingPageData {
 
 /**
  * A finding from before findings had types, or one raised by hand. `standing`: the acceptance that holds. `waits`: one that does not count while the
- * project's form gives no stage. `refused`: why it cannot be accepted. `renew`: its older acceptance has no last day, or has come to its day.
+ * project's form gives no stage. `ended`: the latest one, where it came to its end and the finding is open again. `refused`: why it cannot be accepted. `renew`: its older acceptance has no last day, or has come to its day.
  */
-export interface WholeFinding { standing: ItemDecisionView | null; waits: ItemDecisionView | null; refused: string | null; renew: { on: string; again: string | null } | null; barred: Barred; canDecide: boolean }
+export interface WholeFinding { standing: ItemDecisionView | null; waits: ItemDecisionView | null; ended: EndedDecision | null; refused: string | null; renew: { on: string; again: string | null } | null; barred: Barred; canDecide: boolean }
 
 const barredBy = (stage: string | null): Barred => (stage === 'deployed' ? 'in_use' : stage === null ? 'no_stage' : null);
 
-function wholeOf(detail: FindingDetailView, lines: readonly LineState[], running: LoadedContent, stage: string | null, canDecide: boolean, today: string): WholeFinding {
+function wholeOf(detail: FindingDetailView, lines: readonly LineState[], running: LoadedContent, stages: ReadonlyArray<{ value: string | null; at: string }>, canDecide: boolean, today: string): WholeFinding {
+  const stage = stages.at(-1)?.value ?? null;
   const decisions = detail.decisions ?? [];
   const last = decisions.find((d) => d.kind === 'accepted') ?? null;
-  const over = last === null || decisions.some((d) => d.endsDecisionId === last.id) || detail.events.some((e) => e.kind === 'reopened' && e.at > last.receivedAt);
+  const reopened = last !== null && detail.events.some((e) => e.kind === 'reopened' && e.at > last.receivedAt);
+  const over = last === null || reopened || decisions.some((d) => d.endsDecisionId === last.id);
   const waits = !over && detail.state === 'open' && last.bearer === 'project' && stage === null && last.lastDay !== null && last.lastDay >= today;
+  const endedOf = (d: ItemDecisionView): EndedDecision | null => {
+    const row = decisions.find((x) => x.endsDecisionId === d.id);
+    if (row !== undefined) return { decision: d, how: 'ended', on: row.receivedAt, word: null, row };
+    const used = d.bearer === 'project' ? stages.find((s) => s.value === 'deployed' && s.at > d.receivedAt) : undefined;
+    const passed = d.lastDay !== null && d.lastDay < today;
+    if (used !== undefined && !(passed && d.lastDay! < eatDate(new Date(used.at)))) return { decision: d, how: 'first_use', on: used.at, word: null, row: null };
+    return passed ? { decision: d, how: 'last_day', on: d.lastDay, word: null, row: null } : null;
+  };
   const rules = lines.flatMap((l) => (l.status === 'short' ? running.questions.get(l.questionId)?.ruleBehind ?? [] : []));
   const old = detail.state === 'closed_accepted_risk' ? detail.acceptedRisk : null;
   return {
-    standing: detail.state === 'accepted' ? last : null, waits: waits ? last : null, barred: barredBy(stage), canDecide,
+    standing: detail.state === 'accepted' ? last : null, waits: waits ? last : null, ended: detail.state === 'open' && last !== null && !reopened ? endedOf(last) : null, barred: barredBy(stage), canDecide,
     refused: rules.length === 0 ? null : rules.includes('no_exception') ? DECISION_FIELDS_COPY.ruleWithoutException : DECISION_FIELDS_COPY.ruleBehind,
     renew: old !== null && (old.lookAgainOn === null || old.lookAgainOn <= today) ? { on: old.receivedAt, again: old.lookAgainOn } : null,
   };
@@ -785,7 +795,7 @@ export async function loadFindingPage(
   const { areaOrder: _areaOrder, folded: _folded, questionRemoved: _removed, shortLines: _short, coverage, controlCount: _count, ...placed } = placementOf(detail, states.get(detail.id) ?? [], running, new Map(newer.map((f) => [f.id, itemFindingTitle(f)])));
   const lines = detail.source === 'item' ? placed.lines : await withUnticked(ctx, detail, placed.lines, states.get(detail.id) ?? [], running);
   const typed = usesTypedFindings(running);
-  const { versions, members, viewer, closingVersion, decisions, shown, stage } = await withOrg(ctx, async (tx) => {
+  const { versions, members, viewer, closingVersion, decisions, shown, stages } = await withOrg(ctx, async (tx) => {
     const memberRows = await tx.membership.findMany({ where: { status: 'active' }, select: { userId: true, role: true } });
     const refs = await userRefs(tx, [...memberRows.map((m) => m.userId), identity.userId]);
     const self = refs.get(identity.userId);
@@ -793,7 +803,7 @@ export async function loadFindingPage(
     if (self === undefined) throw new Error(`loadFindingPage: account ${identity.userId} has no user row`);
     const shown = detail.source === 'item' ? await itemsAndLog(tx, a.projectId, detail.id) : null;
     return {
-      shown, stage: shown !== null ? shown.stage : typed ? await statedStage(tx, a.projectId) : null,
+      shown, stages: shown === null && typed ? await statedStages(tx, a.projectId) : [],
       versions: await versionsOf(tx, [detail.decisionVersionId]),
       decisions: await closureDecisions(tx, detail.mitigations.filter(isClosingRecord).map((m) => m.current.closureDecisionVersionId)),
       closingVersion: closing === undefined ? null : await closingVersionOf(tx, closing.decisionVersionId),
@@ -852,12 +862,12 @@ export async function loadFindingPage(
         const sentence = itemsOf(detail).list.find((x) => x.id === i.id)?.sentence;
         if (sentence === undefined) throw new FindingIntegrityError(`findings page: item ${i.id} of finding ${detail.id} has no sentence`);
         return {
-          ...i, sentence, tier: q?.tier ?? null, noControlCovers: q?.noControlCovers === true,
+          ...i, sentence, tier: q?.tier ?? null, asksResult: q?.answerParts?.some((x) => x.id === 'result') === true, noControlCovers: q?.noControlCovers === true,
           href: q === undefined ? null : `/orgs/${project.orgSlug}/projects/${a.projectId}/stages/${q.stage}/questions/${q.id}`,
         };
       }),
     },
-    whole: detail.source === 'item' || !typed ? null : wholeOf(detail, states.get(detail.id) ?? [], running, stage, can(ctx.role, 'risk:accept') && writable, today),
+    whole: detail.source === 'item' || !typed ? null : wholeOf(detail, states.get(detail.id) ?? [], running, stages, can(ctx.role, 'risk:accept') && writable, today),
     movedTo: newer.map((f) => ({ id: f.id, title: itemFindingTitle(f) })),
     takesWork: shown !== null ? shown.items.some((i) => !isOver(i.state)) : detail.state === 'open' || detail.state === 'accepted',
     closeArea: areaClosing === undefined || !mayClose ? null : { lines: areaClosing.lines },

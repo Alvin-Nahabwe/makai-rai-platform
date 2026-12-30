@@ -174,7 +174,7 @@ export function FindingSections({ d, moreHref }: { d: FindingsPageData; moreHref
           </section>
         );
       })}
-      <p className="finding-counting">{C.list.counting}</p>
+      {all.length === 0 ? null : <p className="finding-counting">{C.list.counting}</p>}
     </>
   );
 }

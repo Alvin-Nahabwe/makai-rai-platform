@@ -61,7 +61,7 @@ export function LimitForm({ close, ...p }: LimitRecordProps & { close: (said?: s
       : n === 0 ? [{ field: 'endReason', message: M.reason }] : n > REASON_MAX ? [{ field: 'endReason', message: tooLongText(n, REASON_MAX) }] : [];
     w.clearFailure(); setErrors(found); setAttempt((a) => a + 1);
     if (found.length > 0) return;
-    if (await w.send(ending ? { reason: endReason.trim() } : limitBody(draft, at)) === null) return;
+    if (await w.send(ending ? { reason: endReason.trim() } : limitBody(draft, at)) === null) { setAttempt((a) => a + 1); return; }
     close(ending ? C.ended : C.saved);
     router.refresh();
   };

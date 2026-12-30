@@ -25,7 +25,8 @@ export function DecisionPanel({ d, orgSlug }: { d: ItemDecisionView; orgSlug: st
   const rows: Array<[string, ReactNode]> = [];
   const say = (label: string, v: ReactNode) => { if (v !== null) rows.push([label, v]); };
   const text = (field: string): ReactNode => { const t = typed(d, field); return t === null ? null : <bdi>{t}</bdi>; };
-  const dated = (t: ReactNode, on: string | null): ReactNode => (t === null || on === null ? t : <>{t}{C.decision.on('', formatDay(on))}</>);
+  /** A text with its day. An erasure takes the text alone. */
+  const dated = (t: ReactNode, on: string | null): ReactNode => (on === null ? t : t !== null ? <>{t}{C.decision.on('', formatDay(on))}</> : d.textsErased === null ? null : P.erasedOn(formatDay(on)));
   if (d.kind === 'accepted') {
     say(P.affected, d.bearer === 'project' ? P.project : P.others);
     say(P.inCharge, dated(text('inCharge'), d.decidedOn));
@@ -43,6 +44,7 @@ export function DecisionPanel({ d, orgSlug }: { d: ItemDecisionView; orgSlug: st
   if (d.decidedBy !== null) say(P.decidedBy, <><bdi>{deciderLabel(d.decidedBy, '', 'record')}</bdi>{accepterClause(d.decidedBy.kind, d.deciderRole)}{P.on('', formatDay(d.receivedAt))}</>);
   say(P.why, text('reason'));
   say(P.reference, text('reference'));
+  if (d.kind === 'accepted' || d.kind === 'not_examining') say(P.lastDay, d.lastDay === null ? null : formatDay(d.lastDay));
   if (d.evidence !== null) say(P.record, <VersionEvidenceList orgSlug={orgSlug} items={[d.evidence]} />);
   else if (d.kind === 'exception') say(P.toConfirm, P.noRecord);
   return (
@@ -60,7 +62,7 @@ export function EndedSentence({ e }: { e: EndedDecision }): ReactElement {
   const day = on === null ? '' : formatDay(on);
   let ended: ReactNode;
   switch (how) {
-    case 'answer': ended = C.ended.answer(word ?? '', day); break;
+    case 'answer': ended = word === null ? C.ended.withdrawn(day) : C.ended.answer(word, day); break;
     case 'last_day': ended = C.ended.lastDay(day); break;
     case 'first_use': ended = C.ended.firstUse(day); break;
     case 'no_stage': ended = C.ended.noStage; break;

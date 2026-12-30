@@ -14,9 +14,10 @@ export const DECIDE_COPY = Object.freeze({
   onlyTicked: 'The decision is about the ones you tick, and no others.',
   one: 'About:',
   alreadyDecided: (standing: string): string => `${standing}. Ticking it replaces that decision.`,
+  replaces: (standing: string): string => `${standing}. What you record here replaces that decision.`,
   fixed: 'Have you fixed it? Then do not use this form.',
   fixedLink: 'Answer the question again',
-  unfinished: 'The check is not finished, so the question moves to "Not examined".',
+  comesBack: 'Your last answer does not say what the check showed, so the question is then listed under "Not examined, or no clear result".',
   affected: 'Who is affected if it goes wrong? (required)',
   project: 'Our own project', projectHint: 'For example, lost time or a model that has to be trained again. This ends when people start to use the system.',
   others: 'Other people', othersHint: 'For example, patients or the people in the data. Somebody in charge has to have accepted it for them.',
@@ -44,6 +45,9 @@ export const DECIDE_COPY = Object.freeze({
   will: Object.freeze({
     accepted: (until: string, reopens: string): string => `This will read "Accepted as a risk until ${until}". On ${reopens} it is open again. Mitigations go on as they are.`,
     acceptedProject: (until: string, reopens: string): string => `This will read "Accepted as a risk until ${until}". It is open again on ${reopens}, or earlier when people start to use the system. Mitigations go on as they are.`,
+    /** `Later`: the question is not due yet, so it does not open on that day by itself. */
+    acceptedLater: (until: string, reopens: string): string => `This will read "Accepted as a risk until ${until}". On ${reopens} it reads "Not due yet" again, or it is open if its moment has come. Mitigations go on as they are.`,
+    acceptedProjectLater: (until: string, reopens: string): string => `This will read "Accepted as a risk until ${until}". On ${reopens} it reads "Not due yet" again, or it is open if its moment has come. It ends earlier when people start to use the system. Mitigations go on as they are.`,
     not_examining: 'This will read "Decided not to examine". It is open again when people start to use the system.',
     not_examiningUntil: (reopens: string): string => `This will read "Decided not to examine". It is open again on ${reopens}, or earlier when people start to use the system.`,
     no_longer_applies: 'This ends the question here for good. If it comes up again, a new answer lists it again.',
@@ -54,5 +58,7 @@ export const DECIDE_COPY = Object.freeze({
   confirm: Object.freeze({ title: 'End this for good?', consequence: 'You cannot undo it.', action: 'End it for good' }),
   saving: 'Saving...', slow: 'Still saving. No reply yet. What you typed is still in the form.',
   /** What the form was about is not open any more. */
+  /** The project's form changed, and this decision is not possible any more. */
+  barredNow: 'Not saved. Your project form changed, and this decision is not possible any more. The page says why. You can copy your text, then cancel.',
   nothingLeft: 'Not saved. Nothing in this form is open any more. The page now shows what became of it. You can copy your text, then cancel.',
 });
