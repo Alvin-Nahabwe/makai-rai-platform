@@ -20,12 +20,25 @@ export function standingLimits(m: SealManifestV3): Map<string, string> {
   return out;
 }
 
+/** Where the project stands, which decides what should be answered by now: the ids of the latest statements about it. */
+const project = (m: SealManifestV3): string => JSON.stringify((['development_stage', 'data_collection_started'] as const).map((f) => m.facts.filter((x) => x.fact === f).reduce<string | null>((last, x, _i, all) => (all.every((y) => y.number <= x.number) ? x.id : last), null)));
+/** The number of problems open in a stage. */
+const problems = (m: SealManifestV3): number => new Set(m.items.filter((i) => i.type === 'concern' && i.state.state === 'open').map((i) => i.question)).size;
+
 /**
  * Whether what `then` holds about open questions and decisions is something else in `now`, a manifest of the same stage: the state of a
- * question or a finding, the decision that it rests on, or one that came since. The work on a finding is not compared, and nor is a question
- * that `asked` does not know: the questions in use have lost it, and nobody changed anything about it.
+ * question or a finding, the decision that it rests on, one that came since, or where the project stands. The work on a finding is not
+ * compared, and nor is a question that `asked` does not know: the questions in use have lost it, and nobody changed anything about it.
+ * `prints`: of a stage that a document reads for some answers only, the questions of these; it says what stands beside each, and how many
+ * problems are open in the stage.
  */
-export function standsOtherwise(then: SealManifestV3, now: SealManifestV3, asked: (question: string) => boolean): boolean {
+export function standsOtherwise(then: SealManifestV3, now: SealManifestV3, asked: (question: string) => boolean, prints?: ReadonlySet<string>): boolean {
+  if (prints !== undefined) {
+    if (problems(then) !== problems(now)) return true;
+    const only = (m: SealManifestV3): SealManifestV3 => ({ ...m, facts: [], findings: [], items: m.items.filter((i) => prints.has(i.question)), itemDecisions: m.itemDecisions.filter((d) => d.question !== null && prints.has(d.question)) });
+    return standsOtherwise(only(then), only(now), asked);
+  }
+  if (project(then) !== project(now)) return true;
   const items = new Map(then.items.map((i) => [i.id, JSON.stringify(i.state)]));
   if (now.items.some((i) => items.get(i.id) !== JSON.stringify(i.state))) return true;
   const whole = (m: SealManifestV3) => new Map(m.findings.map((f) => [f.id, JSON.stringify([f.state, m.itemDecisions.filter((d) => d.finding === f.id && d.item === null).map((d) => d.id).sort()])]));

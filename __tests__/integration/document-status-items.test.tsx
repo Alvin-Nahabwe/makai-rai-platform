@@ -114,7 +114,64 @@ it('what changes in one stage marks the documents made from a seal of that stage
   expect(await states(planPre, dataCard)).toEqual([false, false]);
 });
 
+describe('a document that prints all that is open in a stage', () => {
+  /** A question of the first stage that no field of the data card prints by itself. */
+  const Q = 'Q-PP-04';
+  const both = async () => { const s = await seal(PRE); return [await issue(s, 'mitigation_plan'), await issue(s, 'data_card')]; };
+  const marked = async (ids: string[]) => { const { statuses } = await read(); return ids.map((id) => { const x = statuses.get(id); return x?.answersChanged === true || x?.statesChanged === true; }); };
+
+  it('is marked when an open question has another answer, although it is open as before', async () => {
+    await answer(fx, p, Q, { status: 'not_yet' });
+    const ids = await both();
+    expect(await marked(ids)).toEqual([false, false]);
+    await answer(fx, p, Q, { status: 'partly' });
+    expect(await marked(ids)).toEqual([true, true]);
+  });
+  it('is marked when a problem is checked again and stays one', async () => {
+    await answer(fx, p, Q, PROBLEM);
+    const ids = await both();
+    await answer(fx, p, Q, PROBLEM);
+    expect(await marked(ids)).toEqual([true, true]);
+  });
+  it('is marked when a question that nobody had answered has an answer: it says how many there are', async () => {
+    const ids = await both();
+    await answer(fx, p, 'Q-PP-15', { status: 'done' });
+    expect(await marked(ids)).toEqual([true, true]);
+  });
+  it('is marked when the project moves on: it says where the project stands and what should be answered by now', async () => {
+    const ids = await both();
+    await stageIs(fx, p, 'deployed');
+    expect(await marked(ids)).toEqual([true, true]);
+  });
+  it('is marked, if it is a plan, when a "Yes" gives the result it lacked: it counts those', async () => {
+    await answer(fx, p, Q, { status: 'done' });
+    const ids = await both();
+    await answer(fx, p, Q, { status: 'done', result: 'none' });
+    expect(await marked(ids)).toEqual([true, false]);
+  });
+});
+
+it('a card is not marked for what changed in another stage and it does not print', async () => {
+  // Of the first stage the model card prints some answers and the number of open problems.
+  await answer(fx, p, 'Q-PP-04', { status: 'not_yet' });
+  await seal(PRE);
+  const id = await issue(await seal(IN), 'model_card');
+  await decide(fx, p, 'Q-PP-04', 'not_examining');
+  expect([await states(id), await answers(id)]).toEqual([[false], false]);
+  await answer(fx, p, 'Q-PP-04', PROBLEM);
+  expect(await states(id)).toEqual([true]);
+});
+
 describe('what is no change', () => {
+  it('a save of the project form that changes another field: the form sends every field each time', async () => {
+    await testDb.projectMetadata.updateMany({ where: { projectId: p }, data: { dataCollectionStarted: true, processesPersonalData: true } });
+    await answer(fx, p, 'Q-PP-04', { status: 'not_yet' });
+    const s = await seal(PRE);
+    const ids = [await issue(s, 'mitigation_plan'), await issue(s, 'data_card')];
+    const { developmentStage, dataCollectionStarted, processesPersonalData } = await testDb.projectMetadata.findFirstOrThrow({ where: { projectId: p } });
+    await testDb.projectMetadata.updateMany({ where: { projectId: p }, data: { developmentStage, dataCollectionStarted, processesPersonalData, teamSize: 7 } });
+    expect([await states(...ids), await answers(ids[0]), await answers(ids[1])]).toEqual([[false, false], false, false]);
+  });
   it('the same answer given again, work on a finding, and an erasure', async () => {
     await answer(fx, p, 'Q-PP-15', { status: 'done' });
     await answer(fx, p, 'Q-PP-04', PROBLEM);
@@ -161,7 +218,7 @@ it('the list says it once beside each document, and not beside one that was with
   await decide(fx, p, 'Q-PP-04', 'accepted');
   const { documents, statuses } = await read();
   const html = (docs: typeof documents) => renderToStaticMarkup(<IssuedDocumentsList orgSlug={fx.org.slug} documents={docs} statuses={statuses} latestSealNumber={null} canWithdraw={false} />);
-  expect(html(documents).split('What this document says about open questions or decisions has changed.')).toHaveLength(2);
+  expect(html(documents).split('Open questions or decisions have changed since this document was made.')).toHaveLength(2);
   expect(html(documents)).not.toContain(L.answersChanged);
   expect(html([{ ...documents[0], withdrawn: { on: '2026-12-30', reason: 'Wrong model.' } }])).not.toContain('has changed');
   expect(documents[0].id).toBe(id);
