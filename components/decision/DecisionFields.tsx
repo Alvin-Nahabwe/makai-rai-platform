@@ -1,13 +1,13 @@
 'use client';
 
-import { useState, type ReactElement } from 'react';
+import type { ReactElement } from 'react';
 import { Button } from '@/components/ui/Button';
 import { CheckboxGroup } from '@/components/ui/Checkbox';
 import { DateField } from '@/components/ui/DateField';
 import { RadioCards } from '@/components/ui/RadioCards';
 import { Select } from '@/components/ui/Select';
 import { TextArea } from '@/components/ui/TextArea';
-import { AnswerPartsOnDemand, type PartsState } from '@/components/decision/AnswerPartsOnDemand';
+import { AnswerPartsBlock } from '@/components/decision/AnswerPartsOnDemand';
 import { OUTSIDE_ROLE_LABELS, REASON_OPTIONAL, SCOPE_OPTIONS, STATUS_OPTIONS, WHO_WHEN_COPY, countsAs, deciderLabel, reasonCount, whoWhenSummary } from '@/lib/decision/copy';
 import { answerLabel, answerPrompt } from '@/lib/question/answerWords';
 import { DECISION_FORM_COPY } from '@/lib/decision/form/copy';
@@ -121,7 +121,6 @@ function deciderName(d: Decider | null, data: QuestionPanelData, departed: Depar
  */
 export function DecisionFields({ data, value, errors, disabled, onChange, whoWhenOpen, onOpenWhoWhen, ownVersion = false, openedDecider = null, heardNames = [], heldDeciders = [], reasonOpen = false }: DecisionFieldsProps): ReactElement {
   const q = data.question;
-  const [boxes, setBoxes] = useState<PartsState>('shown');
   const err = (field: string) => errors.find((e) => e.field === field)?.message;
   // A patch to who or when is recorded in the draft (lib/question/draft.ts `patchDraft`), so a restore keeps the person's own.
   const set = (patch: Partial<DecisionDraft>) => onChange(patchDraft(value, patch));
@@ -212,10 +211,6 @@ export function DecisionFields({ data, value, errors, disabled, onChange, whoWhe
   const prints = value.status === 'not_applicable' && data.notApplicablePrints !== undefined ? F.notApplicablePrints[data.notApplicablePrints] : null;
 
   const parts = partsFor(data.runningQuestion, value.status, value.parts?.codes ?? {});
-  const arrived = parts.find((p) => p.showsAfter !== undefined);
-  const P = DECISION_FORM_COPY.parts;
-  // Read out: that the boxes load or did not load, and then a box that came with a choice.
-  const partsStatus = parts.length === 0 || value.parts === undefined ? '' : boxes === 'loading' ? P.loading : boxes === 'not_loaded' ? P.notLoaded : arrived === undefined ? '' : P.arrived(arrived.label);
 
   // A former member who decided the current version, or the version this answer was opened from, stays selectable, named as the
   // record names them; so does a former member the answer holds or has held since the form was drawn, by the latest name the server
@@ -257,14 +252,10 @@ export function DecisionFields({ data, value, errors, disabled, onChange, whoWhe
       </div>
       ) : null}
 
-      {/* On the page before the box that it announces, whatever the answer, so its arrival is read out. */}
       {data.runningQuestion.answerParts === undefined ? null : (
-        <p role="status" className="visually-hidden">{partsStatus}</p>
-      )}
-      {parts.length === 0 || value.parts === undefined ? null : (
-        <AnswerPartsOnDemand
+        <AnswerPartsBlock
           parts={parts} value={value.parts} lost={value.sinceTyped?.lostParts} prints={data.notApplicablePrints} errors={errors} disabled={disabled} erasedOn={current?.partTextsErased?.erasedOn}
-          onChange={(next) => set({ parts: next })} onState={setBoxes}
+          onChange={(next) => set({ parts: next })}
         />
       )}
 

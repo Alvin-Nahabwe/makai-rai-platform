@@ -8,7 +8,7 @@ import { partTarget } from '@/lib/decision/form/partTarget';
 import '@/components/question/workspaceStyles';
 
 type Fields = (p: AnswerPartFieldsProps) => ReactElement;
-export type PartsState = 'loading' | 'not_loaded' | 'shown';
+type PartsState = 'loading' | 'not_loaded' | 'shown';
 type Load = () => Promise<{ AnswerPartFields: Fields }>;
 const C = DECISION_FORM_COPY.parts;
 const LOAD_MS = 10_000;
@@ -58,5 +58,21 @@ export function AnswerPartsOnDemand({ load, onState, ...p }: AnswerPartFieldsPro
       <p className="answer-parts__lead">{state === 'loading' ? C.loading : first === undefined ? C.notLoaded : C.notLoadedRefused}</p>
       {state === 'loading' ? null : <button type="button" className="answer-parts__clear" onClick={again}>{C.tryAgain}</button>}
     </div>
+  );
+}
+
+/**
+ * The boxes of the chosen answer, if it has any, under the line that reads out what becomes of them: that they load or did not load, and
+ * then a box that came with a choice. The line is on the page before there is something to say, whatever the answer, so it is heard.
+ */
+export function AnswerPartsBlock({ parts, value, ...p }: Omit<AnswerPartFieldsProps, 'value'> & { value: AnswerPartFieldsProps['value'] | undefined }): ReactElement {
+  const [state, setState] = useState<PartsState>('shown');
+  const arrived = parts.find((x) => x.showsAfter !== undefined);
+  const said = parts.length === 0 || value === undefined ? '' : state === 'loading' ? C.loading : state === 'not_loaded' ? C.notLoaded : arrived === undefined ? '' : C.arrived(arrived.label);
+  return (
+    <>
+      <p role="status" className="visually-hidden">{said}</p>
+      {parts.length === 0 || value === undefined ? null : <AnswerPartsOnDemand parts={parts} value={value} {...p} onState={setState} />}
+    </>
   );
 }
