@@ -8,6 +8,7 @@ import { ACCEPT_OPENER } from '@/components/findings/FocusAcceptOnArrival';
 import { Button } from '@/components/ui/Button';
 import { inTime } from '@/lib/client/inTime';
 import { reportClientError } from '@/lib/client/reportClientError';
+import { stayedAt } from '@/lib/client/stayedAt';
 import type { DecisionFormKind } from '@/lib/findings/decisionForm';
 import { DECIDE_OPEN_COPY as C } from '@/lib/findings/items/open/copy';
 
@@ -42,7 +43,7 @@ async function loadForm(load: Load): Promise<Boxes> {
  * nothing to decide, so that "Saved." and the text of an open form survive the refresh that follows a save or a refusal. A project that is
  * archived meanwhile takes the form away.
  *
- * Focus: a form opens on its first field, Cancel puts focus back on its button, and a save puts it on the saved line.
+ * Focus: a form opens on its first field unless the person has gone on to another box meanwhile, Cancel puts focus back on its button, and a save puts it on the saved line.
  */
 export function DecideOnItems({ offers, onAccepted, load = fetchForm, ...base }: DecideOnItemsProps & { load?: Load }): ReactElement {
   const router = useRouter();
@@ -53,9 +54,11 @@ export function DecideOnItems({ offers, onAccepted, load = fetchForm, ...base }:
   const [savedCount, setSavedCount] = useState(0);
   const buttons = useRef(new Map<DecisionFormKind, HTMLButtonElement>());
   const line = useRef<HTMLDivElement>(null);
+  const [takesFocus, setTakesFocus] = useState(true);
   useEffect(() => { if (savedCount > 0) line.current?.focus(); }, [savedCount]);
 
   const start = async (offer: DecisionOffer) => {
+    const from = document.activeElement;
     setSaved(''); setNotLoaded(null);
     if (loaded === null) {
       setLoading(offer.kind);
@@ -69,7 +72,7 @@ export function DecideOnItems({ offers, onAccepted, load = fetchForm, ...base }:
         setLoading(null);
       }
     }
-    setOpen(offer);
+    setTakesFocus(stayedAt(from)); setOpen(offer);
   };
 
   // A row of the list opens this page on the form ("Accept the risk"). `FocusAcceptOnArrival` takes the opener out of the address.
@@ -85,7 +88,7 @@ export function DecideOnItems({ offers, onAccepted, load = fetchForm, ...base }:
     const now = offers.find((o) => o.kind === open.kind);
     return (
       <DecisionForm
-        {...base} kind={open.kind} decisionId={open.decisionId} about={open.about}
+        {...base} kind={open.kind} decisionId={open.decisionId} about={open.about} takesFocus={takesFocus}
         questions={open.questions === null ? null : now?.questions ?? []} gone={now === undefined || now.decisionId !== open.decisionId}
         onCancel={() => { setOpen(null); requestAnimationFrame(() => buttons.current.get(open.kind)?.focus()); }}
         onSaved={() => {

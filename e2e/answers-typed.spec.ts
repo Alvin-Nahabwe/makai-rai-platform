@@ -164,6 +164,8 @@ test('nobody can find it out any more: recorded apart from the answer, read by a
   await expect(region.getByText(L.saved)).toBeVisible();
   await expect(region.getByRole('button', { name: LIMIT_COPY.change })).toBeVisible();
   await expect(region).toContainText('Nobody knows who labelled the images.');
+  // The record has come with the page's refresh, and the line that says it was saved is still there.
+  await expect(region.getByText(L.saved)).toBeVisible();
   await sound(page, 'the record that stands');
   if (shot) for (const width of [1280, 375]) { await page.setViewportSize({ width, height: 3000 }); await page.screenshot({ path: `${shot}/page-limit-${width}.png`, fullPage: true }); }
 

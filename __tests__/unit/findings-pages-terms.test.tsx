@@ -5,6 +5,7 @@ import { FindingPageView, withStoredControl } from '@/components/findings/Findin
 import { MitigationForm } from '@/components/findings/MitigationForm';
 import { REVIEW_COPY } from '@/lib/review/copy';
 import type { MitigationVersionView } from '@/types/api';
+import { FINDING_ITEMS_COPY } from '@/lib/findings/items/copy';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import type { FindingListItem, FindingPageData, FindingsPageData } from '@/lib/findings/pageData';
 import {
@@ -40,6 +41,12 @@ const data = (over: Partial<FindingsPageData> = {}): FindingsPageData => ({
 });
 
 const page = (d: FindingsPageData) => renderToStaticMarkup(<FindingsPageView data={d} />);
+
+describe('the number of what is open', () => {
+  it.each([[1, 0, '1 open finding.'], [2, 1, '2 open findings, 1 open question.'], [1, 3, '1 open finding, 3 open questions.']])('%i and %i', (findings, questions, want) => {
+    expect(FINDING_ITEMS_COPY.list.count(findings, questions)).toBe(want);
+  });
+});
 
 describe('S-14 first-use definitions', () => {
   it('the heading holds "Findings"; finding and mitigation are defined under it, mitigation before "Open, with no open mitigation"', () => {

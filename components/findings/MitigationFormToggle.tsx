@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { openDraftStore } from '@/lib/client/drafts';
 import { heldStorage } from '@/lib/client/heldStorage';
 import { inTime } from '@/lib/client/inTime';
+import { stayedAt } from '@/lib/client/stayedAt';
 import { reportClientError } from '@/lib/client/reportClientError';
 import { FORM_ON_DEMAND_COPY as C } from '@/lib/decision/copy';
 import { mitigationDraftTarget } from '@/lib/findings/formRules';
@@ -33,17 +34,19 @@ export function MitigationFormToggle(p: MitigationFormProps & { label: 'Add a mi
   const [saved, setSaved] = useState<ReactNode>('');
   const [formKey, setFormKey] = useState(0);
   const [code, setCode] = useState<'here' | 'loading' | 'not_loaded'>('here');
+  const pressed = useRef(false);
   const load = useRef(p.load ?? fetchForm);
-  const show = useCallback(async (then: () => void) => {
+  /** `focus`: the form takes the focus, unless the person has gone on to another box while its code was fetched. */
+  const show = useCallback(async (focus: boolean, then?: () => void) => {
+    const from = document.activeElement;
     if (loaded === null) {
       setCode('loading');
       try { loaded = (await inTime(load.current, 'MitigationFormLate')).MitigationForm; } catch (error) { reportClientError({ kind: 'error', error }); setCode('not_loaded'); return; }
     }
-    setCode('here'); then(); setOpen(true);
+    setCode('here'); if (focus && stayedAt(from)) pressed.current = true; then?.(); setOpen(true);
   }, []);
   const trigger = useRef<HTMLButtonElement>(null);
   const box = useRef<HTMLDivElement>(null);
-  const pressed = useRef(false);
   const leaveFocusTo = p.leaveFocusTo;
   // The ref's cleanup runs while the button is still in the document, so `document.activeElement` still says whether it
   // held focus. The move waits for the end of that commit (a microtask, not a timer): only a button that really left the
@@ -85,8 +88,8 @@ export function MitigationFormToggle(p: MitigationFormProps & { label: 'Add a mi
     // form, whether or not a draft was restored.
     // A new opener (another "Use this control") mounts a fresh form, so its control is the one asked for (the toggle
     // keeps its place across a refresh, so its saved line stays).
-    if (p.openOnArrival === true) queueMicrotask(() => { void show(() => { pressed.current = true; setFormKey((k) => k + 1); }); });
-    else if (draft) queueMicrotask(() => { void show(() => undefined); });
+    if (p.openOnArrival === true) queueMicrotask(() => { void show(true, () => setFormKey((k) => k + 1)); });
+    else if (draft) queueMicrotask(() => { void show(false); });
   }, [p.userId, p.orgId, p.projectId, p.findingId, p.base?.mitigationId, p.openOnArrival, p.initialControl, show]);
   if (p.base?.status === 'cancelled') return null;
   const Fetched = loaded;
@@ -95,7 +98,7 @@ export function MitigationFormToggle(p: MitigationFormProps & { label: 'Add a mi
       {open && Fetched !== null ? (
         <Fetched key={formKey} {...p} onSaved={(t) => { setSaved(t); setOpen(false); setSavedCount((n) => n + 1); }} onClose={() => { setOpen(false); requestAnimationFrame(() => trigger.current?.focus()); }} />
       ) : (
-        <Button variant="secondary" ref={triggerRef} busy={code === 'loading'} onClick={() => { void show(() => { pressed.current = true; }); }}>{p.label}</Button>
+        <Button variant="secondary" ref={triggerRef} busy={code === 'loading'} onClick={() => { void show(true); }}>{p.label}</Button>
       )}
       {code === 'not_loaded' ? <p role="alert" className="finding-alert">{C.notLoaded(p.label)}</p> : null}
       <StatusLine>{code === 'loading' ? C.loading : saved}</StatusLine>

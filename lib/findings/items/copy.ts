@@ -11,7 +11,7 @@ export const MOMENT: Readonly<Record<DuePoint, string>> = { before_data: 'data c
 export const FINDING_ITEMS_COPY = Object.freeze({
   list: Object.freeze({
     lead: 'What your team still has to deal with. Open a finding to see what to do. When the work is finished, answer its question again.',
-    count: (findings: number, questions: number): string => `${count(findings, 'open finding', 'open findings')}, ${count(questions, 'open question', 'open questions')}.`,
+    count: (findings: number, questions: number): string => `${count(findings, 'open finding', 'open findings')}${questions === 0 ? '' : `, ${count(questions, 'open question', 'open questions')}`}.`,
     stages: 'What the stages are',
     nothingOpen: 'Nothing is open now.',
     empty: 'No findings yet. One appears here when an answer shows that something is missing, when a check finds a problem, or when somebody raises one.',

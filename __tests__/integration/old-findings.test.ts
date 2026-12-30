@@ -155,6 +155,15 @@ describe('the personal data answer switches a question on again', () => {
     expect(await onList(fx, p.id)).toEqual({ required: 'open' });
   });
 
+  it('before findings had types the answer alone counted, whatever the form says', async () => {
+    const p = await addProject(fx);
+    await before(p.id, { [DUTY]: 'partly' });
+    const f = await old(p.id);
+    await testDb.projectMetadata.create({ data: { orgId: fx.org.id, projectId: p.id, processesPersonalData: true } });
+    await gate(fx, p.id, 'no');
+    expect(await linesOf(p.id, f.id)).toEqual({ [DUTY]: 'in_place' });
+  });
+
   it('leaves an item alone that somebody ended as no longer applying', async () => {
     const p = await addProject(fx);
     await release();

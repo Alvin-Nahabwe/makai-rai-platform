@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { buildLoadedContent } from '@/lib/content/loader';
-import { areaControlsShown, controlCoverage, controlsLeftOut } from '@/lib/findings/lines';
+import { areaControlsShown, controlCoverage, controlsLeftOut, itemLine } from '@/lib/findings/lines';
 
 /**
  * A flagged line is not shown the area's controls: an area finding shows its area's controls only
@@ -10,6 +10,18 @@ import { areaControlsShown, controlCoverage, controlsLeftOut } from '@/lib/findi
  * and MP-04.
  */
 const line = (status: 'short' | 'in_place' | 'withdrawn', noControlCovers: boolean, removed = false) => ({ status, noControlCovers, removed, notSuggested: [] });
+
+describe('itemLine', () => {
+  // Without questions, so that the type alone decides.
+  const content = { questions: new Map() } as unknown as Parameters<typeof itemLine>[2];
+  const at = (type: Parameters<typeof itemLine>[0], state: 'open' | 'accepted' | 'settled' = 'open') => itemLine(type, { questionId: 'Q-PP-09', state: { state } as Parameters<typeof itemLine>[1]['state'] }, content);
+  it('says that no control covers a problem that was found, or something not examined', () => {
+    expect((['concern', 'unknown', 'not_in_place', 'required', 'general'] as const).filter((t) => at(t).noControlCovers)).toEqual(['concern', 'unknown']);
+  });
+  it('counts it as short until it is over', () => {
+    expect((['open', 'accepted', 'settled'] as const).map((s) => at('general', s).status)).toEqual(['short', 'short', 'in_place']);
+  });
+});
 
 describe('areaControlsShown (T9-R3)', () => {
   it('shows the controls while one open line is not flagged, whatever else the finding holds', () => {

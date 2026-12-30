@@ -42,6 +42,9 @@ describe('an open question', () => {
     expect(await onPage(CONCERN, 'concern')).toMatchObject({ found: { first: await versionAt(CONCERN, 1), last: await versionAt(CONCERN, 2) }, unfinished: false, answerNumber: 3 });
     await answer(fx, p, CONCERN, { status: 'partly', result: 'concern' });
     expect(await onPage(CONCERN, 'concern')).toMatchObject({ unfinished: true });
+    await answer(fx, p, CONCERN, { status: 'partly', result: 'none' });
+    expect(await testDb.findingLine.count({ where: { projectId: p, questionId: CONCERN, type: 'concern' } })).toBe(1);
+    expect(await onPage(CONCERN, 'concern'), 'the last check found nothing').toMatchObject({ unfinished: false });
   });
 
   it('counts as open from the day that its moment came', async () => {
@@ -160,6 +163,7 @@ describe('since when a question is due', () => {
     ['collection, where an early stage was saved with it', ['before_data', [data('true', '1'), stage('concept', '1')]], { at: '1', because: 'data', stage: 'concept' }],
     ['the stage, where both were saved and it is enough alone', ['before_data', [data('true', '1'), stage('testing', '1')]], { at: '1', because: 'stage', stage: 'testing' }],
     ['no stage, where only "No" to data collection was stated', ['before_data', [data('false', '1')]], { at: '1', because: 'no_stage', stage: null }],
+    ['the stage was set back, and it is not due any more', ['before_use', [stage('testing', '1'), stage('concept', '2')]], null],
     ['it is not due now', ['before_data', [stage('concept', '1'), data('false', '2')]], null],
   ])('%s', (_name, args, want) => { expect(dueSince(...args)).toEqual(want); });
 });

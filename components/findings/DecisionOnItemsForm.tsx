@@ -39,6 +39,8 @@ export interface DecisionFormProps {
   gone: boolean;
   members: Array<{ userId: string; name: string }>; viewer: { userId: string; name: string };
   barred: Barred;
+  /** False where the person has gone on to another box while the form was fetched: it then opens without taking the focus. */
+  takesFocus?: boolean;
   onSaved: () => void; onCancel: () => void;
 }
 
@@ -102,7 +104,7 @@ export function DecisionOnItemsForm(p: DecisionFormProps): ReactElement {
   ];
   const nothingLeft = p.gone || (!whole && questions.length === 0);
 
-  useEffect(() => { form.current?.querySelector<HTMLElement>('input, select, textarea')?.focus(); }, []);
+  useEffect(() => { if (p.takesFocus !== false) form.current?.querySelector<HTMLElement>('input, select, textarea')?.focus(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps -- the opening only
   useEffect(() => { if (confirming) form.current?.querySelector<HTMLElement>('.ui-confirm__actions button')?.focus(); }, [confirming]);
 
   const send = async () => {

@@ -51,6 +51,20 @@ describe('while the code has never come', () => {
 });
 
 describe('opening it', () => {
+  // First here: afterwards the page keeps the code, and nothing is waited for.
+  it('late: it opens, and leaves the focus with somebody who has gone on to another box', async () => {
+    let give: (m: Awaited<ReturnType<Load>>) => void = () => undefined;
+    const elsewhere = document.body.appendChild(document.createElement('input'));
+    render(at({ load: () => new Promise((r) => { give = r; }) }));
+    button().focus();
+    await press();
+    elsewhere.focus();
+    const code = await real();
+    await act(async () => { give(code); });
+    expect(await screen.findByRole('radio', { name: 'Planned' })).toBeTruthy();
+    expect(document.activeElement).toBe(elsewhere);
+    elsewhere.remove();
+  });
   it('by a press: the first field takes the focus', async () => {
     render(at());
     await press();

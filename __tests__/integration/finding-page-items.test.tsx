@@ -303,6 +303,8 @@ describe('a finding from before findings had types', () => {
     await decideOnFinding(fx, p, id, { bearer: 'project', inCharge: null, onBehalfOf: null, decidedOn: null });
     await stageIs(fx, p, null);
     expect((await load({ id })).whole).toMatchObject({ waits: { kind: 'accepted' }, ended: null });
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2099-07-02T09:00:00Z') });
+    try { expect((await load({ id })).whole, 'its last day has passed').toMatchObject({ waits: null, ended: { how: 'last_day' } }); } finally { vi.useRealTimers(); }
     await end(fx, p, (await testDb.itemDecision.findFirstOrThrow({ where: { projectId: p } })).id);
     expect((await load({ id })).whole).toMatchObject({ waits: null, ended: { how: 'ended' } });
   });

@@ -45,7 +45,7 @@ describe('the buttons', () => {
   it('open a form on its first field, and Cancel puts the focus back', async () => {
     show([offer('accepted', [q(1), q(2)])]);
     await open('accepted');
-    expect(document.activeElement).toBe(screen.getAllByRole('checkbox')[0]);
+    await waitFor(() => expect(document.activeElement).toBe(screen.getAllByRole('checkbox')[0]));
     await press(C.cancel);
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: C.open.accepted })));
   });
@@ -59,9 +59,34 @@ describe('the buttons', () => {
     await open('accepted');
     expect(screen.queryByText(C.notLoaded(C.open.accepted))).toBeNull();
   });
+  it('leave the focus with somebody who has gone on to another box while the form was fetched', async () => {
+    const real = await import('@/components/findings/DecisionOnItemsForm');
+    let give: (m: typeof real) => void = () => undefined;
+    const elsewhere = document.body.appendChild(document.createElement('input'));
+    render(<D.DecideOnItems {...base} offers={[offer('accepted', [q(1)])]} load={() => new Promise<typeof real>((r) => { give = r; })} />);
+    screen.getByRole('button', { name: C.open.accepted }).focus();
+    await press(C.open.accepted);
+    elsewhere.focus();
+    await act(async () => { give(real); });
+    await screen.findByRole('form', { name: C.heading.accepted });
+    expect(document.activeElement).toBe(elsewhere);
+    elsewhere.remove();
+  });
   it('are heard with the question they act on where several read the same', () => {
     show([offer('end', null, { about: 'Sentence 1.', decisionId: 'd1' })]);
     expect(screen.getByRole('button', { name: `${C.open.end}: Sentence 1.` })).toBeTruthy();
+  });
+});
+
+describe('a decision that is stored', () => {
+  it('is not sent again by a second press, while the form still stands there', async () => {
+    const { DecisionOnItemsForm } = await import('@/components/findings/DecisionOnItemsForm');
+    render(<DecisionOnItemsForm {...base} kind="accepted" questions={[q(1)]} gone={false} onCancel={() => undefined} onSaved={() => undefined} />);
+    fillAccept();
+    const form = screen.getByRole('form', { name: C.heading.accepted });
+    await act(async () => { fireEvent.submit(form); });
+    await act(async () => { fireEvent.submit(form); });
+    expect(mocks.send).toHaveBeenCalledTimes(1);
   });
 });
 
