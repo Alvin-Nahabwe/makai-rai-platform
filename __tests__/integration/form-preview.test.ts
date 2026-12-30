@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { formPreview, type FormPreview } from '@/lib/data/formPreview';
 import { runningContent } from '@/lib/content/loader';
-import { reopenFinding } from '@/lib/data/findings';
+import { listFindings, reopenFinding } from '@/lib/data/findings';
 import { requestDigest } from '@/lib/data/idempotency';
 import { resetDb, testDb } from '../helpers/db';
 import { useFixtureContent as publishFixtureContent } from '../helpers/content';
@@ -125,6 +125,20 @@ describe('the preview of the project form', () => {
     await testDb.projectMetadata.upsert({ where: { orgId_projectId: { orgId: fx.org.id, projectId: p.id } }, update: { processesPersonalData: true }, create: { orgId: fx.org.id, projectId: p.id, processesPersonalData: true } });
     expect((await preview())!['||']).toMatchObject({ returns: 0, leaves: 1 });
     expect((await preview())!['||true']).toBeUndefined();
+  });
+
+  it('counts it also where the rest of that finding stands on newer ones, so that it is closed until the form speaks', async () => {
+    await publishFixtureContent('0.0.3-fixture');
+    await gate(fx, p.id, 'yes');
+    for (const q of ['Q-PP-14', 'Q-PP-21']) await answer(fx, p.id, q, { status: 'not_yet' });
+    await publishFixtureContent('0.0.8-fixture');
+    await answer(fx, p.id, 'Q-PP-21', { status: 'not_yet' });
+    await gate(fx, p.id, 'no');
+    const states = async () => (await listFindings(ctxFor(fx, 'viewer'), p.id)).filter((f) => f.source === 'area').map((f) => f.state);
+    expect(await states()).toEqual(['moved']);
+    expect((await preview())!['||true']).toMatchObject({ returns: 1, leaves: 0 });
+    await testDb.projectMetadata.create({ data: { orgId: fx.org.id, projectId: p.id, processesPersonalData: true } });
+    expect(await states()).toEqual(['open']);
   });
 
   it('agrees with the list after the save', async () => {

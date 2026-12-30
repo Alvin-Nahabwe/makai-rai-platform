@@ -267,6 +267,8 @@ export const FINDINGS_COPY = Object.freeze({
     slow: 'Still saving. No reply yet. What you typed is still in the form.',
     raised: 'Finding raised.',
     viewFinding: 'View the finding',
+    /** After that link, where the form was changed while the finding was being saved. */
+    leftOver: 'What you typed while it was being saved is not in it. The form still holds the whole text.',
   }),
 
   /**

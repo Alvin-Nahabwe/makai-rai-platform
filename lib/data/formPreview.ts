@@ -53,13 +53,13 @@ const countsWith = (stage: DevelopmentStage | null, at: string): boolean =>
 
 /**
  * The number of questions on findings from before findings had types that are short and that a "No" to the personal data question switches off,
- * and whether the form contradicts that "No" now, so that they are listed all the same. None while it is not answered "No".
+ * also where the finding is closed because its other questions stand on newer ones, and whether the form contradicts that "No" now, so that they are listed all the same. None while it is not answered "No".
  */
 async function oldBehindGate(tx: TenantTx, projectId: string): Promise<{ count: number; listed: boolean }> {
   const content = runningContent();
   const gateId = gateQuestionId(content);
   const saysNo = gateId !== null && (await currentVersions(tx, projectId, [gateId])).get(gateId)?.scopeAnswer === 'no';
-  const records = saysNo ? (await loadRecords(tx, { projectId, source: { in: ['area', 'shortfall'] } })).filter((r) => r.state !== 'withdrawn' && r.state !== 'moved') : [];
+  const records = saysNo ? (await loadRecords(tx, { projectId, source: { in: ['area', 'shortfall'] } })).filter((r) => r.state !== 'withdrawn') : [];
   if (records.length === 0) return { count: 0, listed: false };
   const lines = await lineStates(tx, projectId, records.map(({ finding: f }) => ({ id: f.id, source: parseFindingSource(f.source), questionId: f.questionId, decisionVersionId: f.decisionVersionId })));
   const short = [...lines.values()].flat().filter((l) => l.status !== 'moved' && (l.currentStatus === 'not_yet' || l.currentStatus === 'partly') && gateOf(content, l.questionId) !== null);

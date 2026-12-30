@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useId, useState, type ReactElement } from 'react';
+import { useId, useRef, useState, type ReactElement } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { ListLink } from '@/components/ui/ListLink';
@@ -40,7 +40,9 @@ export function RaiseFindingForm({ orgSlug, projectId, data }: RaiseFindingFormP
   const [v, setV] = useState<RaiseFormValue>({ title: '', description: '', stage: prefill?.stage ?? '', riskArea: firstArea });
   const [errors, setErrors] = useState<FieldError[]>([]);
   const [attempt, setAttempt] = useState(0);
-  const [raised, setRaised] = useState<string | null>(null);
+  const [raised, setRaised] = useState<{ id: string; leftOver: boolean } | null>(null);
+  // Whether the form was changed since the last send.
+  const changed = useRef(false);
   const w = useFindingWrite(`/api/v1/orgs/${encodeURIComponent(orgSlug)}/projects/${encodeURIComponent(projectId)}/findings`, KEPT_IN_FORM, C.submit, REPORT_FIELDS_COPY);
   const stage = (STAGES as readonly string[]).includes(v.stage) ? (v.stage as keyof RaiseFormData['areas']) : null;
   // The question link holds only while the stage is still the question's own.
@@ -55,14 +57,15 @@ export function RaiseFindingForm({ orgSlug, projectId, data }: RaiseFindingFormP
     const problems = raiseFormErrors(v);
     setErrors(problems); setAttempt((n) => n + 1); setRaised(null);
     if (problems.length > 0) return;
+    changed.current = false;
     const sent = await w.send<FindingView>(raiseRequestBody(v, prefill === null ? null : { stage: prefill.stage, questionId: prefill.questionId, versionId: prefill.versionId }));
     if (sent === null) return;
-    setRaised(sent.body.id);
+    setRaised({ id: sent.body.id, leftOver: changed.current });
     router.refresh();   // the new finding is listed under its stage
     // What was typed meanwhile is not in the finding that was saved: it stays in the form.
-    setV((now) => (now === v ? { title: '', description: '', stage: v.stage, riskArea: '' } : now));
+    if (!changed.current) setV({ title: '', description: '', stage: v.stage, riskArea: '' });
   };
-  const set = (patch: Partial<RaiseFormValue>) => { setV((x) => ({ ...x, ...patch })); setErrors([]); };
+  const set = (patch: Partial<RaiseFormValue>) => { changed.current = true; setV((x) => ({ ...x, ...patch })); setErrors([]); };
 
   return (
     <form method="post" id="raise" className="finding-form" onSubmit={(e) => { e.preventDefault(); void submit(); }} noValidate aria-labelledby={`${id}-h`}>
@@ -106,7 +109,7 @@ export function RaiseFindingForm({ orgSlug, projectId, data }: RaiseFindingFormP
       {w.failure !== null && w.failure.fields.length === 0 ? <p role="alert" className="finding-alert">{w.failure.text}</p> : null}
       <StatusLine>
         {w.phase === 'saving' ? C.raising : w.phase === 'slow' ? C.slow
-          : raised === null ? null : <>{C.raised} <ListLink href={`/orgs/${orgSlug}/projects/${projectId}/findings/${raised}`}>{C.viewFinding}</ListLink></>}
+          : raised === null ? null : <>{C.raised} <ListLink href={`/orgs/${orgSlug}/projects/${projectId}/findings/${raised.id}`}>{C.viewFinding}</ListLink>{raised.leftOver ? <> {C.leftOver}</> : null}</>}
       </StatusLine>
     </form>
   );

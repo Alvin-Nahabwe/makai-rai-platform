@@ -92,5 +92,11 @@ describe('the form', () => {
     await act(async () => { answer({ kind: 'saved', status: 201, body: { id: 'f1' } }); });
     expect((screen.getByLabelText(FINDINGS_COPY.raise.title) as HTMLInputElement).value).toBe('A second one');
     expect(screen.getByRole('link', { name: FINDINGS_COPY.raise.viewFinding })).toBeTruthy();
+    // The button would raise it again.
+    expect(screen.getByText(FINDINGS_COPY.raise.leftOver, { exact: false })).toBeTruthy();
+    fill();
+    await press();
+    expect(screen.queryByText(FINDINGS_COPY.raise.leftOver, { exact: false })).toBeNull();
+    expect((screen.getByLabelText(FINDINGS_COPY.raise.title) as HTMLInputElement).value).toBe('');
   });
 });
