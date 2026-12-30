@@ -149,7 +149,7 @@ describe('B3 row C12 and D18: words before codes; a source line that says its le
 describe('B3 rows F3 and E13: the integrity and body messages of lib/data/documents.ts', () => {
   it('F3: the PDF route\'s failure gives LD-12\'s words with the reference shown beside them; a document not made says why', () => {
     expect(MSG_DOCUMENT_CHECK_FAILED).toBe('This document no longer matches its fingerprint, so it was not opened. Write to MAK-AI and give the reference shown with this message.');
-    expect(MSG_OTHER_SEAL_CHECK_FAILED).toBe('This document was not made because a seal of another stage no longer matches the record.');
+    expect(MSG_OTHER_SEAL_CHECK_FAILED).toBe('This document was not made because a seal of another stage failed its check against the record.');
   });
   it('E13: a body that is not a JSON object is refused with the sweep\'s sentence', () => {
     const refused = (body: unknown): string => {

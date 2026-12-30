@@ -7,7 +7,7 @@ import { loadContent } from '@/lib/content/loader';
 import { parseFieldMap } from '@/lib/documents/fieldMaps';
 import { partTextsJson } from '@/lib/decision/partTexts';
 import { GATE_DERIVED_NA } from '@/lib/documents/copy';
-import { NOT_RECORDED, resolveFields, type DocumentSnapshot, type SealedDecision, type SealedStage } from '@/lib/documents/resolve';
+import { NOT_RECORDED, holdsRun, resolveFields, type DocumentSnapshot, type SealedDecision, type SealedStage } from '@/lib/documents/resolve';
 
 /** The parts of an answer as a document prints them (FR-DOC-02): beside the answer, and one by itself where the map asks for it. */
 
@@ -188,9 +188,9 @@ describe('one part in a field of its own', () => {
     expect(above(answer('Q-IP-04'), answer('Q-IP-08'), part)).toBe(own);
     const first = lines(print(snap, field('X-01', part, answer('Q-IP-04'), answer('Q-IP-08'))));
     expect(first.slice(0, 2)).toEqual([own, `${THRESHOLD}Five points.`]);
-    // Its answer is only pointed to here, so its question is nowhere in the field.
+    // Its answer is only pointed to here: the question stands above the pointer, and once.
     const pointed = lines(print(snap, field('X-01', answer('Q-IP-04')), field('X-02', answer('Q-IP-08'), answer('Q-IP-04'), part)), 'X-02');
-    expect(pointed.slice(-3)).toEqual(['See X-01', own, `${THRESHOLD}Five points.`]);
+    expect(pointed.slice(-3)).toEqual([own, 'See X-01', `${THRESHOLD}Five points.`]);
   });
 
   it('names a question that the scope answer closed, and says each line of an answer without parts once', () => {
@@ -230,6 +230,31 @@ describe('one part in a field of its own', () => {
     expect(lines(print(closed, field('X-01', answer('Q-IP-04'), answer('Q-PP-16'), one('Q-PP-16', 'threshold')))).filter((l) => l === GATE_DERIVED_NA)).toHaveLength(1);
   });
 
+  it('"See" another field stands under the question it is about, and is said once', () => {
+    const snap = snapshot({ 'Q-IP-04': { codes: { result: 'concern' }, texts: { threshold: '5 points' } }, 'Q-IP-08': {}, 'Q-IP-05': {} });
+    const text = (id: string) => loadContent(NOW).questions.get(id)!.text;
+    const earlier = field('X-00', answer('Q-IP-08'), answer('Q-IP-05'));
+    expect(lines(print(snap, earlier, field('X-01', one('Q-IP-04', 'threshold'), answer('Q-IP-08'), answer('Q-IP-05'))))).toEqual([
+      text('Q-IP-04'), `${THRESHOLD}5 points`, text('Q-IP-08'), 'See X-00', text('Q-IP-05'), 'See X-00',
+    ]);
+    // A field without a part says it as it did.
+    expect(lines(print(snap, earlier, field('X-01', answer('Q-IP-08'), answer('Q-IP-05'))))).toEqual(['See X-00', 'See X-00']);
+  });
+
+  it('a text of several lines is said once, as a text of one line is', () => {
+    const texts = { threshold: '5 points\nor 3 for children' };
+    const snap = snapshot({ 'Q-IP-04': { codes: { result: 'concern' }, texts }, 'Q-IP-08': {} });
+    const printed = lines(print(snap, field('X-01', answer('Q-IP-04'), one('Q-IP-04', 'threshold'), answer('Q-IP-08'))));
+    expect(printed.filter((l) => l === 'or 3 for children')).toHaveLength(1);
+    // Two texts that share a line are two texts; so are the same lines in another order, or with another line between.
+    expect(holdsRun(['a', 'b', 'c'], ['b', 'c'])).toBe(true);
+    for (const run of [['x', 'c'], ['b', 'x'], ['c', 'b'], ['a', 'c'], ['c', 'd']]) expect(holdsRun(['a', 'b', 'c'], run), run.join()).toBe(false);
+    // A text that only begins like one that stands there is another text.
+    const longer = snapshot({ 'Q-IP-04': { codes: { result: 'concern' }, texts: { threshold: '5 points' } } }, {}, {});
+    longer.stages['in-processing']!.decisions.get('Q-IP-04')!.row.reason = `x\n${THRESHOLD}5 points or more`;
+    expect(lines(print(longer, field('X-01', { kind: 'record', questionId: 'Q-IP-04', parts: ['reason'] }, one('Q-IP-04', 'threshold')))).filter((l) => l === `${THRESHOLD}5 points`)).toHaveLength(1);
+  });
+
   it('in every field of up to four sources, each line stands under its own question and none is said twice running', () => {
     const text = (id: string) => loadContent(NOW).questions.get(id)!.text;
     const [A, B, C, D, E] = ['Q-IP-04', 'Q-PP-16', 'Q-PP-13', 'Q-PO-01', 'Q-IP-08'];
@@ -245,12 +270,12 @@ describe('one part in a field of its own', () => {
     let fields = 0;
     const walk = (sources: FieldSource[]) => {
       if (sources.some((s) => s.kind === 'record_part')) {
-        for (const snap of [closed, never]) {
+        for (const [snap, before] of [[closed, []], [never, []], [closed, [field('X-00', answer(E), answer(B))]]] as const) {
           fields += 1;
-          const said = resolveFields(mapOf(field('X-01', ...sources)), snap, { 'X-01': 'Typed.' }).fields[0].text!.split('\n');
+          const said = resolveFields(mapOf(...before, field('X-01', ...sources)), snap, { 'X-01': 'Typed.' }).fields.at(-1)!.text!.split('\n');
           const asked = new Set(sources.flatMap((s) => ('questionId' in s ? [s.questionId] : [])));
           const name = sources.map((s) => ('questionId' in s ? `${s.questionId}${s.kind === 'record_part' ? `.${s.part}` : ''}` : s.kind)).join(' + ');
-          const fault = (what: string) => faults.push(`${snap === never ? 'never sealed' : 'closed'}: ${name}: ${what}`);
+          const fault = (what: string) => faults.push(`${snap === never ? 'never sealed' : before.length > 0 ? 'printed before' : 'closed'}: ${name}: ${what}`);
           said.forEach((l, i) => { if (i > 0 && said[i - 1] === l) fault(`"${l.slice(0, 40)}" twice running`); });
           if (asked.size + (sources.some((s) => s.kind === 'typed') ? 1 : 0) < 2) continue;   // a field about one question alone needs no name for it
           if (said.length === 1) continue;   // nothing at all is recorded: the field says so once, for all of it
@@ -259,6 +284,7 @@ describe('one part in a field of its own', () => {
             if (stems.has(l)) under = stems.get(l);
             else if (l === 'Typed.') under = undefined;
             else if (l.startsWith(THRESHOLD) && under !== A) fault('a text of A elsewhere');
+            else if (l === 'See X-00' && under !== E && under !== B) fault(`"See" said of ${under}`);
             else if (l.endsWith('Placed.') && under !== D) fault('a text of D elsewhere');
             else if ((l === GATE_DERIVED_NA || l === gap) && under !== B && under !== C) fault(`"${l.slice(0, 40)}" said of ${under}`);
           }
@@ -268,7 +294,7 @@ describe('one part in a field of its own', () => {
       if (sources.length < 4) for (const s of pool) if (!sources.includes(s)) walk([...sources, s]);
     };
     walk([]);
-    expect(fields).toBeGreaterThan(9_000);
+    expect(fields).toBeGreaterThan(14_000);
     expect([...new Set(faults)].slice(0, 12)).toEqual([]);
   }, 60_000);
 

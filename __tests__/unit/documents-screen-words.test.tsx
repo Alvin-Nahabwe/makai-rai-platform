@@ -42,7 +42,7 @@ describe('S-18 words (plan 1A Task 18c (c))', () => {
     expect(DOCUMENTS_COPY.page.heading).toBe('Documents');
     expect(DOCUMENTS_COPY.page.chooseHeading).toBe('Choose a document');
     expect(DOCUMENTS_COPY.page.issuedHeading).toBe('Issued documents');
-    expect(MSG_SEAL_CHECK_FAILED).toBe('A seal needed here no longer matches the record, so it cannot be used. Contact MAK-AI through Help and contact.');
+    expect(MSG_SEAL_CHECK_FAILED).toBe('A seal needed here failed its check against the record, so it cannot be used. Contact MAK-AI through Help and contact.');
     expect(renderToStaticMarkup(<NeverSealed orgSlug="o" projectId="p" reviewId="r" />)).toContain('This review has not been sealed. Documents are made from a sealed review.');
     const html = renderToStaticMarkup(<GenerateDocumentForm {...form()} />);
     expect(html).toMatch(/<legend[^>]*>Choose a document<\/legend>/);

@@ -238,10 +238,10 @@ export const MSG_PREVIEW_SERVER = 'Preview not shown. The server had a problem. 
  * route replays a stored id (lib/data/documents.ts `issueDocument`, `idempotentWrite`).
  */
 export const MSG_ISSUE_NO_REPLY = 'We could not confirm that the document was issued. It may already be issued. Select Retry. It will not issue twice.';
-export const MSG_SEAL_CHECK_FAILED = 'A seal needed here no longer matches the record, so it cannot be used. Contact MAK-AI through Help and contact.';
+export const MSG_SEAL_CHECK_FAILED = 'A seal needed here failed its check against the record, so it cannot be used. Contact MAK-AI through Help and contact.';
 /** In the form's place on S-18 when the latest seal of another stage fails its check: no document of this review can be made then. */
 export const otherStageSealFailed = (stage: string): string =>
-  `No document can be made here for now, because the latest seal of the ${stage} stage no longer matches the record. Contact MAK-AI through Help and contact.`;
+  `No document can be made here for now, because the latest seal of the ${stage} stage failed its check against the record. Contact MAK-AI through Help and contact.`;
 /**
  * The PDF download's failure (app/api/v1/orgs/[slug]/documents/[documentId]/pdf/route.ts). The reference is its own field beside
  * the message in the answer (lib/http/toResponse.ts), which the browser shows as it is (the PDF link is a plain link), so the
@@ -253,7 +253,7 @@ export const MSG_DOCUMENT_CHECK_FAILED = 'This document no longer matches its fi
  * integrity_failure); S-18 shows it with `OTHER_SEAL_NEXT_STEP` and no Retry (lib/documents/generate.ts), since a retry meets the
  * same seal.
  */
-export const MSG_OTHER_SEAL_CHECK_FAILED = 'This document was not made because a seal of another stage no longer matches the record.';
+export const MSG_OTHER_SEAL_CHECK_FAILED = 'This document was not made because a seal of another stage failed its check against the record.';
 /** What to do next after `MSG_OTHER_SEAL_CHECK_FAILED` on S-18, as `MSG_SEAL_CHECK_FAILED` says it. */
 export const OTHER_SEAL_NEXT_STEP = 'Contact MAK-AI through Help and contact.';
 

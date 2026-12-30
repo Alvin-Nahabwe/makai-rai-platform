@@ -460,9 +460,10 @@ function recordPart(questionId: string, parts: ReadonlySet<PartName>, option: st
   const found = findDecision(questionId, snap);
   const first = seen.get(questionId);
   const later = first !== undefined && first !== entry.fieldId;
-  if ('instead' in found) return found.derived && later ? part({ text: `See ${first}`, stageKeys: found.instead.stageKeys }) : { ...found.instead, question: { id: questionId, text: mapQuestion(snap, questionId).text, stands: false } };
+  const question = { id: questionId, text: mapQuestion(snap, questionId).text, stands: false };
+  if ('instead' in found) return { ...(found.derived && later ? part({ text: `See ${first}`, stageKeys: found.instead.stageKeys }) : found.instead), question };
   const { sealed, stageKeys, decision: d } = found;
-  if (later) return part({ text: `See ${first}`, stageKeys });                                // D4, later field
+  if (later) return part({ text: `See ${first}`, stageKeys, question });                      // D4, later field
   const wholeDecision = first === entry.fieldId;                                              // D4, first field of several
   const e = extract(d, sealed, snap, wholeDecision ? ALL_PARTS : parts, wholeDecision ? undefined : option);
   return { ...e, stageKeys };
@@ -1322,6 +1323,18 @@ function narrowed(snap: DocumentSnapshot, used: ReadonlySet<string>, printed: Re
   return { ...snap, stages, chosen: stages[snap.reviewStage] as SnapshotStage };
 }
 
+/** Whether `lines` holds all of `run`, one line directly after the other. */
+export const holdsRun = (lines: readonly string[], run: readonly string[]): boolean => lines.some((_, at) => run.every((l, k) => lines[at + k] === l));
+
+/** The first field of each question that several fields of a map print: the answer prints whole there, and the others say "See" (D4). */
+export function firstFields(map: Pick<FieldMap, 'fields'>): Map<string, string> {
+  const named = new Map<string, string[]>();
+  for (const e of map.fields) {
+    for (const q of new Set(e.sources.flatMap((s) => (s.kind === 'record' || s.kind === 'record_option' ? [s.questionId] : [])))) named.set(q, [...(named.get(q) ?? []), e.fieldId]);
+  }
+  return new Map([...named].filter(([, ids]) => ids.length > 1).map(([q, ids]) => [q, ids[0]]));
+}
+
 /**
  * Fills a field map from a snapshot and the team's typed values (FR-DOC-02). The `seen` map is filled once, before any resolver
  * runs: a question that more than one entry of the map names is printed whole in the first of them in map order and as
@@ -1337,11 +1350,7 @@ export function resolveFields(map: FieldMap, snap: DocumentSnapshot, typed: Read
   assertOneProvenance(snap);
   const draft = isDraft(snap);
   const values: Readonly<Record<string, string>> = draft ? {} : typed;
-  const named = new Map<string, string[]>();
-  for (const e of map.fields) {
-    for (const q of new Set(e.sources.flatMap((s) => (s.kind === 'record' || s.kind === 'record_option' ? [s.questionId] : [])))) named.set(q, [...(named.get(q) ?? []), e.fieldId]);
-  }
-  const seen = new Map<string, string>([...named].filter(([, ids]) => ids.length > 1).map(([q, ids]) => [q, ids[0]]));
+  const seen = firstFields(map);
 
   const parts = map.fields.map((e) => e.sources.map((s) => (isDeferred(s) ? null : SOURCE_RESOLVERS[s.kind as 'record'](s as never, snap, values, e, seen))));
   const typedAdditions = map.fields.map((e) => (e.typedAddition ? typedPart(e, undefined, values) : null));
@@ -1398,10 +1407,12 @@ export function resolveFields(map: FieldMap, snap: DocumentSnapshot, typed: Read
         return [text];
       }
       const last = above?.question === question.id ? above.lines : null;
-      above = { question: question.id, lines: text.split('\n') };
+      const lines = text.split('\n');
+      above = { question: question.id, lines: [...(last ?? []), ...lines] };
       if (question.stands) return [text];
       if (last === null) return ofOne ? [text] : [question.text, text];
-      return last.includes(text) ? [] : [text];
+      // Said already under this question: all of its lines, one after the other.
+      return holdsRun(last, lines) ? [] : [text];
     };
     const texts = slots.flatMap((slot): string[] => {
       const { p, source } = slot;
