@@ -280,3 +280,55 @@ it('content without types leaves out the questions that a "No" to personal data 
   await publishFixtureContent('0.0.8-fixture');
   expect((await report()).summary.mustHaves.flatMap((m) => m.questions.map((q) => q.questionId))).toContain('Q-PP-13');
 });
+
+describe('each question in one place, once', () => {
+  const doneIds = (s: WorkingReportPageOne) => s.inPlace.map((r) => r.questionId);
+  it('a check that is not due and has no result stands among what is recorded as done, to confirm', async () => {
+    await stageIs(fx, p, 'concept');
+    await answer(fx, p, 'Q-IP-13', { status: 'not_yet' });
+    await answer(fx, p, 'Q-IP-13', { status: 'done' });
+    expect((await report()).summary.inPlace).toMatchObject([{ questionId: 'Q-IP-13', toConfirm: 'No result is recorded.' }]);
+  });
+  it('what cannot be found out stands under the decisions and not among what is recorded as done', async () => {
+    await stageIs(fx, p, 'testing');
+    await answer(fx, p, 'Q-PP-11', { status: 'done' });
+    await decide(fx, p, 'Q-PP-11', 'cannot_establish');
+    const { summary: s } = await report();
+    expect([decidedIds(s, 'limits'), doneIds(s)]).toEqual([['Q-PP-11'], []]);
+  });
+  it('a must-have problem of a later stage stands before a good practice problem of an earlier one', async () => {
+    await stageIs(fx, p, 'deployed');
+    for (const q of ['Q-PP-04', 'Q-IP-14']) await answer(fx, p, q, { status: 'done', result: 'concern' });
+    expect((await report()).summary.nextSteps.map((g) => g.items.map((i) => i.questionId))).toEqual([['Q-IP-14', 'Q-PP-04']]);
+  });
+  it('a group has the tier of its questions, and not the controls that they leave out', async () => {
+    await stageIs(fx, p, 'testing');
+    await answer(fx, p, 'Q-PP-15', { status: 'partly' });
+    const { summary: s, record } = await report();
+    const content = runningContent();
+    const q = content.questions.get('Q-PP-15')!;
+    expect(s.nextSteps[0].tier).toBe(q.tier);
+    const without = buildWorkingReportSummary(record, { ...content, questions: new Map(content.questions).set('Q-PP-15', { ...q, controlsNotSuggested: ['C-04'] }) });
+    expect(without.nextSteps[0].controls.map((c) => c.id)).toEqual(['C-03', 'C-05']);
+  });
+  it('"Doesn\'t apply" has a question once, and leaves out what was listed by mistake', async () => {
+    await stageIs(fx, p, 'testing');
+    await answer(fx, p, 'Q-PP-15', { status: 'partly' });
+    await decide(fx, p, 'Q-PP-15', 'no_longer_applies');
+    await answer(fx, p, 'Q-PP-15', { status: 'not_applicable' }, { extra: { reasonCode: 'na_not_this_kind_of_system' } });
+    await answer(fx, p, 'Q-PO-04', { status: 'partly' });
+    await decide(fx, p, 'Q-PO-04', 'no_longer_applies', { code: 'recorded_by_mistake' });
+    expect((await report()).summary.doesNotApply.map((r) => r.questionId)).toEqual(['Q-PP-15']);
+  });
+  it('leaves the day that a question counts from to the plan, and says that the texts of a decision were erased', async () => {
+    await stageIs(fx, p, 'concept');
+    await answer(fx, p, 'Q-PP-04', { status: 'not_yet' });
+    await stageIs(fx, p, 'testing');
+    expect(itemOf((await report()).summary, 'Q-PP-04')[0].facts?.join(' ')).not.toContain('Counts as open since');
+    await answer(fx, p, 'Q-PP-04', { status: 'done', result: 'concern' });
+    const { value: [d] } = await decide(fx, p, 'Q-PP-04', 'accepted');
+    await testDb.$transaction(async (tx) => { await tx.$queryRaw`SELECT erase_text_field(${fx.org.id}, 'item_decisions', ${d.id}, 'texts', 'ER-1', 'INSTR-1')::text`; });
+    const facts = (await report()).summary.decided?.[0].rows[0].facts;
+    expect(facts?.at(-1)).toBe(`The texts of this decision were erased on ${today()} at the organisation's request.`);
+  });
+});
