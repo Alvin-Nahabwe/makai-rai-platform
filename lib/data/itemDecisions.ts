@@ -6,7 +6,7 @@ import { closedConflict, refuseOnItems } from '@/lib/data/findingConflicts';
 import { loadRecords, lockFinding, nextFindingSeq, type FindingRecord } from '@/lib/data/findingRecords';
 import { derivedRequestId, idempotentWrite } from '@/lib/data/idempotency';
 import { itemsWithStates, readItemInputs, type ItemAnswer, type ItemInputs, type ItemWithState } from '@/lib/data/items';
-import { logRaised, raiseAfterEnding, raiseFromOldFinding, type RaisedItem } from '@/lib/data/itemWrites';
+import { logRaised, raiseAfterEnding, type RaisedItem } from '@/lib/data/itemWrites';
 import { lineStates } from '@/lib/data/oldFindings';
 import { assertProjectWritable } from '@/lib/data/projectGuard';
 import { erasedMark, erasureDates, evidenceViews, userRefs } from '@/lib/data/views';
@@ -210,7 +210,7 @@ export async function recordItemDecision(ctx: OrgContext, actor: Actor, a: ItemD
       await assertProjectWritable(tx, projectId);
       const today = eatDate(new Date());
       if (req.kind === 'cannot_establish') return [await recordLimit(tx, ctx, actor, projectId, req, today, request)];
-      if (req.items === undefined) return [await acceptFinding(tx, ctx, actor, projectId, req, today, request, raised)];
+      if (req.items === undefined) return [await acceptFinding(tx, ctx, actor, projectId, req, today, request)];
       const areaOf = (ids: readonly string[]) => (req.kind === 'no_longer_applies' ? ids.flatMap((id) => runningContent().questions.get(id)?.primaryArea ?? []) : []);
       const { inputs, chosen } = await lockItems(tx, projectId, req.items, areaOf);
       if (req.kind !== 'no_longer_applies' && chosen.some((c) => !TYPES[req.kind].includes(c.item.type))) throw new ValidationFailed([{ field: 'kind', message: DECISION_REFUSALS.kindNotForItem }]);
@@ -268,10 +268,10 @@ const wholeTarget = async (tx: TenantTx, { finding: f }: FindingRecord): Promise
 /**
  * Accepts a finding from before findings had types, or one raised by hand, as a whole and until a last day: one that is open, and one that is
  * accepted already, whose acceptance this one replaces. Its actions go on, because the acceptance ends. Not while it holds a question with a rule
- * behind it that is not settled, however old the finding is. Where the personal data answer only switches such a question off, it gets an item of
- * its own (added to `raised`), so that it is open again as soon as that answer changes, whatever was accepted here.
+ * behind it that is not settled, however old the finding is. Where the personal data answer only switches such a question off, the acceptance
+ * does not cover it: it gets an item of its own when that answer changes (`raiseSwitchedOn`).
  */
-async function acceptFinding(tx: TenantTx, ctx: OrgContext, actor: Actor, projectId: string, req: AcceptRequest & { findingId: string }, today: CalendarDate, request: Request, raised: RaisedItem[]): Promise<ItemDecisionView> {
+async function acceptFinding(tx: TenantTx, ctx: OrgContext, actor: Actor, projectId: string, req: AcceptRequest & { findingId: string }, today: CalendarDate, request: Request): Promise<ItemDecisionView> {
   const { record, areaId } = await lockWholeFinding(tx, projectId, req.findingId);
   const { finding } = record;
   refuseOnItems(finding);
@@ -280,12 +280,10 @@ async function acceptFinding(tx: TenantTx, ctx: OrgContext, actor: Actor, projec
   if (areaId !== null && record.state === 'open') await assertNoEarlierFindingOpen(tx, projectId, finding.stage as Stage, areaId);
   const running = runningContent();
   const lines = (await lineStates(tx, projectId, [{ ...finding, source: parseFindingSource(finding.source) }])).get(finding.id) ?? [];
-  const unsettled = lines.filter((l) => l.status !== 'moved' && (l.currentStatus === 'partly' || l.currentStatus === 'not_yet') && running.questions.get(l.questionId)?.ruleBehind !== undefined);
-  if (unsettled.some((l) => l.status === 'short')) throw new ValidationFailed([{ field: 'findingId', message: M.ruleBehind }]);
+  if (lines.some((l) => l.status === 'short' && running.questions.get(l.questionId)?.ruleBehind !== undefined)) throw new ValidationFailed([{ field: 'findingId', message: M.ruleBehind }]);
   const stage = await tx.projectFact.findFirst({ where: { projectId, fact: 'development_stage' }, select: { value: true }, orderBy: { number: 'desc' } });
   await checkAcceptance(tx, projectId, req, relied(stage?.value ?? null), today);
   const row = await insertDecision(tx, ctx, actor, await wholeTarget(tx, record), acceptanceDetails(req), request, await roleOfDecider(tx, req.decidedBy));
-  raised.push(...await raiseFromOldFinding(tx, ctx, { projectId, stage: finding.stage as Stage }, unsettled.map((l) => l.questionId), actor.userId, request, new Date()));
   return (await itemDecisionViews(tx, [row]))[0];
 }
 

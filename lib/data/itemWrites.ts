@@ -1,14 +1,14 @@
-import { acceptanceStands } from '@/lib/data/areaFindings';
+import { acceptanceStands, keptByOldFinding } from '@/lib/data/areaFindings';
 import { AreaLineRefusedError, classifyAreaWriteRefusal } from '@/lib/data/areaLineRefusal';
 import { derivedRequestId } from '@/lib/data/idempotency';
 import { itemsWithStates, readItemInputs, type ItemAnswer, type ItemInputs, type ItemRow } from '@/lib/data/items';
 import type { OrgContext, TenantTx } from '@/lib/data/tenant';
-import { loadContent, runningContent } from '@/lib/content/loader';
+import { loadContent, questionApplies, runningContent } from '@/lib/content/loader';
 import { ruleKindOf, usesTypedFindings } from '@/lib/content/typedFindings';
 import { isOver, itemRaisedBy, unknownAfterEnding, type ItemStateName, type ItemType, type RuleKind } from '@/lib/findings/itemState';
 import { logSecurityEvent } from '@/lib/security-logger';
 import type { LoadedContent, LoadedQuestion } from '@/types/content';
-import type { Actor, Stage } from '@/types/record';
+import type { Actor, ScopeAnswer, Stage } from '@/types/record';
 
 /** What a saved answer puts on the list of open items (FR-FND-01), under a content version whose findings have types. */
 export type RaisedItem = { findingId: string; lineId: string; type: ItemType; createdFinding: boolean };
@@ -67,8 +67,8 @@ export async function raiseAfterEnding(tx: TenantTx, ctx: OrgContext, ended: Pic
 
 /**
  * The items that the current answers to `questionIds` raise, for questions of a finding from before findings had types that no longer keeps
- * them on the list: a done action closed it while an answer still says that something is missing, or it is being accepted, which does not
- * cover a question with a rule behind it. The kind, the rule and the due point are those of the question as it runs, unless the answer was
+ * them on the list: a done action closed it while an answer still says that something is missing, or it was closed or accepted while the
+ * question was switched off (`raiseSwitchedOn`). The kind, the rule and the due point are those of the question as it runs, unless the answer was
  * given under content with types. The caller holds the keys of `lockAreasOfOldFinding`. Nothing under running content without types.
  */
 export async function raiseFromOldFinding(tx: TenantTx, ctx: OrgContext, finding: { projectId: string; stage: Stage }, questionIds: readonly string[], enteredById: string, request: Request, at: Date): Promise<RaisedItem[]> {
@@ -94,6 +94,31 @@ export async function raiseFromOldFinding(tx: TenantTx, ctx: OrgContext, finding
     }, inputs, last, request));
   }
   return raised;
+}
+
+/**
+ * After the personal data answer `gate` was saved or taken back, and the one before it was "No": the items of the questions that apply again.
+ * An item that a question already has follows that answer by itself. A question without one is still on its finding from before findings had
+ * types, unless that was closed or accepted meanwhile, and then no list would name what its answer says is missing. The caller holds the
+ * keys of `lockAreasForDecisionSave`.
+ */
+export async function raiseSwitchedOn(tx: TenantTx, ctx: OrgContext, gate: Omit<Version, 'versionNumber'>, request: Request, content: LoadedContent, at: Date): Promise<RaisedItem[]> {
+  if (!usesTypedFindings(content) || content.questions.get(gate.questionId)?.type !== 'gate') return [];
+  const [now, was] = (await tx.decisionVersion.findMany({
+    where: { projectId: gate.projectId, questionId: gate.questionId }, orderBy: { versionNumber: 'desc' }, take: 2, select: { scopeAnswer: true },
+  })).map((v) => v.scopeAnswer as ScopeAnswer | null);
+  const again = [...content.questions.values()].filter((q) => q.condition?.questionId === gate.questionId
+    && questionApplies(content, q.id, now ?? null) && !questionApplies(content, q.id, was ?? null)).map((q) => q.id).sort();
+  const lost: string[] = [];
+  if (again.length > 0) {
+    const inputs = await readItemInputs(tx, { projectIds: [gate.projectId], questionIds: again });
+    for (const id of again) {
+      const last = inputs.answers.findLast((a) => a.questionId === id);
+      if ((last?.status !== 'partly' && last?.status !== 'not_yet') || inputs.items.some((i) => i.questionId === id)) continue;
+      if (!(await keptByOldFinding(tx, gate.projectId, id, content.questions.get(id)?.ruleBehind !== undefined))) lost.push(id);
+    }
+  }
+  return raiseFromOldFinding(tx, ctx, gate, lost, gate.enteredById, request, at);
 }
 
 /** NFR-OBS-01: what a write put on the list, after its transaction committed, never for a repeat; ids only. */

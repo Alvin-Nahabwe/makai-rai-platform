@@ -20,7 +20,7 @@ import { idempotentWrite } from '@/lib/data/idempotency';
 import { isUniqueViolation, uniqueViolationIndex } from '@/lib/data/pgErrors';
 import { onShortfallSaved, type RaisedFinding } from '@/lib/data/findings';
 import { checkExceptionOfAnswer, decideWithAnswer, logDecisions } from '@/lib/data/itemDecisions';
-import { needsOwnerToSwitchOff, raiseItem } from '@/lib/data/itemWrites';
+import { logRaised as logItemsRaised, needsOwnerToSwitchOff, raiseItem, raiseSwitchedOn, type RaisedItem } from '@/lib/data/itemWrites';
 import { usesTypedFindings } from '@/lib/content/typedFindings';
 import { lockAreasForDecisionSave } from '@/lib/data/areaFindings';
 import { loadContent, questionApplies, runningContent } from '@/lib/content/loader';
@@ -349,6 +349,7 @@ export async function saveDecision(
   // What the attempt raised; read only when the outcome is a write, not a replay.
   let finding: RaisedFinding | null = null;
   let decided: ItemDecisionView[] = [];
+  let switchedOn: RaisedItem[] = [];
   const outcome = await writeVersion(ctx, a, {
     requestId: a.requestId, digest, actorUserId: actor.userId,
     write: async (tx) => {
@@ -407,6 +408,7 @@ export async function saveDecision(
         finding = raised === null ? null : { source: 'item', findingId: raised.findingId, lineId: raised.lineId, createdArea: raised.createdFinding };
         // An item that was on the list before this answer may be under a decision; one that it raised is not.
         if (a.exception !== undefined || (raised === null && a.status !== null)) decided = await decideWithAnswer(tx, ctx, actor, row, a, request);
+        switchedOn = await raiseSwitchedOn(tx, ctx, row, request, loaded, new Date());
       } else {
         finding = await onShortfallSaved(tx, ctx, {
           id: row.id, projectId: row.projectId, stage: row.stage, questionId: row.questionId, status: row.status, enteredById: row.enteredById,
@@ -418,6 +420,7 @@ export async function saveDecision(
   if (!outcome.replayed) {
     logVersion('DECISION_SAVED', ctx, actor, outcome.value);
     logDecisions(ctx, actor, decided);
+    logItemsRaised(ctx, actor, a.projectId, switchedOn);
     // Assigned inside the write callback, which TypeScript's narrowing does not follow, so the type is restated.
     const raised = finding as RaisedFinding | null;
     if (raised !== null) logRaised(ctx, actor, a.projectId, outcome.value.id, raised);
@@ -491,6 +494,7 @@ export async function withdrawDecision(
   assertCan(ctx, 'decision:withdraw');
   const fields = withdrawalFieldErrors(a);
   if (fields.length > 0) throw new ValidationFailed(fields);
+  let switchedOn: RaisedItem[] = [];
   const outcome = await writeVersion(ctx, a, {
     requestId: a.requestId, digest, actorUserId: actor.userId,
     write: async (tx) => {
@@ -517,11 +521,17 @@ export async function withdrawDecision(
         select: { id: true },
       });
       // A withdrawal can turn a line short (or withdrawn), so it takes the area keys of the question's lines.
-      await lockAreasForDecisionSave(tx, a.projectId, current.stage as Stage, a.questionId, 'withdrawn', loadContent(content.semver));
+      const loaded = loadContent(content.semver);
+      await lockAreasForDecisionSave(tx, a.projectId, current.stage as Stage, a.questionId, 'withdrawn', loaded);
+      switchedOn = await raiseSwitchedOn(tx, ctx, { id: created.id, projectId: a.projectId, stage: current.stage as Stage, questionId: a.questionId, enteredById: actor.userId },
+        { requestId: a.requestId, digest }, loaded, new Date());
       return viewById(tx, created.id);
     },
   });
-  if (!outcome.replayed) logVersion('DECISION_WITHDRAWN', ctx, actor, outcome.value);
+  if (!outcome.replayed) {
+    logVersion('DECISION_WITHDRAWN', ctx, actor, outcome.value);
+    logItemsRaised(ctx, actor, a.projectId, switchedOn);
+  }
   return outcome;
 }
 

@@ -209,6 +209,16 @@ export async function acceptanceStands(tx: TenantTx, version: { id: string; proj
 }
 
 /**
+ * Whether the question's latest finding from before findings had types still answers for it: it is open, or a risk was accepted on it before
+ * findings had types. An acceptance until a day covers every question but one with a rule behind it (`ruleBehind`).
+ */
+export async function keptByOldFinding(tx: TenantTx, projectId: string, questionId: string, ruleBehind: boolean): Promise<boolean> {
+  const latest = await latestByRaisingVersion(tx, projectId, questionId, await loadRecords(tx, { projectId, questionId, source: 'shortfall' }),
+    await loadRecords(tx, { projectId, source: 'area', lines: { some: { questionId } } }));
+  return latest !== null && (latest.state === 'open' || latest.state === 'closed_accepted_risk' || (latest.state === 'accepted' && !ruleBehind));
+}
+
+/**
  * Whether an earlier finding shown in the area of (project, stage, `areaId`) is open: an earlier finding
  * is shown in the area its question's `primaryArea` in running content names. When running content does not use area
  * findings, no earlier finding is placed in any area: false. Read under the area key by the writers, because an earlier
@@ -267,7 +277,8 @@ export async function assertNoEarlierFindingOpen(tx: TenantTx, projectId: string
  * change a line's status:
  *  - a save or withdrawal of a question holding a line in an area finding, or an item in a finding of open items, of its stage: that
  *    finding's area, which is another than the question's where a later content version has moved it;
- *  - a gate save: the keys of the areas whose findings hold lines of the questions conditioned on that gate (Q-PP-13, Q-PP-14);
+ *  - a gate save: the keys of the areas whose findings hold lines of the questions conditioned on that gate (Q-PP-13, Q-PP-14), and, where
+ *    findings have types, of those questions' own areas, because it can put them on the list again;
  *  - a Partly or Not yet save: also its question's `primaryArea` key, the one `raiseAreaLine` then takes again (a transaction
  *    may take an advisory key it holds; the second take does not wait), so every key is taken here, in one order. Under
  *    content whose findings have types, any save or withdrawal takes it.
@@ -288,6 +299,7 @@ export async function lockAreasForDecisionSave(
   const keys = new Set<string>();
   // Where findings have types, a "Yes" can raise an item too, and any answer can settle one.
   if ((status === 'partly' || status === 'not_yet' || usesTypedFindings(content)) && q?.primaryArea !== undefined) keys.add(q.primaryArea);
+  if (q?.type === 'gate' && usesTypedFindings(content)) for (const id of asked) { const a = content.questions.get(id)?.primaryArea; if (a !== undefined) keys.add(a); }
   if (asked.length > 0) {
     const holding = await tx.finding.findMany({
       where: { projectId, stage, source: { in: ['area', 'item'] }, lines: { some: { questionId: { in: asked } } } }, select: { riskArea: true }, distinct: ['riskArea'],
