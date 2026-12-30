@@ -266,7 +266,8 @@ export function FindingPageView({ data, request = { kind: 'none' } }: { data: Fi
           openOnArrival={opener !== null} initialControl={opener?.control ?? null} /> : null}
       </section>
       {d.kind === 'team' ? ways : null}
-      <section aria-labelledby="f-close" className="finding-section">
+      {/* No person closes a finding of open items or opens it again: its answers do. */}
+      {f.source === 'item' ? null : <section aria-labelledby="f-close" className="finding-section">
         <h2 id="f-close">{F.otherWays}</h2>
         <FocusAcceptOnArrival acceptFormShown={d.canAccept && f.state === 'open'} />
         <FindingActions
@@ -279,7 +280,7 @@ export function FindingPageView({ data, request = { kind: 'none' } }: { data: Fi
               mode={f.state === 'open' ? 'accept' : 'keep_accepted'} />
           ) : null}
         />
-      </section>
+      </section>}
       <section aria-labelledby="f-history" className="finding-section">
         <h2 id="f-history">{F.history}</h2>
         <ol className="finding-timeline">

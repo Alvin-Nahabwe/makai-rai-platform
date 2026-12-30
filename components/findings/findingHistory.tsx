@@ -20,7 +20,7 @@ export interface HistoryEntry { seq: number; at: string; by: string | null; text
 function firstLineOf(d: FindingPageData): string {
   const f = d.detail;
   switch (f.source) {
-    case 'area': return M.openedBySave;
+    case 'area': case 'item': return M.openedBySave;
     case 'team': return M.raisedByTeam;
     // A shortfall whose raising version did not load is still from a decision, never "raised by the team".
     case 'shortfall': return d.version !== null ? M.raisedFromDecision(d.version.statusWord) : `${FINDINGS_COPY.labels.fromDecision}.`;

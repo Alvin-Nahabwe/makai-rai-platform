@@ -1,6 +1,7 @@
 import type { OrgRole } from '@prisma/client';
 import type { Identity } from '@/lib/auth/identity';
-import { FindingIntegrityError, areaTier, controlChoice, controlCoverage, offeredControls, placeEarlierFinding, shownLine, type ControlCoverage } from '@/lib/findings/lines';
+import { itemLine, FindingIntegrityError, areaTier, controlChoice, controlCoverage, offeredControls, placeEarlierFinding, shownLine, type ControlCoverage } from '@/lib/findings/lines';
+import { isOver, type ItemStateName } from '@/lib/findings/itemState';
 import { usesAreaFindings } from '@/lib/content/findingFields';
 import { questionOfAnswer } from '@/lib/question/changedSince';
 import { can } from '@/lib/authz/policy';
@@ -20,7 +21,7 @@ import { closureOf, isClosingRecord, recordClosedFinding, reopenedAt, type Closu
 import type { FindingTier, LoadedContent, LoadedQuestion } from '@/types/content';
 import { groupFindings, type FindingRank } from '@/lib/findings/groups';
 import {
-  areaFindingTitle, areaOf, countsAsWord, decisionStatusWord, findingSourceLabel, findingStateLabel, STAGE_NAMES, unknownFindingSource,
+  areaFindingTitle, areaOf, countsAsWord, itemFindingTitle, itemsOf, decisionStatusWord, findingSourceLabel, findingStateLabel, STAGE_NAMES, unknownFindingSource,
 } from '@/lib/findings/labels';
 import { eatDate, isOverdue } from '@/lib/followup/overdue';
 import { STAGES, type CalendarDate, type FindingState, type MitigationKind, type MitigationStatus, type OutsideRole, type Stage, type StoredDecisionStatus } from '@/types/record';
@@ -72,8 +73,8 @@ export interface FindingListItem {
   openMitigations: number; overdueMitigations: number; raisedAt: string;
   /** No open mitigation, as S-14's "no open mitigation" subgroup reads it (`FindingView.hasNoMitigation`). */
   hasNoMitigation: boolean;
-  /** An area finding, an earlier (shortfall) finding, or a team finding. */
-  kind: 'area' | 'earlier' | 'team';
+  /** An area finding, an earlier (shortfall) finding, a team finding, or a finding of open items. */
+  kind: 'area' | 'earlier' | 'team' | 'item';
   /**
    * Where it shows: an area finding its own area (named from an older content version when `retired`); an earlier
    * finding the area of its question's primary area in running content; a team finding its risk area (`name` null when no
@@ -182,10 +183,11 @@ function questionTextOf(questionId: string, version: VersionInfo | undefined): s
  * text in the content version it was raised against (it stores no title, 5.1), else the question id; an area finding its area's
  * name.
  */
-function titleOf(f: Pick<FindingView, 'id' | 'source' | 'title' | 'questionId' | 'area'>, version: VersionInfo | undefined): string {
+function titleOf(f: Pick<FindingView, 'id' | 'source' | 'title' | 'questionId' | 'area' | 'items'>, version: VersionInfo | undefined): string {
   switch (f.source) {
     case 'team': return f.title ?? FINDINGS_COPY.finding.untitled;
     case 'area': return areaFindingTitle(f);
+    case 'item': return itemFindingTitle(f);
     case 'shortfall': {
       if (f.questionId === null) throw new FindingIntegrityError(`findings page: shortfall finding ${f.id} names no question`);
       const text = version === undefined ? undefined : loadContent(version.contentSemver as never).questions.get(f.questionId)?.text;
@@ -204,6 +206,14 @@ function earlierGap(questionId: string, states: readonly LineState[], running: L
   const l = states.find((s) => s.questionId === questionId);
   if (l === undefined) throw new FindingIntegrityError(`findings page: the earlier finding of ${questionId} has no live line`);
   return wordsOfLine(l, running)?.gapSentence ?? null;
+}
+
+/** What became of an item, as a word beside its line; nothing beside one that is open. */
+function itemStateWord(s: ItemStateName): string | null {
+  if (s === 'open') return null;
+  // An earlier item is not listed: its question's later one is.
+  if (s === 'earlier') throw new FindingIntegrityError('findings page: an earlier item has no word');
+  return FINDINGS_COPY.items.state[s === 'withdrawn' ? 'answer_withdrawn' : s];
 }
 
 /** Where a finding shows and sorts, from its view, its live lines and running content. */
@@ -266,6 +276,27 @@ function placementOf(f: FindingView, states: readonly LineState[], running: Load
         questionRemoved: false, tier: null, lines: [], shortLines: 0, folded: false, gapSentence: null, areaOrder: areaOrder(f.riskArea),
         coverage: 'covered', controlCount: f.riskArea === null ? 0 : offeredControls(f, f.riskArea, running, []).length,
       };
+    case 'item': {
+      const summary = areaOf(f);
+      if (f.riskArea === null) throw new FindingIntegrityError(`findings page: finding ${f.id} of open items has no risk area`);
+      const { type, list } = itemsOf(f);
+      const shown = list.filter((i) => i.state.state !== 'earlier');
+      const lines = shown.map((i): LineItem => {
+        const q = running.questions.get(i.questionId);
+        return {
+          questionId: i.questionId, gapSentence: i.sentence, tier: q?.tier ?? null, removed: q === undefined, questionText: q?.text ?? null, answer: null,
+          status: i.state.state === 'withdrawn' ? 'withdrawn' : isOver(i.state.state) ? 'in_place' : 'short', answerWord: itemStateWord(i.state.state), noControlCovers: q?.noControlCovers === true, unticked: null,
+        };
+      });
+      const held = [...new Set(lines.filter((l) => !l.removed).map((l) => l.questionId))];
+      const forControls = shown.map((i) => itemLine(type, i, running));
+      return {
+        kind: 'item', area: { id: f.riskArea, name: summary.name, retired: summary.retired }, questionRemoved: false,
+        tier: areas && held.length > 0 ? areaTier(held, running) : null, lines, shortLines: list.filter((i) => i.state.state === 'open').length,
+        folded: false, gapSentence: null, areaOrder: areaOrder(f.riskArea),
+        coverage: controlCoverage(f, running, forControls), controlCount: offeredControls(f, f.riskArea, running, forControls).length,
+      };
+    }
     default: return unknownFindingSource(f.source, 'findings page placementOf');
   }
 }
@@ -298,7 +329,7 @@ function itemOf(
 
 /**
  * S-14's area headings: one per (stage, area) holding an area or earlier finding of `listed` (in that order),
- * and one "Question removed" per stage for earlier findings whose question running content no longer holds. Team findings and,
+ * and one "Question removed" per stage for earlier findings whose question running content no longer holds. Findings of open items, team findings and,
  * while running content does not use area findings, unplaced earlier findings are under none.
  */
 function areaHeadingsOf(listed: readonly FindingListItem[], questionOf: ReadonlyMap<string, string | null>, running: LoadedContent): AreaHeading[] {
@@ -306,7 +337,7 @@ function areaHeadingsOf(listed: readonly FindingListItem[], questionOf: Readonly
   const keys = [...running.areas.keys()];
   const headings = new Map<string, AreaHeading & { order: number; questions: Set<string> }>();
   for (const i of listed) {
-    if (i.kind === 'team' || (i.area === null && !i.questionRemoved)) continue;
+    if (i.kind === 'team' || i.kind === 'item' || (i.area === null && !i.questionRemoved)) continue;
     const areaId = i.questionRemoved ? null : (i.area as NonNullable<FindingListItem['area']>).id;
     const key = `${i.stage}\u0000${areaId ?? ''}`;
     let h = headings.get(key);
@@ -667,7 +698,7 @@ export async function loadFindingPage(
   const running = runningContent();
   const [states, areaEarlier] = await Promise.all([findingLineStates(ctx, a.projectId, needsLines(detail, running) ? [detail] : []), earlierInArea(ctx, detail, running)]);
   const { areaOrder: _areaOrder, folded: _folded, questionRemoved: _removed, shortLines: _short, coverage, controlCount: _count, ...placed } = placementOf(detail, states.get(detail.id) ?? [], running);
-  const lines = await withUnticked(ctx, detail, placed.lines, states.get(detail.id) ?? [], running);
+  const lines = detail.source === 'item' ? placed.lines : await withUnticked(ctx, detail, placed.lines, states.get(detail.id) ?? [], running);
   const { versions, members, viewer, closingVersion, decisions } = await withOrg(ctx, async (tx) => {
     const memberRows = await tx.membership.findMany({ where: { status: 'active' }, select: { userId: true, role: true } });
     const refs = await userRefs(tx, [...memberRows.map((m) => m.userId), identity.userId]);
@@ -720,10 +751,10 @@ export async function loadFindingPage(
       closedFinding: recordClosedFinding(m.current.findingSeq, othersThan(m.mitigationId)),
     })),
     ownerCannotAct: detail.mitigations.filter((m) => cannot.has(m.mitigationId)).map((m) => m.mitigationId),
-    owners, members, controls: controlChoice(detail, content, (states.get(detail.id) ?? []).map((l) => shownLine(l, content))),
+    owners, members, controls: controlChoice(detail, content, detail.items === undefined ? (states.get(detail.id) ?? []).map((l) => shownLine(l, content)) : detail.items.list.map((i) => itemLine(itemsOf(detail).type, i, content))),
     controlNames: [...content.controls.values()].map((c) => ({ id: c.id, name: c.name })),
     // An area finding's area by its own name (named from an older content version when retired).
-    riskAreaName: detail.source === 'area' ? areaFindingTitle(detail) : detail.riskArea === null ? null : content.areas.get(detail.riskArea)?.name ?? null,
+    riskAreaName: detail.area !== undefined ? areaFindingTitle(detail) : detail.riskArea === null ? null : content.areas.get(detail.riskArea)?.name ?? null,
     closeBlocked: mayClose && closeBlocked(detail, closing !== undefined || areaClosing !== undefined),
     ...placed, lines, areaEarlier, controlCoverage: coverage,
     closeArea: areaClosing === undefined || !mayClose ? null : { lines: areaClosing.lines },
@@ -734,8 +765,9 @@ export async function loadFindingPage(
       status: closingVersion.status as StoredDecisionStatus | null,
     },
     canMitigate: can(ctx.role, 'mitigation:write') && writable,
-    canAccept: can(ctx.role, 'risk:accept') && writable,
-    canReopen: can(ctx.role, 'finding:reopen') && writable,
+    // A finding of open items follows them (`finding_follows_items`).
+    canAccept: can(ctx.role, 'risk:accept') && writable && detail.source !== 'item',
+    canReopen: can(ctx.role, 'finding:reopen') && writable && detail.source !== 'item',
     canWithdraw: detail.source === 'team' && detail.state !== 'withdrawn' && writable && can(ctx.role, 'finding:withdraw')
       && (ctx.role === 'owner' || ctx.role === 'admin' || raisedByMe),
   };

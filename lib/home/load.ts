@@ -228,8 +228,8 @@ async function reviewerHome(ctx: OrgContext, base: HomeBase, active: readonly Pr
     variant: 'reviewer', base, assigned,
     unsealed: reviews.filter((r) => r.latestSeal === null),
     changedSinceSeal: reviews.filter((r) => r.latestSeal !== null && r.changedSinceLatestSeal),
-    // An area finding is raised by no one as an act (its raisedById is the first line's saver), so it is not "yours".
-    raisedByMe: per.flatMap((x) => x.findings).filter((f) => f.source !== 'area' && f.raisedBy.userId === userId && f.state === 'open'),
+    // A finding that answers raised is raised by no one as an act (its raisedById is the first answer's saver), so it is not "yours".
+    raisedByMe: per.flatMap((x) => x.findings).filter((f) => f.source !== 'area' && f.source !== 'item' && f.raisedBy.userId === userId && f.state === 'open'),
   };
 }
 

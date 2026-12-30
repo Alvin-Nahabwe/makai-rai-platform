@@ -1,7 +1,7 @@
 import { withOrg, type OrgContext } from '@/lib/data/tenant';
 import { currentDecisions } from '@/lib/data/decisions';
 import { listFindings } from '@/lib/data/findings';
-import { areaOf, unknownFindingSource } from '@/lib/findings/labels';
+import { areaOf, itemsOf, unknownFindingSource } from '@/lib/findings/labels';
 import { changedSinceSeal, listStageReviews } from '@/lib/data/reviews';
 import { stageFollowUpCounts } from '@/lib/data/followup';
 import { eatDate } from '@/lib/followup/overdue';
@@ -65,6 +65,7 @@ export async function loadStagePage(ctx: OrgContext, viewerId: string, projectId
     if (f.state !== 'open') continue;
     switch (f.source) {
       case 'area': for (const q of areaOf(f).questionIds) bump(q); break;
+      case 'item': for (const i of itemsOf(f).list) if (i.state.state === 'open') bump(i.questionId); break;
       case 'shortfall': case 'team': if (f.questionId !== null) bump(f.questionId); break;
       default: unknownFindingSource(f.source, 'loadStagePage');
     }

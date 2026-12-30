@@ -1,3 +1,4 @@
+import type { ItemState, ItemType } from '@/lib/findings/itemState';
 import type { OrgRole } from '@prisma/client';
 import type {
   Stage, StoredDecisionStatus, DecisionStatus, ScopeAnswer, WithdrawalCode, OutsideRole, Decider,
@@ -82,7 +83,12 @@ export interface FindingView {
    * reader of an area finding without it is a defect (`areaOf` in lib/findings/labels.ts throws).
    */
   area?: AreaFindingSummary;
+  /** Set for `source = 'item'` only, with `area`: the type of its open items, and each item with what became of it, in the order they were raised. */
+  items?: FindingItems;
 }
+/** An item of a finding: one question, in the finding's type. `sentence` says what is the matter, in the words of the question. */
+export interface FindingItemView { id: string; questionId: string; sentence: string; state: ItemState; raisedBy: number }
+export interface FindingItems { type: ItemType; list: FindingItemView[] }
 /** An area finding's name and line questions; lines carry no person. */
 export interface AreaFindingSummary { name: string; retired: boolean; questionIds: string[] }
 export interface FindingDetailView extends FindingView {

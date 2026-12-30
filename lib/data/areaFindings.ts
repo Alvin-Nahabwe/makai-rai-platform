@@ -5,6 +5,7 @@ import { derivedRequestId } from '@/lib/data/idempotency';
 import { loadRecords, lockFinding, raisesAfterAcceptance, type FindingRecord } from '@/lib/data/findingRecords';
 import { runningContent } from '@/lib/content/loader';
 import { usesAreaFindings } from '@/lib/content/findingFields';
+import { usesTypedFindings } from '@/lib/content/typedFindings';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { AppError } from '@/lib/http/errors';
 import type { LoadedContent } from '@/types/content';
@@ -150,7 +151,7 @@ async function latestByRaisingVersion(
 
 /**
  * The area key an action on an existing finding takes, before any `finding:<id>` lock, and the area it names:
- *  - an area finding: the key of its own `riskArea`;
+ *  - an area finding or a finding of open items: the key of its own `riskArea`;
  *  - an earlier (shortfall) finding, only when `earlier` (its reopen): the key of the area its question's `primaryArea`
  *    in running content names (`placeEarlierFinding`), the key a save of that question takes; none when running content
  *    does not use area findings (no save then raises a line under any key) or no longer holds the question;
@@ -164,8 +165,8 @@ export async function lockAreaOfFinding(
   const f = await tx.finding.findFirst({ where: { id: findingId, projectId }, select: { source: true, stage: true, riskArea: true, questionId: true } });
   if (f === null) return null;
   const stage = f.stage as Stage;
-  if (f.source === 'area') {
-    // findings_area_check: an area finding always names its risk area.
+  if (f.source === 'area' || f.source === 'item') {
+    // findings_area_check: a finding of an area always names it.
     if (f.riskArea === null) throw new FindingIntegrityError(`areaFindings: area finding ${findingId} has no risk area`);
     await lockArea(tx, projectId, stage, f.riskArea);
     return f.riskArea;
@@ -236,10 +237,12 @@ export async function assertNoEarlierFindingOpen(tx: TenantTx, projectId: string
  * The area keys a decision save or withdrawal takes after its insert, so that `closeByDecision`'s
  * staleness check, which reads each line's current version under the area key, is serialised against every write that can
  * change a line's status:
- *  - a save or withdrawal of a question holding a line in an area finding of its stage: that area's key;
+ *  - a save or withdrawal of a question holding a line in an area finding, or an item in a finding of open items, of its stage: that
+ *    finding's area, which is another than the question's where a later content version has moved it;
  *  - a gate save: the keys of the areas whose findings hold lines of the questions conditioned on that gate (Q-PP-13, Q-PP-14);
  *  - a Partly or Not yet save: also its question's `primaryArea` key, the one `raiseAreaLine` then takes again (a transaction
- *    may take an advisory key it holds; the second take does not wait), so every key is taken here, in one order.
+ *    may take an advisory key it holds; the second take does not wait), so every key is taken here, in one order. Under
+ *    content whose findings have types, any save or withdrawal takes it.
  * Order: what the write waited on before (its insert's unique-index entry), then these keys sorted by area id, then finding
  * locks. Only content that uses area findings takes any (no statement otherwise, so a save under earlier content sends what it
  * sent before). An area finding holding such a line is keyed whatever its state. The key is per (project, stage, area), not per
@@ -255,10 +258,11 @@ export async function lockAreasForDecisionSave(
     ? [...content.questions.values()].filter((x) => x.condition?.questionId === questionId).map((x) => x.id)
     : [questionId];
   const keys = new Set<string>();
-  if ((status === 'partly' || status === 'not_yet') && q?.primaryArea !== undefined) keys.add(q.primaryArea);
+  // Where findings have types, a "Yes" can raise an item too, and any answer can settle one.
+  if ((status === 'partly' || status === 'not_yet' || usesTypedFindings(content)) && q?.primaryArea !== undefined) keys.add(q.primaryArea);
   if (asked.length > 0) {
     const holding = await tx.finding.findMany({
-      where: { projectId, stage, source: 'area', lines: { some: { questionId: { in: asked } } } }, select: { riskArea: true }, distinct: ['riskArea'],
+      where: { projectId, stage, source: { in: ['area', 'item'] }, lines: { some: { questionId: { in: asked } } } }, select: { riskArea: true }, distinct: ['riskArea'],
     });
     for (const h of holding) if (h.riskArea !== null) keys.add(h.riskArea);
   }

@@ -1,7 +1,9 @@
 import type { OrgRole } from '@prisma/client';
 import { can } from '@/lib/authz/policy';
 import { deriveFindingState } from '@/lib/findings/state';
-import { eatDate, isOverdue } from '@/lib/followup/overdue';
+import { itemsWithStates, stateOfItems } from '@/lib/data/items';
+import { FindingIntegrityError } from '@/lib/findings/lines';
+import { eatDate, isOverdue, stillFollowed } from '@/lib/followup/overdue';
 import type { FollowUpSourceRows } from '@/lib/data/tenant';
 import type { CalendarDate, FindingState, ReminderKind, Stage } from '@/types/record';
 
@@ -45,16 +47,24 @@ export function findingStates(rows: FollowUpSourceRows): Map<string, FindingStat
   const eventsOf = groupByFinding(rows.events);
   const mitigationsOf = groupByFinding(rows.currentMitigations);
   const risksOf = groupByFinding(rows.acceptedRisks);
-  return new Map(rows.findings.map((f) => [f.id, deriveFindingState({
-    source: f.source,
-    events: eventsOf.get(f.id) ?? [],
-    currentMitigations: mitigationsOf.get(f.id) ?? [],
-    acceptedRisks: risksOf.get(f.id) ?? [],
-  })]));
+  const itemsOf = Map.groupBy(rows.items === undefined ? [] : itemsWithStates(rows.items, new Date(rows.items.readAt)), (i) => i.findingId);
+  return new Map(rows.findings.map((f): [string, FindingState] => {
+    if (f.source === 'item') {
+      const items = itemsOf.get(f.id);
+      if (items === undefined) throw new FindingIntegrityError(`follow-up: finding ${f.id} was read without its open items`);
+      return [f.id, stateOfItems(items)];
+    }
+    return [f.id, deriveFindingState({
+      source: f.source,
+      events: eventsOf.get(f.id) ?? [],
+      currentMitigations: mitigationsOf.get(f.id) ?? [],
+      acceptedRisks: risksOf.get(f.id) ?? [],
+    })];
+  }));
 }
 
 /**
- * Current mitigation versions that are planned or in progress, whose finding is open and whose
+ * Current mitigation versions that are planned or in progress, whose finding is `stillFollowed` and whose
  * project is not archived; overdue first, then due date, then mitigation id (FR-FUP-01).
  */
 export function selectOpenMitigations(
@@ -69,7 +79,7 @@ export function selectOpenMitigations(
     if (m.status !== 'planned' && m.status !== 'in_progress') continue;
     const finding = findings.get(m.findingId);
     const state = states.get(m.findingId);
-    if (!finding || state !== 'open' || archived.has(finding.projectId)) continue;
+    if (!finding || state === undefined || !stillFollowed(state) || archived.has(finding.projectId)) continue;
     out.push({
       mitigationId: m.mitigationId, versionId: m.versionId, findingId: m.findingId, projectId: finding.projectId,
       stage: finding.stage, ownerUserId: m.ownerUserId, dueDate: m.dueDate, status: m.status,

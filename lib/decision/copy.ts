@@ -98,6 +98,9 @@ export const REASON_OPTIONAL = '(optional)';
  */
 export const QUESTION_DOES_NOT_APPLY = 'Not saved. Your team answered No to the personal data question, so this question does not apply.';
 
+/** The refusal of "Does not apply" from someone who may answer but not switch this question off (403 `does_not_apply_by_owner`); the client shows it as sent. */
+export const DOES_NOT_APPLY_BY_OWNER = 'Not saved. Only an owner or admin can say that this question does not apply. Ask one of them, or choose another answer.';
+
 /** In the order of `OUTSIDE_ROLES` (types/record.ts), FR-DEC-01's fixed list. */
 export const OUTSIDE_ROLE_LABELS: Readonly<Record<OutsideRole, string>> = Object.freeze({
   principal_investigator: 'Principal investigator',

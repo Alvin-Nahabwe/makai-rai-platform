@@ -1,4 +1,4 @@
-import type { AcceptedRiskView, AreaFindingSummary, FindingView } from '@/types/api';
+import type { AcceptedRiskView, AreaFindingSummary, FindingItems, FindingView } from '@/types/api';
 import type { OrgRole } from '@prisma/client';
 import type { CalendarDate, FindingState, Stage, StoredDecisionStatus } from '@/types/record';
 import { OUTSIDE_ROLE_LABELS } from '@/lib/decision/copy';
@@ -63,6 +63,7 @@ export function findingStateLabel(state: FindingState, accepted: Pick<AcceptedRi
     case 'withdrawn': return FINDINGS_COPY.labels.withdrawn;
     case 'closed_accepted_risk':
       return accepted === null ? FINDINGS_COPY.labels.closedByAcceptedRisk : FINDINGS_COPY.labels.closedByAcceptedRiskBy(accepterLine(accepted));
+    default: return FINDINGS_COPY.items.state[state];
   }
 }
 
@@ -91,17 +92,32 @@ export function areaFindingTitle(f: Pick<FindingView, 'area'> & { id?: string })
   return a.retired ? FINDINGS_COPY.finding.areaRetired(a.name) : a.name;
 }
 
+/** The open items of a finding of source `item` (`FindingView.items`); a view without them is a defect. */
+export function itemsOf(f: Pick<FindingView, 'items'> & { id?: string }): FindingItems {
+  if (f.items === undefined) throw new FindingIntegrityError(`labels: finding ${f.id ?? '(no id)'} was read without its open items`);
+  return f.items;
+}
+
+/** What a finding of open items is called: a problem that was found by its question's own sentence, any other by its area and what is the matter. */
+export function itemFindingTitle(f: Pick<FindingView, 'area' | 'items'> & { id?: string }): string {
+  const { type, list } = itemsOf(f);
+  // A problem has a finding of its own, so each of its items is about the one question.
+  if (type === 'concern') return list[list.length - 1].sentence;
+  return FINDINGS_COPY.items.title(areaFindingTitle(f), type);
+}
+
 /**
  * "From a decision: <status>" (or "From a decision" when the version is not known), "Raised by the team", or for an
  * area finding "Area finding" with its line count.
  */
 export function findingSourceLabel(
-  f: Pick<FindingView, 'source' | 'questionId' | 'area'> & { id?: string },
+  f: Pick<FindingView, 'source' | 'questionId' | 'area' | 'items'> & { id?: string },
   version: { versionNumber: number; status: StoredDecisionStatus | null; question?: Pick<ContentQuestion, 'answerLabels'> } | null,
 ): string {
   switch (f.source) {
     case 'team': return FINDINGS_COPY.labels.raisedByTeam;
     case 'area': return FINDINGS_COPY.labels.areaFinding(areaOf(f).questionIds.length);
+    case 'item': return FINDINGS_COPY.items.source(new Set(itemsOf(f).list.map((i) => i.questionId)).size);
     case 'shortfall':
       if (version === null) return FINDINGS_COPY.labels.fromDecision;
       return FINDINGS_COPY.labels.fromDecisionWith(decisionStatusWord(version.status, version.question), countsAsWord(version.status, version.question ?? {}));
@@ -140,7 +156,7 @@ export function cancelReasonText(stored: string): string {
  * content (`questionText`) or the question id, else the review's word for a finding (`erased`); an area finding its area's name.
  */
 export function reviewFindingLabel(
-  f: Pick<FindingView, 'id' | 'source' | 'title' | 'questionId' | 'area'>, questionText: ReadonlyMap<string, string>, erased: string,
+  f: Pick<FindingView, 'id' | 'source' | 'title' | 'questionId' | 'area' | 'items'>, questionText: ReadonlyMap<string, string>, erased: string,
 ): string {
   switch (f.source) {
     case 'team': case 'shortfall': {
@@ -149,6 +165,7 @@ export function reviewFindingLabel(
       return f.questionId === null ? erased : questionText.get(f.questionId) ?? f.questionId;
     }
     case 'area': return areaFindingTitle(f);
+    case 'item': return itemFindingTitle(f);
     default: return unknownFindingSource(f.source, 'reviewFindingLabel');
   }
 }

@@ -1,3 +1,5 @@
+import type { ItemType } from '@/lib/findings/itemState';
+import type { ItemFindingState } from '@/types/record';
 import type { Stage } from '@/types/record';
 
 /**
@@ -84,6 +86,7 @@ const FIELDS = Object.freeze({
   /** The `close-by-decision` route's 422 `area_needs_new_save`: reopened after a close by decision, it waits for a new save. */
   areaNeedsNewSave: 'This finding waits until a decision on one of its questions is saved again or withdrawn.',
   cancelledFinal: 'A cancelled mitigation cannot be changed.',
+  nothingOpen: 'No question of this finding is open any more. Mark the mitigation done, or cancel it.',
   notStorable: 'This contains a character that cannot be stored. Remove it and try again.',
 } as const);
 
@@ -143,6 +146,21 @@ export const FINDINGS_COPY = Object.freeze({
     stageCountRest: (n: number): string => `: ${n} ${n === 1 ? 'finding' : 'findings'}`,
   }),
 
+  /** Findings of open items, by the type of the items and by what became of them. */
+  items: Object.freeze({
+    type: Object.freeze({
+      concern: 'Problem found', required: 'Not settled yet', not_in_place: 'Not in place', unknown: 'Not examined, or no clear result', general: 'Not done, or only partly done',
+    } satisfies Record<ItemType, string>),
+    title: (area: string, type: Exclude<ItemType, 'concern'>): string => `${area}: ${({
+      required: 'not settled yet', not_in_place: 'not in place', unknown: 'not examined, or no clear result', general: 'not done, or only partly done',
+    } satisfies Record<Exclude<ItemType, 'concern'>, string>)[type]}`,
+    state: Object.freeze({
+      accepted: 'Accepted as a risk', exception: 'Under an exception', not_examining: 'Decided not to examine', later: 'Not due yet',
+      settled: 'Answered since', ended: 'No longer applies', answer_withdrawn: 'Answer withdrawn',
+    } satisfies Record<Exclude<ItemFindingState, 'open'>, string>),
+    source: (n: number): string => `From ${n} ${n === 1 ? 'answer' : 'answers'}`,
+  }),
+
   /** M-26: "Only <roles> can <action>." The roles are read from the grants by lib/findings/messages.ts. */
   roles: Object.freeze({
     plural: Object.freeze({ owner: 'Owners', admin: 'Admins', assessor: 'Assessors', reviewer: 'Reviewers', viewer: 'Viewers' }),
@@ -184,6 +202,8 @@ export const FINDINGS_COPY = Object.freeze({
      */
     decisionStale: 'Not closed. This finding, or a decision it depends on, changed after the page loaded. Reload the page to see the change.',
     /** 409 `area_already_open`: only a reopen meets it. */
+    /** 409 `finding_follows_items`: a finding of open items is closed and opened by its answers and decisions alone. */
+    followsItems: 'Not saved. This finding follows its answers: it is open while one of its questions is.',
     areaAlreadyOpen: 'Not reopened. This risk area already has an open finding. Use that one instead.',
     /** 422 `area_needs_new_save`: the form's line; the field carries `fields.areaNeedsNewSave`. */
     areaNeedsNewSave: 'Not closed. This finding was reopened, so it waits until a decision on one of its questions is saved again or withdrawn.',

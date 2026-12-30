@@ -123,7 +123,7 @@ export async function stageView(
       openFindings: counts.openFindings,
       openFindingsWithoutMitigation: findings.filter((f) => f.state === 'open' && f.hasNoMitigation).length,
       openMitigations: open[stage].length, overdueMitigations: counts.overdueMitigations,
-      acceptedRisks: findings.filter((f) => f.state === 'closed_accepted_risk').length,
+      acceptedRisks: findings.filter((f) => f.state === 'closed_accepted_risk' || f.state === 'accepted').length,
       documentsIssued: documents[stage], notApplicableByGate: gated.size,
     };
   }

@@ -26,7 +26,10 @@ import {
   EVENT_SELECT, MITIGATION_SELECT, RISK_SELECT, currentRisk, loadRecords, lockFinding, raisesAfterAcceptance, reopenedAt,
   type EventRow, type FindingRecord, type FindingRow, type MitigationRow, type RiskRow,
 } from '@/lib/data/findingRecords';
-import { FindingIntegrityError, areaFindingName, controlChoice, controlCoverage, lineStatus, placeEarlierFinding, shownLine, type ShownLine } from '@/lib/findings/lines';
+import { isOver } from '@/lib/findings/itemState';
+import type { ItemWithState } from '@/lib/data/items';
+import { questionOfAnswer } from '@/lib/question/changedSince';
+import { FindingIntegrityError, areaFindingName, controlChoice, controlCoverage, itemLine, lineStatus, placeEarlierFinding, shownLine, type ShownLine } from '@/lib/findings/lines';
 import { contentRefById } from '@/lib/data/framework';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { STORED_CANCEL_REASONS } from '@/lib/findings/storedCancelReasons';
@@ -161,7 +164,7 @@ const isOpenWork = (m: { status: string }) => m.status === 'planned' || m.status
  * with no line, or without its risk area, breaks what the raising write guarantees: `FindingIntegrityError`.
  */
 async function areaSummaries(tx: TenantTx, records: readonly FindingRecord[]): Promise<Map<string, AreaFindingSummary>> {
-  const area = records.filter((r) => r.finding.source === 'area');
+  const area = records.filter((r) => r.finding.source === 'area' || r.finding.source === 'item');
   const out = new Map<string, AreaFindingSummary>();
   if (area.length === 0) return out;
   const rows = await tx.findingLine.findMany({
@@ -187,7 +190,7 @@ async function findingViews(tx: TenantTx, records: readonly FindingRecord[], tod
   if (records.length === 0) return [];
   const person = await people(tx, records.map((r) => r.finding.raisedById));
   const areas = await areaSummaries(tx, records);
-  return records.map(({ finding: f, current, state }): FindingView => {
+  return records.map(({ finding: f, current, state, items }): FindingView => {
     const open = current.filter(isOpenWork);
     const area = areas.get(f.id);
     return {
@@ -197,8 +200,20 @@ async function findingViews(tx: TenantTx, records: readonly FindingRecord[], tod
       openMitigations: open.length, hasNoMitigation: open.length === 0,
       overdueMitigations: current.filter((m) => isOverdue({ status: m.status as MitigationStatus, dueDate: day(m.dueDate) }, state, today)).length,
       ...(area === undefined ? {} : { area }),
+      ...(items.length === 0 ? {} : { items: { type: items[0].type, list: items.map((i) => ({ id: i.id, questionId: i.questionId, sentence: itemSentence(i), state: i.state, raisedBy: i.raisedBy })) } }),
     };
   });
+}
+
+/**
+ * What is the matter with an item, in the running words of its question; in those of the answer that raised it where the question asks
+ * something else since, or is no longer there. Content that raises items has a sentence for every type (`checkTypedFindings`).
+ */
+function itemSentence(i: ItemWithState): string {
+  const [now, then] = [runningContent().questions.get(i.questionId), loadContent(i.semver).questions.get(i.questionId)];
+  const s = [questionOfAnswer(now, then, i.semver, null), now, then].map((q) => q?.findingSentences?.[i.type]).find((x) => x !== undefined);
+  if (s === undefined) throw new FindingIntegrityError(`findings: no content words item ${i.id} (${i.type}) of ${i.questionId}`);
+  return s;
 }
 
 /** The finding of the project with its rows, or `NotFoundError` (a finding of another project or organisation is not found, NFR-SEC-02). */
@@ -206,6 +221,30 @@ async function loadFinding(tx: TenantTx, projectId: string, findingId: string): 
   const [record] = await loadRecords(tx, { id: findingId, projectId });
   if (record === undefined) throw new NotFoundError();
   return record;
+}
+
+/** Who did what left nothing open on a finding of items, and when: the answer or the decision that its latest item ended with. */
+async function overBecause(tx: TenantTx, r: FindingRecord): Promise<[by: string, at: Date]> {
+  // The items of a question come by number, so the last one is not an earlier one unless a later stands on another finding.
+  const item = r.items.findLast((i) => i.state.state !== 'earlier') ?? r.items[r.items.length - 1];
+  const { projectId } = r.finding;
+  const by = item.state.by;
+  if (by?.decision !== undefined) {
+    const d = await tx.itemDecision.findUniqueOrThrow({ where: { id: by.decision }, select: { enteredById: true, receivedAt: true } });
+    return [d.enteredById, d.receivedAt];
+  }
+  // The personal data answer, or an answer of the question itself; without a number, its latest.
+  const gate = by?.scope === true ? gateOf(runningContent(), item.questionId) : null;
+  const v = await tx.decisionVersion.findFirstOrThrow({
+    where: { projectId, questionId: gate ?? item.questionId, ...(gate === null && by?.answer !== undefined && { versionNumber: by.answer }) },
+    select: { enteredById: true, receivedAt: true }, orderBy: { versionNumber: 'desc' },
+  });
+  return [v.enteredById, v.receivedAt];
+}
+
+/** A finding of open items is open while one of them is: no person closes it, opens it again, withdraws it or accepts it as a whole. */
+function refuseOnItems(f: Pick<FindingRow, 'source'>): void {
+  if (f.source === 'item') throw new AppError(409, 'finding_follows_items', FINDINGS_COPY.failures.followsItems);
 }
 
 /**
@@ -228,6 +267,8 @@ async function closedConflict(tx: TenantTx, r: FindingRecord): Promise<FindingCl
     const done = r.current.filter((m) => m.status === 'done' && m.findingSeq > reopenedAt(r)).sort((x, y) => x.findingSeq - y.findingSeq).at(-1);
     if (done === undefined) throw new Error(`findings: finding ${r.finding.id} is closed by a mitigation it does not hold`);
     [by, at] = [done.enteredById, done.receivedAt];
+  } else if (r.items.length > 0 && r.state !== 'open') {
+    [by, at] = await overBecause(tx, r);
   } else {
     throw new Error(`findings: closedConflict asked of open finding ${r.finding.id}`);
   }
@@ -258,10 +299,10 @@ function logClosed(ctx: OrgContext, actor: Actor, findingId: string, state: Find
 /** A question's shortfall findings in the order they were raised: by the number of the version that raised each, never by a time. */
 const BY_RAISING_VERSION: Prisma.FindingOrderByWithRelationInput[] = [{ decisionVersion: { versionNumber: 'asc' } }, { id: 'asc' }];
 
-/** What a save raised: a shortfall finding, or a line on an area finding (created by this save when `createdArea`). */
+/** What a save raised: a shortfall finding, or a line on an area finding or an item on a finding of open items (created by this save when `createdArea`). */
 export type RaisedFinding =
   | { source: 'shortfall'; findingId: string }
-  | { source: 'area'; findingId: string; lineId: string; createdArea: boolean };
+  | { source: 'area' | 'item'; findingId: string; lineId: string; createdArea: boolean };
 
 /**
  * Called by the decision service inside its save transaction, after the version insert (SRS 9.4 sequence).
@@ -339,7 +380,7 @@ async function mitigationViewById(tx: TenantTx, id: string): Promise<MitigationV
  * names why when the finding offers no control because of its lines (`controlCoverage`), so a write that
  * lost a race to a save hiding the controls says what S-15 would now say.
  */
-async function controlRefusal(tx: TenantTx, projectId: string, f: FindingRow, control: string, stored: string | null): Promise<string | null> {
+async function controlRefusal(tx: TenantTx, projectId: string, { finding: f, items }: FindingRecord, control: string, stored: string | null): Promise<string | null> {
   // The stored value is kept unchanged on update, even when running content no longer holds it.
   if (control === stored) return null;
   const content = runningContent();
@@ -355,6 +396,7 @@ async function controlRefusal(tx: TenantTx, projectId: string, f: FindingRow, co
     if (states === undefined || states.length === 0) throw new FindingIntegrityError(`findings: area finding ${f.id} has no line`);
     lines = states.map((l) => shownLine(l, content));
   }
+  if (source === 'item') lines = items.map((i) => itemLine(i.type, i, content));
   const finding = { source, riskArea: f.riskArea, questionId: f.questionId };
   if (controlChoice(finding, content, lines).some((c) => c.id === control)) return null;
   switch (controlCoverage(finding, content, lines)) {
@@ -403,7 +445,13 @@ async function writeMitigation(ctx: OrgContext, actor: Actor, w: MitigationWrite
           current = record.current.find((m) => m.mitigationId === mitigationId) ?? null;
           if (current === null) throw new NotFoundError();
         }
-        if (record.state !== 'open') throw new ConflictError('finding_not_open', await closedConflict(tx, record));
+        // Work on open items goes on until its owner ends it; no new work starts where nothing is open.
+        const over = record.items.length > 0 ? record.items.every((i) => isOver(i.state.state)) : record.state !== 'open';
+        const ends = req.status === 'done' || req.status === 'cancelled';
+        if (over && (record.items.length === 0 || current === null || !ends)) {
+          if (record.items.length > 0 && current !== null) throw new ValidationFailed([{ field: 'status', message: FINDING_MESSAGES.nothingOpen }]);
+          throw new ConflictError('finding_not_open', await closedConflict(tx, record));
+        }
         // Only an update has a current version (a new mitigation has none).
         if (current !== null) {
           if (current.status === 'cancelled') throw new ValidationFailed([{ field: 'status', message: FINDING_MESSAGES.cancelledFinal }]);
@@ -413,7 +461,7 @@ async function writeMitigation(ctx: OrgContext, actor: Actor, w: MitigationWrite
         }
         const errors: FieldError[] = [];
         if (!(await mayOwnMitigation(tx, req.ownerUserId))) errors.push({ field: 'ownerUserId', message: FINDING_MESSAGES.ownerUserId });
-        const refused = req.followsControl === null ? null : await controlRefusal(tx, w.projectId, record.finding, req.followsControl, current?.followsControl ?? null);
+        const refused = req.followsControl === null ? null : await controlRefusal(tx, w.projectId, record, req.followsControl, current?.followsControl ?? null);
         if (refused !== null) errors.push({ field: 'followsControl', message: refused });
         if (current !== null && w.update?.changeNote === null && req.dueDate > day(current.dueDate)) {
           errors.push({ field: 'changeNote', message: FINDING_MESSAGES.changeNote });
@@ -532,6 +580,7 @@ export async function acceptRisk(
       const areaId = await lockAreaOfFinding(tx, a.projectId, a.findingId, { earlier: false });
       await lockFinding(tx, a.findingId);
       const record = await loadFinding(tx, a.projectId, a.findingId);
+      refuseOnItems(record.finding);
       const wanted: FindingState = req.mode === 'accept' ? 'open' : 'closed_accepted_risk';
       if (record.state !== wanted) {
         if (record.state === 'open') throw new ConflictError('finding_already_open');
@@ -642,6 +691,7 @@ export async function reopenFinding(
 ): Promise<WriteOutcome<FindingEventView>> {
   assertCan(ctx, 'finding:reopen');
   return writeEvent(ctx, actor, a, digest, 'reopened', async (tx, r) => {
+    refuseOnItems(r.finding);
     if (r.state === 'withdrawn') throw new ConflictError('finding_withdrawn');
     if (r.state === 'open') throw new ConflictError('finding_already_open');
     // FR-FND-01 keeps one open shortfall per question: with another one open, this one stays closed.
@@ -685,6 +735,7 @@ export async function withdrawFinding(
 ): Promise<WriteOutcome<FindingEventView>> {
   assertCan(ctx, 'finding:withdraw');
   return writeEvent(ctx, actor, a, digest, 'withdrawn', (_tx, r) => {
+    refuseOnItems(r.finding);
     if (r.finding.source === 'shortfall') throw new ConflictError('cannot_withdraw_shortfall');
     // An area finding is closed by its lines' answers, never withdrawn.
     if (r.finding.source === 'area') throw new AppError(409, 'cannot_withdraw_area', FINDINGS_COPY.failures.cannotWithdrawArea);
@@ -728,6 +779,7 @@ export async function closeByDecision(
       const areaId = await lockAreaOfFinding(tx, a.projectId, a.findingId, { earlier: false });
       await lockFinding(tx, a.findingId);
       const record = await loadFinding(tx, a.projectId, a.findingId);
+      refuseOnItems(record.finding);
       // A body of the other shape gets a message about its own shape, on the field it sent.
       if (record.finding.source === 'area' && !('lines' in req)) {
         throw new ValidationFailed([{ field: 'decisionVersionId', message: FINDINGS_COPY.fields.closeShapeArea }]);
@@ -899,7 +951,7 @@ type LineSource = Pick<FindingView, 'id' | 'source' | 'questionId' | 'decisionVe
  * question's gate, in running content (read once per call), now answers "no". A line's question always has a
  * current version and its raising version is readable, both rows of this project (finding_lines_check_refs; a shortfall finding
  * names its raising version): either missing is `FindingIntegrityError`. A `source` this function does not know is
- * `UnknownFindingSourceError` (the same named error as every other reader).
+ * `UnknownFindingSourceError` (the same named error as every other reader). A finding of open items has none here.
  */
 async function lineStates(tx: TenantTx, projectId: string, findings: readonly LineSource[]): Promise<Map<string, LineState[]>> {
   const out = new Map<string, LineState[]>();
@@ -914,6 +966,8 @@ async function lineStates(tx: TenantTx, projectId: string, findings: readonly Li
         pairs.push({ findingId: f.id, questionId: f.questionId, raisingId: f.decisionVersionId });
         break;
       case 'team': break;
+      // Its open items carry their own states (`FindingRecord.items`).
+      case 'item': break;
       default: unknownFindingSource(f.source, 'lineStates');
     }
   }

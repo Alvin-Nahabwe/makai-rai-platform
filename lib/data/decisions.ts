@@ -18,10 +18,12 @@ import { assertHeldWhole } from '@/lib/data/lostParts';
 import { idempotentWrite } from '@/lib/data/idempotency';
 import { isUniqueViolation, uniqueViolationIndex } from '@/lib/data/pgErrors';
 import { onShortfallSaved, type RaisedFinding } from '@/lib/data/findings';
+import { needsOwnerToSwitchOff, raiseItem } from '@/lib/data/itemWrites';
+import { usesTypedFindings } from '@/lib/content/typedFindings';
 import { lockAreasForDecisionSave } from '@/lib/data/areaFindings';
 import { loadContent, questionApplies, runningContent } from '@/lib/content/loader';
 import { storedReason, utcPlus14Date, validateDecisionFields } from '@/lib/decision/rules';
-import { M11, QUESTION_DOES_NOT_APPLY, REQUEST_MESSAGES } from '@/lib/decision/copy';
+import { DOES_NOT_APPLY_BY_OWNER, M11, QUESTION_DOES_NOT_APPLY, REQUEST_MESSAGES } from '@/lib/decision/copy';
 import { withdrawalFieldErrors } from '@/lib/decision/parse';
 import { parseParts, storedParts } from '@/lib/decision/parts';
 import { partTextsJson } from '@/lib/decision/partTexts';
@@ -322,14 +324,14 @@ async function repeats(tx: TenantTx, cur: VersionColumns, a: SaveDecisionRequest
  * version (else 409 `base_version_moved` with that version), it does not repeat the current version, and the
  * new version is inserted with the number after the current one, entered by the session's account and role
  * (the received time is the database's, set by its insert trigger), with its evidence and the shortfall rule
- * (`onShortfallSaved`). A concurrent save that took the same number fails on the unique index, and is
+ * (`onShortfallSaved`), or under content whose findings have types the item that it raises (`raiseItem`). A concurrent save that took the same number fails on the unique index, and is
  * answered, after reading the current version anew, as the conflict it is (5.3 items 3 and 4).
  */
 export async function saveDecision(
   ctx: OrgContext, actor: Actor, a: SaveDecisionRequest & { projectId: string; contentSemver?: string }, digest: string,
 ): Promise<WriteOutcome<DecisionVersionView>> {
   assertCan(ctx, 'decision:write');
-  // The finding the attempt's onShortfallSaved returned; read only when the outcome is a write, not a replay.
+  // What the attempt raised; read only when the outcome is a write, not a replay.
   let finding: RaisedFinding | null = null;
   const outcome = await writeVersion(ctx, a, {
     requestId: a.requestId, digest, actorUserId: actor.userId,
@@ -352,6 +354,14 @@ export async function saveDecision(
       if (current !== null && current.status !== 'withdrawn' && await repeats(tx, current, a, parts, content.contentVersionId)) {
         throw new ValidationFailed([{ field: 'form', message: M11.unchanged(current.versionNumber) }]);
       }
+      const loaded = loadContent(content.semver);
+      const typed = usesTypedFindings(loaded);
+      // Read before the insert: no other answer can come between, because the insert takes the number that this one read.
+      if (typed && a.status === 'not_applicable' && actor.role !== 'owner' && actor.role !== 'admin') {
+        const question = loaded.questions.get(a.questionId);
+        if (question === undefined) throw new Error(`decisions: question ${a.questionId} is not in content ${content.semver}`);
+        if (await needsOwnerToSwitchOff(tx, a.projectId, question, new Date())) throw new AppError(403, 'does_not_apply_by_owner', DOES_NOT_APPLY_BY_OWNER);
+      }
       const created = await tx.decisionVersion.create({
         data: {
           orgId: ctx.orgId, projectId: a.projectId, stage: a.stage, questionId: a.questionId,
@@ -373,10 +383,16 @@ export async function saveDecision(
       // just attached: what reading it back would give, without the read.
       const row = toRow({ ...created, evidence: a.evidenceIds.map((evidenceId) => ({ evidenceId })) });
       // The area keys of this question's lines (or a gate's dependents' lines), after the insert, before any finding lock.
-      await lockAreasForDecisionSave(tx, a.projectId, a.stage, a.questionId, a.status, loadContent(content.semver));
-      finding = await onShortfallSaved(tx, ctx, {
-        id: row.id, projectId: row.projectId, stage: row.stage, questionId: row.questionId, status: row.status, enteredById: row.enteredById,
-      }, { requestId: a.requestId, digest });
+      await lockAreasForDecisionSave(tx, a.projectId, a.stage, a.questionId, a.status, loaded);
+      const request = { requestId: a.requestId, digest };
+      if (typed) {
+        const raised = await raiseItem(tx, ctx, row, request, loaded, new Date());
+        finding = raised === null ? null : { source: 'item', findingId: raised.findingId, lineId: raised.lineId, createdArea: raised.createdFinding };
+      } else {
+        finding = await onShortfallSaved(tx, ctx, {
+          id: row.id, projectId: row.projectId, stage: row.stage, questionId: row.questionId, status: row.status, enteredById: row.enteredById,
+        }, request);
+      }
       return savedView(tx, row, content, history);
     },
   });
@@ -391,7 +407,7 @@ export async function saveDecision(
 
 /**
  * NFR-OBS-01: `FINDING_RAISED` when the save raised a finding, a shortfall or a new area finding, and
- * `FINDING_LINE_ADDED` when it added a line to an area finding; after the commit, never for a replay, ids only (NFR-PRIV-03).
+ * `FINDING_LINE_ADDED` when it added a line to an area finding or an item to a finding of open items; after the commit, never for a replay, ids only (NFR-PRIV-03).
  */
 function logRaised(ctx: OrgContext, actor: Actor, projectId: string, versionId: string, raised: RaisedFinding): void {
   if (raised.source === 'shortfall' || raised.createdArea) {
@@ -399,7 +415,7 @@ function logRaised(ctx: OrgContext, actor: Actor, projectId: string, versionId: 
       userId: actor.userId, details: { orgId: ctx.orgId, projectId, findingId: raised.findingId, source: raised.source },
     });
   }
-  if (raised.source === 'area') {
+  if (raised.source !== 'shortfall') {
     logSecurityEvent('FINDING_LINE_ADDED', 'info', {
       userId: actor.userId, details: { orgId: ctx.orgId, projectId, findingId: raised.findingId, lineId: raised.lineId, versionId },
     });

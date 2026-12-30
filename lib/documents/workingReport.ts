@@ -180,7 +180,7 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
       const f = sf.finding;
       if (f.state !== 'open' && f.state !== 'closed_accepted_risk') continue;
       switch (f.source) {
-        case 'area': {
+        case 'area': case 'item': {
           if (f.riskArea === null) throw new FindingIntegrityError(`workingReport: area finding ${f.id} has no risk area`);
           const title = findingTitle(f, stage, snapOf(st));
           const order: [number, number, string, string] = [si, Number.MAX_SAFE_INTEGER, f.raisedAt, f.id];

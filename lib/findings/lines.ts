@@ -3,6 +3,7 @@ import type { FindingSource, StoredDecisionStatus } from '@/types/record';
 import { usesAreaFindings } from '@/lib/content/findingFields';
 import { unknownFindingSource } from '@/lib/findings/source';
 import { deriveLineStatus } from '@/lib/findings/state.mjs';
+import { isOver, type ItemState, type ItemType } from '@/lib/findings/itemState';
 
 /**
  * Pure helpers of the findings release. They read nothing but their arguments, so a screen, the seal and
@@ -91,7 +92,7 @@ export function controlChoice(
   if (controlCoverage(finding, content, lines) !== 'covered') return [];
   let areaId: string | null = null;
   switch (finding.source) {
-    case 'area':
+    case 'area': case 'item':
       areaId = finding.riskArea;
       break;
     case 'team': areaId = finding.riskArea; break;
@@ -138,6 +139,15 @@ export function shownLine(l: { questionId: string; status: ShownLine['status'] }
 }
 
 /**
+ * An open item as a line: open until it is over. The controls say how to put a protection in place or do what is asked, so none covers a
+ * problem that was found or something that was not examined.
+ */
+export function itemLine(type: ItemType, i: { questionId: string; state: ItemState }, content: LoadedContent): ShownLine {
+  const line = shownLine({ questionId: i.questionId, status: isOver(i.state.state) ? 'in_place' : 'short' }, content);
+  return type === 'concern' || type === 'unknown' ? { ...line, noControlCovers: true } : line;
+}
+
+/**
  * Whether a finding shows its area's controls, and why not (a line flagged `noControlCovers` is not
  * shown the area's controls). `covered`: at least one open ("short") line is a practice some
  * control covers. `none_covered`: lines are open and every one is flagged. `no_open_line`: none is open (every line in place or
@@ -176,7 +186,7 @@ export function controlCoverage(
   finding: { source: FindingSource; questionId: string | null }, content: LoadedContent, lines: readonly ShownLine[],
 ): ControlCoverage {
   switch (finding.source) {
-    case 'area': return lineCoverage(lines);
+    case 'area': case 'item': return lineCoverage(lines);
     case 'shortfall': return lineCoverage([earlierFindingLine(finding.questionId, content)]);
     case 'team': return 'covered';
     default: return unknownFindingSource(finding.source, 'controlCoverage');
@@ -191,7 +201,7 @@ export function controlsLeftOut(
   finding: { source: FindingSource; questionId: string | null }, content: LoadedContent, lines: readonly ShownLine[],
 ): ReadonlySet<string> {
   switch (finding.source) {
-    case 'area': break;
+    case 'area': case 'item': break;
     case 'shortfall': return new Set(earlierFindingLine(finding.questionId, content).notSuggested);
     case 'team': return new Set();
     default: return unknownFindingSource(finding.source, 'controlsLeftOut');

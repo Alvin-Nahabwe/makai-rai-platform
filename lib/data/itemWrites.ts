@@ -1,0 +1,79 @@
+import { AreaLineRefusedError, classifyAreaWriteRefusal } from '@/lib/data/areaLineRefusal';
+import { derivedRequestId } from '@/lib/data/idempotency';
+import { itemsWithStates, readItemInputs, type ItemAnswer, type ItemInputs } from '@/lib/data/items';
+import type { OrgContext, TenantTx } from '@/lib/data/tenant';
+import { ruleKindOf } from '@/lib/content/typedFindings';
+import { isOver, itemRaisedBy, type ItemStateName, type ItemType, type RuleKind } from '@/lib/findings/itemState';
+import type { LoadedContent, LoadedQuestion } from '@/types/content';
+import type { Stage } from '@/types/record';
+
+/** What a saved answer puts on the list of open items (FR-FND-01), under a content version whose findings have types. */
+export type RaisedItem = { findingId: string; lineId: string; type: ItemType; createdFinding: boolean };
+type Version = { id: string; projectId: string; stage: Stage; questionId: string; versionNumber: number; enteredById: string };
+type Request = { requestId: string; digest: string };
+
+/** The states that the question's latest item of each type had before the answer with this number was saved. */
+export function statesBefore(inputs: ItemInputs, number: number, at: Date): Partial<Record<ItemType, ItemStateName>> {
+  const then = { ...inputs, answers: inputs.answers.filter((a) => a.number < number) };
+  // The rows come in the order of their numbers, so the last of a type is the latest one.
+  return Object.fromEntries(itemsWithStates(then, at).map((i) => [i.type, i.state.state]));
+}
+
+/**
+ * The item that the answer `version` raises, or null, in the save's own transaction and after its insert. It holds the key of the question's
+ * area (`lockAreasForDecisionSave` took it, with those of the areas where the question already has items), so a decision on an item and a
+ * second save wait for this one, and no two findings of one area and type can come about.
+ */
+export async function raiseItem(tx: TenantTx, ctx: OrgContext, version: Version, request: Request, content: LoadedContent, at: Date): Promise<RaisedItem | null> {
+  const q = content.questions.get(version.questionId);
+  // The save checked the question against this content.
+  if (q === undefined) throw new Error(`items: question ${version.questionId} is not in content ${content.semver}`);
+  if (q.type === 'gate' || q.findingSentences === undefined) return null;
+  if (q.primaryArea === undefined) throw new Error(`items: question ${q.id} has no primary area in content ${content.semver}`);
+  const inputs = await readItemInputs(tx, { projectIds: [version.projectId], questionIds: [version.questionId] });
+  const own = inputs.answers.find((a) => a.number === version.versionNumber);
+  if (own === undefined) throw new Error(`items: answer ${version.id} was not read back`);
+  const type = itemRaisedBy(own, statesBefore(inputs, own.number, at));
+  return type === null ? null : insertItem(tx, ctx, { ...version, type, area: q.primaryArea, kind: ruleKindOf(q), ruleBehind: q.ruleBehind ?? null, due: q.due ?? null }, inputs, own, request);
+}
+
+/** The item of type `a.type` on the finding of its area and type, which it brings about when there is none. The caller holds the area's key. */
+async function insertItem(
+  tx: TenantTx, ctx: OrgContext,
+  a: Version & { type: ItemType; area: string; kind: RuleKind; ruleBehind: string | null; due: string | null }, inputs: ItemInputs, raising: ItemAnswer, request: Request,
+): Promise<RaisedItem> {
+  // A problem has a finding of its own; every other type has one for its area.
+  const questionId = a.type === 'concern' ? a.questionId : null;
+  const at = { projectId: a.projectId, stage: a.stage, source: 'item', riskArea: a.area, type: a.type, questionId };
+  try {
+    const existing = await tx.finding.findFirst({ where: at, select: { id: true } });
+    const findingId = existing?.id ?? (await tx.finding.create({
+      data: { ...at, orgId: ctx.orgId, decisionVersionId: null, title: null, description: null, raisedById: a.enteredById,
+        requestId: derivedRequestId(request.requestId, `items:${raising.id}:${a.type}`), requestDigest: request.digest },
+      select: { id: true },
+    })).id;
+    const line = await tx.findingLine.create({
+      data: {
+        orgId: ctx.orgId, projectId: a.projectId, stage: a.stage, areaFindingId: findingId, questionId: a.questionId, decisionVersionId: raising.id, type: a.type, kind: a.kind,
+        ruleBehind: a.type === 'required' ? a.ruleBehind : null, due: a.type === 'concern' || a.type === 'general' ? null : a.due,
+        number: 1 + Math.max(0, ...inputs.items.filter((i) => i.type === a.type).map((i) => i.number)),
+      },
+      select: { id: true },
+    });
+    return { findingId, lineId: line.id, type: a.type, createdFinding: existing === null };
+  } catch (e) {
+    const refusal = classifyAreaWriteRefusal(e);
+    if (refusal !== null) throw new AreaLineRefusedError(refusal, e);
+    throw e;
+  }
+}
+
+/**
+ * Whether "Does not apply" to this question is for an owner or admin to say: a rule stands behind it, or an answer found a problem that is
+ * neither settled nor ended. Such an answer takes the item off the list, so nobody may save it without that authority.
+ */
+export async function needsOwnerToSwitchOff(tx: TenantTx, projectId: string, question: Pick<LoadedQuestion, 'id' | 'ruleBehind'>, at: Date): Promise<boolean> {
+  if (question.ruleBehind !== undefined) return true;
+  const items = itemsWithStates(await readItemInputs(tx, { projectIds: [projectId], questionIds: [question.id] }), at);
+  return items.some((i) => i.type === 'concern' && !isOver(i.state.state));
+}

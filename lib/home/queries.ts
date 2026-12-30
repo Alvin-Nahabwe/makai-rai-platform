@@ -116,7 +116,7 @@ export function changesSinceSql(opts: { since: Date; excludeUserId: string | nul
       FROM "decision_versions" v WHERE v."receivedAt" > ${since}::timestamptz
       UNION ALL
       SELECT f."orgId", f."projectId", f."stage", f."raisedById", 'finding', f."id", f."raisedAt"
-      FROM "findings" f WHERE f."raisedAt" > ${since}::timestamptz AND f."source" <> 'area'
+      FROM "findings" f WHERE f."raisedAt" > ${since}::timestamptz AND f."source" NOT IN ('area', 'item')
       UNION ALL
       SELECT l."orgId", l."projectId", l."stage", v."enteredById", 'added_to_finding', l."areaFindingId", l."linkedAt"
       FROM "finding_lines" l JOIN "decision_versions" v ON v."orgId" = l."orgId" AND v."id" = l."decisionVersionId"

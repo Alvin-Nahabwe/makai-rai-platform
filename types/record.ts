@@ -30,9 +30,11 @@ export type Decider = { kind: 'member'; userId: string } | { kind: 'outside_role
 export type ReasonCode = `na_${string}` | `ny_${string}`;
 
 export type EvidenceKind = 'file' | 'link';
-/** 'area': an area finding, its questions in finding_lines. */
-export type FindingSource = 'shortfall' | 'team' | 'area';
-export type FindingState = 'open' | 'closed_mitigation' | 'closed_accepted_risk' | 'withdrawn';
+/** 'area': an area finding, its questions in finding_lines. 'item': a finding of open items of one type, which the same table holds. */
+export type FindingSource = 'shortfall' | 'team' | 'area' | 'item';
+/** What a finding of open items is called: open while one of them is, and else by what became of them. Nobody closes one or opens it again. */
+export type ItemFindingState = 'open' | 'accepted' | 'exception' | 'not_examining' | 'later' | 'settled' | 'ended' | 'answer_withdrawn';
+export type FindingState = 'open' | 'closed_mitigation' | 'closed_accepted_risk' | 'withdrawn' | ItemFindingState;
 export type FindingEventKind = 'reopened' | 'withdrawn';
 export type MitigationStatus = 'planned' | 'in_progress' | 'done' | 'cancelled';
 export type MitigationKind = 'action' | 'decision_changed' | 'decision_withdrawn';

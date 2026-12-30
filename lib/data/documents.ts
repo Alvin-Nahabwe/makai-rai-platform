@@ -525,7 +525,7 @@ async function recordedQuestionWordsOf(tx: TenantTx, stages: Iterable<SnapshotSt
     switch (f.source) {
       case 'shortfall': return f.title === null && f.questionId !== null && !content.questions.has(f.questionId);
       case 'team': return false;
-      case 'area': return false;
+      case 'area': case 'item': return false;
       default: return unknownFindingSource(f.source, 'recordedQuestionWordsOf');
     }
   });

@@ -149,6 +149,7 @@ export const ROLE_LABEL: Readonly<Record<OutsideRole, string>> = {
 };
 const FINDING_STATE_WORD: Readonly<Record<string, string>> = {
   open: 'Open', closed_mitigation: 'Closed by a mitigation', closed_accepted_risk: 'Closed by an accepted risk', withdrawn: 'Withdrawn',
+  ...FINDINGS_COPY.items.state,
 };
 
 /** A table of words, read by key; a key with no word is a defect, not a blank. */
@@ -710,7 +711,7 @@ export function earlierFindingArea(f: Pick<FindingView, 'source' | 'questionId'>
 type Place = { kind: 'area'; areaId: string } | { kind: 'question_removed' } | { kind: 'team' };
 function placeOf(f: FindingView, layout: LoadedContent): Place {
   switch (f.source) {
-    case 'area':
+    case 'area': case 'item':
       if (f.riskArea === null) throw new FindingIntegrityError(`documents: area finding ${f.id} has no risk area`);
       return { kind: 'area', areaId: f.riskArea };
     case 'shortfall':
@@ -777,7 +778,7 @@ function sealedQuestionWords(sealed: SnapshotStage, snap: DocumentSnapshot, ques
  */
 export function findingTitle(f: FindingView, sealed: SnapshotStage, snap: DocumentSnapshot): string {
   switch (f.source) {
-    case 'area': return areaFindingText(f, sealed, snap);
+    case 'area': case 'item': return areaFindingText(f, sealed, snap);
     case 'shortfall': case 'team': break;
     default: return unknownFindingSource(f.source, 'findingTitle');
   }
@@ -802,7 +803,7 @@ export function findingTitle(f: FindingView, sealed: SnapshotStage, snap: Docume
  */
 function titleSourceOf(f: FindingView): RowRef[] {
   switch (f.source) {
-    case 'area': return [];
+    case 'area': case 'item': return [];
     case 'shortfall': case 'team': return f.title === null ? [] : [{ sourceTable: 'findings', sourceId: f.id, field: 'title' }];
     default: return unknownFindingSource(f.source, 'titleSourceOf');
   }
@@ -817,7 +818,7 @@ function findingCounts(sealed: SnapshotStage, snap: DocumentSnapshot): ResolvedP
   // A finding is an area finding, a team finding or an earlier finding, each counted once; lines are never counted.
   const words = sealed.findings.map((sf) => {
     switch (sf.finding.source) {
-      case 'area': case 'shortfall': case 'team': return findingStateWord(sf, snap);
+      case 'area': case 'item': case 'shortfall': case 'team': return findingStateWord(sf, snap);
       default: return unknownFindingSource(sf.finding.source, 'findingCounts');
     }
   });
@@ -879,7 +880,7 @@ function closingCause(m: MitigationVersionView, f: FindingView, snap: DocumentSn
   switch (f.source) {
     // An area finding closed by decision names no version: its own label, as `causeOf` gives it.
     case 'area': if (m.kind === 'decision_changed' && m.closureDecisionVersionId === null) return FINDINGS_COPY.mitigation.closedByDecision; break;
-    case 'shortfall': case 'team': break;
+    case 'shortfall': case 'team': case 'item': break;
     default: return unknownFindingSource(f.source, 'closingCause');
   }
   const d = m.closureDecisionVersionId === null ? undefined : sealedVersion(snap, m.closureDecisionVersionId);
@@ -913,7 +914,7 @@ function closingLines(sf: SealedFinding, snap: DocumentSnapshot): string[] {
 function inAreas(f: FindingView, areas: readonly string[] | undefined, layout: LoadedContent | null): boolean {
   if (areas === undefined) return true;
   switch (f.source) {
-    case 'area': case 'team': return f.riskArea !== null && areas.includes(f.riskArea);
+    case 'area': case 'item': case 'team': return f.riskArea !== null && areas.includes(f.riskArea);
     case 'shortfall': {
       const area = earlierFindingArea(f, layout) ?? f.riskArea;
       return area !== null && areas.includes(area);
@@ -943,7 +944,7 @@ function resolveFindings(source: Extract<FieldSource, { kind: 'findings' }>, sna
     const f = sf.finding;
     let head: string[];
     switch (f.source) {
-      case 'area':
+      case 'area': case 'item':
         head = [AREA_FINDING_SOURCE, riskAreaLine(f, f.riskArea, sealed, snap)];
         break;
       case 'shortfall': case 'team': {
@@ -1023,7 +1024,7 @@ function currentMitigations(sealed: SnapshotStage, snap: DocumentSnapshot): Reso
   const sources: RowRef[] = [];
   const text = open.map(({ finding, mitigations }, i) => {
     switch (finding.source) {
-      case 'area': break;   // named by its area: no title row
+      case 'area': case 'item': break;   // named by its area: no title row
       case 'shortfall': case 'team': sources.push({ sourceTable: 'findings', sourceId: finding.id, field: 'title' }); break;
       default: return unknownFindingSource(finding.source, 'currentMitigations');
     }
@@ -1084,7 +1085,7 @@ function resolveAcceptedRisks(source: Extract<FieldSource, { kind: 'accepted_ris
     let name: string;
     switch (finding.source) {
       // An area finding is named by its area where a finding title is printed today; it has no title row.
-      case 'area': name = findingTitle(finding, sealed, snap); break;
+      case 'area': case 'item': name = findingTitle(finding, sealed, snap); break;
       case 'shortfall': case 'team': {
         const labelled = finding.title === null && finding.source === 'shortfall' && finding.questionId !== null;
         name = labelled ? findingTitle(finding, sealed, snap) : textOf(snap, 'findings', finding.id, 'title', finding.title);
@@ -1262,7 +1263,7 @@ function mappedControls(snap: DocumentSnapshot): ResolvedPart {
   const listed = ({ finding }: SealedFinding) => {
     if (finding.state !== 'open') return false;
     switch (finding.source) {
-      case 'area': return coverageOf(finding) !== 'no_open_line';
+      case 'area': case 'item': return coverageOf(finding) !== 'no_open_line';
       case 'team': case 'shortfall': return finding.riskArea !== null || finding.questionId !== null;
       default: return unknownFindingSource(finding.source, 'mappedControls');
     }

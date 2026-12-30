@@ -1,5 +1,7 @@
 import { parseFindingSource } from '@/lib/findings/source';
 import type { Prisma } from '@prisma/client';
+import { itemsWithStates, readItemInputs, stateOfItems, type ItemWithState } from '@/lib/data/items';
+import { FindingIntegrityError } from '@/lib/findings/lines';
 import type { TenantTx } from '@/lib/data/tenant';
 import type { FindingEventKind, FindingState, MitigationStatus, StoredDecisionStatus } from '@/types/record';
 import { deriveFindingState } from '@/lib/findings/state';
@@ -39,6 +41,8 @@ export interface FindingRecord {
   versions: MitigationRow[];                // every mitigation version, by findingSeq
   current: MitigationRow[];                 // the highest-numbered version of each mitigation, by first findingSeq
   risks: RiskRow[];                         // by findingSeq
+  /** Of a finding of source `item`: its open items, each with its state. Empty for every other. */
+  items: ItemWithState[];
   state: FindingState;
 }
 
@@ -57,11 +61,14 @@ export async function loadRecords(
   const findings = await tx.finding.findMany({ where, select: FINDING_SELECT, orderBy });
   if (findings.length === 0) return [];
   const ids = findings.map((f) => f.id);
-  const [events, versions, risks] = await Promise.all([
+  const held = findings.filter((f) => f.source === 'item').map((f) => f.id);
+  const [events, versions, risks, inputs] = await Promise.all([
     tx.findingEvent.findMany({ where: { findingId: { in: ids } }, select: EVENT_SELECT, orderBy: { findingSeq: 'asc' } }),
     tx.mitigationVersion.findMany({ where: { findingId: { in: ids } }, select: MITIGATION_SELECT, orderBy: { findingSeq: 'asc' } }),
     tx.acceptedRisk.findMany({ where: { findingId: { in: ids } }, select: RISK_SELECT, orderBy: { findingSeq: 'asc' } }),
+    held.length === 0 ? null : readItemInputs(tx, { findingIds: held }),
   ]);
+  const itemsOf = Map.groupBy(inputs === null ? [] : itemsWithStates(inputs, new Date(inputs.readAt)), (i) => i.findingId);
   const group = <T extends { findingId: string }>(rows: T[]) => {
     const m = new Map<string, T[]>(ids.map((id) => [id, []]));
     for (const r of rows) m.get(r.findingId)?.push(r);
@@ -78,13 +85,20 @@ export async function loadRecords(
     const current = [...latest.values()];
     const evs = ev.get(finding.id) ?? [];
     const rs = ar.get(finding.id) ?? [];
+    const source = parseFindingSource(finding.source);
+    if (source === 'item') {
+      const items = itemsOf.get(finding.id);
+      // The save that raises an item inserts its finding with it.
+      if (items === undefined) throw new FindingIntegrityError(`findings: finding ${finding.id} holds no open item`);
+      return { finding, events: evs, versions: vs, current, risks: rs, items, state: stateOfItems(items) };
+    }
     const state = deriveFindingState({
-      source: parseFindingSource(finding.source),
+      source,
       events: evs.map((e) => ({ kind: e.kind as FindingEventKind, findingSeq: e.findingSeq })),
       currentMitigations: current.map((m) => ({ status: m.status as MitigationStatus, findingSeq: m.findingSeq })),
       acceptedRisks: rs.map((r) => ({ findingSeq: r.findingSeq })),
     });
-    return { finding, events: evs, versions: vs, current, risks: rs, state };
+    return { finding, events: evs, versions: vs, current, risks: rs, items: [], state };
   });
 }
 

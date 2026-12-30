@@ -35,7 +35,7 @@ export const lineWords = (l: Pick<LineItem, 'removed' | 'gapSentence' | 'questio
   l.removed ? A.removedLine : l.gapSentence ?? l.questionText ?? l.questionId;
 
 export function AreaLines({ d }: { d: FindingPageData }): ReactElement | null {
-  if (d.kind !== 'area') return null;
+  if (d.kind !== 'area' && d.kind !== 'item') return null;
   const base = `/orgs/${d.orgSlug}/projects/${d.projectId}/stages/${d.detail.stage}/questions`;
   return (
     <section aria-labelledby="f-lines" className="finding-section">

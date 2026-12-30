@@ -103,6 +103,7 @@ export function writeFailure(outcome: SendOutcome<unknown>, kept: string, timeZo
     if (body.code === 'earlier_finding_open') return { ...base, text: FINDINGS_COPY.failures.earlierFindingOpen };
     if (body.code === 'cannot_withdraw_area') return { ...base, text: FINDINGS_COPY.failures.cannotWithdrawArea };
     if (body.code === 'area_lines_stale') return { ...base, text: FINDINGS_COPY.failures.areaLinesStale };
+    if (body.code === 'finding_follows_items') return { ...base, text: FINDINGS_COPY.failures.followsItems };
     if (body.code === 'area_already_open') return { ...base, text: FINDINGS_COPY.failures.areaAlreadyOpen };
   }
   if (status === 422 && body.code === 'area_needs_new_save') {

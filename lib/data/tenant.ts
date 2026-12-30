@@ -4,6 +4,7 @@ import type {
   CalendarDate, FindingEventKind, FindingSource, MitigationStatus, ReminderKind, ReminderOutcome, Stage, UtcInstant,
 } from '../../types/record';
 import { isUniqueViolation } from './pgErrors';
+import { readItemInputs, type ItemInputs } from './items';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { Pool } from 'pg';
 import { can, type Action } from '../authz/policy';
@@ -254,6 +255,8 @@ export type FollowUpSourceRows = {
     status: MitigationStatus; findingSeq: number;
   }>;
   archivedProjectIds: string[];
+  /** What the states of the open items depend on; read only where a finding of the rows holds them. */
+  items?: ItemInputs;
 };
 export type ReminderLogRow = {
   mitigationId: string; dueDate: CalendarDate; kind: ReminderKind; attempt: number; outcome: ReminderOutcome; at: UtcInstant;
@@ -306,6 +309,7 @@ export async function systemContext<T>(orgId: string, purpose: 'reminders', cb: 
           tx.project.findMany({ where: { archivedAt: { not: null } }, select: { id: true }, orderBy: { id: 'asc' } }),
         ]);
         return {
+          ...(findings.some((f) => f.source === 'item') && { items: await readItemInputs(tx) }),
           findings: findings.map((f) => ({ id: f.id, projectId: f.projectId, stage: f.stage as Stage, source: parseFindingSource(f.source) })),
           events: events.map((e) => ({ findingId: e.findingId, kind: e.kind as FindingEventKind, findingSeq: e.findingSeq })),
           acceptedRisks,
