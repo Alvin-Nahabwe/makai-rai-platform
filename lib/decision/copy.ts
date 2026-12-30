@@ -1,4 +1,5 @@
 import type { DecisionStatus, OutsideRole, ScopeAnswer, WithdrawalCode } from '@/types/record';
+import { formatDay } from '@/lib/format/dates';
 import type { DecisionVersionView, DeciderView } from '@/types/api';
 import { TERM_DONE, TERM_NOT_APPLICABLE, TERM_NOT_YET, TERM_PARTLY } from '@/lib/vocabulary/terms';
 
@@ -216,7 +217,10 @@ export function savedLine(timeText: string, versionNumber: number, decider: stri
 
 /** M-03 for a saved version, as the person who saved it reads it ("you" for themselves). */
 export function savedMessage(v: DecisionVersionView, timeText: string, viewerId: string): string {
-  return savedLine(timeText, v.versionNumber, v.decidedBy === null ? null : deciderLabel(v.decidedBy, viewerId, 'confirmation'));
+  const line = savedLine(timeText, v.versionNumber, v.decidedBy === null ? null : deciderLabel(v.decidedBy, viewerId, 'confirmation'));
+  if (v.stands === undefined) return line;
+  const until = v.stands.lastDay === null ? '' : `, until ${formatDay(v.stands.lastDay)}`;
+  return `${line} ${v.stands.kind === 'accepted' ? `This was accepted as a risk before${until}. That still stands.` : `Your team decided before not to examine this${until}. That still stands.`}`;
 }
 
 /**

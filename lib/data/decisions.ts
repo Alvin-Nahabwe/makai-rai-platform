@@ -21,6 +21,7 @@ import { isUniqueViolation, uniqueViolationIndex } from '@/lib/data/pgErrors';
 import { onShortfallSaved, type RaisedFinding } from '@/lib/data/findings';
 import { checkExceptionOfAnswer, decideWithAnswer, logDecisions } from '@/lib/data/itemDecisions';
 import { logRaised as logItemsRaised, needsOwnerToSwitchOff, raiseItem, raiseSwitchedOn, type RaisedItem } from '@/lib/data/itemWrites';
+import { standsUnder } from '@/lib/data/answerEffects';
 import { usesTypedFindings } from '@/lib/content/typedFindings';
 import { lockAreasForDecisionSave } from '@/lib/data/areaFindings';
 import { loadContent, questionApplies, runningContent } from '@/lib/content/loader';
@@ -351,6 +352,12 @@ export async function saveDecision(
   let finding: RaisedFinding | null = null;
   let decided: ItemDecisionView[] = [];
   let switchedOn: RaisedItem[] = [];
+  // A decision that the save asked about, or an exception that came with it, is no news to the person.
+  const withStanding = async (tx: TenantTx, v: DecisionVersionView): Promise<DecisionVersionView> => {
+    if (a.exception !== undefined || a.standing !== undefined || !usesTypedFindings(runningContent())) return v;
+    const stands = await standsUnder(tx, v, new Date());
+    return stands === undefined ? v : { ...v, stands };
+  };
   const outcome = await writeVersion(ctx, a, {
     requestId: a.requestId, digest, actorUserId: actor.userId,
     write: async (tx) => {
@@ -415,8 +422,9 @@ export async function saveDecision(
           id: row.id, projectId: row.projectId, stage: row.stage, questionId: row.questionId, status: row.status, enteredById: row.enteredById,
         }, request);
       }
-      return savedView(tx, row, content, history);
+      return withStanding(tx, await savedView(tx, row, content, history));
     },
+    replay: async (tx, id) => withStanding(tx, await viewById(tx, id)),
   });
   if (!outcome.replayed) {
     logVersion('DECISION_SAVED', ctx, actor, outcome.value);
@@ -463,11 +471,11 @@ function logVersion(event: 'DECISION_SAVED' | 'DECISION_WITHDRAWN', ctx: OrgCont
  */
 async function writeVersion(
   ctx: OrgContext, at: { projectId: string; questionId: string },
-  a: { requestId: string; digest: string; actorUserId: string; write: (tx: TenantTx) => Promise<DecisionVersionView> },
+  a: { requestId: string; digest: string; actorUserId: string; write: (tx: TenantTx) => Promise<DecisionVersionView>; replay?: (tx: TenantTx, id: string) => Promise<DecisionVersionView> },
 ): Promise<WriteOutcome<DecisionVersionView>> {
   try {
     return await idempotentWrite(ctx, {
-      table: 'decision_versions', requestId: a.requestId, digest: a.digest, actorUserId: a.actorUserId, write: a.write, replay: viewById,
+      table: 'decision_versions', requestId: a.requestId, digest: a.digest, actorUserId: a.actorUserId, write: a.write, replay: a.replay ?? viewById,
     });
   } catch (e) {
     if (isUniqueViolation(e) && uniqueViolationIndex(e) === VERSION_INDEX) throw await versionMoved(ctx, at.projectId, at.questionId);

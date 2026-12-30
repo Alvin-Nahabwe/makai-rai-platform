@@ -7,6 +7,7 @@ import { runningContent } from '@/lib/content/loader';
 import { ruleKindOf } from '@/lib/content/typedFindings';
 import { answerKey } from '@/lib/question/items';
 import { isOver, itemRaisedBy, type ItemStateName, type ItemType } from '@/lib/findings/itemState';
+import type { DecisionVersionView } from '@/types/api';
 import type { LoadedQuestion } from '@/types/content';
 
 /**
@@ -52,6 +53,20 @@ export async function effectsOf(tx: TenantTx, projectId: string, q: LoadedQuesti
   const stands = async (status: 'partly' | 'not_yet') => inputs.items.length === 0 && acceptanceStands(tx, { projectId, questionId: q.id, versionNumber: number, status });
   const older = number === 1 ? { partly: false, not_yet: false } : { partly: await stands('partly'), not_yet: await stands('not_yet') };
   return Object.fromEntries(answersOf(q).map(([key, given]) => [key, effectOf(inputs, { projectId, q, number, given, at, older })]));
+}
+
+/**
+ * The decision that still stands under the answer `version`, which the reply to its save names so that nobody takes the question to be open
+ * again; undefined where there is none, or where another answer came since. Nobody has to be told of a decision that the save asked about.
+ */
+export async function standsUnder(tx: TenantTx, version: Pick<DecisionVersionView, 'id' | 'projectId' | 'questionId' | 'versionNumber' | 'status'>, at: Date): Promise<DecisionVersionView['stands']> {
+  const { projectId, questionId, versionNumber, status } = version;
+  if (status !== 'partly' && status !== 'not_yet' && status !== 'done') return undefined;
+  const inputs = await readItemInputs(tx, { projectIds: [projectId], questionIds: [questionId] });
+  if (inputs.answers.at(-1)?.number !== versionNumber) return undefined;
+  if (inputs.items.length === 0) return status !== 'done' && versionNumber > 1 && await acceptanceStands(tx, { id: version.id, projectId, questionId, status }) ? { kind: 'accepted', lastDay: null } : undefined;
+  const item = itemsWithStates(inputs, at).find((i) => i.state.state === 'accepted' || i.state.state === 'not_examining');
+  return item === undefined ? undefined : { kind: item.state.state as 'accepted' | 'not_examining', lastDay: item.until };
 }
 
 type Asked = { projectId: string; q: LoadedQuestion; number: number; given: Given; at: Date; older: { partly: boolean; not_yet: boolean } };

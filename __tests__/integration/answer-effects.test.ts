@@ -1,11 +1,14 @@
+import { randomUUID } from 'node:crypto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { effectsOf, type AnswerEffect } from '@/lib/data/answerEffects';
+import { decisionHistory } from '@/lib/data/decisions';
 import { runningContent } from '@/lib/content/loader';
 import { ValidationFailed } from '@/lib/http/errors';
 import { isOver } from '@/lib/findings/itemState';
 import { withOrg } from '@/lib/data/tenant';
 import { resetDb, testDb } from '../helpers/db';
 import { useFixtureContent as publishFixtureContent } from '../helpers/content';
+import { callRoute, sessionAs } from '../helpers/routeDriver';
 import { answer, decide, end, gate, itemsOf, stageIs, type Answer } from '../helpers/itemSave';
 import { addAcceptedRisk, addProject, buildOrg, ctxFor, type OrgFixture } from '../helpers/recordFixture';
 
@@ -110,9 +113,48 @@ describe('a finding from before findings had types', () => {
     const says = await effects(p, SAFEGUARD);
     expect(says.partly).toMatchObject({ how: 'stands', type: null, state: null });
     expect(says.not_yet).toMatchObject({ how: 'raised', type: 'not_in_place' });
-    await answer(fx, p, SAFEGUARD, { status: 'partly' });
+    expect((await answer(fx, p, SAFEGUARD, { status: 'partly' })).value.stands).toEqual({ kind: 'accepted', lastDay: null });
     expect(await listed(p, SAFEGUARD)).toEqual([]);
     await answer(fx, p, SAFEGUARD, { status: 'not_yet' });
     expect(await listed(p, SAFEGUARD)).toHaveLength(1);
+  });
+});
+
+describe('what the reply to a save says', () => {
+  const SAVE = 'app/api/v1/orgs/[slug]/projects/[id]/decisions/route.ts';
+  let p: string;
+  beforeEach(async () => { p = (await addProject(fx)).id; });
+
+  it('a decision that still stands under the answer, when the save did not ask about it', async () => {
+    await answer(fx, p, SAFEGUARD, { status: 'partly' });
+    await decide(fx, p, SAFEGUARD, 'accepted');
+    expect((await answer(fx, p, SAFEGUARD, { status: 'partly' })).value.stands).toEqual({ kind: 'accepted', lastDay: '2099-06-30' });
+    expect((await answer(fx, p, SAFEGUARD, { status: 'not_yet' })).value.stands).toBeUndefined();
+  });
+
+  it('nothing after the person has replied about it, nor for an exception that came with the answer', async () => {
+    await answer(fx, p, CONCERN, { status: 'done', result: 'concern' });
+    const { value: [d] } = await decide(fx, p, CONCERN, 'accepted');
+    expect((await answer(fx, p, CONCERN, { status: 'done', result: 'concern' }, { extra: { standing: { decisionId: d.id, reply: 'no' } } })).value).not.toHaveProperty('stands');
+    await gate(fx, p, 'yes');
+    expect((await answer(fx, p, DUTY, { status: 'not_yet', waived: true })).value).not.toHaveProperty('stands');
+  });
+
+  it('the same for a repeat of the request, and the view of the version elsewhere has no such field', async () => {
+    await stageIs(fx, p, 'development');
+    await answer(fx, p, CONCERN, { status: 'not_yet' });
+    await decide(fx, p, CONCERN, 'not_examining');
+    sessionAs(fx.members.owner.userId);
+    const q = runningContent().questions.get(CONCERN)!;
+    const body = {
+      requestId: randomUUID(), stage: q.stage, questionId: CONCERN, baseVersionNumber: 1, status: 'not_yet', scopeAnswer: null, optionsInPlace: [], reasonCode: 'ny_planned_later', reason: 'Again.',
+      decidedBy: { kind: 'member', userId: fx.members.owner.userId }, declaredDate: '2026-12-20', evidenceIds: [], contentSemver: runningContent().semver,
+    };
+    for (const status of [201, 200]) {
+      const r = await callRoute(SAVE, 'POST', { slug: fx.org.slug, params: { id: p }, body });
+      expect(r.status).toBe(status);
+      expect(await r.json()).toMatchObject({ versionNumber: 2, stands: { kind: 'not_examining', lastDay: null } });
+    }
+    expect((await decisionHistory(ctxFor(fx, 'viewer'), p, CONCERN))[0]).not.toHaveProperty('stands');
   });
 });

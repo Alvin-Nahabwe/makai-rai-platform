@@ -35,6 +35,11 @@ export interface DecisionVersionView {
   declaredDate: DeclaredDate | null; declaredPrecision: DeclaredPrecision | null;
   withdrawalCode: WithdrawalCode | null; enteredBy: UserRef; enteredByRole: OrgRole;
   receivedAt: UtcInstant; evidence: EvidenceItemView[];
+  /**
+   * Only in the reply to a save: a decision about the question from before still stands under the new answer, and the save did not ask about it.
+   * `lastDay` is null where it has none, as a risk accepted before findings had types has none.
+   */
+  stands?: { kind: 'accepted' | 'not_examining'; lastDay: CalendarDate | null };
 }
 export interface SaveDecisionRequest {
   requestId: string; stage: Stage; questionId: string; baseVersionNumber: number | null;
