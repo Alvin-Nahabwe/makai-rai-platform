@@ -19,9 +19,8 @@ const DAY_MS = 86_400_000;
 /** A day's mails start at 06:00 in East Africa, as the reminders of a mitigation do. */
 const MORNING_MS = 6 * 3_600_000;
 
-/** The decisions that stand now and have a last day, in the projects that are not archived. */
+/** The decisions that stand now and have a last day. Those of an archived project are among them: the run leaves such a project out. */
 export function decisionsWithLastDay(rows: FollowUpSourceRows): DecisionWithLastDay[] {
-  const archived = new Set(rows.archivedProjectIds);
   const { items, old } = rows;
   const madeAt = new Map((items?.decisions ?? []).map((d) => [d.id, d.at]));
   const onItems = items === undefined ? [] : itemsWithStates(items, new Date(items.readAt)).flatMap((i): DecisionWithLastDay[] => {
@@ -35,7 +34,7 @@ export function decisionsWithLastDay(rows: FollowUpSourceRows): DecisionWithLast
     const last = states.get(f.id) === 'accepted' ? old?.get(f.id)?.acceptances.at(-1) : undefined;
     return last === undefined || last.lastDay === null ? [] : [{ projectId: f.projectId, lastDay: last.lastDay, madeAt: last.at }];
   });
-  return [...onItems, ...onFindings].filter((d) => !archived.has(d.projectId));
+  return [...onItems, ...onFindings];
 }
 
 /**

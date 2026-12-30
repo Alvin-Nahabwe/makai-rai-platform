@@ -2,6 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { checkWindow, decisionsToCheck } from '@/lib/data/decisionsToCheck';
 import { eatDate } from '@/lib/followup/overdue';
 import { DECIDE_COPY } from '@/lib/findings/items/form/copy';
+import { selectOpenMitigations } from '@/lib/followup/rules';
+import { reopenFinding } from '@/lib/data/findings';
+import { requestDigest } from '@/lib/data/idempotency';
 import { resetDb, testDb } from '../helpers/db';
 import { useFixtureContent as publishFixtureContent } from '../helpers/content';
 import { answer, BOXES, decide, decideOnFinding, end, gate, stageIs } from '../helpers/itemSave';
@@ -10,6 +13,7 @@ import { withTriggersDisabled } from '../helpers/triggers';
 import { addFinding, addMitigationVersion, addProject, buildOrg, ctxFor, type OrgFixture } from '../helpers/recordFixture';
 
 vi.mock('@/lib/email/send', () => ({ sendEmail: vi.fn() }));
+vi.mock('@/lib/followup/rules', async (load) => { const real = await load<typeof import('@/lib/followup/rules')>(); return { ...real, selectOpenMitigations: vi.fn(real.selectOpenMitigations) }; });
 import { sendEmail } from '@/lib/email/send';
 import { runReminders } from '@/lib/reminders/job';
 
@@ -146,6 +150,10 @@ describe('who gets it, when and what it says', () => {
 });
 
 describe('what sends none', () => {
+  const reopened = (projectId: string, findingId: string) => {
+    const b = { requestId: crypto.randomUUID(), reason: 'The clinic asked for it.', eventCode: null };
+    return reopenFinding(ctxFor(fx, 'owner'), { userId: fx.members.owner.userId, role: 'owner' }, { ...b, projectId, findingId }, requestDigest(b));
+  };
   it.each<[string, (p: string) => Promise<unknown>]>([
     ['the project is archived', (p) => testDb.project.update({ where: { id: p }, data: { archivedAt: new Date() } })],
     ['the question was answered well since', (p) => answer(fx, p, SAFEGUARD, { status: 'done' })],
@@ -154,6 +162,19 @@ describe('what sends none', () => {
   ])('%s', async (_why, change) => {
     const p = await accepted(40);
     await change(p.id);
+    await run(at(10));
+    expect(sent()).toEqual([]);
+  });
+
+  it.each<[string, (p: string, finding: string) => Promise<unknown>]>([
+    ['was opened again', reopened],
+    ['is not accepted any more', async (p, finding) => end(fx, p, (await testDb.itemDecision.findFirstOrThrow({ where: { findingId: finding } })).id)],
+  ])('a finding accepted as a whole that %s', async (_why, change) => {
+    const p = await addProject(fx);
+    await stageIs(fx, p.id, 'testing');
+    const f = await addFinding(fx, p.id, { stage: 'pre-processing', source: 'team' });
+    await decideOnFinding(fx, p.id, f.id, { lastDay: day(40) });
+    await change(p.id, f.id);
     await run(at(10));
     expect(sent()).toEqual([]);
   });
@@ -243,6 +264,24 @@ describe('a send that fails, and two runs', () => {
     await addMitigationVersion(fx, f.id, { status: 'planned', owner: 'assessor', dueDate: day(10) });
     send.mockImplementation(async (m) => { if (m.subject.startsWith('A mitigation')) throw new Error('refused'); return { id: 'x' }; });
     expect(await run(at(10))).toMatchObject({ attempted: 3, sent: 2, failed: 1 });
+  });
+
+  it('goes out although the reminders of the same run could not be worked out, and the run says that it failed', async () => {
+    await accepted(40);
+    vi.mocked(selectOpenMitigations).mockImplementationOnce(() => { throw new Error('unreadable'); });
+    await expect(run(at(10))).rejects.toThrow('1 step(s) failed');
+    expect(sent()).toHaveLength(2);
+  });
+
+  it('is not sent to a person for whom another run wrote its claim first', async () => {
+    const p = await accepted(40);
+    const all = [fx.members.owner.userId, fx.members.admin.userId].sort();
+    send.mockImplementationOnce(async () => {
+      await testDb.endNoticeLog.create({ data: { orgId: fx.org.id, projectId: p.id, lastDay: new Date(`${day(40)}T00:00:00.000Z`), userId: all[1], attempt: 1, outcome: 'claimed', failureCode: null } });
+      return { id: 'x' };
+    });
+    expect(await run(at(10))).toMatchObject({ attempted: 1, sent: 1 });
+    expect(sent()).toHaveLength(1);
   });
 
   it('logs counts only', async () => {

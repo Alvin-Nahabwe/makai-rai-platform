@@ -12,7 +12,7 @@ describe('the mail before a last day', () => {
     expect(e.text).toBe([
       'In the project Triage model of Makerere CAI Lab, 30 Jan 2027 is the last day of 2 decisions about findings. After that day they stop counting.',
       'Look at each one before then: deal with the finding, or decide again.',
-      "Open the project's findings to see them:\nhttps://makrai.org/orgs/makerere-cai/projects/p1/findings",
+      "Open the findings of the project to see them:\nhttps://makrai.org/orgs/makerere-cai/projects/p1/findings",
       'You get this email because you are an Owner or an Admin of this organisation. You can turn these emails off in My account.',
     ].join('\n\n'));
   });
@@ -21,7 +21,7 @@ describe('the mail before a last day', () => {
     expect(e.subject).toBe('1 decision about a finding ends on 30 Jan 2027 in Triage model');
     expect(e.text).toContain('is the last day of 1 decision about a finding. After that day it stops counting.');
     expect(e.text).toContain('Look at it before then: deal with the finding, or decide again.');
-    expect(e.text).toContain("Open the project's findings to see it:");
+    expect(e.text).toContain("Open the findings of the project to see it:");
   });
   it('says the same in both parts, with names that hold signs of the markup escaped in the second', () => {
     const names = { orgName: 'Lab & <Co>', projectName: '<b>X</b>' };

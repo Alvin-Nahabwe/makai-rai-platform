@@ -205,7 +205,7 @@ async function sendEndNotices(lane: ReminderLane, org: Org, rows: FollowUpSource
 
   for (const { projectId, lastDay, count } of notices) {
     const projectName = names.get(projectId);
-    // Archived since the rows were read.
+    // The project is archived: its days are not counted.
     if (projectName === undefined) continue;
     for (const person of people) {
       const prior = before.get(`${projectId}|${lastDay}|${person.id}`) ?? [];

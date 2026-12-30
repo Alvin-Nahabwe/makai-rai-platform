@@ -61,7 +61,7 @@ export const EMAIL_COPY = Object.freeze({
     intro: (project: string, organisation: string, n: number, day: string): string =>
       `In the project ${project} of ${organisation}, ${day} is the last day of ${n === 1 ? '1 decision about a finding' : `${n} decisions about findings`}. After that day ${n === 1 ? 'it stops' : 'they stop'} counting.`,
     look: (n: number): string => `Look at ${n === 1 ? 'it' : 'each one'} before then: deal with the finding, or decide again.`,
-    linkLead: (n: number): string => `Open the project's findings to see ${n === 1 ? 'it' : 'them'}:`,
+    linkLead: (n: number): string => `Open the findings of the project to see ${n === 1 ? 'it' : 'them'}:`,
     closing: 'You get this email because you are an Owner or an Admin of this organisation. You can turn these emails off in My account.',
   }),
 });
