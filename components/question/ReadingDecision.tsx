@@ -14,7 +14,7 @@ import { formatDay, formatDeclaredDate, formatTime } from '@/lib/format/dates';
 import { formatSize } from '@/lib/format/size';
 import { answerLabel } from '@/lib/question/answerWords';
 import type { PanelQuestion } from '@/lib/question/panelQuestion';
-import { partRows } from '@/lib/question/partRows';
+import { choiceRows, partRows } from '@/lib/question/partRows';
 import type { DecisionVersionView, EvidenceItemView } from '@/types/api';
 import type { SealRef } from '@/types/seal';
 import '@/components/ui/buttonStyles';
@@ -39,7 +39,9 @@ export type ReadingDecisionProps = {
   /** Whether this is the personal data question itself, whose decision is an answer, not a status. */
   isScopeQuestion: boolean;
   /** The question in the content version the answer was given under, whose own word names it; without it the shared word. */
-  question?: Pick<PanelQuestion, 'answerLabels' | 'answerParts'>;
+  question?: Pick<PanelQuestion, 'answerLabels' | 'answerParts' | 'options'>;
+  /** The words of the answer's main reason. */
+  mainReason?: string;
 };
 
 /**
@@ -130,14 +132,14 @@ function Reason({ current }: { current: DecisionVersionView }): ReactElement | n
 
 /**
  * "What the team decided" on the read-only question page, as ONE white card: the heading with the status mark and its
- * words in the top right (the personal data question its answer); the reason as a quotation on the paper ground; the parts of the answer, each under its label;
+ * words in the top right (the personal data question its answer); the reason as a quotation on the paper ground; the ticks, the main reason and the parts of the answer, each under its label;
  * "Decided by <name> · <date>"; the version line ("Version n · saved <date> · History: n versions") and, quietly, who
  * entered it; the seal marker; then the evidence under a rule, or "None yet". A withdrawal as the current version is
  * struck through with who withdrew it, when and why, never removed; with no version the card says "No decision yet."
  * Nothing here is a control but links: no form, no evidence control, no withdraw. A server component: every value is a
  * React child, so it is text, never markup (NFR-SEC-11).
  */
-export function ReadingDecision({ orgSlug, current, historyCount, historyHref, seals, isScopeQuestion, question }: ReadingDecisionProps): ReactElement {
+export function ReadingDecision({ orgSlug, current, historyCount, historyHref, seals, isScopeQuestion, question, mainReason }: ReadingDecisionProps): ReactElement {
   const origin = ownOrigin();
   const head = (state: ReactElement | null) => (
     <div className="reading-decision__head">
@@ -182,7 +184,7 @@ export function ReadingDecision({ orgSlug, current, historyCount, historyHref, s
         {current.declaredDate === null ? null : <>{DOT}{formatDeclaredDate(current.declaredDate)}</>}
       </figcaption>
     );
-    const parts = partRows(current, question);
+    const parts = [...choiceRows(current, question, () => mainReason), ...partRows(current, question)];
     const hasReason = current.reasonErased !== null || (current.reason !== null && current.reason !== '');
     body = (
       <>

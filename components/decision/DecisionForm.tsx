@@ -22,6 +22,7 @@ import { heldStorage } from '@/lib/client/heldStorage';
 import { requestIdFor, sendWrite, type RetryState } from '@/lib/client/retrySafeWrite';
 import { findingNote, formerMemberName, OUTSIDE_ROLE_LABELS, deciderLabel, problemCount, problemSummary, savedMessage } from '@/lib/decision/copy';
 import { answerLabel, questionOfVersion } from '@/lib/question/answerWords';
+import { reasonWords } from '@/lib/question/reasonWords';
 import { DECISION_FORM_COPY, discardedLine } from '@/lib/decision/form/copy';
 import { departedDeciders, departedLabel, hear, memberDecider, panelWithLatestNames, withLatestNames, type Heard } from '@/lib/decision/form/departedDecider';
 import { panelWithNewest } from '@/lib/decision/form/newestVersion';
@@ -571,8 +572,8 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
     if (focusSummary.current) { focusSummary.current = false; summary.current?.focus(); }
   });
 
-  // After the answer to a Retry: a Retry still offered keeps its focus; the summary and the conflict view take focus
-  // themselves (their effects run before this one); otherwise focus would fall to the page, so the save bar, which holds
+  // After the answer to a Retry: a Retry still offered keeps its focus; the summary, and the line that says that
+  // the conflict view is loading, take focus themselves (their effects run before this one); otherwise focus would fall to the page, so the save bar, which holds
   // the status line, takes it.
   useEffect(() => {
     if (!afterRetry.current) return;
@@ -1057,6 +1058,8 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
     <form method="post" noValidate onSubmit={onSubmit} onFocus={(e) => { const t: Element = e.target; reveal(t === summary.current ? t.parentElement ?? t : t); }} data-region-form="answer-form" data-ready={ready ? 'true' : undefined} data-conflict={conflict !== null ? 'true' : undefined} data-card-behind={cardBehind ? 'true' : undefined} data-not-mine={notMine !== null ? 'true' : undefined} aria-labelledby="s12-answer-form">
       {conflict !== null ? (
         <ConflictOnDemand
+          historyHref={`/orgs/${data.orgSlug}/projects/${data.projectId}/stages/${data.stage}/questions/${data.question.id}/history`}
+          reasonWords={reasonWords(data)}
           current={conflictShown ?? conflict} mine={value} question={data.runningQuestion} currentQuestion={questionOfVersion(conflictShown ?? conflict, page)} viewerId={data.viewer.userId}
           sinceTyped={sinceTyped(F.outdatedVersion)} mineDecidedBy={deciderName} mineEvidence={evidenceItems.map((i) => i.fileName ?? i.label ?? i.url ?? F.evidenceFallback)}
           mineKeptEvidence={extraEvidenceIds.length} storageUnavailable={storageUnavailable} uploading={uploads.uploading.length}

@@ -5,6 +5,7 @@ import { test, expect, type Locator, type Page } from '@playwright/test';
 import { testDb } from '../__tests__/helpers/db';
 import { sealStageReview } from '../lib/data/seals';
 import { DOCUMENTS_COPY } from '../lib/documents/copy';
+import { PART_ROWS_COPY } from '../lib/question/parts/copy';
 import { DECISION_FORM_COPY } from '../lib/decision/form/copy';
 import { QUESTION_COPY } from '../lib/question/copy';
 import { expectNoSeriousA11yViolations } from './helpers/a11y';
@@ -383,6 +384,28 @@ test('an answer from before the parts is marked until it is saved again, and its
   await lookAt(page, page.locator('.reading-decision').first(), 'reading');
 });
 
+test("the ticks of a list are read back in the reader's card and in the history, and two sets of them are told apart", async ({ page, baseURL }) => {
+  const Q = 'Q-PP-17';
+  const project = await openQuestion(page, 'assessor', Q, baseURL!);
+  const names = await page.locator('input[id^="decision-option-"]').evaluateAll((all) => all.map((e) => (e.closest('label') ?? document.querySelector(`label[for="${e.id}"]`))!.textContent!.trim()));
+  await fillValid(page, { reason: 'Looked at two of them.' });
+  await page.locator('#decision-option-1').check();
+  await api(baseURL!, 'owner', `/projects/${project}/decisions`, {
+    stage: 'pre-processing', questionId: Q, baseVersionNumber: null, contentSemver: '0.0.5-fixture', status: 'done', scopeAnswer: null, optionsInPlace: [names[0]], reasonCode: null, reason: 'Looked at one.',
+    decidedBy: { kind: 'outside_role', role: 'supervisor' }, declaredDate: '2026-12-01', evidenceIds: [], parts: { codes: {}, texts: {} },
+  });
+  await saveButton(page).click();
+  const view = page.locator('[data-region="conflict"]');
+  await expect(view.locator('[data-differs]').filter({ hasText: PART_ROWS_COPY.ticked })).toHaveText([new RegExp(names[0]), new RegExp(names[1])]);
+  await lookAt(page, view, 'conflict-ticks');
+  await page.goto(historyPath(project, Q));
+  await expect(page.locator('[data-version-number="1"]')).toContainText(`${PART_ROWS_COPY.ticked}${names[0]}`);
+  await actAsSeat(page, 'viewer');
+  await page.goto(questionPath(project, Q));
+  await expect(page.locator('.answer-rows')).toContainText(names[0]);
+  await lookAt(page, page.locator('.reading-decision').first(), 'reading-ticks');
+});
+
 /** The assessor's answer with parts, refused because the owner saved first. */
 async function conflict(page: Page, baseURL: string, before?: () => Promise<void>): Promise<string> {
   const project = await openQuestion(page, 'assessor', 'Q-IP-04', baseURL);
@@ -414,7 +437,8 @@ test('a conflict whose view cannot be loaded says so, and the person goes on wit
   await conflict(page, baseURL!, async () => { await page.route('**/_next/static/chunks/**', (r) => r.abort()); });
   const view = page.locator('[data-region="conflict"]');
   await expect(view).toContainText('could not be shown side by side');
-  await expectNoSeriousA11yViolations(page, 'a conflict without its view');
+  await expect(view.getByRole('link', { name: DECISION_FORM_COPY.conflict.notShownHistory })).toHaveAttribute('href', /\/questions\/Q-IP-04\/history$/);
+  await lookAt(page, view, 'conflict-not-shown');
   await page.unroute('**/_next/static/chunks/**');
   await page.getByRole('button', { name: DECISION_FORM_COPY.conflict.editMine }).click();
   await expect(box(page, MISSING)).toHaveValue('Only 9 people were over 60.');

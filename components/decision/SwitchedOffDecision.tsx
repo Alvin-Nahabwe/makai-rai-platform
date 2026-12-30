@@ -5,6 +5,7 @@ import { QuestionFindingLink } from '@/components/findings/QuestionFindingLink';
 import { ReadingDecision } from '@/components/question/ReadingDecision';
 import { WayOn } from '@/components/question/WayOn';
 import { QUESTION_COPY } from '@/lib/question/copy';
+import { reasonWords } from '@/lib/question/reasonWords';
 import { canWithdrawVersion } from '@/lib/question/draft';
 
 /**
@@ -22,7 +23,7 @@ export function SwitchedOffDecision({ data, next, stageHref }: Pick<DecisionCard
       {current === null ? null : (
         <>
           <ReadingDecision orgSlug={data.orgSlug} current={current} historyCount={data.historyCount} historyHref={`${stageHref}/questions/${question.id}/history`}
-            seals={data.seals} isScopeQuestion={false} question={question} />
+            seals={data.seals} isScopeQuestion={false} question={question} mainReason={reasonWords(data)(current.reasonCode)} />
           {/* Mounted whenever there is a version, as in the decision card, so after a withdrawal it stays to say so. */}
           <div className="decision-card__more">
             <WithdrawDecision

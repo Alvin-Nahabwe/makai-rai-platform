@@ -23,9 +23,10 @@ const loadView = (): Promise<{ ConflictView: View }> => import('@/components/dec
  * reads what happened and can go back to their own version. What was said then stays: the view does not take its place later,
  * under the person's hands.
  */
-export function ConflictOnDemand({ load = loadView, ...p }: ConflictViewProps & { load?: () => Promise<{ ConflictView: View }> }): ReactElement {
+export function ConflictOnDemand({ load = loadView, historyHref, ...p }: ConflictViewProps & { historyHref: string; load?: () => Promise<{ ConflictView: View }> }): ReactElement {
   const [view, setView] = useState<{ View: View } | 'not_shown' | null>(null);
   const heading = useRef<HTMLHeadingElement | null>(null);
+  const waiting = useRef<HTMLParagraphElement | null>(null);
   useEffect(() => {
     let over = false;
     const give = (error: unknown) => { if (over) return; over = true; reportClientError({ kind: 'error', error }); setView('not_shown'); };
@@ -35,15 +36,19 @@ export function ConflictOnDemand({ load = loadView, ...p }: ConflictViewProps & 
     // Once for each conflict: the form mounts this when one opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  // The view focuses its own heading as it opens; the words in its place do the same.
-  useEffect(() => { if (view === 'not_shown') heading.current?.focus(); }, [view]);
-  if (view === null) return <p role="status" className="conflict-view">{C.loading}</p>;
+  // The Save that was pressed is hidden with the form, so the focus comes here at once and says what is happening. The view then
+  // focuses its own heading as it opens; the words in its place do the same.
+  useEffect(() => { (view === null ? waiting.current : view === 'not_shown' ? heading.current : null)?.focus(); }, [view]);
+  if (view === null) return <p tabIndex={-1} ref={waiting} className="conflict-view">{C.loading}</p>;
   if (view !== 'not_shown') return <view.View {...p} />;
   const who = p.current.enteredBy;
   return (
     <section className="conflict-view" data-region="conflict" aria-labelledby="decision-conflict-heading">
-      <h3 id="decision-conflict-heading" tabIndex={-1} ref={heading}>{C.heading}</h3>
-      <p>{C.notShown(who.userId === p.viewerId ? null : who.formerMember ? formerMemberName(who.name) : who.name, formatTime(p.current.receivedAt))}</p>
+      <h3 id="decision-conflict-heading" tabIndex={-1} ref={heading} aria-describedby="decision-conflict-not-shown">{C.heading}</h3>
+      <p id="decision-conflict-not-shown">
+        {C.notShown(who.userId === p.viewerId ? null : who.formerMember ? formerMemberName(who.name) : who.name, formatTime(p.current.receivedAt))}
+        <a href={historyHref} target="_blank" rel="noopener">{C.notShownHistory}</a>.
+      </p>
       <div className="conflict-view__actions"><Button variant="primary" onClick={p.onEditMine}>{C.editMine}</Button></div>
     </section>
   );

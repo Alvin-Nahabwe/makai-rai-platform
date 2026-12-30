@@ -16,6 +16,8 @@ export const AT_ORGANISATION_REQUEST = "at the organisation's request.";
 export const AT_YOUR_ORGANISATION_REQUEST = "at your organisation's request.";
 /** The erased-text line on a SCREEN (components/decision/** shows it). */
 export const textErasedLine = (date: string): string => `Text erased on ${formatDay(date)} ${AT_YOUR_ORGANISATION_REQUEST}`;
+/** The same for the typed parts of an answer, where text that is not theirs stands in their boxes. */
+export const savedTextsErasedLine = (date: string): string => `The saved texts of this answer were erased on ${formatDay(date)} ${AT_YOUR_ORGANISATION_REQUEST}`;
 /** The erased-text line in a DOCUMENT, read by outsiders: "the organisation's request". */
 export const docTextErasedLine = (date: string): string => `Text erased on ${formatDay(date)} ${AT_ORGANISATION_REQUEST}`;
 /** The line in a DOCUMENT for the typed parts of an answer, erased together: it does not say which boxes had been filled. */

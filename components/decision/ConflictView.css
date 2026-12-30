@@ -19,8 +19,9 @@
   scroll-margin-block-start: calc(var(--space-20) + var(--focus-width) + var(--focus-offset));
 }
 
-/* The heading takes focus when the view opens; a programmatic focus shows no :focus-visible ring. */
-.conflict-view > h3:focus {
+/* The heading takes focus when the view opens, and the loading line before it; a programmatic focus shows no :focus-visible ring. */
+.conflict-view > h3:focus,
+p.conflict-view:focus {
   outline: var(--focus-width) solid var(--color-focus);
   outline-offset: var(--focus-offset);
 }
@@ -79,6 +80,8 @@
 
 .conflict-view__list dd {
   display: inline;
+  /* A line break is part of a text: without it two texts could look the same and be marked as different. */
+  white-space: pre-line;
   margin: 0;
   overflow-wrap: anywhere;
 }

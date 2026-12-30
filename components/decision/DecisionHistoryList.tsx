@@ -9,7 +9,7 @@ import { formatDay, formatDeclaredDate, formatTime } from '@/lib/format/dates';
 import { answerLabel } from '@/lib/question/answerWords';
 import { QUESTION_COPY } from '@/lib/question/copy';
 import type { PanelPart } from '@/lib/question/panelQuestion';
-import { partRows } from '@/lib/question/partRows';
+import { choiceRows, partRows } from '@/lib/question/partRows';
 import { markKindOf } from '@/lib/ui/marks';
 import type { DecisionVersionView } from '@/types/api';
 import type { AnswerKey } from '@/types/content';
@@ -26,7 +26,9 @@ export type HistoryEntry = {
    * `answerLabels` are that version's own words for the answers (null before content 5.2.0): each entry names its answer in
    * the voice of the question printed beside it. `answerParts` are the parts that version asked for, whose words the answer's own are.
    */
-  wording: { text: string; expectedPractice: string; answerLabels: Readonly<Record<AnswerKey, string>> | null; answerParts?: readonly PanelPart[] } | null;
+  wording: { text: string; expectedPractice: string; answerLabels: Readonly<Record<AnswerKey, string>> | null; answerParts?: readonly PanelPart[]; options?: readonly string[] } | null;
+  /** The words of the version's main reason, when it has one. */
+  mainReason?: string;
   seals: SealRef[];
 };
 
@@ -48,7 +50,7 @@ export function DecisionHistoryList({ orgSlug, entries, isScopeQuestion = false 
   const firstSealed = entries.findIndex((e) => e.seals.length > 0);
   return (
     <ol className="decision-history" style={{ listStyle: 'none', padding: 0 }}>
-      {entries.map(({ version: v, wording, seals }, i) => (
+      {entries.map(({ version: v, wording, seals, mainReason }, i) => (
         <li key={v.id} data-version-number={v.versionNumber} className="card" style={{ marginBottom: '0.75rem' }}>
           <h2 style={{ fontSize: '1.1rem' }} data-decision-version={v.versionNumber}>{H.version(v.versionNumber)}</h2>
           <SealMarker seals={seals} defineTerms={i === firstSealed} />
@@ -63,7 +65,7 @@ export function DecisionHistoryList({ orgSlug, entries, isScopeQuestion = false 
               <dt>{H.reason}</dt>
               <dd>{v.reasonErased !== null ? textErasedLine(v.reasonErased.erasedOn) : v.reason}</dd>
             </>) : null}
-            {partRows(v, wording ?? undefined).map((r) => <Fragment key={r.id}><dt>{r.label}</dt><dd className="decision-history__text">{r.value}</dd></Fragment>)}
+            {[...choiceRows(v, wording ?? undefined, () => mainReason), ...partRows(v, wording ?? undefined)].map((r) => <Fragment key={r.id}><dt>{r.label}</dt><dd className="decision-history__text">{r.value}</dd></Fragment>)}
             {v.decidedBy !== null ? (<><dt>{H.decidedBy}</dt><dd>{`${deciderLabel(v.decidedBy, '', 'record')}${v.declaredDate === null ? '' : `, ${formatDeclaredDate(v.declaredDate)}`}`}</dd></>) : null}
             <dt>{H.enteredBy}</dt>
             <dd>

@@ -9,7 +9,7 @@ import { REASON_MAX } from '@/lib/decision/rules';
 import type { NotApplicablePrints } from '@/lib/documents/notApplicablePrints';
 import type { LostPart } from '@/lib/question/changedSince';
 import type { PanelPart } from '@/lib/question/panelQuestion';
-import { textErasedLine } from '@/lib/erasure/copy';
+import { savedTextsErasedLine, textErasedLine } from '@/lib/erasure/copy';
 import type { AnswerParts, CalendarDate, FieldError } from '@/types/record';
 import '@/components/question/workspaceStyles';
 
@@ -59,7 +59,9 @@ export function AnswerPartFields({ parts, value, errors, disabled, prints, lost,
     <div className="answer-parts" role="group" aria-labelledby={heading ? 'answer-parts-heading' : 'answer-parts-lead'}>
       {heading ? <h3 id="answer-parts-heading" className="answer-parts__heading">{C.heading}</h3> : null}
       <p id="answer-parts-lead" className="answer-parts__lead">{lead(inDocuments)}</p>
-      {erasedOn === undefined ? null : <p className="answer-parts__lead">{C.erased} {textErasedLine(erasedOn)}</p>}
+      {erasedOn === undefined ? null : (
+        <p className="answer-parts__lead">{Object.values(texts).every((t) => (t ?? '').trim() === '') ? `${C.erased} ${textErasedLine(erasedOn)}` : `${savedTextsErasedLine(erasedOn)} ${C.notSaved}`}</p>
+      )}
       {parts.map((p) => (p.type === 'text' ? (
         <TextArea
           key={p.id} id={idOf(p.id)} name={`part-${p.id}`} label={p.label} hint={p.hint} value={texts[p.id] ?? ''} rows={p.id === 'in_place' || p.id === 'groups' ? 4 : 2}

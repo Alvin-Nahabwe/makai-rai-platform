@@ -15,6 +15,7 @@ import { conflictText } from '@/lib/question/saveOutcome';
 import { declaredDateFromParts } from '@/lib/decision/rules';
 import type { DecisionDraft } from '@/lib/question/draft';
 import type { PanelQuestion } from '@/lib/question/panelQuestion';
+import { carryTicks } from '@/lib/question/changedSince';
 import { partRows } from '@/lib/question/partRows';
 import { PART_ROWS_COPY } from '@/lib/question/parts/copy';
 import type { DecisionVersionView } from '@/types/api';
@@ -26,9 +27,11 @@ const C = DECISION_FORM_COPY.conflict;
 export type ConflictViewProps = {
   current: DecisionVersionView; mine: DecisionDraft; viewerId: string;
   /** The running question, whose labels name "your version" as the form's answer cards do. */
-  question: Pick<PanelQuestion, 'answerLabels' | 'answerParts'>;
+  question: Pick<PanelQuestion, 'answerLabels' | 'answerParts' | 'options' | 'optionsBefore'>;
   /** The question in the content version `current` was saved under (`questionOfVersion`), whose labels name it and its parts. */
   currentQuestion?: Pick<PanelQuestion, 'answerLabels' | 'answerParts'>;
+  /** The words of a reason code, today's or an earlier version's. */
+  reasonWords?: (code: string) => string | undefined;
   onSaveMine: () => void; onEditMine: () => void; onDiscard: () => void;
   /** What changed about the question since the person wrote their version (the form's own line), said before the choice. */
   sinceTyped?: ReactNode;
@@ -79,7 +82,10 @@ function Column({ title, rows, other }: { title: string; rows: readonly Row[]; o
 
 /** The parts of one side, as rows. */
 const rowsOfParts = (v: Parameters<typeof partRows>[0], question: ConflictViewProps['question']): Row[] =>
-  partRows(v, question).map((r) => ({ key: `part:${r.id}`, label: r.label, value: r.value, same: r.value }));
+  partRows(v, question).map((r) => ({ key: `part:${r.id}`, label: r.label, value: r.value, same: r.code ?? seen(r.value) }));
+
+/** A text as a person sees it: the same letters typed another way, or a space at an end, are no difference. */
+const seen = (text: string): string => text.normalize('NFC').trim();
 
 /**
  * W-4 (UX-28, FR-DEC-05, M-10): someone saved a newer version after this person started. Both versions side by
@@ -114,22 +120,35 @@ export function ConflictView(p: ConflictViewProps): ReactElement {
   const decidedAs = (d: { kind: 'member'; userId: string } | { kind: 'outside_role'; role: string } | null, date: string): string => JSON.stringify([d, date]);
   const theirDecider = c.decidedBy === null ? null : c.decidedBy.kind === 'member' ? { kind: 'member' as const, userId: c.decidedBy.user.userId } : { kind: 'outside_role' as const, role: c.decidedBy.role };
   const mineDay = 'field' in mineDate ? '' : formatDeclaredDate(mineDate.date);
+  // The ticks by the names that the options have now, and in their order; one that no option has any more stays by its own.
+  const ticks = (names: readonly string[]): string[] => { const { ticks: now, lost } = carryTicks(names, p.question); return [...now, ...lost]; };
+  const [theirTicks, myTicks] = [ticks(c.optionsInPlace ?? []), ticks(p.mine.optionsInPlace ?? [])];
+  const tickRow = (names: string[]): Row[] => (p.question.options === undefined && theirTicks.length + myTicks.length === 0 ? []
+    : [row(PART_ROWS_COPY.ticked, names.length === 0 ? PART_ROWS_COPY.noTicks : names.join('; '), JSON.stringify(names))]);
+  // Only a "Not yet" or "Not applicable" is sent with a main reason; the form keeps one chosen before the answer was changed.
+  const myCode = p.mine.status === 'not_yet' || p.mine.status === 'not_applicable' ? p.mine.reasonCode ?? null : null;
+  const theirCode = c.reasonCode ?? null;
+  const codeRow = (code: string | null): Row[] => (theirCode === null && myCode === null ? []
+    : [row(PART_ROWS_COPY.mainReason, code === null ? C.none : p.reasonWords?.(code) ?? code, code ?? '')]);
+  const ids = (evidence: readonly string[]): string => JSON.stringify([...evidence].sort());
   const theirs: Row[] = [
     row(C.status, statusWords(c, p.currentQuestion ?? p.question), `${c.status}:${c.scopeAnswer}`),
+    ...tickRow(theirTicks), ...codeRow(theirCode),
     // An empty reason prints "None" on both sides, so the rows line up; an erased one shows the erased line.
-    row(C.reason, c.reasonErased !== null ? C.erased : (c.reason ?? '').trim() === '' ? C.none : (c.reason as string), c.reasonErased !== null ? C.erased : (c.reason ?? '').trim()),
+    row(C.reason, c.reasonErased !== null ? C.erased : (c.reason ?? '').trim() === '' ? C.none : (c.reason as string), c.reasonErased !== null ? C.erased : seen(c.reason ?? '')),
     ...rowsOfParts(c, p.currentQuestion ?? p.question),
     row(C.decidedBy, c.decidedBy === null ? C.none : `${deciderLabel(c.decidedBy, p.viewerId, 'record')}${c.declaredDate ? `, ${formatDeclaredDate(c.declaredDate)}` : ''}`,
       decidedAs(theirDecider, c.declaredDate ? formatDeclaredDate(c.declaredDate) : '')),
-    row(C.evidence, c.evidence.length === 0 ? C.none : c.evidence.map(evidenceDisplayName).join(', ')),
+    row(C.evidence, c.evidence.length === 0 ? C.none : c.evidence.map(evidenceDisplayName).join(', '), ids(c.evidence.map((e) => e.id))),
   ];
   const mine: Row[] = [
     row(C.status, statusWords({ status: p.mine.status, scopeAnswer: p.mine.scopeAnswer, withdrawalCode: null }, p.question), `${p.mine.status}:${p.mine.scopeAnswer}`),
-    row(C.reason, p.mine.reason.trim() === '' ? C.none : p.mine.reason, p.mine.reason.trim()),
+    ...tickRow(myTicks), ...codeRow(myCode),
+    row(C.reason, p.mine.reason.trim() === '' ? C.none : p.mine.reason, seen(p.mine.reason)),
     ...rowsOfParts({ status: p.mine.status, parts: p.mine.parts ?? null, partTextsErased: null }, p.question),
     // A first decision's draft may have no decider yet: say so, never "Decided by: , 14 Nov 2026".
     row(C.decidedBy, `${p.mineDecidedBy || C.notChosen}${mineDay === '' ? '' : `, ${mineDay}`}`, decidedAs(p.mine.decidedBy ?? null, mineDay)),
-    row(C.evidence, (p.mineEvidence ?? []).length === 0 ? C.none : (p.mineEvidence ?? []).join(', ')),
+    row(C.evidence, (p.mineEvidence ?? []).length === 0 ? C.none : (p.mineEvidence ?? []).join(', '), ids(p.mine.evidenceIds ?? [])),
     ...((p.mineKeptEvidence ?? 0) > 0 ? [row(C.also, keptEvidenceLine(p.mineKeptEvidence ?? 0))] : []),
   ];
   return (

@@ -6,7 +6,7 @@ import { requireOrgContextFor } from '@/lib/auth/context';
 import { withOrg, type OrgContext } from '@/lib/data/tenant';
 import { decisionHistory } from '@/lib/data/decisions';
 import { sealsIncludingRows } from '@/lib/data/seals';
-import { loadContent, runningContent } from '@/lib/content/loader';
+import { loadContent, reasonLabels, runningContent } from '@/lib/content/loader';
 import { canWithdrawVersion, questionHref as questionHrefOf } from '@/lib/question/draft';
 import { AppError } from '@/lib/http/errors';
 import type { LoadedContent } from '@/types/content';
@@ -45,7 +45,7 @@ export function wordingIn(semver: string, questionId: string, load: (semver: str
     throw e;
   }
   const q = content.questions.get(questionId);
-  return q === undefined ? null : { text: q.text, expectedPractice: q.expectedPractice, answerLabels: q.answerLabels ?? null, ...(q.answerParts !== undefined && { answerParts: panelQuestion(q).answerParts }) };
+  return q === undefined ? null : { text: q.text, expectedPractice: q.expectedPractice, answerLabels: q.answerLabels ?? null, ...(q.answerParts !== undefined && { answerParts: panelQuestion(q).answerParts }), ...(q.options !== undefined && { options: q.options }) };
 }
 
 /**
@@ -60,10 +60,11 @@ export async function loadHistoryPage(ctx: OrgContext, viewerId: string, p: { pr
   if (project === null) return null;
   const versions = await decisionHistory(ctx, p.projectId, p.questionId);
   const seals = await sealsIncludingRows(ctx, versions.map((v) => v.id));
+  const reasons = reasonLabels();
   return {
     orgSlug: project.org.slug, projectId: p.projectId, projectName: project.name, projectArchived: project.archivedAt !== null, stage: p.stage, questionId: p.questionId,
     viewer: { userId: viewerId, role: ctx.role }, versions,
-    entries: versions.map((v) => ({ version: v, wording: wordingIn(v.content.semver, p.questionId), seals: seals.get(v.id) ?? [] })),
+    entries: versions.map((v) => ({ version: v, wording: wordingIn(v.content.semver, p.questionId), seals: seals.get(v.id) ?? [], ...(v.reasonCode !== null && { mainReason: reasons[v.reasonCode] }) })),
   };
 }
 

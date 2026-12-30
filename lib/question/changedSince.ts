@@ -1,3 +1,4 @@
+import { partsFor } from '@/lib/decision/parts';
 import { answerLabel, answerPrompt } from '@/lib/question/answerWords';
 import type { AnswerKey, ContentQuestion, QuestionText } from '@/types/content';
 import type { AnswerParts, StoredDecisionStatus } from '@/types/record';
@@ -127,8 +128,8 @@ export function optionChanges(ticked: readonly string[], then: Pick<ContentQuest
  * answer was given under. It ends when the team answers again, whatever they fill in: an empty part is then theirs to leave.
  */
 export function newPartsSince(
-  current: { status: StoredDecisionStatus | null } | null, then: { answerParts?: readonly { id: string }[] }, now: { answerParts?: readonly { id: string }[] },
+  current: { status: StoredDecisionStatus | null; parts?: AnswerParts | null } | null, then: { answerParts?: readonly { id: string }[] }, now: Parameters<typeof partsFor>[0],
 ): boolean {
-  if (current?.status !== 'done' && current?.status !== 'partly') return false;
-  return (now.answerParts ?? []).some((p) => !(then.answerParts ?? []).some((x) => x.id === p.id));
+  // The parts that this answer would be asked for today: "what was missing" is asked after one result only.
+  return partsFor(now, current?.status ?? null, current?.parts?.codes ?? {}).some((p) => !(then.answerParts ?? []).some((x) => x.id === p.id));
 }

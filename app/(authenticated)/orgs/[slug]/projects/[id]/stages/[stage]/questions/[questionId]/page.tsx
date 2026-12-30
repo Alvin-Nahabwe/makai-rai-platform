@@ -5,6 +5,7 @@ import { requireIdentity } from '@/lib/auth/identity';
 import { requireOrgContextFor } from '@/lib/auth/context';
 import { NotFoundError } from '@/lib/data/tenant';
 import { loadQuestionPanel, type QuestionPanelData } from '@/lib/question/panel';
+import { reasonWords } from '@/lib/question/reasonWords';
 import { loadQuestionOpenWork, type QuestionOpenWork } from '@/lib/question/openWork';
 import { eatDate } from '@/lib/followup/overdue';
 import { decisionFormNote } from '@/lib/authz/permissionNotes';
@@ -74,7 +75,7 @@ function readingRegions(data: QuestionPanelData, openWork: QuestionOpenWork | nu
   return {
     decision: (
       <ReadingDecision orgSlug={data.orgSlug} current={data.current} historyCount={data.historyCount} historyHref={historyHref}
-        seals={data.seals} isScopeQuestion={data.question.type === 'gate'} question={data.question} />
+        seals={data.seals} isScopeQuestion={data.question.type === 'gate'} question={data.question} mainReason={reasonWords(data)(data.current?.reasonCode)} />
     ),
     openWork: <StillOpen work={openWork} orgSlug={data.orgSlug} projectId={data.projectId} />,
     aside: (
@@ -124,6 +125,8 @@ export function QuestionPanelRegions({ data, openWork, route, stage, arrival, di
   // What asks for something is for a person who can answer the question now.
   const canAnswer = data.canWrite && !doesNotApply;
   const changeNote = changedSince === null || doesNotApply ? null : data.canWrite ? changedSince.check : changedSince.reader;
+  // Whether a line above the new parts says already that the answer stands and, to a person who can answer, how to clear the note.
+  const adviceSaid = canAnswer ? changedSince !== null || reworded : changeNote !== null;
   const options = canAnswer ? optionChanges(data.current?.optionsInPlace ?? [], question, data.runningQuestion) : { renamed: false, added: 0 };
   const { index, total, previousId, nextId } = data.position;
   const historyHref = `${stageHref}/questions/${question.id}/history`;
@@ -162,32 +165,37 @@ export function QuestionPanelRegions({ data, openWork, route, stage, arrival, di
             {differs}
             {/* A state the reader must notice: the switched-off mark and the sentence in ink, semibold. */}
             {doesNotApply ? <p data-does-not-apply className="question-frame__does-not-apply"><MarkShape kind="does_not_apply" size={16} />{Q.doesNotApply}</p> : null}
-            {/* The question asks something else since the answer: what changed, as that version said it and as it is said now. */}
-            {changedSince !== null ? (
-              <div data-question-changed>
-                <p className="question-frame__changed">{changedSince.line}</p>
-                {changeNote !== null ? <p>{changeNote}</p> : null}
-                <details>
-                  <summary>{Q.questionChanged.summary}</summary>
-                  {changedSince.details.map((text, i) => <p key={i}>{text}</p>)}
-                </details>
-              </div>
-            ) : null}
-            {/* FR-CNT-07: the disclosure holds the wording the current decision was answered against. */}
-            {reworded ? (
-              <div data-reworded>
-                <p className="question-frame__changed">{Q.reworded.line}</p>
-                {canAnswer && changedSince === null ? <p>{Q.questionChanged.check}</p> : null}
-                <details>
-                  <summary>{Q.reworded.summary}</summary>
-                  <p>{question.expectedPractice}</p>
-                </details>
-              </div>
-            ) : null}
-            {newParts ? (
-              <div data-new-parts>
-                <p className="question-frame__changed">{Q.newParts.line}</p>
-                <p>{canAnswer ? Q.newParts.writer : Q.newParts.reader}</p>
+            {/* What is not as it was when the answer was given: one note, whose advice is said once. */}
+            {changedSince !== null || reworded || newParts ? (
+              <div data-since>
+              {/* The question asks something else since the answer: what changed, as that version said it and as it is said now. */}
+              {changedSince !== null ? (
+                <div data-question-changed>
+                  <p className="question-frame__changed">{changedSince.line}</p>
+                  {changeNote !== null ? <p>{changeNote}</p> : null}
+                  <details>
+                    <summary>{Q.questionChanged.summary}</summary>
+                    {changedSince.details.map((text, i) => <p key={i}>{text}</p>)}
+                  </details>
+                </div>
+              ) : null}
+              {/* FR-CNT-07: the disclosure holds the wording the current decision was answered against. */}
+              {reworded ? (
+                <div data-reworded>
+                  <p className="question-frame__changed">{Q.reworded.line}</p>
+                  {canAnswer && changedSince === null ? <p>{Q.questionChanged.check}</p> : null}
+                  <details>
+                    <summary>{Q.reworded.summary}</summary>
+                    <p>{question.expectedPractice}</p>
+                  </details>
+                </div>
+              ) : null}
+              {newParts ? (
+                <div data-new-parts>
+                  <p className="question-frame__changed">{Q.newParts.line}</p>
+                  <p>{adviceSaid ? Q.newParts.prints : canAnswer ? Q.newParts.writer : Q.newParts.reader}</p>
+                </div>
+              ) : null}
               </div>
             ) : null}
             {options.renamed || options.added > 0 ? <div data-options-changed className="question-frame__options-changed"><p>{Q.optionsChanged(options.renamed, options.added)}</p></div> : null}

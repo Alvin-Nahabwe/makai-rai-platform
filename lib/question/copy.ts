@@ -1,5 +1,7 @@
 import { QUESTION_CARD_COPY as CARD } from '@/lib/question/card/copy';
 
+const NEW_PARTS_PRINT = 'In the working report, and in documents from a new seal, a part left empty prints as “Not recorded”.';
+
 /**
  * The question page's own words: its navigation, its region headings, the earlier-wording disclosure, the current
  * decision, the question's content and the finding link; the stage page's and the history page's own words, with
@@ -68,8 +70,10 @@ export const QUESTION_COPY = Object.freeze({
   /** On a "Yes" or "Partly" from before the question asked for one of its parts. "Not recorded" is what a document prints for an empty one. */
   newParts: Object.freeze({
     line: "This question has new parts since your team's answer.",
-    writer: 'The answer stands as it was given. In documents from a new seal, a part left empty prints as “Not recorded”. Save the answer again to clear this note.',
-    reader: 'The answer stands as it was given. In documents from a new seal, the new parts print as “Not recorded”.',
+    /** Alone where the note above it has said that the answer stands, and how to clear it. */
+    prints: NEW_PARTS_PRINT,
+    writer: `The answer stands as it was given. ${NEW_PARTS_PRINT} Save the answer again to clear this note.`,
+    reader: `The answer stands as it was given. ${NEW_PARTS_PRINT}`,
   }),
   reworded: Object.freeze({
     line: "The description of good practice changed after your team's decision.",

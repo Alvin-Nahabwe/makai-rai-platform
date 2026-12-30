@@ -191,6 +191,10 @@ describe('erasing', () => {
     expect(h.split(line)).toHaveLength(2);
     expect(h.indexOf(line)).toBeLessThan(h.indexOf('name="part-result"'));
     expect(html(IP04, { status: 'done' })).not.toContain(E.erased);
+    // With the person's own text in a box they are not empty, and the text is not the erased one.
+    const typed = html(data, { status: 'done', parts: of({ result: 'concern' }, { threshold: 'Typed since.' }) });
+    expect(typed).not.toContain(E.erased);
+    expect(typed).toContain('The saved texts of this answer were erased on 2 Mar 2027 at your organisation&#x27;s request. The text in the boxes is not saved yet.');
   });
   it('the boxes say what erasing takes and what it leaves, where there is a box', () => {
     expect(html(IP04, { status: 'done' })).toContain(E.erasing.replaceAll("'", '&#x27;'));

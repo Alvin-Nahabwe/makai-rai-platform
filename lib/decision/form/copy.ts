@@ -80,6 +80,8 @@ export const DECISION_FORM_COPY = Object.freeze({
     arrived: (label: string): string => `The box "${label}" is now below.`,
     /** Before the line that gives the date, above boxes that open empty because their texts were erased. */
     erased: 'The boxes here open empty.',
+    /** After the same line when a box holds the person's own text (a draft, or their version of a conflict). */
+    notSaved: 'The text in the boxes is not saved yet.',
     /** Under the parts, where one of them is a box. */
     erasing: "If a text here has to be erased later, an owner of your organisation asks MAK-AI in writing. MAK-AI then erases all the texts in these parts, in every version of this answer, and its copies of documents that printed one. The choices and the reason stay.",
   }),
@@ -135,7 +137,9 @@ export const DECISION_FORM_COPY = Object.freeze({
     notChosen: 'not chosen yet',
     /** In place of the two columns when their code does not load. True with or without a copy kept in the browser. */
     notShown: (who: string | null, at: string): string =>
-      `${who === null ? 'You saved a newer version' : `${who} saved a newer version`} at ${at}. The two versions could not be shown side by side. The saved one is in this question's history. Select “${EDIT_MINE}” to go on with yours.`,
+      `${who === null ? 'You saved a newer version' : `${who} saved a newer version`} at ${at}. The two versions could not be shown side by side. Select “${EDIT_MINE}” to go on with yours, or read the saved one in `,
+    /** The link that ends it. A new tab: this page may be the only place that holds the person's text. */
+    notShownHistory: "this question's history (opens in a new tab)",
     /** While that code is on its way. */
     loading: 'Another version has been saved for this question. Loading both versions.',
     saveMine: 'Save my version',
