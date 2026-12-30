@@ -30,7 +30,7 @@ export const FINDING_ITEMS_COPY = Object.freeze({
     unknown: { name: 'Not examined, or no clear result', what: 'This does not say that something is wrong. It says that your team does not know yet.' },
     general: { name: 'Not finished', what: 'Each of these questions asks about several things together, so a finding here can mean any of them.' },
     before: { name: 'Open findings from an earlier version', what: 'These were listed before findings were sorted by what is the matter. When you answer one of their questions again and something is still missing, the question moves to a new finding.' },
-    team: { name: 'Raised by the team', what: 'Your team wrote these down itself, some of them after a report from outside.' },
+    team: { name: 'Raised by the team', what: 'Your team wrote these down itself. Some may follow a report from outside.' },
     again: { name: 'Decisions to check again', what: null },
     accepted: { name: 'Accepted as a risk', what: 'These are not solved. Your team decided to live with each risk until the day shown.' },
     exception: { name: 'Under an exception', what: 'A body with the authority decided that your project may go on without what is missing here. When an exception ends, its question is open again.' },

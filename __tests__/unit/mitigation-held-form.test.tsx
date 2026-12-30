@@ -161,9 +161,30 @@ describe('when somebody saved a newer version meanwhile', () => {
     await press(M.saveMine);
     expect(mocks.send.mock.calls[1][2]).toMatchObject({ held: null });
   });
-  it('says nothing of it where neither version depends on anybody', async () => {
+  it('says nothing of it where no version depends on anybody', async () => {
     await conflict(nobody, base({ heldBy: null, askedOn: null, versionNumber: 3 }), text);
     expect(rows().join(' ')).not.toContain('Depends on');
+  });
+  it('says that the newer version took the party off, and that this one follows it', async () => {
+    await conflict(base(), base({ heldBy: null, askedOn: null, versionNumber: 3 }), text);
+    expect(rows()[0]).toContain('Depends on nobody outside the team.');
+    expect(rows()[1]).toContain(`Depends on nobody outside the team. ${K.asNewer}`);
+  });
+  it('says where a party is the newer version\'s, and not where it is the person\'s own', async () => {
+    await conflict(nobody, newer, text);
+    expect(rows()[1]).toContain(K.asNewer);
+    cleanup(); window.localStorage.clear();
+    await conflict(base(), newer, () => fireEvent.change(screen.getByLabelText(C.heldBy), { target: { value: 'The hospital' } }));
+    expect(rows()[1]).toContain('Depends on: The hospital');
+    expect(rows()[1]).not.toContain(K.asNewer);
+  });
+  it.each([
+    ['name', () => fireEvent.change(screen.getByLabelText(C.heldBy), { target: { value: 'The hospital' } }), { by: 'The hospital', askedOn: '2026-12-01' }],
+    ['day', () => fireEvent.change(within(screen.getByRole('group', { name: C.askedOn })).getByLabelText('Day'), { target: { value: '2' } }), { by: 'The ethics committee', askedOn: '2026-12-02' }],
+  ])('sends the %s that the person typed, not the newer version\'s party', async (_what, edit, held) => {
+    await conflict(base(), base({ heldBy: 'The ministry', askedOn: null, versionNumber: 3 }), edit);
+    await press(M.saveMine);
+    expect(mocks.send.mock.calls[1][2]).toMatchObject({ held });
   });
   it('keeps the newer one\'s party when the answer to the save is lost and the page is loaded again', async () => {
     await conflict(nobody, newer, text);

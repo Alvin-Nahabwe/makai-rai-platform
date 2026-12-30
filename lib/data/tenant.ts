@@ -266,7 +266,7 @@ export type ReminderLogRow = {
 };
 export type ReminderLogInsert = Omit<ReminderLogRow, 'at'> & { failureCode: string | null };
 /** One attempt to tell one person that decisions of a project come to their last day. */
-export type EndNoticeRow = { projectId: string; lastDay: CalendarDate; userId: string; attempt: number; outcome: ReminderOutcome };
+export type EndNoticeRow = { projectId: string; lastDay: CalendarDate; userId: string; attempt: number; outcome: ReminderOutcome; at: Date };
 /** What a notice needs of the projects named: their names, whom to tell (the current owners and admins), and what was sent before. */
 export type EndNoticeSource = { projects: Array<{ id: string; name: string }>; leadIds: string[]; log: EndNoticeRow[] };
 
@@ -287,7 +287,7 @@ export interface ReminderLane {
   /** An archived project is absent. */
   endNoticeSource(projectIds: readonly string[]): Promise<EndNoticeSource>;
   /** 'duplicate' when a unique key of end_notice_log refuses the row. */
-  insertEndNotice(row: EndNoticeRow & { failureCode: string | null }): Promise<'inserted' | 'duplicate'>;
+  insertEndNotice(row: Omit<EndNoticeRow, 'at'> & { failureCode: string | null }): Promise<'inserted' | 'duplicate'>;
 }
 
 /** Runs an insert of a log row; 'duplicate' where a unique key refuses it. Anything else propagates. */
@@ -372,7 +372,7 @@ export async function systemContext<T>(orgId: string, purpose: 'reminders', cb: 
         const projects = await tx.project.findMany({ where: { id: { in: [...projectIds] }, archivedAt: null }, select: { id: true, name: true }, orderBy: { id: 'asc' } });
         const leads = await tx.membership.findMany({ where: { status: 'active', role: { in: ['owner', 'admin'] } }, select: { userId: true }, orderBy: { userId: 'asc' } });
         const log = await tx.$queryRaw<EndNoticeRow[]>`
-          SELECT "projectId", to_char("lastDay", 'YYYY-MM-DD') AS "lastDay", "userId", "attempt", "outcome"
+          SELECT "projectId", to_char("lastDay", 'YYYY-MM-DD') AS "lastDay", "userId", "attempt", "outcome", "at"
           FROM "end_notice_log"
           WHERE "projectId" = ANY (${[...projectIds]}::text[])
           ORDER BY "projectId", "lastDay", "userId", "attempt", "at", "id"`;

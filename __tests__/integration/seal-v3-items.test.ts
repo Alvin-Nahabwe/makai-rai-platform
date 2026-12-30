@@ -17,6 +17,7 @@ import { changedSinceSeal } from '@/lib/data/reviews';
 import { sealStageReview } from '@/lib/data/seals';
 import { raiseTeamFinding } from '@/lib/data/teamFindings';
 import { withOrg } from '@/lib/data/tenant';
+import { canonicalManifestBytes, fingerprintHex } from '@/lib/integrity/canonical.mjs';
 import { SEAL_SOURCE_SQL, checkSealRows, manifestFromRows, type SealSourceRows, type TombstoneRow } from '@/lib/integrity/sealCheck.mjs';
 import { readStageRows, stagePlan } from '@/lib/seal/manifest';
 import type { SealManifestV3 } from '@/types/seal';
@@ -388,6 +389,15 @@ describe('changed since the seal: what one thing alone says', () => {
     expect(s.manifest.answers.map((a) => [a.question, a.number, a.status, a.kind]).sort()).toEqual([['Q-PP-02', 2, 'partly', 'record'], ['Q-PP-02', 3, 'done', 'record'], ['Q-PP-03', 1, 'not_yet', 'record']]);
     expect(await check(s)).toMatchObject({ kind: 'valid' });
   });
+  it('an answer missing behind such a record is a gap', async () => {
+    await release();
+    for (const status of ['not_yet', 'partly', 'done'] as const) { await say({ 'Q-PP-02': { status } }); if (status === 'not_yet') await decide(fx, p, 'Q-PP-02', 'cannot_establish'); }
+    const s = await seal();
+    const without = canonicalManifestBytes({ ...s.manifest, answers: s.manifest.answers.filter((x) => x.number !== 2) });
+    expect(s.manifest.answers.map((x) => x.number).sort()).toEqual([1, 2, 3]);
+    const last = s.manifest.answers.find((x) => x.number === 3)!.id;
+    expect(checkSealRows({ sealId: s.row.id, manifestBytes: without, fingerprint: fingerprintHex(without), ...(await rowsOfOrg()) })).toMatchObject({ kind: 'mismatch', firstDifference: `answers[${last}].number` });
+  });
   it('every answer names the version of the questions that it was given under', async () => {
     await say({ 'Q-PP-13': { status: 'partly' } });
     await release();
@@ -396,6 +406,13 @@ describe('changed since the seal: what one thing alone says', () => {
     const { manifest } = await seal();
     expect(manifest.answers.length).toBe(3);
     expect(manifest.answers.every((a) => a.content.semver === '0.0.8-fixture' && a.content.contentHash === manifest.content.contentHash)).toBe(true);
+
+    await say({ 'Q-PP-02': { status: 'not_yet' } });
+    await decide(fx, p, 'Q-PP-02', 'cannot_establish');
+    await publishFixtureContent('0.0.9-fixture');
+    await say({ 'Q-PP-02': { status: 'done' } });
+    const later = (await seal()).manifest.answers.filter((a) => a.question === 'Q-PP-02').sort((a, b) => a.number - b.number);
+    expect(later.map((a) => a.content.semver)).toEqual(['0.0.8-fixture', '0.0.9-fixture']);
   });
   it('what a team goes on without, after it could not establish something, is in the seal', async () => {
     await release();

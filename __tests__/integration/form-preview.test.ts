@@ -87,6 +87,19 @@ describe('the preview of the project form', () => {
     expect(await preview()).toEqual({});
   });
 
+  it('says nothing of an acceptance whose finding has moved to newer ones', async () => {
+    await publishFixtureContent('0.0.3-fixture');
+    await answer(fx, p.id, 'Q-PP-09', { status: 'not_yet' });
+    const { id } = await testDb.finding.findFirstOrThrow({ where: { projectId: p.id, source: 'area' } });
+    await publishFixtureContent('0.0.8-fixture');
+    await stageIs(fx, p.id, 'development');
+    await decideOnFinding(fx, p.id, id, own);
+    await stageIs(fx, p.id, null);
+    expect((await preview())!['development||']).toMatchObject({ back: 1 });
+    await answer(fx, p.id, 'Q-PP-09', { status: 'partly' });
+    for (const x of Object.values((await preview())!)) expect(x).toMatchObject({ back: 0, ends: [] });
+  });
+
   it('says which questions the answer on personal data in the form brings back or takes away', async () => {
     await stageIs(fx, p.id, 'development');
     await gate(fx, p.id, 'yes');

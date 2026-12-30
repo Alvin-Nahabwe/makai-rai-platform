@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { DUE_COPY } from '@/lib/question/confirm/copy';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { questionsInStage, runningContent } from '@/lib/content/loader';
 import { loadProjectOverview } from '@/lib/data/projects';
@@ -42,6 +43,11 @@ const due = (stage: Stage, points: string[]) => questionsInStage(runningContent(
 const ids = (xs: ReadonlyArray<{ questionId: string }>) => xs.map((x) => x.questionId);
 
 describe('questions that should be answered by now', () => {
+  it('are counted in words that fit one, some and all', () => {
+    expect([[1, 1], [1, 4], [2, 4], [4, 4]].map(([n, all]) => DUE_COPY.ofThem(n, all))).toEqual([
+      ' It should be answered by now.', ' 1 of them should be answered by now.', ' 2 of them should be answered by now.', ' All of them should be answered by now.',
+    ]);
+  });
   it('are those whose point has passed: the must-haves in one list, the others in a second', async () => {
     await stageIs(fx, p.id, 'development');
     const d = await page(PRE);
@@ -104,7 +110,8 @@ describe('questions that should be answered by now', () => {
     const [before, plate] = [html.slice(0, html.indexOf(`id="${POST}"`)), html.slice(html.indexOf(`id="${POST}"`))];
     const words = 'One question here should be answered already:';
     expect(text(before)).toContain(`questions have no decision. ${now.length} of them should be answered by now.`);
-    expect(text(plate)).not.toContain('of them should be answered by now');
+    expect(text(plate)).not.toContain('should be answered by now');
+    expect(text(before)).not.toContain('These questions should be answered already:');
     expect(text(plate)).toContain(words);
     expect(text(before)).not.toContain(words);
     expect(plate).toContain(`/stages/${POST}/questions/${early[0]}"`);

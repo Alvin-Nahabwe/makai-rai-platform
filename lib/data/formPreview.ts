@@ -41,7 +41,7 @@ async function wholeFindings(tx: TenantTx, projectId: string): Promise<Whole[]> 
     const last = r.old.acceptances.at(-1);
     if (last?.bearer !== 'project') return [];
     if (r.state === 'accepted') return [{ id: r.finding.id, waits: false }];
-    return last.waits && r.state !== 'withdrawn' && last.findingSeq > reopenedAt(r) ? [{ id: r.finding.id, waits: true }] : [];
+    return last.waits && r.state !== 'withdrawn' && r.state !== 'moved' && last.findingSeq > reopenedAt(r) ? [{ id: r.finding.id, waits: true }] : [];
   });
   if (own.length === 0) return [];
   const names = new Map((await findingViewsOf(tx, own.map((f) => f.id), eatDate(new Date()))).map((v) => [v.id, findingName(v)]));

@@ -336,7 +336,7 @@ function LastStop(p: StageLineProps & { headingId: string }): ReactElement {
   const due = p.applies ? p.due?.length ?? 0 : 0;
   return (
     <div className="stage-line__stop stage-line__stop--last">
-      <p className="stage-line__next">{p.counts.noDecision > 0 ? P.noDecisionYet(p.counts.noDecision) : P.allDecided}{due > 0 ? DUE_COPY.ofThem(due) : null}</p>
+      <p className="stage-line__next">{p.counts.noDecision > 0 ? P.noDecisionYet(p.counts.noDecision) : P.allDecided}{due > 0 ? DUE_COPY.ofThem(due, p.counts.noDecision) : null}</p>
       <p>
         <ListLink href={stagePath(p.base, p.stage)} aria-describedby={p.headingId}>{C.allQuestions}</ListLink>
       </p>

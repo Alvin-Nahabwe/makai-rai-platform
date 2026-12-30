@@ -76,6 +76,16 @@ describe('a "No" to personal data that the project form contradicts', () => {
     }
   });
 
+  it('leaves a seal under questions without types as it always was', async () => {
+    await publishFixtureContent('0.0.3-fixture');
+    p = (await addProject(fx)).id;
+    await gate(fx, p, 'no');
+    await formSays(true);
+    const { manifest } = await sealOf('pre-processing');
+    expect(manifest.format).toBe('makrai.seal/2');
+    expect(manifest.decisions.filter((d) => 'derived' in d).map((d) => d.question).sort()).toEqual(['Q-PP-13', 'Q-PP-14']);
+  });
+
   it('is no change to a document made while the two contradicted each other, until the form is corrected', async () => {
     await formSays(true);
     const { reviewId, sealId } = await sealOf('pre-processing');

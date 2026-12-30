@@ -57,11 +57,12 @@ function savedLine(text: string, left: readonly string[]): ReactNode {
 }
 
 /** On whom one of two versions depends, after its sentence; nothing where neither depends on anybody. `unnamed`: said where the name is empty. */
-function Party({ of, either, unnamed }: { of: HeldValue; either: boolean; unnamed: string }): ReactElement | null {
+function Party({ of, either, unnamed, followed = false }: { of: HeldValue; either: boolean; unnamed: string; followed?: boolean }): ReactElement | null {
   if (!either) return null;
-  if (!of.on) return <> {AC.dependsOnNobody}</>;
+  const after = followed ? ` ${AC.asNewer}` : '';
+  if (!of.on) return <> {AC.dependsOnNobody}{after}</>;
   const asked = dueDateOf(of.askedOn);
-  return <> {AC.depends} <bdi>{of.by.trim() === '' ? unnamed : of.by}</bdi>{asked === null ? '' : AC.asked(formatDay(asked))}.</>;
+  return <> {AC.depends} <bdi>{of.by.trim() === '' ? unnamed : of.by}</bdi>{asked === null ? '' : AC.asked(formatDay(asked))}.{after}</>;
 }
 
 /**
@@ -83,7 +84,8 @@ export function MitigationConflictView(p: {
   const same = p.newer.enteredBy.userId === p.userId;
   const mineDue = dueDateOf(p.mine.due);
   const [theirs, mine] = [valueOf(p.newer).held ?? NOBODY, partyAfter(p.newer, p.mine)];
-  const either = theirs.on || mine.on;
+  const either = theirs.on || mine.on || p.mine.held?.on === true;
+  const own = p.mine.heldTouched === true;
   return (
     <section aria-labelledby={headingId} className="finding-form">
       <h3 id={headingId} tabIndex={-1} ref={headingRef}>{MF.conflictHeading}</h3>
@@ -93,7 +95,7 @@ export function MitigationConflictView(p: {
           : <><bdi>{p.newer.enteredBy.name}</bdi>{` ${MF.conflictOtherSaved(p.newer.versionNumber)} `}<LocalTime at={p.newer.receivedAt} />{MF.conflictOtherRest(p.newer.versionNumber + 1)}</>}
       </p>
       <p>{MF.newerVersion} {p.newer.what === null ? null : <><bdi>{p.newer.what}</bdi>, </>}{MF.assignedTo} <bdi>{p.newer.owner.name}</bdi>{MF.dueClause(formatDay(p.newer.dueDate))}<Party of={theirs} either={either} unnamed={AC.dependsErased} /></p>
-      <p>{MF.yours} <bdi>{p.mine.what}</bdi>{mineDue === null ? '' : MF.yoursDue(formatDay(mineDue))}.<Party of={mine} either={either} unnamed={p.mine.heldTouched === true ? AC.dependsUnnamed : AC.dependsErased} /></p>
+      <p>{MF.yours} <bdi>{p.mine.what}</bdi>{mineDue === null ? '' : MF.yoursDue(formatDay(mineDue))}.<Party of={mine} either={either} unnamed={own ? AC.dependsUnnamed : AC.dependsErased} followed={!own} /></p>
       <div className="finding-actions">
         <Button variant="primary" busy={p.busy} onClick={p.onSaveMine}>{MF.saveMine}</Button>
         <Button variant="secondary" onClick={p.onEditFirst}>{MF.editMine}</Button>

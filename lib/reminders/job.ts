@@ -36,7 +36,7 @@ export type ReminderRunOptions = {
   sendTimeoutMs?: number;
 };
 
-/** One first send and at most three retries (FR-FUP-04). */
+/** One first send and at most three retries (FR-FUP-04). A notice before a last day is tried once a day after that: it is the only mail about that day, and has 30 days to arrive. */
 const MAX_ATTEMPTS = 4;
 /** The run stops starting groups after this long; the next hourly run sends the rest (the lock lasts 15 minutes). */
 const RUN_DEADLINE_MS = 10 * 60 * 1000;
@@ -202,6 +202,7 @@ async function sendEndNotices(lane: ReminderLane, org: Org, rows: FollowUpSource
   const names = new Map(projects.map((p) => [p.id, p.name]));
   const people = await identityDb.user.findMany({ where: { id: { in: leadIds }, isActive: true }, select: { id: true, email: true, reminderEmails: true }, orderBy: { id: 'asc' } });
   const before = groupBy(log, (r) => `${r.projectId}|${r.lastDay}|${r.userId}`);
+  const today = eatDate(now);
 
   for (const { projectId, lastDay, count } of notices) {
     const projectName = names.get(projectId);
@@ -209,10 +210,12 @@ async function sendEndNotices(lane: ReminderLane, org: Org, rows: FollowUpSource
     if (projectName === undefined) continue;
     for (const person of people) {
       const prior = before.get(`${projectId}|${lastDay}|${person.id}`) ?? [];
-      if (prior.some((r) => r.outcome === 'sent' || r.outcome === 'opted_out')) continue;
-      const attempts = new Set(prior.map((r) => r.attempt));
-      if (attempts.size >= MAX_ATTEMPTS) continue;
-      const key = { projectId, lastDay, userId: person.id, attempt: Math.max(0, ...attempts) + 1 };
+      if (prior.some((r) => r.outcome === 'sent')) continue;
+      // Turned off is written down once. A person who turns the mails on again before the day gets the notice then.
+      const tried = prior.filter((r) => r.outcome !== 'opted_out');
+      if (!person.reminderEmails && tried.length < prior.length) continue;
+      if (new Set(tried.map((r) => r.attempt)).size >= MAX_ATTEMPTS && tried.some((r) => eatDate(new Date(r.at)) === today)) continue;
+      const key = { projectId, lastDay, userId: person.id, attempt: Math.max(0, ...prior.map((r) => r.attempt)) + 1 };
       const write: Write<typeof key> = (k, outcome, failureCode) => lane.insertEndNotice({ ...k, outcome, failureCode });
       try {
         if (!person.reminderEmails) {

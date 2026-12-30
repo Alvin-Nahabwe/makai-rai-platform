@@ -10,13 +10,14 @@ import type { CalendarDate } from '../../../types/record';
  */
 export type DecisionsEndingInput = { orgName: string; projectName: string; count: number; lastDay: CalendarDate; findingsUrl: string };
 
-export function decisionsEndingEmail(i: DecisionsEndingInput): EmailContent {
+export function decisionsEndingEmail({ orgName, projectName, ...i }: DecisionsEndingInput): EmailContent {
   const C = EMAIL_COPY.ending;
   const day = formatDay(i.lastDay);
-  const before = [(x: (s: string) => string) => C.intro(x(i.projectName), x(i.orgName), i.count, day), () => C.look(i.count)];
+  // A name is typed by a person: whatever it holds, it stays on its line and starts no other.
+  const [project, organisation] = [projectName, orgName].map((s) => s.replace(/\s+/g, ' '));
+  const before = [(x: (s: string) => string) => C.intro(x(project), x(organisation), i.count, day), () => C.look(i.count)];
   return {
-    // A name is typed by a person: the subject stays one line whatever it holds.
-    subject: C.subject(i.projectName.replace(/\s+/g, ' '), i.count, day),
+    subject: C.subject(project, i.count, day),
     text: [...before.map((p) => p((s) => s)), `${C.linkLead(i.count)}\n${i.findingsUrl}`, C.closing].join('\n\n'),
     html: [
       ...before.map((p) => `<p>${p(escapeHtml)}</p>`),

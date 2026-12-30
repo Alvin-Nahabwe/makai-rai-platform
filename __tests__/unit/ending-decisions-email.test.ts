@@ -31,8 +31,11 @@ describe('the mail before a last day', () => {
     const plain = html.replace(/<[^>]+>/g, '').replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&#39;', "'").replaceAll('&amp;', '&');
     expect(plain.split('\n')).toEqual(text.split(/\n+/));
   });
-  it('keeps the subject on one line, whatever the name holds', () => {
-    expect(decisionsEndingEmail({ ...IN, projectName: 'A\r\nBcc: x' }).subject).toBe('2 decisions about findings end on 30 Jan 2027 in A Bcc: x');
+  it('keeps a name on its line, whatever it holds', () => {
+    const e = decisionsEndingEmail({ ...IN, projectName: 'A\r\nBcc: x', orgName: 'Lab\n\nhttps://example.org/' });
+    expect(e.subject).toBe('2 decisions about findings end on 30 Jan 2027 in A Bcc: x');
+    expect(e.text.split('\n')[0]).toMatch(/^In the project A Bcc: x of Lab https:\/\/example\.org\/, 30 Jan 2027 is/);
+    expect(e.html).toContain('In the project A Bcc: x of Lab https://example.org/, 30 Jan 2027');
   });
   it('uses no retired word, and leaves the link alone on its line', () => {
     const { text } = decisionsEndingEmail(IN);

@@ -197,14 +197,18 @@ describe('what sends none', () => {
 });
 
 describe('the reader', () => {
-  it('who turned reminder mails off gets none, once and for that day', async () => {
+  it('who turned reminder mails off gets none, which is written down once, and gets it after turning them on again', async () => {
     await accepted(40);
-    await testDb.user.update({ where: { id: fx.members.admin.userId }, data: { reminderEmails: false } });
+    const admin = (reminderEmails: boolean) => testDb.user.update({ where: { id: fx.members.admin.userId }, data: { reminderEmails } });
+    await admin(false);
     expect(await run(at(10))).toMatchObject({ sent: 1, optedOut: 1 });
-    await testDb.user.update({ where: { id: fx.members.admin.userId }, data: { reminderEmails: true } });
-    await run(at(11));
+    expect(await run(at(11))).toMatchObject({ attempted: 0, optedOut: 0 });
     expect(to()).toEqual([await emailOf('owner')]);
-    expect((await log()).filter((r) => r.userId === fx.members.admin.userId).map((r) => r.outcome)).toEqual(['opted_out']);
+    await admin(true);
+    expect(await run(at(12))).toMatchObject({ sent: 1, optedOut: 0 });
+    expect(await run(at(13))).toMatchObject({ attempted: 0, optedOut: 0 });
+    expect(to()).toEqual(await leads());
+    expect((await log()).filter((r) => r.userId === fx.members.admin.userId).map((r) => r.outcome)).toEqual(['opted_out', 'claimed', 'sent']);
   });
 
   it('is an owner or admin at the time of the run: a role taken away, a membership that ended and a closed account get none, a new admin does', async () => {
@@ -239,15 +243,25 @@ describe('the reader', () => {
 });
 
 describe('a send that fails, and two runs', () => {
-  it('is tried four times in all, one person at a time', async () => {
-    await accepted(40);
+  it('is tried four times, then once a day until it arrives, one person at a time', async () => {
+    // The database's clock writes the time of a row, so the four tries are today's.
+    await accepted(30);
     const owner = await emailOf('owner');
+    const mine = () => sent().filter((m) => m.to === owner).length;
     send.mockImplementation(async (m) => { if (m.to === owner) throw new Error('refused'); return { id: 'x' }; });
-    for (let n = 10; n < 16; n += 1) await run(at(n));
-    expect(sent().filter((m) => m.to === owner)).toHaveLength(4);
-    expect(sent()).toHaveLength(5);
-    const mine = (await log()).filter((r) => r.userId === fx.members.owner.userId);
-    expect(mine.filter((r) => r.outcome === 'failed').map((r) => [r.attempt, r.failureCode])).toEqual([1, 2, 3, 4].map((a) => [a, 'transport_error']));
+    for (let n = 0; n < 6; n += 1) await run(at(0));
+    expect([mine(), sent().length]).toEqual([4, 5]);
+    const failed = (await log()).filter((r) => r.userId === fx.members.owner.userId && r.outcome === 'failed');
+    expect(failed.map((r) => [r.attempt, r.failureCode])).toEqual([1, 2, 3, 4].map((a) => [a, 'transport_error']));
+
+    await run(at(1));
+    expect(mine()).toBe(5);
+    await withTriggersDisabled('end_notice_log', async () => { await testDb.$executeRaw`UPDATE end_notice_log SET at = ${at(1)} WHERE attempt = 5`; });
+    await run(at(1, '15:00'));
+    expect(mine()).toBe(5);
+    send.mockResolvedValue({ id: 'x' }); send.mockImplementation(async () => ({ id: 'x' }));
+    expect(await run(at(2))).toMatchObject({ sent: 1 });
+    expect(await run(at(3))).toMatchObject({ attempted: 0 });
   });
 
   it('sends one mail each when two runs start together', async () => {

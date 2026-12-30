@@ -18,7 +18,7 @@ export const ACTION_REFUSALS = Object.freeze({
 /** The boxes of the mitigation form. */
 export const ACTION_FORM_COPY = Object.freeze({
   depends: 'This depends on somebody outside the team',
-  heldBy: 'Who has to act',
+  heldBy: 'Who has to act (required)',
   heldByHint: "Give a role or the name of a body, for example the ethics committee. Never write a person's name.",
   askedOn: 'Day they were asked (optional)',
 } as const);
@@ -31,6 +31,8 @@ export const ACTION_CARD_COPY = Object.freeze({
   dependsUnnamed: 'somebody outside the team, not named yet',
   /** Of one of two versions, beside another that depends on somebody. */
   dependsOnNobody: 'Depends on nobody outside the team.',
+  /** After either, of the person's own version where they had not touched it. */
+  asNewer: 'This is as the newer version has it.',
   asked: (day: string): string => `, asked on ${day}`,
   notConfirmed: 'Not confirmed by a second person.',
   confirmedBy: 'Confirmed by',
