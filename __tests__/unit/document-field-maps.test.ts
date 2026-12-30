@@ -109,7 +109,9 @@ describe('the erasure key-to-column list', () => {
     const defining = readdirSync(dir).filter((d) => d !== 'migration_lock.toml').sort()
       .filter((d) => /FUNCTION\s+erase_text_field\s*\(/.test(readFileSync(join(dir, d, 'migration.sql'), 'utf8')));
     const sql = readFileSync(join(dir, defining[defining.length - 1], 'migration.sql'), 'utf8');
-    const values = sql.slice(sql.indexOf('FROM (VALUES'), sql.indexOf(') AS c(tbl, key, text_col, salt_col)'));
+    // The list ends at its alias, and starts at the nearest VALUES before it: the migration may define other functions with lists.
+    const upTo = sql.slice(0, sql.indexOf(') AS c(tbl, key, text_col, salt_col)'));
+    const values = upTo.slice(upTo.lastIndexOf('FROM (VALUES'));
     const rows = values.split('\n').filter((l) => /^\s*\(/.test(l));
     const fromSql = [...values.matchAll(/\('([a-z_]+)',\s*'(\w+)',\s*'(\w+)',\s*'\w+'\)/g)].map((m) => [m[1], m[2], m[3]]);
     expect(fromSql.length).toBeGreaterThan(10);
