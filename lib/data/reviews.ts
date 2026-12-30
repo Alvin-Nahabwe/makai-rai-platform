@@ -32,6 +32,8 @@ export type SealPreview = {
   sealer: { name: string; role: OrgRole }; rewordedSinceDecision: number;
   scopeAnswer: { questionId: string; versionNumber: number; answer: ScopeAnswer } | null;
   evidence: { files: number; links: number };
+  /** Of the "Yes" and "Partly" answers to questions that ask what was found: those that report a concern, and those with no result. Absent when no question of the stage asks. */
+  results?: { concern: number; missing: number };
 };
 
 /** FR-REV-01: the note holds at most 120 characters, counted as code points of its NFC form. */
@@ -437,6 +439,7 @@ export async function sealPreview(ctx: OrgContext, actor: Actor, reviewId: strin
     const runningQuestions = questionsById(content);
     const thenOf = new Map<string, { semver: string; questions: Map<string, ContentQuestion> }>();
     let rewordedSinceDecision = 0;
+    const results = inStage.some((q) => q.answerParts?.some((p) => p.id === 'result')) ? { concern: 0, missing: 0 } : null;
     for (const v of decided) {
       let then = thenOf.get(v.contentVersionId);
       if (then === undefined) {
@@ -447,6 +450,12 @@ export async function sealPreview(ctx: OrgContext, actor: Actor, reviewId: strin
       const now = runningQuestions.get(v.questionId);
       if (now === undefined || practiceChanged(then.questions.get(v.questionId), then.semver, now)
         || askedOtherwise(now, then.semver, v.status).length > 0) rewordedSinceDecision += 1;
+      const resultOf = (q: ContentQuestion | undefined) => q?.answerParts?.find((p) => p.id === 'result');
+      const result = v.partCodes?.result;
+      if (results === null || (v.status !== 'done' && v.status !== 'partly')) continue;
+      // What a result means is said by the version it was given under.
+      if (result !== undefined) results.concern += resultOf(then.questions.get(v.questionId))?.choices?.find((c) => c.code === result)?.meaning === 'concern' ? 1 : 0;
+      else if (resultOf(now) !== undefined) results.missing += 1;
     }
 
     const evidence = await evidenceViews(tx, (await stageSnapshotIds(tx, review.projectId, stage)).evidence);
@@ -458,7 +467,7 @@ export async function sealPreview(ctx: OrgContext, actor: Actor, reviewId: strin
       projectId: review.projectId, stage,
       preview: {
         byStatus, byReasonCode, noDecision, doneWithoutEvidence, enteredByPeople: enteredBy.size,
-        sealer: { name: sealer.name, role: actor.role }, rewordedSinceDecision, scopeAnswer,
+        sealer: { name: sealer.name, role: actor.role }, rewordedSinceDecision, scopeAnswer, ...(results !== null && { results }),
         evidence: { files: kinds.filter((k) => k === 'file').length, links: kinds.filter((k) => k === 'link').length },
       },
     };

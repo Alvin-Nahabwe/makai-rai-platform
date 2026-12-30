@@ -59,6 +59,7 @@ export function previewParts(p: SealPreview, reasonLabels: Readonly<Record<strin
   if (p.scopeAnswer !== null) lines.push(c.gateAnswer(REVIEW_COPY.gateWords[p.scopeAnswer.answer]));
   lines.push(
     c.doneNoEvidence(p.doneWithoutEvidence),
+    ...(p.results === undefined ? [] : [c.concerns(p.results.concern), c.resultsMissing(p.results.missing)]),
     c.openFindings(p.openFindings),
     c.openMitigations(p.openMitigations),
     c.evidence(plural(p.evidence.files, 'file', 'files'), plural(p.evidence.links, 'link', 'links')),

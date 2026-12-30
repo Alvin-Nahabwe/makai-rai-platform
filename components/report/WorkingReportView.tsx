@@ -180,6 +180,7 @@ export function Summary({ summary: s, base, headingId }: { summary: WorkingRepor
               <li key={q.questionId} className="report-item">
                 <p className="report-item__title"><span className="report-code">{q.questionId}</span> {q.questionWhenAnswered ? `${W.questionWhenAnswered}: ` : null}{q.questionText}</p>
                 <p className="report-item__fact">{W.answer}: {q.answer}</p>
+                {q.result === undefined ? null : <p className="report-item__fact">{q.result}</p>}
               </li>
             ))}
           </ul>

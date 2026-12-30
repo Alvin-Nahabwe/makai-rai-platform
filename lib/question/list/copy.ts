@@ -79,6 +79,7 @@ export const STAGE_LIST_COPY = Object.freeze({
     inPlace: (n: number, of: number): string => `${n} of ${of} in place`,
     openFindings: (n: number): string => `${n} open ${n === 1 ? 'finding' : 'findings'}`,
     changedSinceSeal: (n: number | null): string => `changed since seal ${n ?? ''}`,
+    resultOpen: 'result not recorded',
     questionChanged: 'question changed',
     reworded: 'good practice changed',
     notSaved: (date: string): string => `changes kept in this browser until ${date} at the latest`,

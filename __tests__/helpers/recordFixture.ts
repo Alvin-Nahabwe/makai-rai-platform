@@ -160,6 +160,8 @@ export interface FixtureDecision {
   evidenceIds?: string[]; withdrawalCode?: string | null;
   /** The stored reason; omitted is generated text, null is a decision saved with no reason (answer cost). */
   reason?: string | null;
+  /** The choices of the answer's parts; omitted stores none, as an answer from before its question had parts. */
+  partCodes?: Record<string, string>;
 }
 
 /** 'YYYY', 'YYYY-MM' or 'YYYY-MM-DD' as the stored date and its precision (W-3 note 7). */
@@ -182,6 +184,7 @@ export async function addDecision(fx: OrgFixture, projectId: string, d: FixtureD
     decidedByUserId: d.decidedBy?.kind === 'member' ? d.decidedBy.userId : null,
     decidedByRole: d.decidedBy?.kind === 'outside_role' ? d.decidedBy.role : null,
     ...(d.declaredDate ? declared(d.declaredDate) : {}),
+    ...(d.partCodes !== undefined && { partCodes: d.partCodes }),
     withdrawalCode: d.withdrawalCode ?? null, enteredById: entering.userId, enteredByRole: entering.role, ...request(),
   } });
   if (d.evidenceIds?.length) {

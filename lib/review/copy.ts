@@ -89,6 +89,8 @@ export const REVIEW_COPY = Object.freeze({
     reasonTable: Object.freeze({ caption: 'Not applicable and Not yet by reason', reason: 'Reason', count: 'Decisions' }),
     gateAnswer: (answer: string): string => `Answer to the personal data question: ${answer}`,
     doneNoEvidence: (n: number): string => `Done, no evidence attached: ${n}`,
+    concerns: (n: number): string => `Answers that report a concern: ${n}`,
+    resultsMissing: (n: number): string => `Results not recorded: ${n}`,
     openFindings: (n: number): string => `Open findings: ${n}`,
     openMitigations: (n: number): string => `Open mitigations: ${n}`,
     evidence: (files: string, links: string): string => `Evidence: ${files} and ${links}. For a link, the platform keeps the web address, not the page it opens.`,

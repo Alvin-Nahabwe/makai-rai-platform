@@ -11,6 +11,7 @@ import {
 } from '@/lib/content/suggestions';
 import { carryTicks, questionOfAnswer } from '@/lib/question/changedSince';
 import { GATE_DERIVED_NA, NO_RISK_AREA_GROUP, REMOVED_QUESTION_GROUP, earlierFindingTitle, wordsThenCode } from '@/lib/documents/copy';
+import { onePartLine } from '@/lib/documents/answerParts';
 import { usesAreaFindings } from '@/lib/content/findingFields';
 import { FindingIntegrityError, areaTier, controlCoverage, controlsLeftOut, shownLine } from '@/lib/findings/lines';
 import { unknownFindingSource } from '@/lib/findings/source';
@@ -67,8 +68,8 @@ export type WorkingReportSummary = {
   nextSteps: AreaGroup[];
   riskAccepted: Array<{ findingId: string; title: string; reason: string; areaName: string | null }>;
   /** `answer` is the label of the version the answer was saved under, as an open item's. */
-  /** `questionWhenAnswered` as an open item's: the saved-under stem differs from today's. */
-  inPlace: Array<{ stage: Stage; questionId: string; questionText: string; questionWhenAnswered: boolean; answer: string }>;
+  /** `questionWhenAnswered` as an open item's: the saved-under stem differs from today's. `result`: what was found, for a question that asks it. */
+  inPlace: Array<{ stage: Stage; questionId: string; questionText: string; questionWhenAnswered: boolean; answer: string; result?: string }>;
   /**
    * `answer` and `questionWhenAnswered` as a "Recorded as done" item's; `why` is the
    * reason line without the label, which `answer` already prints. A gate-derived item has no saved answer of its own, so `answer`
@@ -313,7 +314,12 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
       if (d.row.status !== 'done' && d.row.status !== 'not_applicable') continue;
       const today = content.questions.get(d.row.questionId)?.text;
       const row = { stage: st, questionId: d.row.questionId, questionText: q.text, questionWhenAnswered: today !== undefined && q.text !== today, answer: answerLabel(q, d.row.status) };
-      if (d.row.status === 'done') inPlace.push(row);
+      if (d.row.status === 'done') {
+        // Beside the answer, so that a concern never stands under "Recorded as done" with nothing said. Today's question says whether one is asked for.
+        const asked = content.questions.get(d.row.questionId) ?? q;
+        const asks = [asked, q].some((x) => x.answerParts?.some((p) => p.id === 'result'));
+        inPlace.push({ ...row, ...(asks && { result: onePartLine({ row: d.row, own: q, asked, textsErasedOn: d.partTextsErased?.erasedOn ?? null }, 'result').text }) });
+      }
       else doesNotApply.push({ ...row, why: notApplicableReasonLine(d, own) });
     }
     for (const questionId of stage.derived.keys()) {

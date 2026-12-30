@@ -1,4 +1,4 @@
-import { missingAfter } from '@/lib/decision/parts';
+import { answerHasParts, missingAfter } from '@/lib/decision/parts';
 import { STATUS_OPTIONS } from '@/lib/decision/copy';
 import { STAGE_LIST_COPY } from '@/lib/question/list/copy';
 import type { LoadedQuestion } from '@/types/content';
@@ -25,6 +25,8 @@ export interface StageRow {
   /** The kind of status, which the filters count: no decision, a shortfall, done, not applicable, the gate answered. */
   kind: 'none' | 'shortfall' | 'done' | 'not_applicable' | 'scope' | 'not_applicable_by_gate';
   evidenceCount: number;
+  /** "Yes" or "Partly" to a question that asks what was found, with no result recorded, whichever version it was answered under. The row stays answered. */
+  resultOpen?: true;
   /** The code of the result that asks what was missing, where the question asks it: "Save all" leaves that text out after any other. */
   missingAfter?: string;
 }
@@ -89,13 +91,14 @@ export function buildStageRows(i: {
       kind = decided.status === 'partly' || decided.status === 'not_yet' ? 'shortfall' : decided.status === 'done' ? 'done' : 'not_applicable';
     }
     const applies = kind !== 'not_applicable_by_gate';
+    const resultOpen = applies && decided !== null && answerHasParts(q, decided.status) && q.answerParts?.some((p) => p.id === 'result') === true && decided.parts?.codes.result === undefined;
     return {
       questionId: q.id, questionType: q.type, text: q.text, moduleId: q.moduleId, moduleTitle: q.moduleTitle, statusText, kind,
       versionNumber: v?.versionNumber ?? null, declaredDate: decided?.declaredDate ?? null,
       openFindings: i.openFindingsByQuestion.get(q.id) ?? 0, changedSinceSeal: i.changed.includes(q.id), reworded: applies && i.reworded.includes(q.id),
       ...(applies && i.askedOtherwise?.includes(q.id) === true && { questionChanged: true as const }),
       inPlace: q.type === 'checklist' && decided !== null ? { n: decided.optionsInPlace.length, of: (i.answered?.get(q.id) ?? q).options?.length ?? 0 } : null,
-      evidenceCount: decided?.evidence.length ?? 0, ...(after !== null && { missingAfter: after }),
+      evidenceCount: decided?.evidence.length ?? 0, ...(resultOpen && { resultOpen: true as const }), ...(after !== null && { missingAfter: after }),
     };
   });
 }
