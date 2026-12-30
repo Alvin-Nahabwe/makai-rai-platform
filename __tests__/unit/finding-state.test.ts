@@ -86,7 +86,7 @@ describe('deriveFindingState (SRS 5.3 item 11)', () => {
     const script = `import(${JSON.stringify(file)}).then((m) => process.stdout.write(m.deriveFindingState({`
       + ` source: 'team', events: [{ kind: 'reopened', findingSeq: 2 }], currentMitigations: [{ status: 'done', findingSeq: 3 }], acceptedRisks: [] })))`;
     expect(runNode(script)).toBe('closed_mitigation');
-    // the typed re-export is the same function
-    expect(readFileSync(resolve('lib/findings/state.ts'), 'utf8').trim()).toBe("export { deriveFindingState } from './state.mjs';");
+    // the typed module holds nothing but re-exports of the same functions
+    expect(readFileSync(resolve('lib/findings/state.ts'), 'utf8').trim()).toMatch(/^export \{ [\w, ]+ \} from '\.\/state\.mjs';$/);
   });
 });

@@ -1,6 +1,6 @@
 import { parseFindingSource } from '@/lib/findings/source';
 import type { Prisma } from '@prisma/client';
-import { itemsWithStates, readItemInputs, stateOfItems, type ItemWithState } from '@/lib/data/items';
+import { itemsWithStates, readItemInputs, stateOfFinding, type ItemWithState } from '@/lib/data/items';
 import { FindingIntegrityError } from '@/lib/findings/lines';
 import { readOldFacts, type OldFindingFacts } from '@/lib/data/oldFindings';
 import type { TenantTx } from '@/lib/data/tenant';
@@ -95,7 +95,7 @@ export async function loadRecords(
       const items = itemsOf.get(finding.id);
       // The save that raises an item inserts its finding with it.
       if (items === undefined) throw new FindingIntegrityError(`findings: finding ${finding.id} holds no open item`);
-      return { finding, events: evs, versions: vs, current, risks: rs, items, old, state: stateOfItems(items) };
+      return { finding, events: evs, versions: vs, current, risks: rs, items, old, state: stateOfFinding(items) };
     }
     const state = deriveFindingState({
       source,

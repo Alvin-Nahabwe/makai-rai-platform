@@ -1,7 +1,7 @@
 import type { TenantTx } from '@/lib/data/tenant';
 import { loadContent, questionApplies, runningContent } from '@/lib/content/loader';
 import { ruleKindOf, usesTypedFindings } from '@/lib/content/typedFindings';
-import { itemState, type ItemState, type RuleAnswer, type RuleDecision, type RuleItem, type RuleKind, type StageFact } from '@/lib/findings/itemState';
+import { itemState, stateOfItems, type ItemState, type RuleAnswer, type RuleDecision, type RuleItem, type RuleKind, type StageFact } from '@/lib/findings/itemState';
 import { FindingIntegrityError } from '@/lib/findings/lines';
 import { gateQuestionId } from '@/lib/project/applicability';
 import type { LoadedContent } from '@/types/content';
@@ -95,7 +95,7 @@ export async function readItemInputs(tx: TenantTx, filter: ItemFilter = {}): Pro
     answers: answers.map((a): ItemAnswer => {
       // The gate has no status and no item; it is never read here.
       if (a.status === null) throw new FindingIntegrityError(`items: answer ${a.id} of ${a.questionId} has no status`);
-      return { ...a, status: a.status, result: a.result as RuleAnswer['result'], at: iso(a.at), kind: kindOfAnswer(a, a.semver, kindOfRaising.get(a.id)) };
+      return { ...a, status: a.status, result: a.result as RuleAnswer['result'], at: iso(a.at), kind: kindOfAnswer(a.questionId, a.semver, kindOfRaising.get(a.id), running) };
     }),
     decisions: decisions.map((d): ItemDecision => {
       if (d.itemId === null || d.questionId === null || d.answerVersion === null) throw new FindingIntegrityError(`items: decision ${d.id} names no answer`);
@@ -116,10 +116,10 @@ export async function readItemInputs(tx: TenantTx, filter: ItemFilter = {}): Pro
  * The kind of the question that an answer was given to. An answer from before findings had types was given to a question without a kind: it
  * takes the kind stored on the item that was raised from it, and else the one that the question has now.
  */
-function kindOfAnswer(a: Pick<AnswerRow, 'questionId' | 'status'>, semver: string, raised: RuleKind | undefined): RuleKind {
+export function kindOfAnswer(questionId: string, semver: string, raised: RuleKind | undefined, running: LoadedContent): RuleKind {
   if (raised !== undefined) return raised;
   const own = loadContent(semver);
-  const q = (usesTypedFindings(own) ? own : runningContent()).questions.get(a.questionId);
+  const q = (usesTypedFindings(own) ? own : running).questions.get(questionId);
   // A withdrawal stands under the version that ran then, which may no longer have the question. No rule reads its kind.
   return q === undefined ? 'general' : ruleKindOf(q);
 }
@@ -151,11 +151,5 @@ export function itemsWithStates(inputs: ItemInputs, at: Date): ItemWithState[] {
   });
 }
 
-/** What a finding of items is called by: open while one of them is, and else the first of these that one of them has. */
-const ORDER = ['open', 'accepted', 'exception', 'not_examining', 'later', 'settled', 'ended', 'withdrawn'] as const;
-export function stateOfItems(items: readonly Pick<ItemWithState, 'state'>[]): ItemFindingState {
-  const found = ORDER.find((s) => items.some((i) => i.state.state === s));
-  // Only earlier items: the question's later one stands on another finding, and an item is raised again only after the one before was over.
-  if (found === undefined) return 'settled';
-  return found === 'withdrawn' ? 'answer_withdrawn' : found;
-}
+/** What a finding of items is called by (`stateOfItems`, the rule that the seal and its check share). */
+export const stateOfFinding = (items: readonly Pick<ItemWithState, 'state'>[]): ItemFindingState => stateOfItems(items.map((i) => i.state.state));

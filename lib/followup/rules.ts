@@ -1,7 +1,7 @@
 import type { OrgRole } from '@prisma/client';
 import { can } from '@/lib/authz/policy';
 import { deriveFindingState } from '@/lib/findings/state';
-import { itemsWithStates, stateOfItems } from '@/lib/data/items';
+import { itemsWithStates, stateOfFinding } from '@/lib/data/items';
 import { FindingIntegrityError } from '@/lib/findings/lines';
 import { eatDate, isOverdue, stillFollowed } from '@/lib/followup/overdue';
 import type { FollowUpSourceRows } from '@/lib/data/tenant';
@@ -52,7 +52,7 @@ export function findingStates(rows: FollowUpSourceRows): Map<string, FindingStat
     if (f.source === 'item') {
       const items = itemsOf.get(f.id);
       if (items === undefined) throw new FindingIntegrityError(`follow-up: finding ${f.id} was read without its open items`);
-      return [f.id, stateOfItems(items)];
+      return [f.id, stateOfFinding(items)];
     }
     const old = rows.old?.get(f.id);
     return [f.id, deriveFindingState({

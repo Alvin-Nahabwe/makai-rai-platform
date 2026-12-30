@@ -58,5 +58,6 @@ export function acceptanceEnd(input: {
   stages: readonly StageFact[]; at: string; archivedAt: string | null;
 }): string | null;
 export function isOver(state: ItemStateName): boolean;
+export function stateOfItems(states: readonly ItemStateName[]): 'open' | 'accepted' | 'exception' | 'not_examining' | 'later' | 'settled' | 'ended' | 'answer_withdrawn';
 export function itemRaisedBy(answer: Pick<RuleAnswer, 'status' | 'result' | 'kind'>, before: Partial<Record<ItemType, ItemStateName>>): ItemType | null;
 export function unknownAfterEnding(answers: readonly RuleAnswer[]): boolean;

@@ -3,6 +3,7 @@ import { runningContent } from '@/lib/content/loader';
 import { usesTypedFindings } from '@/lib/content/typedFindings';
 import { acceptanceEnd, type StageFact } from '@/lib/findings/itemState';
 import { FindingIntegrityError, lineStatus } from '@/lib/findings/lines';
+import { movedTo, questionsMoved } from '@/lib/findings/state';
 import { unknownFindingSource } from '@/lib/findings/source';
 import type { LoadedContent } from '@/types/content';
 import type { FindingView } from '@/types/api';
@@ -24,9 +25,10 @@ export type OldFindingFacts = { acceptances: Acceptance[]; moved: boolean; allMo
 
 const NONE: OldFindingFacts = Object.freeze({ acceptances: [], moved: false, allMoved: false, movedTo: [] }) as OldFindingFacts;
 
-/** The questions of older findings, each with the newer finding it stands on since it was answered again, and when it first moved. */
-async function oldLines(tx: TenantTx, findingIds: readonly string[]): Promise<Array<{ findingId: string; questionId: string; movedTo: string | null; movedAt: Date | null; reopenedAt: Date | null }>> {
-  return tx.$queryRaw`
+type OldLine = { findingId: string; questionId: string; moved: { finding: string; at: string } | null; reopenedAt: string | null };
+/** The questions of older findings, each with the newer finding it stands on since it was answered again, and when it first moved (`movedTo`). */
+async function oldLines(tx: TenantTx, findingIds: readonly string[]): Promise<OldLine[]> {
+  const rows = await tx.$queryRaw<Array<{ findingId: string; questionId: string; n: number; reopenedAt: Date | null; items: Array<{ id: string; finding: string; raisedBy: number; at: string }> }>>`
     WITH line AS (
       SELECT f."id" AS "findingId", f."orgId", f."projectId", l."questionId", v."versionNumber" AS n
       FROM "findings" f JOIN "finding_lines" l ON l."orgId" = f."orgId" AND l."areaFindingId" = f."id"
@@ -37,14 +39,13 @@ async function oldLines(tx: TenantTx, findingIds: readonly string[]): Promise<Ar
       FROM "findings" f JOIN "decision_versions" v ON v."orgId" = f."orgId" AND v."id" = f."decisionVersionId"
       WHERE f."id" = ANY (${[...findingIds]}::text[]) AND f."source" = 'shortfall'
     )
-    SELECT line."findingId", line."questionId", m."movedTo", m."movedAt",
-      (SELECT max(e."at") FROM "finding_events" e WHERE e."findingId" = line."findingId" AND e."kind" = 'reopened') AS "reopenedAt"
-    FROM line CROSS JOIN LATERAL (
-      SELECT min(i."linkedAt") AS "movedAt", (array_agg(i."areaFindingId" ORDER BY iv."versionNumber" DESC, i."linkedAt" DESC, i."id" DESC))[1] AS "movedTo"
-      FROM "finding_lines" i JOIN "decision_versions" iv ON iv."orgId" = i."orgId" AND iv."id" = i."decisionVersionId"
-      WHERE i."orgId" = line."orgId" AND i."projectId" = line."projectId" AND i."questionId" = line."questionId" AND i."type" IS NOT NULL AND iv."versionNumber" >= line.n
-    ) m
-    ORDER BY line."findingId", line."questionId"`;
+    SELECT line."findingId", line."questionId", line.n,
+      (SELECT max(e."at") FROM "finding_events" e WHERE e."findingId" = line."findingId" AND e."kind" = 'reopened') AS "reopenedAt",
+      (SELECT coalesce(json_agg(json_build_object('id', i."id", 'finding', i."areaFindingId", 'raisedBy', iv."versionNumber", 'at', i."linkedAt")), '[]'::json)
+        FROM "finding_lines" i JOIN "decision_versions" iv ON iv."orgId" = i."orgId" AND iv."id" = i."decisionVersionId"
+        WHERE i."orgId" = line."orgId" AND i."projectId" = line."projectId" AND i."questionId" = line."questionId" AND i."type" IS NOT NULL) AS "items"
+    FROM line ORDER BY line."findingId", line."questionId"`;
+  return rows.map((r) => ({ findingId: r.findingId, questionId: r.questionId, moved: movedTo(r.n, r.items), reopenedAt: r.reopenedAt?.toISOString() ?? null }));
 }
 
 type OldFinding = { id: string; projectId: string; source: FindingSource };
@@ -74,7 +75,7 @@ export async function readOldFacts(tx: TenantTx, findings: readonly OldFinding[]
   const linesOf = Map.groupBy(lines, (l) => l.findingId);
 
   // Where some questions have moved, the others decide: the finding is over when they are in place or withdrawn.
-  const mixed = old.filter((f) => { const ls = linesOf.get(f.id) ?? []; return ls.some((l) => l.movedTo !== null) && ls.some((l) => l.movedTo === null); });
+  const mixed = old.filter((f) => { const ls = linesOf.get(f.id) ?? []; return ls.some((l) => l.moved !== null) && ls.some((l) => l.moved === null); });
   const rest = new Map<string, LineState[]>();
   for (const [projectId, fs] of Map.groupBy(mixed, (f) => f.projectId)) {
     const rows = await tx.finding.findMany({ where: { id: { in: fs.map((f) => f.id) } }, select: { id: true, questionId: true, decisionVersionId: true } });
@@ -87,8 +88,7 @@ export async function readOldFacts(tx: TenantTx, findings: readonly OldFinding[]
     const ends = own.filter((d) => d.kind === 'ended').map((d) => ({ id: d.id, at: d.receivedAt.toISOString(), endsDecision: d.endsDecisionId }));
     const stages = (stagesOf.get(f.projectId) ?? []).map((s): StageFact => ({ number: s.number, value: s.value, at: s.at.toISOString() }));
     const ls = linesOf.get(f.id) ?? [];
-    const gone = ls.filter((l) => l.movedTo !== null);
-    const allMoved = ls.length > 0 && gone.length === ls.length;
+    const status = new Map((rest.get(f.id) ?? []).map((l) => [l.questionId, l.status]));
     out.set(f.id, {
       acceptances: own.filter((d) => d.kind === 'accepted').map((d): Acceptance => {
         const end = (given: StageFact[]) => acceptanceEnd({
@@ -101,10 +101,9 @@ export async function readOldFacts(tx: TenantTx, findings: readonly OldFinding[]
           waits: endedAt !== null && end(stages.filter((s) => s.value !== null)) === null,
         };
       }),
-      // Somebody who opened it again after a question had moved wants the others looked at: then it takes another one to move.
-      moved: allMoved || ((rest.get(f.id) ?? []).every((l) => l.status !== 'short') && gone.some((l) => l.reopenedAt === null || (l.movedAt as Date) > l.reopenedAt)),
-      allMoved,
-      movedTo: gone.map((l) => ({ questionId: l.questionId, findingId: l.movedTo as string })),
+      moved: questionsMoved({ lines: ls.map((l) => ({ status: status.get(l.questionId) ?? null, movedAt: l.moved?.at ?? null })), reopenedAt: ls[0]?.reopenedAt ?? null }),
+      allMoved: ls.length > 0 && ls.every((l) => l.moved !== null),
+      movedTo: ls.flatMap((l) => (l.moved === null ? [] : [{ questionId: l.questionId, findingId: l.moved.finding }])),
     });
   }
   return out;
@@ -207,7 +206,7 @@ export async function lineStates(tx: TenantTx, projectId: string, findings: read
     }
     const currentStatus = cur.status as StoredDecisionStatus | null;
     const removed = !running.questions.has(l.questionId);
-    const movedTo = movedOf.get(l.findingId)?.find((m) => m.questionId === l.questionId)?.movedTo ?? null;
+    const movedTo = movedOf.get(l.findingId)?.find((m) => m.questionId === l.questionId)?.moved?.finding ?? null;
     let status: LineState['status'] = 'withdrawn';
     // A line whose question running content no longer holds counts as withdrawn; it does not block a close.
     if (movedTo !== null) status = 'moved';
