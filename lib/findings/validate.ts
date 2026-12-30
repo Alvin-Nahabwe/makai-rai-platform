@@ -1,15 +1,17 @@
 import { ValidationFailed } from '@/lib/http/errors';
 import { isRequestId } from '@/lib/data/idempotency';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
+import { ACTION_FIELDS_COPY } from '@/lib/findings/action/copy';
+import { DECISION_FIELDS_COPY } from '@/lib/findings/decisionCopy';
 import { HTTP_COPY } from '@/lib/http/copy';
 import { AREA_LINES_MAX } from '@/lib/content/findingFields';
 import { OUTSIDE_ROLES, type CalendarDate, type Decider, type FieldError, type MitigationStatus, type OutsideRole } from '@/types/record';
 import type {
-  AcceptRiskRequest, AddMitigationRequest, AreaLineRef, CloseByDecisionRequest, FindingEventRequest, UpdateMitigationRequest,
+  AcceptRiskRequest, AddMitigationRequest, AreaLineRef, CloseByDecisionRequest, ConfirmActionRequest, FindingEventRequest, UpdateMitigationRequest,
 } from '@/types/api';
 
 /**
- * The shape and length check of the five finding request bodies. Routes run it on
+ * The shape and length check of the finding request bodies. Routes run it on
  * what `readJsonBody` read and digest what it returns; the services run it again on what they are given, so a
  * direct call is refused the same way. The rules that need the database (the owner, the evidence, the state, the
  * base version, the due date against the current one) are the services'. Each parser returns a new object of
@@ -21,6 +23,8 @@ import type {
 export const TEXT_MAX = 4000;
 /** FR-FND-03: the change note is 1 to 1,000 characters. */
 export const CHANGE_NOTE_MAX = 1000;
+/** The limit of the name of who has to act outside the team. */
+export const HELD_BY_MAX = 200;
 /** The most evidence items one mitigation version attaches: a bound before the service queries the ids (as decisions, lib/decision/parse.ts). */
 const EVIDENCE_MAX = 100;
 
@@ -133,8 +137,22 @@ function optionalNote(b: Json, field: string, c: ReturnType<typeof collector>): 
   return textLength(v) === 0 ? null : clean(v);
 }
 
-/** The fields an add and an update share, checked in body order; returns the optional notes as read. */
-function mitigationFields(b: Json, c: ReturnType<typeof collector>): { closureNote: string | null; cancelReason: string | null } {
+type Held = AddMitigationRequest['held'];
+
+/** Who has to act outside the team: left out, null for nobody, or a name with the day it was asked. */
+function heldValue(b: Json, c: ReturnType<typeof collector>): Held {
+  if (b.held === undefined || b.held === null) return b.held;
+  const h: Json = typeof b.held === 'object' ? b.held as Json : {};
+  const [by, askedOn] = [h.by, h.askedOn ?? null];
+  c.add(textError(by, 'heldBy', ACTION_FIELDS_COPY.heldBy, HELD_BY_MAX));
+  c.check(askedOn === null || isCalendarDate(askedOn), 'askedOn', ACTION_FIELDS_COPY.askedOn);
+  return { by: isString(by) ? clean(by) : '', askedOn: askedOn as CalendarDate | null };
+}
+
+type MitigationNotes = { closureNote: string | null; cancelReason: string | null; held: Held };
+
+/** The fields an add and an update share, checked in body order; returns the optional ones as read. */
+function mitigationFields(b: Json, c: ReturnType<typeof collector>): MitigationNotes {
   c.check(isRequestId(b.requestId), 'requestId', FINDING_MESSAGES.requestId);
   c.add(textError(b.what, 'what', FINDING_MESSAGES.what, TEXT_MAX));
   c.check(isId(b.ownerUserId), 'ownerUserId', FINDING_MESSAGES.ownerUserId);
@@ -163,14 +181,14 @@ function mitigationFields(b: Json, c: ReturnType<typeof collector>): { closureNo
     else c.check(cancelReason === null, 'cancelReason', FINDING_MESSAGES.cancelReasonNotCancelled);
   }
   c.check(evidenceOk, 'evidenceIds', FINDING_MESSAGES.evidenceIds);
-  return { closureNote, cancelReason };
+  return { closureNote, cancelReason, held: heldValue(b, c) };
 }
 
-function mitigationValue(b: Json, notes: { closureNote: string | null; cancelReason: string | null }): AddMitigationRequest {
+function mitigationValue(b: Json, notes: MitigationNotes): AddMitigationRequest {
   return {
     requestId: b.requestId as string, what: clean(b.what as string), ownerUserId: b.ownerUserId as string, dueDate: b.dueDate as CalendarDate,
     status: b.status as MitigationStatus, followsControl: b.followsControl as string | null, closureNote: notes.closureNote,
-    cancelReason: notes.cancelReason, evidenceIds: [...(b.evidenceIds as string[])],
+    cancelReason: notes.cancelReason, evidenceIds: [...(b.evidenceIds as string[])], ...(notes.held !== undefined && { held: notes.held }),
   };
 }
 
@@ -192,6 +210,16 @@ export function parseUpdateMitigation(body: unknown): UpdateMitigationRequest {
   if (changeNote !== null) c.add(textError(changeNote, 'changeNote', FINDING_MESSAGES.changeNote, CHANGE_NOTE_MAX));
   if (c.errors.length > 0) throw new ValidationFailed(c.errors);
   return { ...mitigationValue(b, notes), baseVersionNumber: b.baseVersionNumber as number, changeNote };
+}
+
+export function parseConfirmAction(body: unknown): ConfirmActionRequest {
+  const b = asObject(body);
+  const c = collector();
+  c.check(isRequestId(b.requestId), 'requestId', FINDING_MESSAGES.requestId);
+  c.check(Number.isSafeInteger(b.versionNumber) && (b.versionNumber as number) >= 1, 'versionNumber', 'versionNumber must be the number of the version you confirm.');
+  c.check(b.evidenceId === null || isId(b.evidenceId), 'evidenceId', DECISION_FIELDS_COPY.evidenceId);
+  if (c.errors.length > 0) throw new ValidationFailed(c.errors);
+  return { requestId: b.requestId as string, versionNumber: b.versionNumber as number, evidenceId: b.evidenceId as string | null };
 }
 
 function isDecider(v: unknown): v is Decider {

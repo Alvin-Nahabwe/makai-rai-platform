@@ -36,6 +36,7 @@ import { questionOfAnswer } from '@/lib/question/changedSince';
 import { FindingIntegrityError, areaFindingName, controlChoice, controlCoverage, itemLine, placeEarlierFinding, shownLine, type ShownLine } from '@/lib/findings/lines';
 import { contentRefById } from '@/lib/data/framework';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
+import { ACTION_FIELDS_COPY } from '@/lib/findings/action/copy';
 import { STORED_CANCEL_REASONS } from '@/lib/findings/storedCancelReasons';
 import { FINDING_MESSAGES, parseAcceptRisk, parseAddMitigation, parseCloseByDecision, parseFindingEvent, parseUpdateMitigation } from '@/lib/findings/validate';
 import { eatDate, isOverdue } from '@/lib/followup/overdue';
@@ -87,10 +88,10 @@ function one<T>(xs: readonly T[], what: string): T {
 }
 
 /** Every mitigation version view: names with the former-member mark, evidence with its erased mark, erased fields (FR-REV-08). */
-async function mitigationViews(tx: TenantTx, rows: readonly MitigationRow[]): Promise<MitigationVersionView[]> {
+export async function mitigationViews(tx: TenantTx, rows: readonly MitigationRow[]): Promise<MitigationVersionView[]> {
   if (rows.length === 0) return [];
   const [person, evidence, erased] = await Promise.all([
-    people(tx, rows.flatMap((r) => [r.ownerUserId, r.enteredById])),
+    people(tx, rows.flatMap((r) => [r.ownerUserId, r.enteredById, ...r.confirmations.map((c) => c.confirmedById)])),
     evidenceViews(tx, rows.flatMap((r) => r.evidence.map((e) => e.evidenceId))),
     erasedFields(tx, 'mitigation_versions', rows.map((r) => r.id)),
   ]);
@@ -107,7 +108,9 @@ async function mitigationViews(tx: TenantTx, rows: readonly MitigationRow[]): Pr
     closureDecisionVersionId: r.closureDecisionVersionId, cancelReason: r.cancelReason, enteredBy: person(r.id, r.enteredById),
     enteredByRole: r.enteredByRole, findingSeq: r.findingSeq, receivedAt: iso(r.receivedAt),
     evidence: r.evidence.map((e) => item(r, e.evidenceId)).sort((x, y) => x.uploadedAt.localeCompare(y.uploadedAt) || x.id.localeCompare(y.id)),
-    erasedFields: erased.get(r.id)?.fields ?? [],
+    erasedFields: erased.get(r.id)?.fields ?? [], heldBy: r.heldBy, askedOn: r.askedOn === null ? null : day(r.askedOn),
+    // The database keeps one for each version.
+    confirmation: r.confirmations.map((c) => ({ by: person(r.id, c.confirmedById), byRole: c.confirmedByRole, receivedAt: iso(c.receivedAt), evidenceId: c.evidenceId })).at(0) ?? null,
   }));
 }
 
@@ -400,6 +403,7 @@ async function writeMitigation(ctx: OrgContext, actor: Actor, w: MitigationWrite
         if (current !== null && w.update?.changeNote === null && req.dueDate > day(current.dueDate)) {
           errors.push({ field: 'changeNote', message: FINDING_MESSAGES.changeNote });
         }
+        if (req.held?.askedOn != null && req.held.askedOn > eatDate(new Date())) errors.push({ field: 'askedOn', message: ACTION_FIELDS_COPY.askedOnLater });
         if (errors.length > 0) throw new ValidationFailed(errors);
         await assertEvidenceAttachable(tx, w.projectId, req.evidenceIds);
         const created = await tx.mitigationVersion.create({
@@ -411,6 +415,8 @@ async function writeMitigation(ctx: OrgContext, actor: Actor, w: MitigationWrite
             // An update keeps the mitigation's kind, as acceptRisk's cancelled versions do, so a decision closure is not relabelled.
             kind: current?.kind ?? 'action', followsControl: req.followsControl,
             closureNote: req.closureNote, closureDecisionVersionId: null, cancelReason: req.cancelReason,
+            ...(req.held === undefined ? { heldBy: current?.heldBy ?? null, askedOn: current?.askedOn ?? null }
+              : { heldBy: req.held?.by ?? null, askedOn: req.held?.askedOn == null ? null : new Date(`${req.held.askedOn}T00:00:00.000Z`) }),
             enteredById: actor.userId, enteredByRole: actor.role, findingSeq: await nextFindingSeq(tx, w.findingId),
             requestId: req.requestId, requestDigest: digest,
           },
@@ -559,7 +565,7 @@ export async function acceptRisk(
             orgId: ctx.orgId, findingId: a.findingId, mitigationId: m.mitigationId, versionNumber: m.versionNumber + 1,
             baseVersionNumber: m.versionNumber, what: m.what, changeNote: null, ownerUserId: m.ownerUserId, dueDate: m.dueDate,
             status: 'cancelled', kind: m.kind, followsControl: m.followsControl, closureNote: null, closureDecisionVersionId: null,
-            cancelReason: RISK_ACCEPTED_REASON, enteredById: actor.userId, enteredByRole: actor.role,
+            cancelReason: RISK_ACCEPTED_REASON, heldBy: m.heldBy, askedOn: m.askedOn, enteredById: actor.userId, enteredByRole: actor.role,
             findingSeq: await nextFindingSeq(tx, a.findingId),
             requestId: derivedRequestId(req.requestId, 'mitigation_versions:' + m.mitigationId), requestDigest: digest,
           },

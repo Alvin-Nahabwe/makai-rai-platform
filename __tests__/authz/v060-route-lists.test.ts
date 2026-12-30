@@ -21,6 +21,7 @@ const CONTRACT_ROUTE_FILES = [
   `${P}findings/[findingId]/reopen/route.ts`,
   `${P}findings/[findingId]/withdrawal/route.ts`,
   `${P}findings/[findingId]/close-by-decision/route.ts`,
+  `${P}findings/[findingId]/mitigations/[mitigationId]/confirmation/route.ts`,
   `${P}item-decisions/route.ts`,
   `${P}item-decisions/[decisionId]/end/route.ts`,
   `${P}exceptions/route.ts`,
@@ -92,6 +93,7 @@ describe('route lists', () => {
       [`${P}findings/[findingId]/reopen/route.ts`]: { POST: 'finding:reopen' },
       [`${P}findings/[findingId]/withdrawal/route.ts`]: { POST: 'finding:withdraw' },
       [`${P}findings/[findingId]/close-by-decision/route.ts`]: { POST: 'mitigation:write' },
+      [`${P}findings/[findingId]/mitigations/[mitigationId]/confirmation/route.ts`]: { POST: 'mitigation:confirm' },
       [`${P}item-decisions/route.ts`]: { POST: 'risk:accept' },
       [`${P}item-decisions/[decisionId]/end/route.ts`]: { POST: 'risk:accept' },
       [`${P}exceptions/route.ts`]: { POST: 'decision:write' },
@@ -194,7 +196,7 @@ describe('route lists', () => {
     for (const f of withReason) expect({ f, isRow21To29: f in ROWS_21_TO_29 }).toEqual({ f, isRow21To29: true });
   });
 
-  it('NFR-INT-02: RETRY_KEYED_WRITES holds rows 1 to 3, 5 to 13, 16 and 19, the seal request (design G2) and the decisions on open items with every non-GET method of each, and besides them only rows 21 to 29', () => {
+  it('NFR-INT-02: RETRY_KEYED_WRITES holds rows 1 to 3, 5 to 13, 16 and 19, the seal request (design G2), the decisions on open items and the confirmation of a mitigation with every non-GET method of each, and besides them only rows 21 to 29', () => {
     const rows = [
       `${P}decisions/route.ts`, `${P}questions/[questionId]/withdrawal/route.ts`, `${P}evidence/route.ts`, `${P}findings/route.ts`,
       `${P}findings/[findingId]/mitigations/route.ts`, `${P}findings/[findingId]/mitigations/[mitigationId]/route.ts`,
@@ -204,6 +206,8 @@ describe('route lists', () => {
       `${ORG}documents/[documentId]/withdrawal/route.ts`,
       // Design G2 (path to outputs): the seal request opens the stage's review, keyed by its request id (receipt mode).
       `${P}reviews/seal-request/route.ts`,
+      // A second person's word that a mitigation was done.
+      `${P}findings/[findingId]/mitigations/[mitigationId]/confirmation/route.ts`,
       // Decisions on open items.
       `${P}item-decisions/route.ts`, `${P}item-decisions/[decisionId]/end/route.ts`, `${P}exceptions/route.ts`,
     ];

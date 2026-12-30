@@ -8,7 +8,7 @@ import type {
   MitigationVersionView, PreviewDocumentRequest, TypedFieldValue, UserRef, WithdrawDocumentRequest,
 } from '@/types/api';
 import type { FieldMap } from '@/types/documents';
-import type { SealManifest } from '@/types/seal';
+import type { ManifestConfirmation, SealManifest, SealManifestV3 } from '@/types/seal';
 import type { AnswerKey, ContentSemver, LoadedContent } from '@/types/content';
 import { AppError, ConflictError, ErasedError, NotImplementedError, ValidationFailed } from '@/lib/http/errors';
 import { VALIDATION_COPY } from '@/lib/http/copy';
@@ -29,7 +29,7 @@ import { answerLabel } from '@/lib/question/answerWords';
 import { parseFindingSource, unknownFindingSource } from '@/lib/findings/source';
 import { manifestIds } from '@/lib/seal/ids';
 import { stageReviewName } from '@/lib/seal/reviewName';
-import { SEAL_SOURCE_SQL, checkSealRows, manifestFromRows, trustedManifest, type SealSourceRows, type TombstoneRow } from '@/lib/integrity/sealCheck.mjs';
+import { SEAL_SOURCE_SQL, checkSealRows, formatHasItems, manifestFromRows, trustedManifest, type SealSourceRows, type TombstoneRow } from '@/lib/integrity/sealCheck.mjs';
 import {
   DOCUMENTS_COPY, ERASABLE_FIELDS, ETHICS_STATES, METADATA_KEYS, MSG_DOCUMENT_CHECK_FAILED, MSG_OTHER_SEAL_CHECK_FAILED, MSG_SEAL_CHECK_FAILED, DOCUMENT_TITLES, formatUtcDay,
 } from '@/lib/documents/copy';
@@ -59,6 +59,7 @@ const MITIGATION_SELECT = {
   id: true, findingId: true, mitigationId: true, versionNumber: true, baseVersionNumber: true, what: true, changeNote: true,
   ownerUserId: true, dueDate: true, status: true, kind: true, followsControl: true, closureNote: true, closureDecisionVersionId: true,
   cancelReason: true, enteredById: true, enteredByRole: true, findingSeq: true, receivedAt: true, evidence: { select: { evidenceId: true } },
+  heldBy: true, askedOn: true,
 } satisfies Prisma.MitigationVersionSelect;
 const RISK_SELECT = {
   id: true, findingId: true, acceptedByUserId: true, acceptedByRole: true, accepterRole: true, reason: true, lookAgainNote: true,
@@ -74,6 +75,8 @@ type DecisionRow = Prisma.DecisionVersionGetPayload<{ select: typeof DECISION_SE
 type FindingRow = Prisma.FindingGetPayload<{ select: typeof FINDING_SELECT }>;
 type EventRow = Prisma.FindingEventGetPayload<{ select: typeof EVENT_SELECT }>;
 type MitigationRow = Prisma.MitigationVersionGetPayload<{ select: typeof MITIGATION_SELECT }>;
+/** The confirmations of actions that a manifest holds; the formats before the third have none. */
+const confirmationsIn = (m: SealManifest): ManifestConfirmation[] => (formatHasItems(m.format) ? (m as SealManifestV3).findings.flatMap((f) => f.mitigations.flatMap((x) => x.confirmations)) : []);
 type RiskRow = Prisma.AcceptedRiskGetPayload<{ select: typeof RISK_SELECT }>;
 
 /** In-memory rows a draft's manifest is built with, standing where a seal and its review would: never written. */
@@ -193,7 +196,7 @@ async function hydrateStages(tx: TenantTx, raw: ReadonlyMap<Stage, RawStage>, to
     ...all.flatMap((r) => [
       ...r.decisions.flatMap((d) => (d.decidedByUserId === null ? [d.enteredById] : [d.enteredById, d.decidedByUserId])),
       ...r.findings.map((f) => f.raisedById), ...r.events.map((e) => e.byId),
-      ...r.mitigations.flatMap((m) => [m.ownerUserId, m.enteredById]),
+      ...r.mitigations.flatMap((m) => [m.ownerUserId, m.enteredById]), ...confirmationsIn(r.manifest).map((c) => c.by),
       ...r.risks.flatMap((x) => (x.acceptedByUserId === null ? [x.enteredById] : [x.enteredById, x.acceptedByUserId])),
     ]),
   ];
@@ -251,6 +254,7 @@ async function hydrateStages(tx: TenantTx, raw: ReadonlyMap<Stage, RawStage>, to
         const mitigationIds = new Set(listed.mitigations.map((m) => m.versionId));
         const mitigations = r.mitigations.filter((m: MitigationRow) => mitigationIds.has(m.id)).map((m): MitigationVersionView => {
           const e = erasedMitigations.get(m.id);
+          const confirmed = confirmationsIn(r.manifest).find((c) => c.version.id === m.id);
           return {
             id: m.id, findingId: m.findingId, mitigationId: m.mitigationId, versionNumber: m.versionNumber, baseVersionNumber: m.baseVersionNumber,
             what: m.what, changeNote: m.changeNote, owner: person(m.id, m.ownerUserId), dueDate: day(m.dueDate), status: m.status as MitigationVersionView['status'],
@@ -258,7 +262,10 @@ async function hydrateStages(tx: TenantTx, raw: ReadonlyMap<Stage, RawStage>, to
             cancelReason: m.cancelReason, enteredBy: person(m.id, m.enteredById), enteredByRole: m.enteredByRole as OrgRole,
             findingSeq: m.findingSeq, receivedAt: m.receivedAt.toISOString(),
             evidence: m.evidence.map((x) => item(m.id, x.evidenceId)).sort((x, y) => x.uploadedAt.localeCompare(y.uploadedAt) || x.id.localeCompare(y.id)),
-            erasedFields: [...(e?.keys() ?? [])].sort(),
+            erasedFields: [...(e?.keys() ?? [])].sort(), heldBy: m.heldBy, askedOn: m.askedOn === null ? null : day(m.askedOn),
+            // What the seal holds, never the row as it is now: a confirmation given after the seal is none of its matter.
+            confirmation: confirmed === undefined ? null
+              : { by: person(m.id, confirmed.by), byRole: confirmed.byRole, receivedAt: confirmed.at, evidenceId: confirmed.evidence[0]?.id ?? null },
           };
         });
         const riskRow = r.risks.find((x: RiskRow) => x.id === listed.acceptedRisk?.id);

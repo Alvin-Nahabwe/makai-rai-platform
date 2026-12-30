@@ -92,6 +92,8 @@ export interface ManifestItemDecision {
 }
 /** What the project's form said, and since when: every development stage and archiving, and the latest of the other two. */
 export interface ManifestFact { id: string; fact: 'development_stage' | 'data_collection_started' | 'uses_personal_data' | 'archived'; number: number; value: string | null; by: string | null; at: UtcInstant }
+/** A second person's word that a version of an action was done; it may be an earlier version than the one the seal shows. */
+export interface ManifestConfirmation { id: string; version: { id: string; number: number }; by: string; byRole: OrgRole; at: UtcInstant; evidence: ManifestEvidence[] }
 export type ManifestFindingV3 = Omit<ManifestFinding, 'state' | 'events' | 'mitigations'> & {
   state: FindingState | ItemFindingState; type: ItemType | null;
   /** Of a finding of a single question from before findings had types: the number of the answer that raised it. */
@@ -100,7 +102,7 @@ export type ManifestFindingV3 = Omit<ManifestFinding, 'state' | 'events' | 'miti
   moved: Array<{ question: string; finding: string; at: UtcInstant }>;
   reportedBy: SaltedDigest | null; reportedHow: SaltedDigest | null; reportedOn: CalendarDate | null;
   events: Array<ManifestFindingEvent & { at: UtcInstant }>;
-  mitigations: Array<ManifestMitigation & { at: UtcInstant; heldBy: SaltedDigest | null; askedOn: CalendarDate | null }>;
+  mitigations: Array<ManifestMitigation & { at: UtcInstant; heldBy: SaltedDigest | null; askedOn: CalendarDate | null; confirmations: ManifestConfirmation[] }>;
 };
 export type ManifestLineV3 = Omit<ManifestLine, 'status'> & { status: ManifestLine['status'] | 'moved' };
 export type SealManifestV3 = Omit<SealManifestV2, 'format' | 'decisions' | 'findings' | 'lines'> & {

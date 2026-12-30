@@ -39,7 +39,7 @@ function mitigation(findingId: string, m: MitigationSpec): MitigationVersionView
     id: m.id ?? `mv-${seq}`, findingId, mitigationId: `m-${seq}`, versionNumber: 1, baseVersionNumber: null, what: m.what === undefined ? 'Second coder' : m.what,
     changeNote: null, owner: user(m.owner ?? 'Amina N.'), dueDate: m.due ?? '2026-11-10', status: m.status ?? 'planned', kind: 'action',
     followsControl: m.control ?? null, closureNote: m.closureNote ?? null, closureDecisionVersionId: null, cancelReason: null,
-    enteredBy: user('Amina N.'), enteredByRole: 'assessor', findingSeq: 1, receivedAt: '2026-10-30T09:00:00.000Z', evidence: m.evidence ?? [], erasedFields: [],
+    enteredBy: user('Amina N.'), enteredByRole: 'assessor', findingSeq: 1, receivedAt: '2026-10-30T09:00:00.000Z', evidence: m.evidence ?? [], erasedFields: [], heldBy: null, askedOn: null, confirmation: null,
   };
 }
 function sealedFinding(f: FindingSpec): SealedFinding {

@@ -18,7 +18,7 @@ const MATRIX: Record<Action, OrgRole[]> = {
   'org:read': ALL, 'project:read': ALL, 'record:read': ALL, 'member:read': ALL, 'member:leave': ALL,
   'project:create': OAA, 'project:update': OAA, 'project:archive': OA, 'project:delete': OA,
   'decision:write': OAA, 'evidence:create': OAA, 'decision:withdraw': OAA,
-  'finding:raise': [...OAA, 'reviewer'], 'finding:reopen': OAA, 'mitigation:write': OAA,
+  'finding:raise': [...OAA, 'reviewer'], 'finding:reopen': OAA, 'mitigation:write': OAA, 'mitigation:confirm': [...OAA, 'reviewer'],
   'finding:withdraw': [...OAA, 'reviewer'], 'risk:accept': OA, 'review:open': OAA,
   'review:seal': [...OA, 'reviewer'], 'document:generate': [...OA, 'reviewer'],
   'document:withdraw': OA, 'team:export': OA,

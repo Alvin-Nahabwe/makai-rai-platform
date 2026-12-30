@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "makrai.seal/3",
-  "description": "The seal manifest of SRS 5.4, version 3: the permanent record of what a stage review sealed. Every key is always present; a value that is absent is null. Free text appears only as a salted digest. The bytes are RFC 8785 canonical JSON restricted to strings, integers, booleans, null, arrays and objects, which a schema cannot say; arrays are sorted by the canonicaliser (decisions and moved questions by question id; findings, events, lines, items, answers, decisions about items, facts, mitigations and evidence by id), which a schema cannot say either. Version 3 is version 2 (docs/formats/seal-2.schema.json, which every seal made before it keeps) with two additions: the entry of a question's own answer carries parts, the answers to the question's further fields; and the manifest holds the open items of the stage, with every answer, decision and fact that their states rest on, so that the states can be worked out again from it alone. A seal is of version 3 when the content version it was made under asks for such fields or raises open items in any stage, and whenever the stage holds an open item; otherwise it is of version 2.",
+  "description": "The seal manifest of SRS 5.4, version 3: the permanent record of what a stage review sealed. Every key is always present; a value that is absent is null. Free text appears only as a salted digest. The bytes are RFC 8785 canonical JSON restricted to strings, integers, booleans, null, arrays and objects, which a schema cannot say; arrays are sorted by the canonicaliser (decisions and moved questions by question id; findings, events, lines, items, answers, decisions about items, facts, mitigations, confirmations and evidence by id), which a schema cannot say either. Version 3 is version 2 (docs/formats/seal-2.schema.json, which every seal made before it keeps) with two additions: the entry of a question's own answer carries parts, the answers to the question's further fields; and the manifest holds the open items of the stage, with every answer, decision and fact that their states rest on, so that the states can be worked out again from it alone. A seal is of version 3 when the content version it was made under asks for such fields or raises open items in any stage, and whenever the stage holds an open item; otherwise it is of version 2.",
   "type": "object",
   "properties": {
     "format": {
@@ -663,6 +663,13 @@
             }
           ],
           "description": "The day it was asked of them."
+        },
+        "confirmations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/confirmation"
+          },
+          "description": "Each time a second person said that a version of this action was done, by id. It can be an earlier version than the one here."
         }
       },
       "required": [
@@ -684,7 +691,58 @@
         "evidence",
         "at",
         "heldBy",
-        "askedOn"
+        "askedOn",
+        "confirmations"
+      ],
+      "additionalProperties": false
+    },
+    "confirmation": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "number": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "required": [
+            "id",
+            "number"
+          ],
+          "additionalProperties": false
+        },
+        "by": {
+          "type": "string"
+        },
+        "byRole": {
+          "$ref": "#/$defs/orgRole"
+        },
+        "at": {
+          "$ref": "#/$defs/utcInstant"
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/evidence"
+          },
+          "maxItems": 1
+        }
+      },
+      "required": [
+        "id",
+        "version",
+        "by",
+        "byRole",
+        "at",
+        "evidence"
       ],
       "additionalProperties": false
     },

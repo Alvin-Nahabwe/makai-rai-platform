@@ -41,6 +41,8 @@ export type SecurityEvent =
   | 'RISK_ACCEPTED'
   // A decision on an open item, or on a question that cannot be established.
   | 'ITEM_DECIDED'
+  // A second person's word that a mitigation was done.
+  | 'ACTION_CONFIRMED'
   | 'SEAL_CREATED'
   | 'SEAL_CHECK_FAILED'
   | 'DOCUMENT_ISSUED'

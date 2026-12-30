@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { FORMAT_V3 } from '@/lib/integrity/sealCheck.mjs';
-import type { ManifestAnswer, ManifestFact, ManifestItem, ManifestItemDecision, ManifestParts } from '@/types/seal';
+import type { ManifestAnswer, ManifestConfirmation, ManifestFact, ManifestItem, ManifestItemDecision, ManifestParts } from '@/types/seal';
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- a JSON Schema document is read as untyped data. */
 const read = (v: 2 | 3): any => JSON.parse(readFileSync(`docs/formats/seal-${v}.schema.json`, 'utf8'));
@@ -13,8 +13,8 @@ const less = (d: Shape, names: readonly string[]): Shape =>
 
 /** docs/formats/seal-3.schema.json: version 2 with the parts of an answer, and the open items with all that their states rest on; nothing else changed. */
 describe('docs/formats/seal-3.schema.json', () => {
-  const ADDED = { decision: ['parts', 'code'], findingEvent: ['at'], mitigation: ['at', 'heldBy', 'askedOn'], finding: ['type', 'raisingNumber', 'moved', 'reportedBy', 'reportedHow', 'reportedOn'] } as const;
-  const OWN = ['parts', 'item', 'itemState', 'answer', 'itemDecision', 'fact', 'answerRef'];
+  const ADDED = { decision: ['parts', 'code'], findingEvent: ['at'], mitigation: ['at', 'heldBy', 'askedOn', 'confirmations'], finding: ['type', 'raisingNumber', 'moved', 'reportedBy', 'reportedHow', 'reportedOn'] } as const;
+  const OWN = ['parts', 'item', 'itemState', 'answer', 'itemDecision', 'fact', 'answerRef', 'confirmation'];
   const [two, three] = [read(2), read(3)];
 
   it('has everything of version 2 as it was, where version 3 adds nothing', () => {
@@ -45,6 +45,7 @@ describe('docs/formats/seal-3.schema.json', () => {
     expect(keys('item')).toEqual(Object.keys({ id: 1, finding: 1, question: 1, type: 1, kind: 1, ruleBehind: 1, due: 1, number: 1, answer: 1, at: 1, gate: 1, state: 1 } satisfies Record<keyof ManifestItem, 1>).sort());
     expect(keys('itemState')).toEqual(Object.keys({ state: 1, by: 1, after: 1, beside: 1 } satisfies Record<keyof ManifestItem['state'], 1>).sort());
     expect(keys('answer')).toEqual(Object.keys({ id: 1, question: 1, number: 1, at: 1, status: 1, code: 1, result: 1, kind: 1 } satisfies Record<keyof ManifestAnswer, 1>).sort());
+    expect(keys('confirmation')).toEqual(Object.keys({ id: 1, version: 1, by: 1, byRole: 1, at: 1, evidence: 1 } satisfies Record<keyof ManifestConfirmation, 1>).sort());
     expect(keys('fact')).toEqual(Object.keys({ id: 1, fact: 1, number: 1, value: 1, by: 1, at: 1 } satisfies Record<keyof ManifestFact, 1>).sort());
     expect(keys('itemDecision')).toEqual(Object.keys({
       id: 1, item: 1, finding: 1, question: 1, number: 1, findingSeq: 1, kind: 1, code: 1, ends: 1, answer: 1, stageFact: 1, bearer: 1, covers: 1, goOn: 1, decidedBy: 1, deciderRole: 1, decidedOn: 1, lastDay: 1,

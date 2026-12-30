@@ -73,7 +73,11 @@ const base = (): Rows => ({
   ],
   finding_events: [], mitigation_versions: [{
     ...v1.rows.mitigation_versions[0], id: 'm-1/1', findingId: 'f-area', mitigationId: 'm-1', versionNumber: 1, findingSeq: 1, status: 'planned', receivedAt: day(4), heldBy: 'The ministry', heldBySalt: salt, askedOn: '2026-10-04',
-  }],
+  }, ...[1, 2].map((n) => ({
+    ...v1.rows.mitigation_versions[0], id: `m-2/${n}`, findingId: 'f-general', mitigationId: 'm-2', versionNumber: n, findingSeq: n, status: 'done', receivedAt: day(9 + n), heldBy: null, heldBySalt: salt, askedOn: null,
+  }))],
+  // The first version was confirmed; the one after it was not.
+  action_confirmations: [{ id: 'c-1', orgId: ORG, versionId: 'm-2/1', evidenceId: 'ev-1', confirmedById: 'u-admin', confirmedByRole: 'admin', receivedAt: day(10, 12) }],
   item_decisions: [
     decision('d-1', { itemId: 'i-2', questionId: 'Q-1', answerVersionId: 'Q-1/3', bearer: 'other_people', lastDay: '2026-10-31', endsAt: '2026-10-31T21:00:00+00:00' }),
     decision('d-2', { itemId: 'i-3', questionId: 'Q-2', answerVersionId: 'Q-2/1', kind: 'exception', covers: 'all', evidenceId: 'ev-1' }),
@@ -96,7 +100,7 @@ const plan = (): ManifestPlan => ({
   answers: HISTORY.map((id) => ({ id, kind: KIND[id.split('/')[0]] as never })),
   ids: {
     decisionVersions: ['G/1', 'Q-1/3', 'Q-2/1', 'Q-3/1', 'Q-4/1', 'Q-5/1', 'Q-5/2', 'Q-6/2'], evidence: ['ev-1'],
-    findings: ['f-area', 'f-concern', 'f-general', 'f-hand', 'f-not', 'f-one', 'f-required', 'f-unknown'], findingEvents: [], mitigationVersions: ['m-1/1'], acceptedRisks: [],
+    findings: ['f-area', 'f-concern', 'f-general', 'f-hand', 'f-not', 'f-one', 'f-required', 'f-unknown'], findingEvents: [], mitigationVersions: ['m-1/1', 'm-2/2'], acceptedRisks: [], confirmations: ['c-1'],
     items: ['i-1', 'i-2', 'i-3', 'i-4', 'i-5', 'i-6'], history: [...HISTORY, 'Q-6/1'].sort(), itemDecisions: ['d-1', 'd-2', 'd-3', 'd-4'],
     facts: ['data_collection_started/2', 'development_stage/1', 'development_stage/2', 'uses_personal_data/1'],
   },
@@ -238,6 +242,12 @@ describe('a value that changed after the seal', () => {
     ['who holds an action', 'mitigation_versions', 'm-1/1', { heldBy: null }, 'findings[f-area].mitigations[m-1].heldBy'],
     ['the day it was asked of them', 'mitigation_versions', 'm-1/1', { askedOn: null }, 'findings[f-area].mitigations[m-1].askedOn'],
     ['the day of an action', 'mitigation_versions', 'm-1/1', { receivedAt: day(5) }, 'findings[f-area].mitigations[m-1].at'],
+    ['who confirmed an action', 'action_confirmations', 'c-1', { confirmedById: 'u-rev' }, 'findings[f-general].mitigations[m-2].confirmations[c-1].by'],
+    ['in which role', 'action_confirmations', 'c-1', { confirmedByRole: 'owner' }, 'findings[f-general].mitigations[m-2].confirmations[c-1].byRole'],
+    ['when', 'action_confirmations', 'c-1', { receivedAt: day(11) }, 'findings[f-general].mitigations[m-2].confirmations[c-1].at'],
+    ['which version was confirmed', 'action_confirmations', 'c-1', { versionId: 'm-2/2' }, 'findings[f-general].mitigations[m-2].confirmations[c-1].version.id'],
+    ['the record that was looked at', 'action_confirmations', 'c-1', { evidenceId: null }, 'findings[f-general].mitigations[m-2].confirmations[c-1].evidence[ev-1]'],
+    ['the number of the version that was confirmed', 'mitigation_versions', 'm-2/1', { versionNumber: 3 }, 'findings[f-general].mitigations[m-2].confirmations[c-1].version.number'],
   ])('%s', (_what, table, id, over, at) => {
     const got = verdict(change(base(), table, id, over)) as { kind: string; firstDifference: string };
     expect(got.kind).toBe('mismatch');
@@ -246,7 +256,7 @@ describe('a value that changed after the seal', () => {
   });
   it.each<[string, keyof Rows, string]>([
     ['an item', 'finding_lines', 'i-4'], ['an answer', 'decision_versions', 'Q-1/2'], ['a decision', 'item_decisions', 'd-1'], ['a fact', 'project_facts', 'development_stage/1'],
-    ['the first answer of an older finding', 'decision_versions', 'Q-6/1'],
+    ['the first answer of an older finding', 'decision_versions', 'Q-6/1'], ['a confirmation', 'action_confirmations', 'c-1'], ['the version that was confirmed', 'mitigation_versions', 'm-2/1'],
   ])('%s that is gone breaks the seal, and the builder refuses to seal without it', (_what, table, id) => {
     expect(verdict(without(base(), table, id)).kind).toBe('mismatch');
     expect(() => build(without(base(), table, id))).toThrow(TypeError);
@@ -261,7 +271,7 @@ function differences(rows: Rows): string[] {
   const again = (() => { try { return build(rows); } catch { return null; } })();
   const compare = (a: unknown, b: unknown, path: string, name: string): void => {
     if (JSON.stringify(a) === JSON.stringify(b)) return;
-    const key = ({ items: 'id', answers: 'id', itemDecisions: 'id', facts: 'id', findings: 'id', mitigations: 'mitigationId', evidence: 'id', lines: 'id', decisions: 'question', moved: 'question' } as Record<string, string>)[name];
+    const key = ({ items: 'id', answers: 'id', itemDecisions: 'id', facts: 'id', findings: 'id', mitigations: 'mitigationId', confirmations: 'id', evidence: 'id', lines: 'id', decisions: 'question', moved: 'question' } as Record<string, string>)[name];
     if (key !== undefined && Array.isArray(a)) {
       for (const x of a as Row[]) compare(x, (b as Row[] | undefined)?.find((y) => y[key] === x[key]), `${path}[${String(x[key])}]`, '');
       return;
@@ -296,6 +306,11 @@ describe('a stored value that no correct row holds', () => {
     ['an end of a decision that the seal does not name', 'item_decisions', 'd-1', { kind: 'ended', code: 'by_hand', endsDecisionId: 'd-9' }],
     ['a time of an answer that is no time', 'decision_versions', 'Q-1/2', { receivedAt: '-infinity' }],
     ['the number of an item left out', 'finding_lines', 'i-4', { number: null }],
+    ['a confirmation of a version that is not there', 'action_confirmations', 'c-1', { versionId: 'm-9/1' }],
+    ['a confirmation of a version of another finding, which the seal does not hold', 'mitigation_versions', 'm-2/1', { mitigationId: 'm-9' }],
+    ['a confirmation that links a record that the seal does not name', 'action_confirmations', 'c-1', { evidenceId: 'ev-9' }],
+    ['a confirmation that names nobody', 'action_confirmations', 'c-1', { confirmedById: null }],
+    ['a time of a confirmation that is no time', 'action_confirmations', 'c-1', { receivedAt: 'infinity' }],
   ])('%s: the check says that the seal does not match, and the builder refuses to seal it', (_what, table, id, over) => {
     const bad = change(base(), table, id, over);
     expect(verdict(bad)).toMatchObject({ kind: 'mismatch' });
@@ -325,22 +340,23 @@ describe('rows that the seal does not name', () => {
       finding_lines: [...r.finding_lines, item('i-9', 'f-not', 'Q-9', 1, 1, { linkedAt: at, type: 'not_in_place', kind: 'safeguard' })],
       item_decisions: [...r.item_decisions, decision('d-9', { itemId: 'i-2', questionId: 'Q-1', number: 2, answerVersionId: 'Q-1/3', receivedAt: at })],
       project_facts: [...r.project_facts, { ...fact('development_stage', 3, 'testing', 1), at }],
+      action_confirmations: [...r.action_confirmations, { ...r.action_confirmations[0], id: 'c-9', versionId: 'm-2/2', receivedAt: at }],
     };
   };
   it('are normal when they came after it', () => {
     expect(verdict(extra(day(21)))).toMatchObject({ kind: 'valid', clockWarnings: [] });
   });
   it('are a warning, and no broken seal, when they were received before it', () => {
-    expect(verdict(extra(day(19)))).toMatchObject({ kind: 'valid', clockWarnings: ['answers[Q-1/4]', 'facts[development_stage/3]', 'itemDecisions[d-9]', 'items[i-9]'] });
+    expect(verdict(extra(day(19)))).toMatchObject({ kind: 'valid', clockWarnings: ['answers[Q-1/4]', 'confirmations[c-9]', 'facts[development_stage/3]', 'itemDecisions[d-9]', 'items[i-9]'] });
   });
   it('are a warning when their time cannot be read, and none when it is the seal\'s own moment', () => {
     expect(verdict(extra(null as never)).kind === 'valid' ? (verdict(extra(null as never)) as { clockWarnings: string[] }).clockWarnings : verdict(extra(null as never)))
-      .toEqual(['answers[Q-1/4]', 'facts[development_stage/3]', 'itemDecisions[d-9]', 'items[i-9]']);
+      .toEqual(['answers[Q-1/4]', 'confirmations[c-9]', 'facts[development_stage/3]', 'itemDecisions[d-9]', 'items[i-9]']);
     expect(verdict(extra(day(20)))).toMatchObject({ kind: 'valid', clockWarnings: [] });
   });
   it('of another project or stage are no matter of this seal', () => {
     const r = extra(day(19));
-    const away = { ...r, finding_lines: r.finding_lines.map((x) => (x.id === 'i-9' ? { ...x, projectId: 'another' } : x)), item_decisions: r.item_decisions.map((x) => (x.id === 'd-9' ? { ...x, projectId: 'another' } : x)),
+    const away = { ...r, action_confirmations: r.action_confirmations.map((x) => (x.id === 'c-9' ? { ...x, versionId: 'of-another-project' } : x)), finding_lines: r.finding_lines.map((x) => (x.id === 'i-9' ? { ...x, projectId: 'another' } : x)), item_decisions: r.item_decisions.map((x) => (x.id === 'd-9' ? { ...x, projectId: 'another' } : x)),
       project_facts: r.project_facts.map((x) => (x.number === 3 ? { ...x, projectId: 'another' } : x)), decision_versions: r.decision_versions.map((x) => (x.id === 'Q-1/4' ? { ...x, projectId: 'another' } : x)) };
     expect(verdict(away)).toMatchObject({ kind: 'valid', clockWarnings: [] });
   });
@@ -374,6 +390,9 @@ describe('the formats beside it', () => {
       expect(outcome((m) => { m[k] = [{ id: 'x' }]; }), `${k}: bare`).toBe(k === 'facts' ? 'trusted' : 'mismatch');
     }
     expect(outcome((m) => { (m.answers as Row[])[0]!.kind = 'guess'; })).toBe('mismatch');
+    const action = (m: Row) => ((m.findings as Row[]).find((f) => f.id === 'f-general')!.mitigations as Row[])[0]!;
+    expect(outcome((m) => { delete action(m).confirmations; })).toBe('mismatch');
+    expect(outcome((m) => { action(m).confirmations = [{ id: 'c-1', evidence: [] }]; })).toBe('mismatch');
     expect(outcome((m) => { m.format = FORMAT_V2; })).toBe('mismatch');
   });
   it('a check of the second format reads none of the new tables and columns', () => {
@@ -382,7 +401,7 @@ describe('the formats beside it', () => {
       findings: r.findings.filter((f) => f.id === 'f-area').map((f) => Object.fromEntries(Object.entries(f).filter(([k]) => !/^(type|reported)/.test(k)))),
       mitigation_versions: r.mitigation_versions.map((x) => Object.fromEntries(Object.entries(x).filter(([k]) => !/^(heldBy|askedOn)/.test(k)))),
       decision_versions: r.decision_versions.map((x) => Object.fromEntries(Object.entries(x).filter(([k]) => !/^(answerCode|part)/.test(k)))) } as Row;
-    delete old.item_decisions; delete old.project_facts;
+    delete old.item_decisions; delete old.project_facts; delete old.action_confirmations;
     const p = plan();
     const two: ManifestPlan = { sealId: SEAL, format: FORMAT_V2, questions: p.questions, lines: p.lines,
       ids: { decisionVersions: p.ids.decisionVersions.filter((x) => x !== 'x'), evidence: [], findings: ['f-area'], findingEvents: [], mitigationVersions: ['m-1/1'], acceptedRisks: [] } };

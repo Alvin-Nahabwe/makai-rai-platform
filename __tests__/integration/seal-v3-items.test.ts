@@ -10,6 +10,7 @@ import { loadContent } from '@/lib/content/loader';
 import { liveDecisionRows, readDraftRecord } from '@/lib/data/documents';
 import { loadRecords } from '@/lib/data/findingRecords';
 import { lineStates } from '@/lib/data/oldFindings';
+import { confirmAction } from '@/lib/data/actionConfirmations';
 import { acceptRisk, addMitigation, reopenFinding } from '@/lib/data/findings';
 import { requestDigest } from '@/lib/data/idempotency';
 import { changedSinceSeal } from '@/lib/data/reviews';
@@ -46,6 +47,10 @@ const act = (findingId: string, status: 'planned' | 'done', more: object = {}) =
     closureNote: status === 'done' ? 'It was done.' : null, cancelReason: null, evidenceIds: [], ...more,
   };
   return addMitigation(ctxFor(fx, 'owner'), actor('owner'), { ...b, projectId: p, findingId }, requestDigest(b));
+};
+const confirm = (findingId: string, v: { mitigationId: string; versionNumber: number }, evidenceId: string | null = null) => {
+  const b = { requestId: randomUUID(), versionNumber: v.versionNumber, evidenceId };
+  return confirmAction(ctxFor(fx, 'admin'), actor('admin'), { ...b, projectId: p, findingId, mitigationId: v.mitigationId }, requestDigest(b));
 };
 const raiseByHand = async () => {
   const b = { requestId: randomUUID(), stage: 'pre-processing' as const, title: 'A complaint', description: 'A clinic called.', riskArea: null, questionId: null, decisionVersionId: null };
@@ -122,6 +127,20 @@ describe('a seal of open items says what the application says', () => {
     await say({ 'Q-PP-21': { status: 'partly' } });
     await decide(fx, p, 'Q-PP-21', 'exception', { evidenceId: file.id });
     expect((await seal()).manifest.itemDecisions.map((d) => d.evidence.map((e) => e.id))).toEqual([[file.id]]);
+  });
+  it('an action that waits on somebody, and one that a second person confirmed, with a record that nothing else links', async () => {
+    await release();
+    await say({ 'Q-PP-05': { status: 'not_yet' } });
+    const findingId = (await testDb.finding.findFirstOrThrow({ where: { projectId: p } })).id;
+    await act(findingId, 'planned', { held: { by: 'The ministry', askedOn: '2026-12-01' } });
+    const done = (await act(findingId, 'done')).value;
+    const record = await addEvidence(fx, p, { kind: 'file' });
+    const c = (await confirm(findingId, done, record.id)).value.confirmation!;
+    const s = await seal();
+    const held = s.manifest.findings[0]!.mitigations;
+    expect(held.find((m) => m.mitigationId !== done.mitigationId)).toMatchObject({ heldBy: { d: expect.any(String) }, askedOn: '2026-12-01', confirmations: [] });
+    expect(held.find((m) => m.mitigationId === done.mitigationId)!.confirmations).toEqual([
+      { id: expect.any(String), version: { id: done.id, number: 1 }, by: fx.members.admin.userId, byRole: 'admin', at: c.receivedAt, evidence: [expect.objectContaining({ id: record.id })] }]);
   });
   it('the whole history of an answer: a problem found, looked at again, back, and a decision ended by hand', async () => {
     await release();
@@ -260,6 +279,17 @@ describe('changed since the seal', () => {
     expect(await changedAfter(pre)).toEqual({ questions: [], findings: [findingOf(pre, 'Q-PP-05')] });
     expect(await changedAfter(post)).toEqual({ questions: [], findings: [findingOf(post, 'Q-PO-03')] });
   });
+  it('by a second person who confirms an action', async () => {
+    await release();
+    await say({ 'Q-PP-05': { status: 'not_yet' } });
+    const findingId = (await testDb.finding.findFirstOrThrow({ where: { projectId: p } })).id;
+    const done = (await act(findingId, 'done')).value;
+    const s = await seal();
+    await confirm(findingId, done);
+    expect(await changedAfter(s)).toEqual({ questions: [], findings: [findingId] });
+    expect((await check(s)).kind).toBe('valid');
+    await seal();
+  });
   it('an item that is new to a seal of the second format', async () => {
     await say({ 'Q-PP-04': { status: 'partly' } });
     const s = await sealOnly();
@@ -378,10 +408,12 @@ describe('a question with an item that the running questions no longer hold', ()
   it('a finding whose only question is gone leaves with it', async () => {
     await release();
     await say({ 'Q-PP-04': { status: 'not_yet' }, 'Q-PP-06': { status: 'partly' } });
+    const gone = await testDb.findingLine.findFirstOrThrow({ where: { projectId: p, questionId: 'Q-PP-04' } });
+    await confirm(gone.areaFindingId, (await act(gone.areaFindingId, 'done')).value, (await addEvidence(fx, p, { kind: 'file' })).id);
     const less = without(loadContent('0.0.8-fixture'), 'Q-PP-04');
     const live = liveDecisionRows(await withOrg(ctxFor(fx, 'viewer'), (tx) => readStageRows(tx, p, 'pre-processing')), less);
     const left = await testDb.findingLine.findFirstOrThrow({ where: { projectId: p, questionId: 'Q-PP-06' } });
-    expect(stagePlan(live.rows, { stage: 'pre-processing', content: less }).ids.findings).toEqual([left.areaFindingId]);
+    expect(stagePlan(live.rows, { stage: 'pre-processing', content: less }).ids).toMatchObject({ findings: [left.areaFindingId], confirmations: [], evidence: [] });
   });
   it('an older finding of one question stays, without the number of the answer that is set aside', async () => {
     await publishFixtureContent('0.0.2-fixture');

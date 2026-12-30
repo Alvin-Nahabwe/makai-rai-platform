@@ -29,7 +29,7 @@ function snap(docType: DocumentSnapshot['documentType'], stage: Stage, s: Spec):
     id: 'mv-1', findingId: 'f-1', mitigationId: 'm-1', versionNumber: 1, baseVersionNumber: null, what: s.what, changeNote: null,
     owner: user('Amina N.'), dueDate: '2026-11-10', status: s.status ?? 'done', kind: s.kind, followsControl: null, closureNote: null,
     closureDecisionVersionId: s.kind === 'action' ? null : 'dv-2', cancelReason: null, enteredBy: user('Amina N.'), enteredByRole: 'assessor',
-    findingSeq: 1, receivedAt: '2026-10-30T09:00:00.000Z', evidence: [], erasedFields: [],
+    findingSeq: 1, receivedAt: '2026-10-30T09:00:00.000Z', evidence: [], erasedFields: [], heldBy: null, askedOn: null, confirmation: null,
   };
   const f: FindingView = {
     id: 'f-1', projectId: 'p', stage, source: 'shortfall', questionId: 'Q-PP-01', decisionVersionId: 'dv-1', riskArea: null, title: 'Labels drift',

@@ -244,7 +244,7 @@ export async function listStageReviews(ctx: OrgContext, projectId: string, stage
 }
 
 type IdSet = Awaited<ReturnType<typeof stageSnapshotIds>>;
-const ID_KEYS = ['decisionVersions', 'evidence', 'findings', 'findingEvents', 'mitigationVersions', 'acceptedRisks', 'items', 'itemDecisions'] as const;
+const ID_KEYS = ['decisionVersions', 'evidence', 'findings', 'findingEvents', 'mitigationVersions', 'acceptedRisks', 'items', 'itemDecisions', 'confirmations'] as const;
 /** `newVersions`: the decision versions of the difference that the seal does not hold. */
 type IdDiff = Record<(typeof ID_KEYS)[number], string[]> & { newVersions: string[] };
 
@@ -273,7 +273,7 @@ type IdChange = { changedQuestions: string[]; changedFindings: string[] };
  * ids whose own id, events, current mitigation versions or accepted risk differ, or that gained a line from one of those decision
  * versions (an area finding), each sorted (FR-REV-05). The rows are
  * append-only, so every id a seal or the stage names still has its row; the rows of all the differences are read
- * together, seven statements in all (the versions' lines with the versions). An item counts for its finding; a decision for the finding of its item, the finding it is about, or the question. The answer is keyed as the question is, so no review is paired with another's.
+ * together, eight statements in all (the versions' lines with the versions). An item counts for its finding, and so does a confirmation of an action; a decision for the finding of its item, the finding it is about, or the question. The answer is keyed as the question is, so no review is paired with another's.
  */
 async function idSetChanges(tx: TenantTx, diffs: ReadonlyMap<string, IdDiff>): Promise<Map<string, IdChange>> {
   if (diffs.size === 0) return new Map();
@@ -286,6 +286,7 @@ async function idSetChanges(tx: TenantTx, diffs: ReadonlyMap<string, IdDiff>): P
   const events = new Map((await tx.findingEvent.findMany({ where: { id: { in: all('findingEvents') } }, select: { id: true, findingId: true } })).map((r) => [r.id, r.findingId]));
   const mitigations = new Map((await tx.mitigationVersion.findMany({ where: { id: { in: all('mitigationVersions') } }, select: { id: true, findingId: true } })).map((r) => [r.id, r.findingId]));
   const risks = new Map((await tx.acceptedRisk.findMany({ where: { id: { in: all('acceptedRisks') } }, select: { id: true, findingId: true } })).map((r) => [r.id, r.findingId]));
+  const confirmed = new Map((await tx.actionConfirmation.findMany({ where: { id: { in: all('confirmations') } }, select: { id: true, version: { select: { findingId: true } } } })).map((r) => [r.id, r.version.findingId]));
   const items = new Map((await tx.findingLine.findMany({ where: { id: { in: all('items') } }, select: { id: true, areaFindingId: true } })).map((r) => [r.id, r.areaFindingId]));
   const decided = await tx.itemDecision.findMany({ where: { id: { in: all('itemDecisions') } }, select: { id: true, findingId: true, questionId: true, item: { select: { areaFindingId: true } } } });
   const decidedFinding = new Map(decided.flatMap((r) => { const f = r.item?.areaFindingId ?? r.findingId; return f === null ? [] : [[r.id, f] as const]; }));
@@ -294,7 +295,7 @@ async function idSetChanges(tx: TenantTx, diffs: ReadonlyMap<string, IdDiff>): P
   const of = (ids: readonly string[], m: Map<string, string>) => ids.flatMap((id) => m.get(id) ?? []);
   return new Map([...diffs].map(([reviewId, d]) => [reviewId, {
     changedQuestions: sorted([...of(d.decisionVersions, questions), ...of(d.itemDecisions, decidedQuestion)]),
-    changedFindings: sorted([...d.findings, ...of(d.findingEvents, events), ...of(d.mitigationVersions, mitigations), ...of(d.acceptedRisks, risks), ...of(d.items, items), ...of(d.itemDecisions, decidedFinding),
+    changedFindings: sorted([...d.findings, ...of(d.findingEvents, events), ...of(d.mitigationVersions, mitigations), ...of(d.acceptedRisks, risks), ...of(d.items, items), ...of(d.itemDecisions, decidedFinding), ...of(d.confirmations, confirmed),
       // A version that the seal holds put its line there before the seal.
       ...d.newVersions.flatMap((id) => lineFindings.get(id) ?? [])]),
   }]));

@@ -5,7 +5,7 @@ import { RETRY_KEYED_WRITES } from '../../lib/authz/routeActions';
 import { OUTSIDE_ROLES, type Decider } from '../../types/record';
 import type {
   AcceptRiskRequest, AddMitigationRequest, ChangeRoleRequest, CloseByDecisionRequest, CreateLinkEvidenceRequest,
-  EndDecisionRequest, ExceptionRequest, FindingEventRequest, InviteMemberRequest, IssueDocumentRequest, ItemDecisionRequest, OpenReviewRequest, PreviewDocumentRequest,
+  ConfirmActionRequest, EndDecisionRequest, ExceptionRequest, FindingEventRequest, InviteMemberRequest, IssueDocumentRequest, ItemDecisionRequest, OpenReviewRequest, PreviewDocumentRequest,
   RaiseTeamFindingRequest, ResendInvitationRequest, SaveDecisionBody, SealRequest, UpdateMitigationRequest,
   WithdrawDecisionRequest, WithdrawDocumentRequest,
 } from '../../types/api';
@@ -117,6 +117,12 @@ const CLOSE_BY_DECISION = 'app/api/v1/orgs/[slug]/projects/[id]/findings/[findin
  */
 const itemsBuilt = new WeakMap<OrgFixture, Promise<{ itemId: string; ruleItemId: string; decisionId: string }>>();
 const EXCEPTIONS = 'app/api/v1/orgs/[slug]/projects/[id]/exceptions/route.ts';
+/**
+ * A fixture's mitigation that is marked as done, built only for the route that confirms one, then kept. The viewer owned it and marked it
+ * done, so every role that may confirm is a second person here.
+ */
+const doneMitigations = new WeakMap<OrgFixture, Promise<string>>();
+const CONFIRMATION = 'app/api/v1/orgs/[slug]/projects/[id]/findings/[findingId]/mitigations/[mitigationId]/confirmation/route.ts';
 const DECIDES_ON_ITEMS = [EXCEPTIONS, 'app/api/v1/orgs/[slug]/projects/[id]/item-decisions/route.ts', 'app/api/v1/orgs/[slug]/projects/[id]/item-decisions/[decisionId]/end/route.ts'];
 
 /** The fixture question id: every test naming one runs on the fixture content bundle that holds it. */
@@ -224,12 +230,21 @@ export async function idsOf(fx: OrgFixture, file: string): Promise<Record<string
     }
     items = await pending;
   }
+  let doneMitigation: string | undefined;
+  if (file === CONFIRMATION) {
+    let pending = doneMitigations.get(fx);
+    if (!pending) {
+      pending = addMitigationVersion(fx, o.findingId, { status: 'done', owner: 'viewer', by: 'viewer', dueDate: '2026-12-01' }).then((m) => m.mitigationId);
+      doneMitigations.set(fx, pending);
+    }
+    doneMitigation = await pending;
+  }
   const id = file.startsWith('app/api/admin/users/[id]/') ? fx.members.viewer.userId
     : file.startsWith('app/api/v1/orgs/[slug]/projects/[id]/') ? o.projectId : undefined;
   const bySegment: Record<string, string | undefined> = {
     id,
     questionId: QUESTION_ID,
-    findingId: closable?.findingId ?? o.findingId, mitigationId: o.mitigationId, reviewId: o.reviewId, sealId: o.sealId,
+    findingId: closable?.findingId ?? o.findingId, mitigationId: doneMitigation ?? o.mitigationId, reviewId: o.reviewId, sealId: o.sealId,
     documentId, evidenceId: o.evidenceId, invitationId: o.invitationId,
     userId: fx.members.viewer.userId, orgId: fx.org.id, token: o.invitationToken, decisionId: items?.decisionId,
   };
@@ -281,6 +296,8 @@ const STAGE = 'pre-processing';
 const OUTSIDE: Decider = { kind: 'outside_role', role: OUTSIDE_ROLES[0] };
 /** A body's evidence list: empty, or the one evidence item `body.evidenceId` names (a cross-organisation case sets it). */
 const evidenceIdsOf = (ids: Ids): string[] => (ids['body.evidenceId'] === undefined ? [] : [ids['body.evidenceId']]);
+/** The same for a body that names one record or none. */
+const evidenceIdOf = (ids: Ids): string | null => ids['body.evidenceId'] ?? null;
 const mitigation = (ids: Ids, file: string): Omit<AddMitigationRequest, 'requestId'> => ({
   what: 'Probe action', ownerUserId: need(ids, 'body.ownerUserId', file), dueDate: '2026-12-01', status: 'planned',
   followsControl: null, closureNote: null, cancelReason: null, evidenceIds: evidenceIdsOf(ids),
@@ -308,6 +325,7 @@ const REQUESTS: Record<string, Partial<Record<Method, RequestSpec>>> = {
   [`${P}findings/[findingId]/mitigations/[mitigationId]/route.ts`]: { POST: { body: (ids) => ({
     ...mitigation(ids, `${P}findings/[findingId]/mitigations/[mitigationId]/route.ts`), baseVersionNumber: 1, changeNote: null,
   } satisfies Omit<UpdateMitigationRequest, 'requestId'>) } },
+  [`${P}findings/[findingId]/mitigations/[mitigationId]/confirmation/route.ts`]: { POST: { body: (ids) => ({ versionNumber: 1, evidenceId: evidenceIdOf(ids) } satisfies Omit<ConfirmActionRequest, 'requestId'>) } },
   [`${P}findings/[findingId]/accepted-risks/route.ts`]: { POST: { body: () => ({
     mode: 'accept', acceptedBy: OUTSIDE, reason: 'Probe acceptance reason.', lookAgainOn: null, lookAgainNote: null,
   } satisfies Omit<AcceptRiskRequest, 'requestId'>) } },
@@ -318,12 +336,12 @@ const REQUESTS: Record<string, Partial<Record<Method, RequestSpec>>> = {
   } satisfies Omit<CloseByDecisionRequest, 'requestId'>) } },
   [`${P}item-decisions/route.ts`]: { POST: { body: (ids) => ({
     kind: 'accepted', items: [{ itemId: need(ids, 'body.itemId', `${P}item-decisions/route.ts`), answerNumber: 1 }], reason: 'Probe reason.', decidedBy: OUTSIDE, bearer: 'other_people',
-    lastDay: '2099-12-31', inCharge: 'Head of the clinic', onBehalfOf: 'The patients of the clinic', decidedOn: '2026-10-30', reference: null, evidenceId: null,
+    lastDay: '2099-12-31', inCharge: 'Head of the clinic', onBehalfOf: 'The patients of the clinic', decidedOn: '2026-10-30', reference: null, evidenceId: evidenceIdOf(ids),
   } satisfies Omit<ItemDecisionRequest & { kind: 'accepted' }, 'requestId'>) } },
   [`${P}item-decisions/[decisionId]/end/route.ts`]: { POST: { body: () => ({ reason: 'Probe reason.' } satisfies Omit<EndDecisionRequest, 'requestId'>) } },
   [`${P}exceptions/route.ts`]: { POST: { body: (ids) => ({
     items: [{ itemId: need(ids, 'body.itemId', `${P}exceptions/route.ts`), answerNumber: 1 }], body: 'Research ethics committee', coverage: 'The probe records', covers: 'all',
-    reference: null, decidedOn: '2026-10-30', lastDay: null, noLastDay: true, evidenceId: null,
+    reference: null, decidedOn: '2026-10-30', lastDay: null, noLastDay: true, evidenceId: evidenceIdOf(ids),
   } satisfies Omit<ExceptionRequest, 'requestId'>) } },
   [`${P}reviews/route.ts`]: { POST: { body: () => ({ stage: STAGE, preparedFor: null } satisfies Omit<OpenReviewRequest, 'requestId'>) } },
   // The seal request's body is exactly { requestId, stage }.

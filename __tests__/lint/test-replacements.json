@@ -3178,7 +3178,7 @@
   {
     "kind": "rule",
     "deleted": "__tests__/authz/v060-route-lists.test.ts::NFR-INT-02: RETRY_KEYED_WRITES holds rows 1 to 3, 5 to 13, 16 and 19 with every non-GET method of each, and besides them only rows 21 to 29",
-    "replacedBy": "__tests__/authz/v060-route-lists.test.ts::NFR-INT-02: RETRY_KEYED_WRITES holds rows 1 to 3, 5 to 13, 16 and 19, the seal request (design G2) and the decisions on open items with every non-GET method of each, and besides them only rows 21 to 29",
+    "replacedBy": "__tests__/authz/v060-route-lists.test.ts::NFR-INT-02: RETRY_KEYED_WRITES holds rows 1 to 3, 5 to 13, 16 and 19, the seal request (design G2), the decisions on open items and the confirmation of a mitigation with every non-GET method of each, and besides them only rows 21 to 29",
     "property": "Every retry-keyed write route lists every non-GET method it declares in ROUTE_ACTIONS, and RETRY_KEYED_WRITES holds no route besides the named rows and rows 21 to 29 (NFR-INT-02). Path to outputs (design G2, owner-approved 19 Nov 2026; SRS FR-DOC-09 clause 10) adds one keyed write, the seal request (POST .../reviews/seal-request, review:open), so the allowed set grows by exactly that route: its POST must be keyed, and no other new route may enter the list unnamed.",
     "proof": "One line is added to the case's rows list, `${P}reviews/seal-request/route.ts`, with a comment citing design G2, and the title names the seal request; every other line of the case is unchanged, so each listed row still must hold exactly its non-GET methods and every other entry must be a row 21 to 29. The seal request's replay is proved by __tests__/integration/replay-cases/seal-request.case.ts run by __tests__/integration/retry-keyed-writes.test.ts (replay, changed request, 20 concurrent copies), and its per-stage idempotence by __tests__/integration/seal-request.test.ts 'Review Focus 4: ...'.",
     "task": "path to outputs, Task 13"
@@ -4652,7 +4652,7 @@
     "kind": "rule",
     "changed": "__tests__/authz/v060-route-lists.test.ts::FR-AUTHZ-01 NFR-MNT-01: each row of the contract declares the action its row names",
     "replacedBy": "__tests__/authz/v060-route-lists.test.ts::FR-AUTHZ-01 NFR-MNT-01: each row of the contract declares the action its row names",
-    "property": "The three routes that decide on open items are rows of the table: item-decisions and its end for owners and admins (risk:accept), exceptions for whoever may answer (decision:write).",
+    "property": "The three routes that decide on open items are rows of the table: item-decisions and its end for owners and admins (risk:accept), exceptions for whoever may answer (decision:write). The confirmation of a mitigation is a row too, for everyone but viewers (mitigation:confirm).",
     "proof": "No earlier row changed. The test compares each row with ROUTE_ACTIONS."
   },
   {
@@ -4660,16 +4660,16 @@
     "kind": "rule",
     "changed": "__tests__/authz/v060-route-lists.test.ts::(module)",
     "replacedBy": "__tests__/authz/v060-route-lists.test.ts::NFR-MNT-01 FR-AUTHZ-02: every route of the contract is declared, and every exported method is accounted for",
-    "property": "The list of the contract's route files gains the three routes that decide on open items.",
-    "proof": "Three lines were added and none changed; the named test looks for each file of the list."
+    "property": "The list of the contract's route files gains the three routes that decide on open items and the one that confirms a mitigation.",
+    "proof": "Four lines were added and none changed; the named test looks for each file of the list."
   },
   {
     "task": "step 2, findings by type",
     "kind": "rule",
     "changed": "__tests__/integration/authz-cross-org.test.ts::(module)",
     "replacedBy": "__tests__/integration/authz-cross-org.test.ts::NFR-SEC-02: every id segment of ROUTE_ACTIONS has a cross-organisation object",
-    "property": "A path may name a decision and a body may name an open item. Another organisation's item answers 404, as its finding does.",
-    "proof": "The generated cases of the file now run on the three routes, with the caller's own item and decision as the control."
+    "property": "A path may name a decision and a body may name an open item. Another organisation's item answers 404, as its finding does. A body that names one record (evidenceId) is tried with another organisation's record, as a body with a list of them (evidenceIds) already was.",
+    "proof": "The generated cases of the file now run on the three routes and on the one that confirms a mitigation, with the caller's own item and decision as the control."
   },
   {
     "task": "step 2, findings by type",
@@ -4677,14 +4677,62 @@
     "changed": "__tests__/unit/seal-check-rows.test.ts::(module)",
     "replacedBy": "__tests__/unit/seal-check-rows.test.ts::NFR-MNT-05 (R2-21): SEAL_SOURCE_SQL has one row_to_json query per source table and tombstones, each taking $1",
     "property": "The file's module code builds makrai.seal/1 rows and plans for the cases below; the cases, their rows and their expectations are unchanged.",
-    "proof": "One type changed: rows of the first format need no list for the two tables that only the third reads (item_decisions, project_facts), as they already needed none for finding_lines. __tests__/unit/seal-v3-items.test.ts checks a seal of the second format against rows without those tables."
+    "proof": "One type changed: rows of the first format need no list for the three tables that only the third reads (item_decisions, project_facts, action_confirmations), as they already needed none for finding_lines. __tests__/unit/seal-v3-items.test.ts checks a seal of the second format against rows without those tables."
   },
   {
     "task": "step 2, findings by type",
     "kind": "rule",
     "changed": "__tests__/unit/seal-check-rows.test.ts::NFR-MNT-05 (R2-21): SEAL_SOURCE_SQL has one row_to_json query per source table and tombstones, each taking $1",
     "replacedBy": "__tests__/unit/seal-check-rows.test.ts::NFR-MNT-05 (R2-21): SEAL_SOURCE_SQL has one row_to_json query per source table and tombstones, each taking $1",
-    "property": "SEAL_SOURCE_SQL has exactly one row_to_json query per source table, each taking the organisation as $1, plus tombstones; the source tables gain item_decisions and project_facts, which makrai.seal/3 seals.",
-    "proof": "The case's list gains the two tables; every other assertion is unchanged and covers their queries as well."
+    "property": "SEAL_SOURCE_SQL has exactly one row_to_json query per source table, each taking the organisation as $1, plus tombstones; the source tables gain item_decisions, project_facts and action_confirmations, which makrai.seal/3 seals.",
+    "proof": "The case's list gains the three tables; every other assertion is unchanged and covers their queries as well."
+  },
+  {
+    "task": "step 2, findings by type",
+    "kind": "rule",
+    "changed": "__tests__/authz/matrix-v060.test.ts::(module)",
+    "replacedBy": "__tests__/authz/matrix-v060.test.ts::NFR-SEC-03 FR-AUTHZ-01: every action in GRANTS for every role equals the SRS matrix",
+    "property": "The matrix gains one action: a second person confirms that a mitigation was done (mitigation:confirm), for owners, admins, assessors and reviewers.",
+    "proof": "No earlier row changed. The test compares the whole of GRANTS with the matrix, so the new right is held for each role. That a person cannot confirm their own work is tested in __tests__/integration/action-confirmations.test.ts."
+  },
+  {
+    "task": "step 2, findings by type",
+    "kind": "rule",
+    "changed": "__tests__/authz/v060-grants.test.ts::(module)",
+    "replacedBy": "__tests__/authz/v060-grants.test.ts::FR-AUTHZ-01 (transcription): v1 GRANTS rows equal the SRS matrix",
+    "property": "The transcription of the matrix gains the row mitigation:confirm; the viewer still only reads.",
+    "proof": "One line was added and none changed."
+  },
+  {
+    "task": "step 2, findings by type",
+    "kind": "rule",
+    "deleted": "__tests__/integration/trigger-enumeration.test.ts::design §6.2: lockArea has exactly one production caller, lib/data/areaFindings.ts",
+    "replacedBy": "__tests__/integration/trigger-enumeration.test.ts::design §6.2: lockArea has two production callers, lib/data/areaFindings.ts and the decisions on open items",
+    "property": "The key of an area is taken by the module of area findings and by the one that records decisions on open items, and by nothing else.",
+    "proof": "The list is still read from disk and compared whole. A new case beside it holds that each function that decides on an item takes the area's key before the lock of a finding."
+  },
+  {
+    "task": "step 2, findings by type",
+    "kind": "rule",
+    "deleted": "__tests__/integration/trigger-enumeration.test.ts::design §6.2: lockAreaOfFinding is called only from lib/data/findings.ts, by exactly the four finding actions",
+    "replacedBy": "__tests__/integration/trigger-enumeration.test.ts::design §6.2: lockAreaOfFinding is called only from lib/data/findings.ts, and exactly the four finding actions take an area key",
+    "property": "Every action on a finding takes the key of its area. Work on a mitigation takes it through lockAreasOfOldFinding, which adds the areas of the finding's questions.",
+    "proof": "The four names are unchanged; the search reads both functions."
+  },
+  {
+    "task": "step 2, findings by type",
+    "kind": "rule",
+    "changed": "__tests__/integration/trigger-enumeration.test.ts::design §6.2: each finding action takes the area key, then its finding locks, before its first insert",
+    "replacedBy": "__tests__/integration/trigger-enumeration.test.ts::design §6.2: each finding action takes the area key, then its finding locks, before its first insert",
+    "property": "The order is as it was: the area's key, the finding's lock, the first insert.",
+    "proof": "The position of the key is that of whichever of the two functions the action calls; the self-test beside it is unchanged."
+  },
+  {
+    "task": "step 2, findings by type",
+    "kind": "rule",
+    "deleted": "__tests__/integration/trigger-enumeration.test.ts::ruling T4-R8: lockAreasForDecisionSave has exactly one production caller, lib/data/decisions.ts (the save and the withdrawal)",
+    "replacedBy": "__tests__/integration/trigger-enumeration.test.ts::ruling T4-R8: lockAreasForDecisionSave is called by lib/data/decisions.ts (the save and the withdrawal), and by lib/data/itemWrites.ts for the project form",
+    "property": "The keys of a save are also taken when the project's form answers the personal data question, because that raises or settles items as a save does.",
+    "proof": "The list is still read from disk and compared whole; the count of two in lib/data/decisions.ts is unchanged."
   }
 ]

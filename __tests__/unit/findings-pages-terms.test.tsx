@@ -118,7 +118,8 @@ const user = { userId: 'u1', name: 'Grace A.', formerMember: false };
 const mitigation = (over: Partial<MitigationVersionView> = {}): MitigationVersionView => ({
   id: 'mv1', findingId: 'f1', mitigationId: 'm1', versionNumber: 1, baseVersionNumber: null, what: 'Relabel the data', changeNote: null,
   owner: user, dueDate: '2026-12-01', status: 'planned', kind: 'action', followsControl: null, closureNote: null, closureDecisionVersionId: null,
-  cancelReason: null, enteredBy: user, enteredByRole: 'assessor', findingSeq: 2, receivedAt: '2026-11-15T07:00:00.000Z', evidence: [], erasedFields: [], ...over,
+  cancelReason: null, enteredBy: user, enteredByRole: 'assessor', findingSeq: 2, receivedAt: '2026-11-15T07:00:00.000Z', evidence: [], erasedFields: [],
+  heldBy: null, askedOn: null, confirmation: null, ...over,
 });
 const finding = (over: Partial<FindingPageData> = {}, detail: Partial<FindingPageData['detail']> = {}): FindingPageData => ({
   orgSlug: 'o', orgId: 'org', projectId: 'p', projectName: 'Triage model', archived: false, viewer: { userId: 'u1', name: 'Grace A.' },

@@ -76,7 +76,12 @@ export interface MitigationVersionView {
   closureNote: string | null; closureDecisionVersionId: string | null; cancelReason: string | null;
   enteredBy: UserRef; enteredByRole: OrgRole; findingSeq: number; receivedAt: UtcInstant;
   evidence: EvidenceItemView[]; erasedFields: string[];
+  /** The party outside the team that has to act, and the day it was asked. */
+  heldBy: string | null; askedOn: CalendarDate | null;
+  /** The second person who said that this version was done. */
+  confirmation: ActionConfirmationView | null;
 }
+export interface ActionConfirmationView { by: UserRef; byRole: OrgRole; receivedAt: UtcInstant; evidenceId: string | null }
 export interface AcceptedRiskView {
   id: string; findingId: string; acceptedBy: DeciderView; accepterRole: OrgRole | null;
   reason: string | null; lookAgainNote: string | null; lookAgainOn: CalendarDate | null;
@@ -132,7 +137,11 @@ export interface RaiseTeamFindingRequest {
 export interface AddMitigationRequest {
   requestId: string; what: string; ownerUserId: string; dueDate: CalendarDate; status: MitigationStatus;
   followsControl: string | null; closureNote: string | null; cancelReason: string | null; evidenceIds: string[];
+  /** Who has to act outside the team; null for nobody. Left out, an update keeps what the version before it says. */
+  held?: { by: string; askedOn: CalendarDate | null } | null;
 }
+/** A second person's word that this version of a mitigation was done, with the record that they looked at. */
+export interface ConfirmActionRequest { requestId: string; versionNumber: number; evidenceId: string | null }
 export interface UpdateMitigationRequest extends AddMitigationRequest { baseVersionNumber: number; changeNote: string | null }
 export interface AcceptRiskRequest {
   requestId: string; mode: 'accept' | 'keep_accepted'; acceptedBy: Decider; reason: string;

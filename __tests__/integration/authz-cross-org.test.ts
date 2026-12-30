@@ -48,7 +48,7 @@ function objectIdsOf(file: string, method: Method): string[] {
   const placeholder = Object.fromEntries([...segs, ...BODY_IDS].map((k) => [k, `<${k}>`]));
   const body = validRequestFor(file, method, placeholder).body as Record<string, unknown> | undefined;
   const text = JSON.stringify(body ?? {});
-  return [...segs, ...BODY_IDS.filter((k) => text.includes(`"<${k}>"`)), ...(body && 'evidenceIds' in body ? ['body.evidenceId'] : [])];
+  return [...segs, ...BODY_IDS.filter((k) => text.includes(`"<${k}>"`)), ...(body && ('evidenceIds' in body || 'evidenceId' in body) ? ['body.evidenceId'] : [])];
 }
 
 const NOT_FOUND = { status: 404, code: 'not_found' };

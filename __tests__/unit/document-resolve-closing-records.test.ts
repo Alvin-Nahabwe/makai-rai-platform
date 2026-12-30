@@ -40,7 +40,7 @@ function mitigation(findingId: string, m: M): MitigationVersionView {
     owner: user(m.owner ?? m.by ?? 'Asha Assessor'), dueDate: m.due ?? '2026-11-14', status: m.status ?? 'done', kind, followsControl: null,
     closureNote: null, closureDecisionVersionId: m.closes === undefined ? null : m.closes, cancelReason: null,
     enteredBy: user(m.by ?? 'Asha Assessor'), enteredByRole: 'assessor', findingSeq: m.seq, receivedAt: m.at ?? '2026-11-14T10:00:00.000Z',
-    evidence: [], erasedFields: [],
+    evidence: [], erasedFields: [], heldBy: null, askedOn: null, confirmation: null,
   };
 }
 

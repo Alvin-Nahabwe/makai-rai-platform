@@ -24,6 +24,7 @@ export const MITIGATION_SELECT = {
   id: true, findingId: true, mitigationId: true, versionNumber: true, baseVersionNumber: true, what: true, changeNote: true,
   ownerUserId: true, dueDate: true, status: true, kind: true, followsControl: true, closureNote: true, closureDecisionVersionId: true,
   cancelReason: true, enteredById: true, enteredByRole: true, findingSeq: true, receivedAt: true, evidence: { select: { evidenceId: true } },
+  heldBy: true, askedOn: true, confirmations: { select: { confirmedById: true, confirmedByRole: true, receivedAt: true, evidenceId: true } },
 } satisfies Prisma.MitigationVersionSelect;
 export const RISK_SELECT = {
   id: true, findingId: true, acceptedByUserId: true, acceptedByRole: true, accepterRole: true, reason: true, lookAgainNote: true,

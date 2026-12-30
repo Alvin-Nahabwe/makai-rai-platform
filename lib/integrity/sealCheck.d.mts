@@ -4,7 +4,7 @@ import type { RuleKind } from '../findings/itemState.mjs';
 export declare const SEAL_SOURCE_TABLES: readonly [
   'seals', 'stage_reviews', 'framework_versions', 'decision_versions', 'decision_evidence', 'evidence',
   'findings', 'finding_events', 'mitigation_versions', 'mitigation_evidence', 'accepted_risks', 'finding_lines',
-  'item_decisions', 'project_facts',
+  'item_decisions', 'project_facts', 'action_confirmations',
 ];
 export declare const FORMAT_V1: 'makrai.seal/1';
 export declare const FORMAT_V2: 'makrai.seal/2';
@@ -29,7 +29,7 @@ export type SealedIdSet = {
   decisionVersions: string[]; evidence: string[]; findings: string[]; findingEvents: string[];
   mitigationVersions: string[]; acceptedRisks: string[];
   /** Of `/3` only. `history`: the decision versions named only because a state rests on them; a seal does not show them as answers. */
-  items?: string[]; history?: string[]; itemDecisions?: string[]; facts?: string[];
+  items?: string[]; history?: string[]; itemDecisions?: string[]; facts?: string[]; confirmations?: string[];
 };
 
 /** Each array sorted, no duplicates. */

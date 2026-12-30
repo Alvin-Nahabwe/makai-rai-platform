@@ -1,7 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { assertCan, NotFoundError, withOrg, type OrgContext, type TenantTx } from '@/lib/data/tenant';
 import { assertNoEarlierFindingOpen, lockArea, lockAreasOfOldFinding } from '@/lib/data/areaFindings';
-import { assertEvidenceAttachable } from '@/lib/data/evidenceGuard';
+import { assertEvidenceLinkable } from '@/lib/data/evidenceGuard';
 import { closedConflict, refuseOnItems } from '@/lib/data/findingConflicts';
 import { loadRecords, lockFinding, nextFindingSeq, reopenedAt, type FindingRecord } from '@/lib/data/findingRecords';
 import { derivedRequestId, idempotentWrite } from '@/lib/data/idempotency';
@@ -120,14 +120,6 @@ async function roleOfDecider(tx: TenantTx, d: Decider) {
   const m = await tx.membership.findFirst({ where: { userId: d.userId, status: 'active' }, select: { role: true } });
   if (m === null) throw new ValidationFailed([{ field: 'decidedBy', message: M.decidedBy }]);
   return m.role;
-}
-
-async function linkable(tx: TenantTx, projectId: string, evidenceId: string | null, field = 'evidenceId'): Promise<void> {
-  if (evidenceId === null) return;
-  try { await assertEvidenceAttachable(tx, projectId, [evidenceId]); } catch (e) {
-    if (e instanceof ValidationFailed) throw new ValidationFailed([{ field, message: M.evidenceId }]);
-    throw e;
-  }
 }
 
 /** The days of a decision: it was made, or an exception granted, by today, and holds today at least. `later`: what is said of a day after today. */
@@ -262,7 +254,7 @@ type AcceptRequest = Extract<ItemDecisionRequest, { kind: 'accepted' }>;
 async function checkAcceptance(tx: TenantTx, projectId: string, req: AcceptRequest, reliedOn: ReturnType<typeof relied>, today: CalendarDate): Promise<void> {
   if (req.bearer === 'project' && reliedOn !== null) throw new ValidationFailed([{ field: 'bearer', message: reliedOn === 'in_use' ? M.bearerInUse : M.bearerNoStage }]);
   checkDays(req, today);
-  await linkable(tx, projectId, req.evidenceId);
+  await assertEvidenceLinkable(tx, projectId, req.evidenceId);
 }
 const acceptanceDetails = ({ bearer, lastDay, decidedOn, evidenceId, decidedBy, reason, inCharge, onBehalfOf, reference }: AcceptRequest): Details =>
   ({ kind: 'accepted', bearer, lastDay, decidedOn, evidenceId, decidedBy, texts: { reason, inCharge, onBehalfOf, reference } });
@@ -339,7 +331,7 @@ export async function recordException(ctx: OrgContext, actor: Actor, a: Exceptio
       const { chosen } = await lockItems(tx, projectId, req.items, () => []);
       if (chosen.some((c) => c.item.ruleBehind !== 'exception')) throw new ValidationFailed([{ field: 'kind', message: DECISION_REFUSALS.kindNotForItem }]);
       checkDays(req, eatDate(new Date()), M.grantedOnLater);
-      await linkable(tx, projectId, req.evidenceId);
+      await assertEvidenceLinkable(tx, projectId, req.evidenceId);
       return insertForEach(tx, ctx, actor, chosen, exceptionDetails(req), { requestId: req.requestId, digest });
     },
   });
@@ -404,7 +396,7 @@ export type WithAnswer = { exception?: ExceptionBoxes; standing?: { decisionId: 
 /** The checks of an exception that comes with an answer, before anything is stored. */
 export async function checkExceptionOfAnswer(tx: TenantTx, projectId: string, x: ExceptionBoxes): Promise<void> {
   checkDays(x, eatDate(new Date()), M.grantedOnLater, 'exception.');
-  await linkable(tx, projectId, x.evidenceId, 'exception.evidenceId');
+  await assertEvidenceLinkable(tx, projectId, x.evidenceId, 'exception.evidenceId');
 }
 
 /**

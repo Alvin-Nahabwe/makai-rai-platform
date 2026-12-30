@@ -13,7 +13,7 @@ type Row = Readonly<Record<string, unknown>>;
 /** The tables `stagePlan` reads: every other table of `SealSourceRows` is not looked at by the plan. */
 export type StagePlanRows = Pick<SealSourceRows,
   'decision_versions' | 'decision_evidence' | 'findings' | 'finding_events' | 'mitigation_versions' | 'mitigation_evidence' | 'accepted_risks'
-  | 'finding_lines' | 'item_decisions' | 'project_facts' | 'framework_versions'>;
+  | 'finding_lines' | 'item_decisions' | 'project_facts' | 'action_confirmations' | 'framework_versions'>;
 
 /**
  * Every row a seal of the stage is built from, every table key present and `seals` empty (the builder appends
@@ -74,7 +74,7 @@ export function sealFormatFor(content: LoadedContent, hasItems = false): typeof 
  * What a seal of the stage names (SRS 5.4; 5.3 items 2 and 11), from the
  * stage's rows and the content current at sealing. It reads ids, `questionId`, `versionNumber`, `status`, `scopeAnswer`,
  * `findingId`, `mitigationId`, `findingSeq`, the link columns, a line's `areaFindingId`, `decisionVersionId`, `type` and `kind`, what a
- * decision on an item names, and a fact's name and number, never free text.
+ * decision on an item names, and a fact's name and number, and which version a confirmation is of, never free text.
  *
  * - questions: the content's questions of the stage, sorted; one whose gate's current scope answer makes
  *   `questionApplies` false is derived from that gate version;
@@ -207,6 +207,10 @@ function itemPlan(rows: StagePlanRows, a: { items: readonly Row[]; versions: rea
   // Every stage and archiving, because a decision can rest on an earlier one; of the other two facts only the latest counts.
   const last = latestBy(rows.project_facts, (r) => str(r, 'fact'), 'number');
   const facts = rows.project_facts.filter((r) => ['development_stage', 'archived'].includes(str(r, 'fact')) || last.get(str(r, 'fact')) === r);
+  // A version of an action that belongs to a finding of the plan; `withoutQuestions` can have taken the finding out.
+  const findings = new Set(rows.findings.filter((r) => str(r, 'stage') === a.stage).map((r) => str(r, 'id')));
+  const versions = new Set(rows.mitigation_versions.filter((r) => findings.has(str(r, 'findingId'))).map((r) => str(r, 'id')));
+  const confirmations = rows.action_confirmations.filter((r) => versions.has(str(r, 'versionId')));
   return {
     items: a.items.map((i) => {
       const condition = a.content.questions.get(str(i, 'questionId'))?.condition;
@@ -216,7 +220,7 @@ function itemPlan(rows: StagePlanRows, a: { items: readonly Row[]; versions: rea
       return { id: str(i, 'id'), gate: gate === undefined ? null : str(gate, 'id') };
     }).sort((x, y) => (x.id < y.id ? -1 : 1)),
     answers,
-    evidence: decisions.flatMap((r) => text(r, 'evidenceId')),
+    evidence: [...decisions, ...confirmations].flatMap((r) => text(r, 'evidenceId')),
     ids: {
       items: sorted(a.items.map((i) => str(i, 'id'))),
       history: sorted([...answers.map((x) => x.id), ...decisions.flatMap((r) => text(r, 'answerVersionId')),
@@ -224,6 +228,7 @@ function itemPlan(rows: StagePlanRows, a: { items: readonly Row[]; versions: rea
         ...rows.findings.filter((r) => str(r, 'stage') === a.stage && r.source === 'shortfall').flatMap((r) => text(r, 'decisionVersionId')).filter((id) => byId.has(id))]),
       itemDecisions: sorted(decisions.map((r) => str(r, 'id'))),
       facts: sorted(facts.map((r) => str(r, 'id'))),
+      confirmations: sorted(confirmations.map((r) => str(r, 'id'))),
     },
   };
 }
