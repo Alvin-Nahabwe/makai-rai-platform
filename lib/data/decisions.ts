@@ -6,7 +6,7 @@ import type {
 } from '@/types/record';
 import type { LoadedContent } from '@/types/content';
 import type {
-  ContentRef, DecisionVersionView, EvidenceItemView, SaveDecisionRequest, UserRef, WithdrawDecisionRequest,
+  ContentRef, DecisionVersionView, EvidenceItemView, ExceptionBoxes, ItemDecisionView, SaveDecisionRequest, UserRef, WithdrawDecisionRequest,
 } from '@/types/api';
 import { AppError, ConflictError, ValidationFailed } from '@/lib/http/errors';
 import { assertProjectWritable, assertProjectWritableAlone } from '@/lib/data/projectGuard';
@@ -14,10 +14,12 @@ import { assertEvidenceAttachable } from '@/lib/data/evidenceGuard';
 import { erasedMark, erasureDates, evidenceViews, memberHistory, userRefs, userRefsFrom } from '@/lib/data/views';
 import { lookupUserNames } from '@/lib/data/identity';
 import { contentRefById, resolveRunningContentVersion } from '@/lib/data/framework';
+import { DECISION_FIELDS_COPY } from '@/lib/findings/decisionCopy';
 import { assertHeldWhole } from '@/lib/data/lostParts';
 import { idempotentWrite } from '@/lib/data/idempotency';
 import { isUniqueViolation, uniqueViolationIndex } from '@/lib/data/pgErrors';
 import { onShortfallSaved, type RaisedFinding } from '@/lib/data/findings';
+import { checkExceptionOfAnswer, decideWithAnswer, logDecisions } from '@/lib/data/itemDecisions';
 import { needsOwnerToSwitchOff, raiseItem } from '@/lib/data/itemWrites';
 import { usesTypedFindings } from '@/lib/content/typedFindings';
 import { lockAreasForDecisionSave } from '@/lib/data/areaFindings';
@@ -42,9 +44,9 @@ import { logSecurityEvent } from '@/lib/security-logger';
 const VERSION_INDEX = 'decision_versions_orgId_projectId_questionId_versionNumber_key';
 
 /** The order fields are reported in: the request's own order, so a summary lists them as the form does. */
-const FIELD_ORDER = ['questionId', 'stage', 'status', 'scopeAnswer', 'optionsInPlace', 'reasonCode', 'reason', 'parts', 'decidedBy', 'declaredDate', 'evidenceIds'];
+const FIELD_ORDER = ['questionId', 'stage', 'status', 'scopeAnswer', 'optionsInPlace', 'reasonCode', 'reason', 'parts', 'standing', 'exception', 'decidedBy', 'declaredDate', 'evidenceIds'];
 /** `parts.result` stands where `parts` does; the parts keep the order `parseParts` gave them, because the sort is stable. */
-const placeOf = (field: string) => FIELD_ORDER.indexOf(field.startsWith('parts.') ? 'parts' : field);
+const placeOf = (field: string) => FIELD_ORDER.indexOf(field.split('.')[0]);
 const byField = (a: FieldError, b: FieldError) => placeOf(a.field) - placeOf(b.field);
 
 // ─── Rows and views ──────────────────────────────────────────────────────────────────────────────
@@ -53,7 +55,7 @@ const byField = (a: FieldError, b: FieldError) => placeOf(a.field) - placeOf(b.f
 const COLUMN_SELECT = {
   id: true, orgId: true, projectId: true, stage: true, questionId: true, contentVersionId: true, versionNumber: true,
   baseVersionNumber: true, status: true, scopeAnswer: true, optionsInPlace: true, reasonCode: true, reason: true, reasonSalt: true,
-  partCodes: true, partTexts: true, partTextsSalt: true,
+  partCodes: true, partTexts: true, partTextsSalt: true, answerCode: true,
   decidedByUserId: true, decidedByRole: true, declaredOn: true, declaredPrecision: true, withdrawalCode: true, enteredById: true,
   enteredByRole: true, receivedAt: true, requestId: true, requestDigest: true,
 } satisfies Prisma.DecisionVersionSelect;
@@ -71,7 +73,7 @@ function toColumns(r: SelectedColumns): VersionColumns {
     stage: r.stage as Stage, status: r.status as StoredDecisionStatus | null, scopeAnswer: r.scopeAnswer as ScopeAnswer | null,
     decidedByRole: r.decidedByRole as OutsideRole | null, declaredPrecision: r.declaredPrecision as DeclaredPrecision | null,
     // The column's check holds it to an object of texts, and only a checked save writes one.
-    withdrawalCode: r.withdrawalCode as WithdrawalCode | null, partCodes: r.partCodes as PartCodes | null,
+    withdrawalCode: r.withdrawalCode as WithdrawalCode | null, partCodes: r.partCodes as PartCodes | null, answerCode: r.answerCode as 'waived' | null,
   };
 }
 
@@ -184,7 +186,7 @@ function assembleView(r: DecisionVersionRow, parts: {
     baseVersionNumber: r.baseVersionNumber, content, status: r.status,
     scopeAnswer: r.scopeAnswer, optionsInPlace: [...r.optionsInPlace], reasonCode: r.reasonCode as ReasonCode | null, reason: r.reason,
     reasonErased: erasedMark(e, 'reason'),
-    parts: storedParts(r), partTextsErased: erasedMark(e, 'partTexts'),
+    parts: storedParts(r), partTextsErased: erasedMark(e, 'partTexts'), ...(r.answerCode === 'waived' && { waived: true as const }),
     decidedBy: r.decidedByUserId !== null ? { kind: 'member', user: person(r.decidedByUserId) }
       : r.decidedByRole !== null ? { kind: 'outside_role', role: r.decidedByRole } : null,
     declaredDate: declaredDateOf(r.declaredOn, r.declaredPrecision), declaredPrecision: r.declaredPrecision,
@@ -272,8 +274,14 @@ async function checkSave(
     errors.push(...validateDecisionFields({
       questionType: question.type, options: question.options ?? [], reasonCodes: loaded.reasonCodes,
       status: a.status, scopeAnswer: a.scopeAnswer, optionsInPlace: a.optionsInPlace, reasonCode: a.reasonCode, reason: a.reason,
-      decidedBy: a.decidedBy, declaredDate: a.declaredDate,
+      decidedBy: a.decidedBy, declaredDate: a.declaredDate, waived: a.waived,
     }, utcPlus14Date(await dbNow(tx))));
+    if (a.waived === true && (question.waived === undefined || a.status !== 'not_yet')) errors.push({ field: 'status', message: DECISION_FIELDS_COPY.waived });
+    if (a.waived === true && a.exception === undefined) errors.push({ field: 'exception', message: DECISION_FIELDS_COPY.body });
+    if (a.exception !== undefined) {
+      if (question.ruleBehind !== 'exception' || (a.status !== 'partly' && a.status !== 'not_yet')) errors.push({ field: 'exception', message: DECISION_FIELDS_COPY.exception });
+      else await intoErrors(errors, () => checkExceptionOfAnswer(tx, a.projectId, a.exception as ExceptionBoxes));
+    }
     const parsed = parseParts(a.parts, question, a.status);
     if ('errors' in parsed) errors.push(...parsed.errors);
     else parts = 'absent' in parsed ? 'absent' : parsed.parts;
@@ -287,18 +295,23 @@ async function checkSave(
   if (new Set(a.evidenceIds).size !== a.evidenceIds.length) {
     errors.push({ field: 'evidenceIds', message: REQUEST_MESSAGES.evidenceIds });
   } else {
-    try {
-      await assertEvidenceAttachable(tx, a.projectId, a.evidenceIds);
-    } catch (e) {
-      // Only the guard's own refusal is merged, so its field joins the others in one answer; anything else, and a
-      // refusal that names no field (which would otherwise merge as no error and attach what the guard refused), propagates.
-      const fields = e instanceof ValidationFailed ? e.extra?.fields : undefined;
-      if (fields === undefined || fields.length === 0) throw e;
-      errors.push(...fields);
-    }
+    await intoErrors(errors, () => assertEvidenceAttachable(tx, a.projectId, a.evidenceIds));
   }
   if (errors.length > 0) throw new ValidationFailed(errors.sort(byField));
   return { content, history, parts };
+}
+
+/** Runs a guard and adds the fields that it refuses to `errors`, so they join the others in one answer. */
+async function intoErrors(errors: FieldError[], guard: () => Promise<void>): Promise<void> {
+  try {
+    await guard();
+  } catch (e) {
+    // Only the guard's own refusal is merged; anything else, and a refusal that names no field (which would otherwise merge as no
+    // error and store what the guard refused), propagates.
+    const fields = e instanceof ValidationFailed ? e.extra?.fields : undefined;
+    if (fields === undefined || fields.length === 0) throw e;
+    errors.push(...fields);
+  }
 }
 
 const sameSet = (x: readonly string[], y: readonly string[]) => x.length === y.length && [...x].sort().join('\u0000') === [...y].sort().join('\u0000');
@@ -309,7 +322,9 @@ const sameSet = (x: readonly string[], y: readonly string[]) => x.length === y.l
  */
 async function repeats(tx: TenantTx, cur: VersionColumns, a: SaveDecisionRequest, parts: AnswerParts | null, contentVersionId: string): Promise<boolean> {
   const decider = a.decidedBy.kind === 'member' ? { user: a.decidedBy.userId, role: null } : { user: null, role: a.decidedBy.role };
-  const othersRepeat = cur.status === a.status && cur.scopeAnswer === a.scopeAnswer && sameSet(cur.optionsInPlace, a.optionsInPlace)
+  // An exception, or a reply that ends a decision, is something new even beside the same answer.
+  if (a.exception !== undefined || a.standing !== undefined) return false;
+  const othersRepeat = cur.status === a.status && (cur.answerCode === 'waived') === (a.waived === true) && cur.scopeAnswer === a.scopeAnswer && sameSet(cur.optionsInPlace, a.optionsInPlace)
     && cur.reasonCode === a.reasonCode && cur.reason === storedReason(a.reason)
     && canonicalJson(cur.partCodes) === canonicalJson(parts === null ? null : parts.codes) && cur.partTexts === (parts === null ? null : partTextsJson(parts.texts))
     && cur.decidedByUserId === decider.user && cur.decidedByRole === decider.role
@@ -333,9 +348,11 @@ export async function saveDecision(
   assertCan(ctx, 'decision:write');
   // What the attempt raised; read only when the outcome is a write, not a replay.
   let finding: RaisedFinding | null = null;
+  let decided: ItemDecisionView[] = [];
   const outcome = await writeVersion(ctx, a, {
     requestId: a.requestId, digest, actorUserId: actor.userId,
     write: async (tx) => {
+      decided = [];
       // The project row first, before any other lock: alone for the question that switches others off, shared for the rest.
       // One or the other, never both: shared and then alone, two such saves would wait for each other.
       if (switchesOthersOff(a.questionId)) await assertProjectWritableAlone(tx, a.projectId);
@@ -367,7 +384,7 @@ export async function saveDecision(
           orgId: ctx.orgId, projectId: a.projectId, stage: a.stage, questionId: a.questionId,
           contentVersionId: content.contentVersionId, versionNumber: (current?.versionNumber ?? 0) + 1,
           baseVersionNumber: a.baseVersionNumber, status: a.status, scopeAnswer: a.scopeAnswer, optionsInPlace: a.optionsInPlace,
-          reasonCode: a.reasonCode, reason: storedReason(a.reason),
+          reasonCode: a.reasonCode, reason: storedReason(a.reason), answerCode: a.waived === true ? 'waived' : null,
           partCodes: parts === null ? Prisma.DbNull : parts.codes, partTexts: parts === null ? null : partTextsJson(parts.texts),
           decidedByUserId: a.decidedBy.kind === 'member' ? a.decidedBy.userId : null,
           decidedByRole: a.decidedBy.kind === 'outside_role' ? a.decidedBy.role : null,
@@ -388,6 +405,8 @@ export async function saveDecision(
       if (typed) {
         const raised = await raiseItem(tx, ctx, row, request, loaded, new Date());
         finding = raised === null ? null : { source: 'item', findingId: raised.findingId, lineId: raised.lineId, createdArea: raised.createdFinding };
+        // An item that was on the list before this answer may be under a decision; one that it raised is not.
+        if (a.exception !== undefined || (raised === null && a.status !== null)) decided = await decideWithAnswer(tx, ctx, actor, row, a, request);
       } else {
         finding = await onShortfallSaved(tx, ctx, {
           id: row.id, projectId: row.projectId, stage: row.stage, questionId: row.questionId, status: row.status, enteredById: row.enteredById,
@@ -398,6 +417,7 @@ export async function saveDecision(
   });
   if (!outcome.replayed) {
     logVersion('DECISION_SAVED', ctx, actor, outcome.value);
+    logDecisions(ctx, actor, decided);
     // Assigned inside the write callback, which TypeScript's narrowing does not follow, so the type is restated.
     const raised = finding as RaisedFinding | null;
     if (raised !== null) logRaised(ctx, actor, a.projectId, outcome.value.id, raised);

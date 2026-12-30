@@ -2,6 +2,8 @@ import { ValidationFailed } from '@/lib/http/errors';
 import { isRequestId } from '@/lib/data/idempotency';
 import { REQUEST_MESSAGES, M11, WITHDRAWAL_CODES } from '@/lib/decision/copy';
 import { reasonFieldError, SCOPES, STATUSES } from '@/lib/decision/rules';
+import { DECISION_FIELDS_COPY } from '@/lib/findings/decisionCopy';
+import { parseExceptionBoxes } from '@/lib/findings/itemDecisionRules';
 import { STAGES, type AnswerParts, type Decider, type DecisionStatus, type FieldError, type ReasonCode, type ScopeAnswer, type Stage, type WithdrawalCode } from '@/types/record';
 import type { SaveDecisionBody, WithdrawDecisionRequest } from '@/types/api';
 
@@ -61,6 +63,13 @@ function decider(d: Decider): Decider {
   return d.kind === 'member' ? { kind: 'member', userId: d.userId } : { kind: 'outside_role', role: d.role };
 }
 
+/** The reply to the question that an answer under a standing decision asks: the decision it is about, and one of three words. */
+function isStanding(v: unknown): v is NonNullable<SaveDecisionBody['standing']> {
+  if (typeof v !== 'object' || v === null || Array.isArray(v)) return false;
+  const s = v as Json;
+  return isString(s.decisionId) && s.decisionId !== '' && (s.reply === 'yes' || s.reply === 'no' || s.reply === 'not_sure');
+}
+
 export function parseSaveDecisionRequest(json: unknown): SaveDecisionBody {
   const b = asObject(json);
   const errors: FieldError[] = [];
@@ -86,6 +95,10 @@ export function parseSaveDecisionRequest(json: unknown): SaveDecisionBody {
   // Evidence only: a bound before the service builds a query over the ids. optionsInPlace needs none here: in
   // validateDecisionFields it must be distinct options of the question, so the question's list bounds it.
   if (isStringArray(b.evidenceIds) && b.evidenceIds.length > EVIDENCE_MAX) errors.push({ field: 'evidenceIds', message: REQUEST_MESSAGES.evidenceTooMany });
+  check(b.waived === undefined || b.waived === true, 'status', M11.status);
+  const exception = b.exception === undefined ? undefined : parseExceptionBoxes(b.exception);
+  errors.push(...(exception?.errors ?? []));
+  check(b.standing === undefined || isStanding(b.standing), 'standing', DECISION_FIELDS_COPY.standingMoved);
   if (errors.length > 0) throw new ValidationFailed(errors);
   return {
     requestId: b.requestId as string, stage: b.stage as Stage, questionId: b.questionId as string,
@@ -96,6 +109,8 @@ export function parseSaveDecisionRequest(json: unknown): SaveDecisionBody {
     declaredDate: b.declaredDate as string, evidenceIds: [...(b.evidenceIds as string[])], contentSemver: b.contentSemver as string,
     // Left out when it was not sent: a null in its place would change the digest, and a retry would read as another request.
     ...(b.parts !== undefined && { parts: { codes: { ...(b.parts as AnswerParts).codes }, texts: { ...(b.parts as AnswerParts).texts } } }),
+    ...(b.waived === true && { waived: true as const }), ...(exception !== undefined && { exception: exception.value }),
+    ...(isStanding(b.standing) && { standing: { decisionId: b.standing.decisionId, reply: b.standing.reply } }),
   };
 }
 

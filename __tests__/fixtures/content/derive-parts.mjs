@@ -12,7 +12,7 @@
 //   0.0.8-fixture  raises items by type: every question has its kind, its due point and its sentences; three questions have a rule
 //                  behind them that a body can waive, Q-PP-13 with the fifth answer, and Q-PO-22 one that nobody can.
 //   0.0.9-fixture  what a later version may change of that: Q-PO-03 is a record now, Q-PP-14 has no rule behind it, Q-PP-20 is in
-//                  another risk area.
+//                  another risk area, and an examination (Q-IP-14), a safeguard (Q-PO-17) and a rule (Q-PO-22) are general.
 //
 // Each has document field maps of its own, made from the frozen ones of `data/fieldmaps/`: 0.0.4 the same, 0.0.5 and later with a field
 // that prints one part (MC-20), a typed field of their own (MC-90), another label on a typed field (MC-12), one typed field fewer (MC-08)
@@ -116,7 +116,7 @@ const PARTS_8 = {
   'Q-PP-21': { ...safeguard([IN_PLACE, BASIS]), ruleBehind: 'exception' },
   'Q-PO-22': { ...kindOnly('duty'), ruleBehind: 'no_exception' },
 };
-const PARTS_9 = { ...PARTS_8, 'Q-PO-03': kindOnly('record'), 'Q-PP-14': safeguard([IN_PLACE, BASIS]) };
+const PARTS_9 = { ...PARTS_8, 'Q-PO-03': kindOnly('record'), 'Q-PP-14': safeguard([IN_PLACE, BASIS]), ...each(['Q-IP-14', 'Q-PO-17', 'Q-PO-22'], {}) };
 const NEW_QUESTION = { after: 'Q-IP-24', id: 'Q-IP-25', text: 'Have you tested the model on data from a site that gave no training data?' };
 const VERSIONS = [
   { version: '0.0.4-fixture', parts: PARTS_4 },

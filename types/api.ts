@@ -1,4 +1,4 @@
-import type { ItemState, ItemType } from '@/lib/findings/itemState';
+import type { ItemState, ItemStateName, ItemType, RuleDecision } from '@/lib/findings/itemState';
 import type { OrgRole } from '@prisma/client';
 import type {
   Stage, StoredDecisionStatus, DecisionStatus, ScopeAnswer, WithdrawalCode, OutsideRole, Decider,
@@ -30,6 +30,8 @@ export interface DecisionVersionView {
   reason: string | null; reasonErased: ErasedMark | null;
   /** Null for an answer without parts: "Not yet", "Does not apply", a withdrawal, a question that had none when it was answered. */
   parts: AnswerParts | null; partTextsErased: ErasedMark | null; decidedBy: DeciderView | null;
+  /** The answer said that a body with the authority waived it. `status` is then "Not yet". */
+  waived?: true;
   declaredDate: DeclaredDate | null; declaredPrecision: DeclaredPrecision | null;
   withdrawalCode: WithdrawalCode | null; enteredBy: UserRef; enteredByRole: OrgRole;
   receivedAt: UtcInstant; evidence: EvidenceItemView[];
@@ -41,6 +43,15 @@ export interface SaveDecisionRequest {
   evidenceIds: string[];
   /** Sent by a page whose question has parts, even when none is filled. Not sent: the key is absent, never null. */
   parts?: AnswerParts;
+  /** The answer "No, a body with the authority waived it", where the question has one. It is stored as "Not yet" and comes with its `exception`. */
+  waived?: true;
+  /** An exception recorded with the answer, on a question whose rule a body can waive. */
+  exception?: ExceptionBoxes;
+  /**
+   * The reply to the one question that an answer under a standing decision asks: for an accepted problem "Is it worse than what was accepted?",
+   * under an exception "Does the exception cover everything still missing?". It names the decision that the person saw.
+   */
+  standing?: { decisionId: string; reply: 'yes' | 'no' | 'not_sure' };
 }
 /**
  * A save as a page sends it: with the content version whose question the person had on screen. The server refuses any other than
@@ -99,6 +110,7 @@ export interface FindingDetailView extends FindingView {
   events: FindingEventView[];
   seals: SealRef[];
 }
+export type ItemDecisionKind = RuleDecision['kind'];
 /** `ApiErrorBody.current` of 409 `finding_not_open` (7.4.4). */
 export interface FindingClosedConflict { state: FindingState; by: UserRef; at: UtcInstant }
 export interface RaiseTeamFindingRequest {
@@ -114,6 +126,41 @@ export interface AcceptRiskRequest {
   requestId: string; mode: 'accept' | 'keep_accepted'; acceptedBy: Decider; reason: string;
   lookAgainOn: CalendarDate | null; lookAgainNote: string | null;
 }
+/** An open item that a decision is about, with the number of the answer that the person had on screen. */
+export interface ItemSeen { itemId: string; answerNumber: number }
+export type DecisionBearer = 'project' | 'other_people';
+export type ExceptionCovers = 'all' | 'part' | 'not_sure';
+/** What a team records of an exception or waiver that a body with the authority gave. It has a last day, or the person says that it has none. */
+export interface ExceptionBoxes {
+  body: string; coverage: string; covers: ExceptionCovers; reference: string | null; decidedOn: CalendarDate; lastDay: CalendarDate | null; noLastDay: boolean; evidenceId: string | null;
+}
+type Decided = { requestId: string; reason: string; decidedBy: Decider };
+/** The body of POST .../item-decisions. */
+export type ItemDecisionRequest =
+  | Decided & {
+    kind: 'accepted'; items: ItemSeen[]; bearer: DecisionBearer; lastDay: CalendarDate;
+    /** Of the person in charge, where other people bear the consequence: their role, on whose behalf they decided, and when. */
+    inCharge: string | null; onBehalfOf: string | null; decidedOn: CalendarDate | null; reference: string | null; evidenceId: string | null;
+  }
+  | Decided & { kind: 'not_examining'; items: ItemSeen[]; goOnWithout: string; bringBack: string; lastDay: CalendarDate | null }
+  | Decided & { kind: 'no_longer_applies'; items: ItemSeen[]; code: 'not_done_any_more' | 'recorded_by_mistake' }
+  | Decided & { kind: 'cannot_establish'; questionId: string; answerNumber: number | null; leavesOpen: string; lookAgainOn: CalendarDate; goOn: 'gap_stated' | 'replace' | 'retire' | null };
+/** The body of POST .../exceptions. */
+export type ExceptionRequest = ExceptionBoxes & { requestId: string; items: ItemSeen[] };
+/** The body of POST .../item-decisions/[decisionId]/end. */
+export interface EndDecisionRequest { requestId: string; reason: string }
+/** One decision as it is stored. `texts` null: none was typed, or it was erased. */
+export interface ItemDecisionView {
+  id: string; projectId: string; stage: Stage; questionId: string | null; itemId: string | null; findingId: string | null; number: number;
+  kind: ItemDecisionKind; code: string | null; endsDecisionId: string | null; bearer: DecisionBearer | null; covers: ExceptionCovers | null; goOn: string | null;
+  decidedBy: DeciderView | null; deciderRole: OrgRole | null; decidedOn: CalendarDate | null; lastDay: CalendarDate | null; lookAgainOn: CalendarDate | null;
+  texts: Record<string, string> | null; textsErased: ErasedMark | null; evidence: EvidenceItemView | null;
+  enteredBy: UserRef; enteredByRole: OrgRole; receivedAt: UtcInstant;
+}
+/** `ApiErrorBody.current` of 409 `item_over`: what became of the item. Of 409 `answer_moved`: the question's latest answer. */
+export interface ItemOverConflict { itemId: string; state: ItemStateName }
+export interface AnswerMovedConflict { questionId: string; answerNumber: number }
+
 export interface FindingEventRequest { requestId: string; reason: string; eventCode: string | null }
 /** One line of an area finding as the person saw it: its question and that question's current decision version (close-by-decision). */
 export interface AreaLineRef { questionId: string; decisionVersionId: string }

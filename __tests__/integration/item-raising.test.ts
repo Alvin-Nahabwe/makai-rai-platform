@@ -85,6 +85,17 @@ describe('where an item stands', () => {
   });
 });
 
+it('lets the personal data questions fall away with "No" from whoever may answer, a rule behind them or not', async () => {
+  // The one case where a rule-bound question leaves the list without an owner or admin: the project says that it uses no personal data.
+  const p = await addProject(fx);
+  await gate(fx, p.id, 'yes', 'assessor');
+  await answer(fx, p.id, 'Q-PP-13', { status: 'not_yet' }, { by: 'assessor' });
+  await gate(fx, p.id, 'no', 'assessor');
+  expect(await onList(fx, p.id)).toEqual({});
+  await gate(fx, p.id, 'yes', 'assessor');
+  expect(await onList(fx, p.id)).toEqual({ required: 'open' });
+});
+
 describe('two people at once', () => {
   it('lets one of two saves of a question through, with one item', async () => {
     const p = await addProject(fx);

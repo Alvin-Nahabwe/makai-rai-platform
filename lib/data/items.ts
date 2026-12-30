@@ -19,7 +19,7 @@ export type ItemRow = RuleItem & {
   semver: string;
 };
 /** An answer to a question that has an item, or that was asked for by name. */
-export type ItemAnswer = RuleAnswer & { id: string; projectId: string; questionId: string };
+export type ItemAnswer = RuleAnswer & { id: string; projectId: string; questionId: string; semver: string };
 /** A decision on an item, and the rows that ended one. Its typed texts are not among the inputs: no state reads them. */
 export type ItemDecision = RuleDecision & { projectId: string; questionId: string; code: string | null; lastDay: string | null; enteredById: string };
 /** What a project's form says today, and since when the project is archived. */
@@ -91,10 +91,10 @@ export async function readItemInputs(tx: TenantTx, filter: ItemFilter = {}): Pro
   const scopeOf = new Map(gates.map((g) => [g.projectId, g.scopeAnswer]));
   return {
     readAt, items: rows,
-    answers: answers.map(({ semver, ...a }): ItemAnswer => {
+    answers: answers.map((a): ItemAnswer => {
       // The gate has no status and no item; it is never read here.
       if (a.status === null) throw new FindingIntegrityError(`items: answer ${a.id} of ${a.questionId} has no status`);
-      return { ...a, status: a.status, result: a.result as RuleAnswer['result'], at: iso(a.at), kind: kindOfAnswer(a, semver, kindOfRaising.get(a.id)) };
+      return { ...a, status: a.status, result: a.result as RuleAnswer['result'], at: iso(a.at), kind: kindOfAnswer(a, a.semver, kindOfRaising.get(a.id)) };
     }),
     decisions: decisions.map((d): ItemDecision => {
       if (d.itemId === null || d.questionId === null || d.answerVersion === null) throw new FindingIntegrityError(`items: decision ${d.id} names no answer`);

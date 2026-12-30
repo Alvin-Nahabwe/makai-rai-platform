@@ -39,6 +39,8 @@ export type SecurityEvent =
   | 'FINDING_LINE_ADDED'
   | 'FINDING_CLOSED'
   | 'RISK_ACCEPTED'
+  // A decision on an open item, or on a question that cannot be established.
+  | 'ITEM_DECIDED'
   | 'SEAL_CREATED'
   | 'SEAL_CHECK_FAILED'
   | 'DOCUMENT_ISSUED'

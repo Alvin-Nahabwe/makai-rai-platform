@@ -3178,7 +3178,7 @@
   {
     "kind": "rule",
     "deleted": "__tests__/authz/v060-route-lists.test.ts::NFR-INT-02: RETRY_KEYED_WRITES holds rows 1 to 3, 5 to 13, 16 and 19 with every non-GET method of each, and besides them only rows 21 to 29",
-    "replacedBy": "__tests__/authz/v060-route-lists.test.ts::NFR-INT-02: RETRY_KEYED_WRITES holds rows 1 to 3, 5 to 13, 16 and 19 and the seal request (design G2) with every non-GET method of each, and besides them only rows 21 to 29",
+    "replacedBy": "__tests__/authz/v060-route-lists.test.ts::NFR-INT-02: RETRY_KEYED_WRITES holds rows 1 to 3, 5 to 13, 16 and 19, the seal request (design G2) and the decisions on open items with every non-GET method of each, and besides them only rows 21 to 29",
     "property": "Every retry-keyed write route lists every non-GET method it declares in ROUTE_ACTIONS, and RETRY_KEYED_WRITES holds no route besides the named rows and rows 21 to 29 (NFR-INT-02). Path to outputs (design G2, owner-approved 19 Nov 2026; SRS FR-DOC-09 clause 10) adds one keyed write, the seal request (POST .../reviews/seal-request, review:open), so the allowed set grows by exactly that route: its POST must be keyed, and no other new route may enter the list unnamed.",
     "proof": "One line is added to the case's rows list, `${P}reviews/seal-request/route.ts`, with a comment citing design G2, and the title names the seal request; every other line of the case is unchanged, so each listed row still must hold exactly its non-GET methods and every other entry must be a row 21 to 29. The seal request's replay is proved by __tests__/integration/replay-cases/seal-request.case.ts run by __tests__/integration/retry-keyed-writes.test.ts (replay, changed request, 20 concurrent copies), and its per-stage idempotence by __tests__/integration/seal-request.test.ts 'Review Focus 4: ...'.",
     "task": "path to outputs, Task 13"
@@ -4646,5 +4646,29 @@
     "replacedBy": "__tests__/integration/erasure-documents.test.ts::FR-REV-08 NFR-PRIV-07: erase_typed_field nulls the value, its salt and its document's bytes, removes the equal draft value, writes the tombstone, and erases the issue request's digest",
     "property": "The list of retry-keyed tables gains item_decisions and action_confirmations (prisma/migrations/20261230100000_findings_by_type/migration.sql), which erase_typed_field reads and whose request digest it empties.",
     "proof": "The named case looks for the request digest in every table of the list, before and after the erasure, so it now looks in the two new tables as well. Only the list and its comment change."
+  },
+  {
+    "task": "step 2, findings by type",
+    "kind": "rule",
+    "changed": "__tests__/authz/v060-route-lists.test.ts::FR-AUTHZ-01 NFR-MNT-01: each row of the contract declares the action its row names",
+    "replacedBy": "__tests__/authz/v060-route-lists.test.ts::FR-AUTHZ-01 NFR-MNT-01: each row of the contract declares the action its row names",
+    "property": "The three routes that decide on open items are rows of the table: item-decisions and its end for owners and admins (risk:accept), exceptions for whoever may answer (decision:write).",
+    "proof": "No earlier row changed. The test compares each row with ROUTE_ACTIONS."
+  },
+  {
+    "task": "step 2, findings by type",
+    "kind": "rule",
+    "changed": "__tests__/authz/v060-route-lists.test.ts::(module)",
+    "replacedBy": "__tests__/authz/v060-route-lists.test.ts::NFR-MNT-01 FR-AUTHZ-02: every route of the contract is declared, and every exported method is accounted for",
+    "property": "The list of the contract's route files gains the three routes that decide on open items.",
+    "proof": "Three lines were added and none changed; the named test looks for each file of the list."
+  },
+  {
+    "task": "step 2, findings by type",
+    "kind": "rule",
+    "changed": "__tests__/integration/authz-cross-org.test.ts::(module)",
+    "replacedBy": "__tests__/integration/authz-cross-org.test.ts::NFR-SEC-02: every id segment of ROUTE_ACTIONS has a cross-organisation object",
+    "property": "A path may name a decision and a body may name an open item. Another organisation's item answers 404, as its finding does.",
+    "proof": "The generated cases of the file now run on the three routes, with the caller's own item and decision as the control."
   }
 ]

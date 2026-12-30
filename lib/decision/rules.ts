@@ -99,6 +99,8 @@ export interface DecisionFieldsInput {
   questionType: QuestionType; options: readonly string[]; reasonCodes: readonly ReasonCodeEntry[];
   status: DecisionStatus | null; scopeAnswer: ScopeAnswer | null; optionsInPlace: readonly string[];
   reasonCode: string | null; reason: string; decidedBy: Decider | null; declaredDate: DeclaredDate | null;
+  /** The answer that a body waived it: "Not yet" for another reason than the listed ones, so it carries none. */
+  waived?: boolean;
 }
 
 function deciderError(d: Decider | null): FieldError | null {
@@ -149,7 +151,7 @@ export function validateDecisionFields(i: DecisionFieldsInput, latest: CalendarD
   // OD-C2 (a): required with not applicable and not yet, from that status's list; refused with any other status.
   // With no valid status on a practice question the status error stands alone: no code can be judged against it.
   const status = !gate && i.status !== null && STATUSES.includes(i.status) ? i.status : null;
-  if (status === 'not_yet' || status === 'not_applicable') {
+  if ((status === 'not_yet' && i.waived !== true) || status === 'not_applicable') {
     if (i.reasonCode === null) errors.push({ field: 'reasonCode', message: M11.reasonCode });
     else if (!i.reasonCodes.some((c) => c.code === i.reasonCode && c.status === status)) {
       errors.push({ field: 'reasonCode', message: M11.reasonCodeNotAllowed });

@@ -1,9 +1,10 @@
 import { AreaLineRefusedError, classifyAreaWriteRefusal } from '@/lib/data/areaLineRefusal';
 import { derivedRequestId } from '@/lib/data/idempotency';
-import { itemsWithStates, readItemInputs, type ItemAnswer, type ItemInputs } from '@/lib/data/items';
+import { itemsWithStates, readItemInputs, type ItemAnswer, type ItemInputs, type ItemRow } from '@/lib/data/items';
 import type { OrgContext, TenantTx } from '@/lib/data/tenant';
-import { ruleKindOf } from '@/lib/content/typedFindings';
-import { isOver, itemRaisedBy, type ItemStateName, type ItemType, type RuleKind } from '@/lib/findings/itemState';
+import { loadContent, runningContent } from '@/lib/content/loader';
+import { ruleKindOf, usesTypedFindings } from '@/lib/content/typedFindings';
+import { isOver, itemRaisedBy, unknownAfterEnding, type ItemStateName, type ItemType, type RuleKind } from '@/lib/findings/itemState';
 import type { LoadedContent, LoadedQuestion } from '@/types/content';
 import type { Stage } from '@/types/record';
 
@@ -35,6 +36,27 @@ export async function raiseItem(tx: TenantTx, ctx: OrgContext, version: Version,
   if (own === undefined) throw new Error(`items: answer ${version.id} was not read back`);
   const type = itemRaisedBy(own, statesBefore(inputs, own.number, at));
   return type === null ? null : insertItem(tx, ctx, { ...version, type, area: q.primaryArea, kind: ruleKindOf(q), ruleBehind: q.ruleBehind ?? null, due: q.due ?? null }, inputs, own, request);
+}
+
+/**
+ * After a person said that the problem `ended` no longer applies: the `unknown` item that its question's last answer still stands for, or
+ * null. The examination was never finished, so the question goes on. The caller holds the keys of the problem's area and of the question's
+ * area in running content, and has stored the decision that ended the problem.
+ */
+export async function raiseAfterEnding(tx: TenantTx, ctx: OrgContext, ended: Pick<ItemRow, 'projectId' | 'stage' | 'questionId' | 'type' | 'findingId'>, enteredById: string, request: Request, at: Date): Promise<RaisedItem | null> {
+  if (ended.type !== 'concern') return null;
+  const { projectId, stage, questionId } = ended;
+  const inputs = await readItemInputs(tx, { projectIds: [projectId], questionIds: [questionId] });
+  const last = inputs.answers.at(-1);
+  if (last === undefined || !unknownAfterEnding(inputs.answers)) return null;
+  if (itemsWithStates(inputs, at).some((i) => i.type === 'unknown' && !isOver(i.state.state))) return null;
+  // The question as it stood when it was answered, and the area where a save would put it now.
+  const answered = loadContent(last.semver);
+  const running = runningContent();
+  const q = (usesTypedFindings(answered) ? answered : running).questions.get(questionId);
+  const area = running.questions.get(questionId)?.primaryArea ?? (await tx.finding.findUniqueOrThrow({ where: { id: ended.findingId }, select: { riskArea: true } })).riskArea;
+  if (area === null) throw new Error(`items: finding ${ended.findingId} has no area`);
+  return insertItem(tx, ctx, { id: last.id, projectId, stage, questionId, versionNumber: last.number, enteredById, type: 'unknown', area, kind: 'examination', ruleBehind: null, due: q?.due ?? null }, inputs, last, request);
 }
 
 /** The item of type `a.type` on the finding of its area and type, which it brings about when there is none. The caller holds the area's key. */

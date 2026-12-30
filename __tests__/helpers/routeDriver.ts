@@ -5,7 +5,7 @@ import { RETRY_KEYED_WRITES } from '../../lib/authz/routeActions';
 import { OUTSIDE_ROLES, type Decider } from '../../types/record';
 import type {
   AcceptRiskRequest, AddMitigationRequest, ChangeRoleRequest, CloseByDecisionRequest, CreateLinkEvidenceRequest,
-  FindingEventRequest, InviteMemberRequest, IssueDocumentRequest, OpenReviewRequest, PreviewDocumentRequest,
+  EndDecisionRequest, ExceptionRequest, FindingEventRequest, InviteMemberRequest, IssueDocumentRequest, ItemDecisionRequest, OpenReviewRequest, PreviewDocumentRequest,
   RaiseTeamFindingRequest, ResendInvitationRequest, SaveDecisionBody, SealRequest, UpdateMitigationRequest,
   WithdrawDecisionRequest, WithdrawDocumentRequest,
 } from '../../types/api';
@@ -88,7 +88,7 @@ export function sessionAs(userId: string | null): void {
  * sends them as path segments). `body.evidenceId`, one item of an `evidenceIds` list, is not among them: idsOf
  * never sets it, a caller does.
  */
-export const BODY_KEYS = ['body.decisionVersionId', 'body.ownerUserId', 'body.sealId'] as const;
+export const BODY_KEYS = ['body.decisionVersionId', 'body.ownerUserId', 'body.sealId', 'body.itemId'] as const;
 
 /** The objects one fixture gets, built on its first `idsOf` and kept for the fixture's lifetime. */
 interface FixtureObjects {
@@ -111,6 +111,14 @@ const documents = new WeakMap<OrgFixture, Promise<string>>();
 const closables = new WeakMap<OrgFixture, Promise<{ findingId: string; doneVersionId: string }>>();
 const CLOSE_BY_DECISION = 'app/api/v1/orgs/[slug]/projects/[id]/findings/[findingId]/close-by-decision/route.ts';
 
+/**
+ * A fixture's open items, built only for the routes that decide on them, then kept: a safeguard that is not in place, which an owner has
+ * accepted for other people, and a question with a rule that a body can waive. Each stands on a "Not yet" of its own.
+ */
+const itemsBuilt = new WeakMap<OrgFixture, Promise<{ itemId: string; ruleItemId: string; decisionId: string }>>();
+const EXCEPTIONS = 'app/api/v1/orgs/[slug]/projects/[id]/exceptions/route.ts';
+const DECIDES_ON_ITEMS = [EXCEPTIONS, 'app/api/v1/orgs/[slug]/projects/[id]/item-decisions/route.ts', 'app/api/v1/orgs/[slug]/projects/[id]/item-decisions/[decisionId]/end/route.ts'];
+
 /** The fixture question id: every test naming one runs on the fixture content bundle that holds it. */
 const QUESTION_ID = 'Q-PP-01';
 /** A question of the same stage of the fixture bundle on which idsOf records no decision. */
@@ -125,6 +133,27 @@ async function buildClosable(fx: OrgFixture, projectId: string): Promise<{ findi
   const finding = await addFinding(fx, projectId, { stage, source: 'shortfall', questionId: CLOSABLE_QUESTION_ID, decisionVersionId: notYet.id });
   const done = await addDecision(fx, projectId, { stage, questionId: CLOSABLE_QUESTION_ID, contentVersionId, status: 'done' });
   return { findingId: finding.id, doneVersionId: done.id };
+}
+
+async function buildItems(fx: OrgFixture, projectId: string): Promise<{ itemId: string; ruleItemId: string; decisionId: string }> {
+  const { contentVersionId } = await publishFixtureContent('0.0.1-fixture');
+  const [stage, enteredById] = ['pre-processing' as const, fx.members.owner.userId];
+  const written = () => ({ requestId: randomUUID(), requestDigest: 'f'.repeat(64) });
+  const add = async (questionId: string, of: { type: string; kind: string; ruleBehind: string | null }) => {
+    const answer = await addDecision(fx, projectId, { stage, questionId, contentVersionId, status: 'not_yet' });
+    const at = { orgId: fx.org.id, projectId, stage, type: of.type };
+    const finding = await testDb.finding.create({ data: { ...at, source: 'item', riskArea: 'PP-01', raisedById: enteredById, ...written() } });
+    const line = await testDb.findingLine.create({ data: { ...at, areaFindingId: finding.id, questionId, decisionVersionId: answer.id, kind: of.kind, ruleBehind: of.ruleBehind, due: 'before_use', number: 1 } });
+    return { itemId: line.id, questionId, answerVersionId: answer.id, at: { orgId: fx.org.id, projectId, stage } };
+  };
+  const safeguard = await add('Q-PP-05', { type: 'not_in_place', kind: 'safeguard', ruleBehind: null });
+  const rule = await add('Q-PP-06', { type: 'required', kind: 'rule', ruleBehind: 'exception' });
+  const { at, ...target } = safeguard;
+  const accepted = await testDb.itemDecision.create({ data: {
+    ...at, ...target, number: 1, kind: 'accepted', bearer: 'other_people', decidedOn: new Date('2026-10-30'), lastDay: new Date('2099-12-31'), endsAt: new Date('2099-12-31T21:00:00.000Z'),
+    decidedByUserId: enteredById, deciderRole: 'owner', texts: '{"reason":"Fixture acceptance."}', enteredById, enteredByRole: 'owner', ...written(),
+  } });
+  return { itemId: safeguard.itemId, ruleItemId: rule.itemId, decisionId: accepted.id };
 }
 
 async function buildObjects(fx: OrgFixture): Promise<FixtureObjects> {
@@ -186,6 +215,15 @@ export async function idsOf(fx: OrgFixture, file: string): Promise<Record<string
     }
     closable = await pending;
   }
+  let items: { itemId: string; ruleItemId: string; decisionId: string } | undefined;
+  if (DECIDES_ON_ITEMS.includes(file)) {
+    let pending = itemsBuilt.get(fx);
+    if (!pending) {
+      pending = buildItems(fx, o.projectId);
+      itemsBuilt.set(fx, pending);
+    }
+    items = await pending;
+  }
   const id = file.startsWith('app/api/admin/users/[id]/') ? fx.members.viewer.userId
     : file.startsWith('app/api/v1/orgs/[slug]/projects/[id]/') ? o.projectId : undefined;
   const bySegment: Record<string, string | undefined> = {
@@ -193,11 +231,12 @@ export async function idsOf(fx: OrgFixture, file: string): Promise<Record<string
     questionId: QUESTION_ID,
     findingId: closable?.findingId ?? o.findingId, mitigationId: o.mitigationId, reviewId: o.reviewId, sealId: o.sealId,
     documentId, evidenceId: o.evidenceId, invitationId: o.invitationId,
-    userId: fx.members.viewer.userId, orgId: fx.org.id, token: o.invitationToken,
+    userId: fx.members.viewer.userId, orgId: fx.org.id, token: o.invitationToken, decisionId: items?.decisionId,
   };
   // The objects a body names, under `body.`, so they never pass for a path segment (callRoute sends only those).
   const bodyObjects: Record<(typeof BODY_KEYS)[number], string> = {
     'body.decisionVersionId': closable?.doneVersionId ?? o.decisionVersionId, 'body.ownerUserId': fx.members.assessor.userId, 'body.sealId': o.sealId,
+    'body.itemId': (file === EXCEPTIONS ? items?.ruleItemId : items?.itemId) ?? 'no item is built for this route',
   };
   const ids: Record<string, string> = { ...bodyObjects };
   for (const [, name] of file.matchAll(/\[(\w+)\]/g)) {
@@ -277,6 +316,15 @@ const REQUESTS: Record<string, Partial<Record<Method, RequestSpec>>> = {
   [`${P}findings/[findingId]/close-by-decision/route.ts`]: { POST: { body: (ids) => ({
     decisionVersionId: need(ids, 'body.decisionVersionId', `${P}findings/[findingId]/close-by-decision/route.ts`),
   } satisfies Omit<CloseByDecisionRequest, 'requestId'>) } },
+  [`${P}item-decisions/route.ts`]: { POST: { body: (ids) => ({
+    kind: 'accepted', items: [{ itemId: need(ids, 'body.itemId', `${P}item-decisions/route.ts`), answerNumber: 1 }], reason: 'Probe reason.', decidedBy: OUTSIDE, bearer: 'other_people',
+    lastDay: '2099-12-31', inCharge: 'Head of the clinic', onBehalfOf: 'The patients of the clinic', decidedOn: '2026-10-30', reference: null, evidenceId: null,
+  } satisfies Omit<ItemDecisionRequest & { kind: 'accepted' }, 'requestId'>) } },
+  [`${P}item-decisions/[decisionId]/end/route.ts`]: { POST: { body: () => ({ reason: 'Probe reason.' } satisfies Omit<EndDecisionRequest, 'requestId'>) } },
+  [`${P}exceptions/route.ts`]: { POST: { body: (ids) => ({
+    items: [{ itemId: need(ids, 'body.itemId', `${P}exceptions/route.ts`), answerNumber: 1 }], body: 'Research ethics committee', coverage: 'The probe records', covers: 'all',
+    reference: null, decidedOn: '2026-10-30', lastDay: null, noLastDay: true, evidenceId: null,
+  } satisfies Omit<ExceptionRequest, 'requestId'>) } },
   [`${P}reviews/route.ts`]: { POST: { body: () => ({ stage: STAGE, preparedFor: null } satisfies Omit<OpenReviewRequest, 'requestId'>) } },
   // The seal request's body is exactly { requestId, stage }.
   [`${P}reviews/seal-request/route.ts`]: { POST: { body: () => ({ stage: STAGE }) } },
