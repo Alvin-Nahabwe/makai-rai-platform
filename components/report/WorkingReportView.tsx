@@ -102,6 +102,7 @@ function Item({ item, firstControl }: { item: OpenItem; firstControl: string | n
       <p className="report-item__title">{item.title}</p>
       {item.questionText !== null && !item.title.includes(item.questionText) ? <p className="report-item__fact">{item.questionWhenAnswered ? W.questionWhenAnswered : W.question}: {item.questionText}</p> : null}
       {item.answer !== null ? <p className="report-item__fact">{W.answer}: {item.answer}</p> : null}
+      {item.result !== undefined ? <p className="report-item__fact">{item.result}</p> : null}
       {item.alsoAreas.length > 0 ? <p className="report-item__fact">{W.alsoTouches}: {item.alsoAreas.join(', ')}</p> : null}
       {/* A line no control covers says so. */}
       {item.noControlCovers ? <p className="report-item__fact">{noteKey(item) === firstControl ? <><Term of={TERM_CONTROL}>{note}</Term>{tip(TERM_CONTROL)}</> : note}</p> : null}

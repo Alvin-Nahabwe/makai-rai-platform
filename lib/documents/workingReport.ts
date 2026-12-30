@@ -32,6 +32,8 @@ export type OpenItem = {
   /** The item's own key: the finding's id, or for a line of an area finding the line's id (an area finding lists one item a short line). */
   itemId: string;
   findingId: string; stage: Stage; questionId: string | null; questionText: string | null; answer: string | null; title: string;
+  /** What a check found, beside the answer (`resultOf`); absent when the answer has none to say. */
+  result?: string;
   /** `questionText` is the wording the answer was saved under and today's differs, so the line reads "Question as worded when answered:". */
   questionWhenAnswered: boolean;
   /** The item's other risk areas, as "words (code)". The item is listed once, under its heading area. */
@@ -134,6 +136,17 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
     if (q === undefined) throw new Error(`workingReport: question ${d.row.questionId} of ${d.row.id} is not in its own content`);
     return q;
   };
+  /**
+   * What the answer's check found, in the sentence that documents print, so that a concern never stands beside an answer with nothing
+   * said. Today's question says whether one is asked for; a result that an answer holds prints also where it is not asked any more.
+   */
+  const resultOf = (d: SealedDecision, own: LoadedQuestion): { result?: string } => {
+    if (d.row.status !== 'done' && d.row.status !== 'partly') return {};
+    const asked = content.questions.get(d.row.questionId) ?? own;
+    const held = (d.row.partCodes as Readonly<Record<string, string>> | null)?.result !== undefined;
+    if (!held && !asked.answerParts?.some((p) => p.id === 'result')) return {};
+    return { result: onePartLine({ row: d.row, own, asked, textsErasedOn: d.partTextsErased?.erasedOn ?? null }, 'result').text };
+  };
   /** The item's question line: the saved-under wording when there is an answer; otherwise today's, or the words recorded with the finding. */
   const questionTextOf = (f: SealedFinding['finding'], saved: LoadedQuestion | undefined): string | null =>
     f.questionId === null ? null : saved?.text ?? content.questions.get(f.questionId)?.text ?? r.recordedQuestionWords.get(f.id) ?? null;
@@ -201,6 +214,7 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
               item: {
                 itemId: l.id, findingId: f.id, stage: st, questionId: l.questionId, questionText: null, questionWhenAnswered: false,
                 answer: saved === undefined || status === null || status === 'withdrawn' ? null : answerLabel(saved, status as AnswerKey),
+                ...(decision !== undefined && saved !== undefined && resultOf(decision, saved)),
                 title: lineTitle, alsoAreas: [], controls: !areas && coverage === 'covered' ? controlsOf(f.riskArea, leftOut) : [],
                 noControlCovers: coverage === 'none_covered', covers: coverage === 'covered', ...(leftOut.size > 0 && { leftOut: [...leftOut] }),
               },
@@ -262,7 +276,7 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
       const today = f.questionId === null ? undefined : content.questions.get(f.questionId)?.text;
       const questionWhenAnswered = saved !== undefined && today !== undefined && saved.text !== today;
       const item: OpenItem = {
-        itemId: f.id, findingId: f.id, stage: st, questionId: f.questionId, questionText: words, questionWhenAnswered, answer, title, alsoAreas: alsoAreaIds.map(areaWords), controls,
+        itemId: f.id, findingId: f.id, stage: st, questionId: f.questionId, questionText: words, questionWhenAnswered, answer, ...(decision !== undefined && saved !== undefined && resultOf(decision, saved)), title, alsoAreas: alsoAreaIds.map(areaWords), controls,
         noControlCovers: coverage === 'none_covered', covers: coverage === 'covered', ...(leftOut.size > 0 && { leftOut: [...leftOut] }),
       };
       open.push({ item, areaId, order });
@@ -315,10 +329,7 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
       const today = content.questions.get(d.row.questionId)?.text;
       const row = { stage: st, questionId: d.row.questionId, questionText: q.text, questionWhenAnswered: today !== undefined && q.text !== today, answer: answerLabel(q, d.row.status) };
       if (d.row.status === 'done') {
-        // Beside the answer, so that a concern never stands under "Recorded as done" with nothing said. Today's question says whether one is asked for.
-        const asked = content.questions.get(d.row.questionId) ?? q;
-        const asks = [asked, q].some((x) => x.answerParts?.some((p) => p.id === 'result'));
-        inPlace.push({ ...row, ...(asks && { result: onePartLine({ row: d.row, own: q, asked, textsErasedOn: d.partTextsErased?.erasedOn ?? null }, 'result').text }) });
+        inPlace.push({ ...row, ...resultOf(d, q) });
       }
       else doesNotApply.push({ ...row, why: notApplicableReasonLine(d, own) });
     }

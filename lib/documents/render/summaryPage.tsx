@@ -44,6 +44,7 @@ function factsOf(i: OpenItem): string[] {
   // A shortfall's title already holds the question's words; the question is a line of its own only when the title says something else.
   if (i.questionText !== null && !i.title.includes(i.questionText)) facts.push(`${i.questionWhenAnswered ? W.questionWhenAnswered : W.question}: ${i.questionText}`);
   if (i.answer !== null) facts.push(`${W.answer}: ${i.answer}`);
+  if (i.result !== undefined) facts.push(i.result);
   if (i.alsoAreas.length > 0) facts.push(`${W.alsoTouches}: ${i.alsoAreas.join(', ')}`);
   // A line no control covers says so.
   if (i.noControlCovers) facts.push(FINDINGS_COPY.areas.noControlCovers);
