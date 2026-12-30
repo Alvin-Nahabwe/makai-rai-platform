@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { openDraftStore, type DraftKey } from '@/lib/client/drafts';
 import { rowResult, saveAll, type DeviceDraft, type SendResults } from '@/lib/question/saveAll';
-import { SAVE_ALL_OPEN_FIRST } from '@/lib/question/saveAll/copy';
+import { SAVE_ALL_BOXES_FIRST, SAVE_ALL_OPEN_FIRST } from '@/lib/question/saveAll/copy';
 import type { StageRow } from '@/lib/question/stageList';
 
 /** "Save all n now" (UX-27): what each reply does to the row's line, to the draft in this browser and to the button. */
@@ -66,6 +66,13 @@ describe('Save all', () => {
     const r = await send(json(422, { code: 'validation_failed', error: 'x', fields: [{ field: 'contentSemver', message: 'This page is out of date. Reload it and try again.' }] }));
     expect(r.line).toEqual({ id: 'OPEN_FIRST', text: SAVE_ALL_OPEN_FIRST });
     expect(r.kept?.value).toMatchObject({ reason: 'Typed' });
+  });
+
+  it.each(['standing', 'exception.lastDay', 'exception'])('a box that only the question\'s page has (%s): the row says to open the question, and the answer is kept', async (field) => {
+    const r = await send(json(422, { code: 'validation_failed', error: 'x', fields: [{ field, message: 'Choose one.' }] }));
+    expect(r.line).toEqual({ id: 'OPEN_FIRST', text: SAVE_ALL_BOXES_FIRST });
+    expect(r.kept?.value).toMatchObject({ reason: 'Typed' });
+    expect(rowResult(r.line, false)).toBe('Not saved this time. This browser no longer keeps your answer.');
   });
 
   it('a refusal of another field is not taken for a page that is out of date', async () => {

@@ -1,10 +1,11 @@
 import type { DraftKey, DraftStore } from '@/lib/client/drafts';
 import { requestIdFor, sendWrite } from '@/lib/client/retrySafeWrite';
+import { isBoxField } from '@/lib/decision/form/partTarget';
 import { formatTime } from '@/lib/format/dates';
 import { toSaveBody, unpressDraft, type DecisionDraft } from '@/lib/question/draft';
 import { STAGE_LIST_COPY } from '@/lib/question/list/copy';
 import { isOutOfDate, statusForOutcome } from '@/lib/question/saveOutcome';
-import { SAVE_ALL_NOT_KEPT_COPY, SAVE_ALL_OPEN_FIRST } from '@/lib/question/saveAll/copy';
+import { SAVE_ALL_BOXES_FIRST, SAVE_ALL_NOT_KEPT_COPY, SAVE_ALL_OPEN_FIRST } from '@/lib/question/saveAll/copy';
 import { resultSaved, type StageRow } from '@/lib/question/stageList';
 import type { DecisionVersionView } from '@/types/api';
 import type { CalendarDate, Stage } from '@/types/record';
@@ -50,7 +51,8 @@ export function draftsAfterSend(drafts: ReadonlyMap<string, DeviceDraft> | null,
 /**
  * Sends each draft whose Save was pressed, in turn, with its own stored request id (UX-27), and gives each result as it arrives.
  * A draft typed while another content version was on screen is not sent: its row says to open the question, where the form
- * shows what is asked now. So does the row of a save the server refuses because this page is older than the running questions.
+ * shows what is asked now. So does the row of a save the server refuses because this page is older than the running questions, or because the answer
+ * needs a box about a decision, which only the question's own page has.
  */
 export async function saveAll({ at, pressed, store, results, onResults, onDrafts }: SaveAllRequest): Promise<void> {
   const next = new Map(results);
@@ -68,8 +70,9 @@ export async function saveAll({ at, pressed, store, results, onResults, onDrafts
       `/api/v1/orgs/${at.orgSlug}/projects/${at.projectId}/decisions`, 'POST', { ...body, requestId: id.requestId }, { onSlow: () => {} },
     );
     const status = statusForOutcome(outcome, { viewerId: at.viewerId, timeText: formatTime });
-    const outOfDate = outcome.kind === 'rejected' && outcome.status === 422 && isOutOfDate(outcome.body.fields ?? []);
-    next.set(questionId, outOfDate ? { id: 'OPEN_FIRST', text: SAVE_ALL_OPEN_FIRST } : { id: status.id, text: status.text });
+    const refused = outcome.kind === 'rejected' && outcome.status === 422 ? outcome.body.fields ?? [] : [];
+    const openFirst = isOutOfDate(refused) ? SAVE_ALL_OPEN_FIRST : refused.some((f) => isBoxField(f.field)) ? SAVE_ALL_BOXES_FIRST : null;
+    next.set(questionId, openFirst !== null ? { id: 'OPEN_FIRST', text: openFirst } : { id: status.id, text: status.text });
     const key: DraftKey = { userId: at.viewerId, orgId: at.orgId, projectId: at.projectId, target: { kind: 'question', questionId } };
     if (status.id === 'M-03' || status.id === 'M-04') {
       store?.remove(key);

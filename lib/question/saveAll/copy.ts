@@ -15,3 +15,6 @@ export const SAVE_ALL_NOT_KEPT_COPY = Object.freeze({
  * was lost may have reached the server.
  */
 export const SAVE_ALL_OPEN_FIRST = 'Not saved this time. The questions may have changed after you wrote this. Open the question, check your answer and save it there.';
+
+/** On a row whose answer meets a decision about its question, or carries an exception, that needs a box this list does not have. */
+export const SAVE_ALL_BOXES_FIRST = 'Not saved this time. This answer has another box to fill in, on its own page. Open the question, check your answer and save it there.';
