@@ -62,12 +62,13 @@ export function questionLines(q: OpenQuestion, p: Paper): Lines {
     out.push(partsOf(q, q.found.last));
     say(q.unchecked && C.notCheckedSince, q.unfinished && C.unfinished);
   }
-  if (q.latest.withdrawn) say(C.withdrawnOpen(day(q.latest.at)));
+  // Under a decision the question is off the list, so nothing says that it is open, or since when.
+  if (q.latest.withdrawn) say((q.state === 'open' ? C.withdrawnOpen : C.withdrawn)(day(q.latest.at)));
   else if (q.latest.id !== q.found?.last.id) {
     say(C.answer(wordOf(q.latest), day(q.latest.at)), q.noResult && C.noResult);
     if (q.latest.result === 'too_little') out.push(partsOf(q, q.latest));
   }
-  if (q.since !== null) say(C.since(day(q.since.at), q.since.because, q.since.stage === null ? null : stageWord(q.since.stage)));
+  if (q.state === 'open' && q.since !== null) say(C.since(day(q.since.at), q.since.because, q.since.stage === null ? null : stageWord(q.since.stage)));
   out.push(decisionsOf(q, p));
   if (q.limit !== null) say(sentences(C.limit(day(q.limit.receivedAt)), p.limitField !== null && C.see(p.limitField)));
   return joined(out);
@@ -101,6 +102,7 @@ export function decisionLines(d: ItemDecisionView, p: Paper, state?: OpenQuestio
     case 'accepted': {
       if (last === null || d.bearer === null) throw new Error(`documents: acceptance ${d.id} has no last day or does not say who is affected`);
       lines.push(sentences(C.accepted(last), d.bearer === 'project' && C.endsInUseSooner, passed), C.bearer[d.bearer]);
+      if (d.bearer === 'project' && decidedOn !== null) lines.push(C.decidedOn(decidedOn));
       const [who, whom] = [d.texts?.inCharge, d.texts?.onBehalfOf];
       if (d.bearer === 'other_people') lines.push(who === undefined || whom === undefined ? C.inChargeErased(decidedOn) : C.inCharge(who, whom, decidedOn));
       decided(true);
@@ -126,8 +128,9 @@ export function decisionLines(d: ItemDecisionView, p: Paper, state?: OpenQuestio
       break;
     case 'no_longer_applies':
       if (d.code === 'recorded_by_mistake') lines.push(C.byMistake(day(d.receivedAt), d.enteredBy.name));
-      else lines.push(C.noLonger(day(d.receivedAt), decider(d)), C.stopped);
+      else lines.push(C.noLonger(day(d.receivedAt), enteredBy(d)), C.stopped);
       text('reason', C.reason);
+      if (d.decidedBy !== null && (d.decidedBy.kind === 'outside_role' || d.decidedBy.user.userId !== d.enteredBy.userId)) decided(false);
       break;
     case 'cannot_establish':
       lines.push(C.limit(day(d.receivedAt)));
@@ -202,17 +205,24 @@ export function closedLines(q: OpenQuestion, p: Paper): Lines {
 }
 const resultOf = (q: OpenQuestion, a: PaperAnswer): string[] => (a.result === null ? [] : [onePartLine(printed(q, a), 'result').text]);
 
+/** A problem that nobody cleared, in one line; null where the question holds none. */
+export function problemLine(q: OpenQuestion): string | null {
+  if (q.over !== null || q.found === null) return null;
+  const open = q.state === 'open';
+  return sentences(C.problem(day(q.found.last.at)), open && C.stillOpen, open && q.unchecked && C.notCheckedSince);
+}
+
 /**
  * What stands beside an answer that a card prints: a problem that nobody cleared, whatever was answered after it, the decision or its end, and
- * that something cannot be found out. `questions`: of this one question. `printedId`: the answer above, whose parts are printed already.
+ * that something cannot be found out. `questions`: of this one question. `printedId`: the answer above, whose parts are printed already; null where there is none.
  */
-export function besideLines(questions: readonly OpenQuestion[], printedId: string, limit: ItemDecisionView | null, p: Paper): Lines {
+export function besideLines(questions: readonly OpenQuestion[], printedId: string | null, limit: ItemDecisionView | null, p: Paper): Lines {
   const out = questions.map((q): Lines => {
     if (q.over !== null) return { lines: endLines(q), sources: [] };
-    if (q.found === null) return decisionsOf(q, p);
+    const problem = problemLine(q);
+    if (problem === null || q.found === null) return decisionsOf(q, p);
     const { last } = q.found;
-    const open = q.state === 'open';
-    return joined([{ lines: [sentences(C.problem(day(last.at)), open && C.stillOpen, open && q.unchecked && C.notCheckedSince)], sources: [] }, last.id === printedId ? { lines: [], sources: [] } : partsOf(q, last), decisionsOf(q, p)]);
+    return joined([{ lines: [problem], sources: [] }, last.id === printedId ? { lines: [], sources: [] } : partsOf(q, last), decisionsOf(q, p)]);
   });
   return joined([...out, ...(limit === null ? [] : [decisionLines(limit, p)])]);
 }
@@ -253,7 +263,7 @@ function olderLines(r: AcceptedRiskView, at: UtcInstant, p: Paper): Lines {
 }
 
 /** What a mitigation adds to its own lines: whom outside the team it depends on, and once it is done, whether a second person said so. */
-export function mitigationNotes(m: MitigationVersionView, p: Paper): Lines {
+export function mitigationNotes(m: MitigationVersionView, p: Pick<Paper, 'text'>): Lines {
   const who = p.text('mitigation_versions', m.id, 'heldBy', m.heldBy);
   const lines = who === null ? [] : [C.dependsOn(who, m.askedOn === null ? null : day(m.askedOn))];
   if (m.status === 'done') {

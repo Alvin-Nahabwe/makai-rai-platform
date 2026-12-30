@@ -49,7 +49,10 @@ const before = (name: string, answers: Record<string, Answer['status']>, more: (
   await more(fx, p, f.id);
 });
 
-export const HISTORIES: readonly PaperHistory[] = [
+/** The histories, with a question that a card prints in place of one that no card prints, or the other way round: `asked` replaces questions of `Q`. */
+export const historiesOf = (asked: Partial<Record<keyof typeof Q, string>> = {}): readonly PaperHistory[] => histories({ ...Q, ...asked });
+type Asked = Readonly<Record<keyof typeof Q, string>>;
+const histories = (Q: Asked): readonly PaperHistory[] => [
   history('nothing recorded', PRE, async () => undefined),
   // One question, by its answers.
   says('a check not made', Q.check, [NOT_YET]),
@@ -57,6 +60,9 @@ export const HISTORIES: readonly PaperHistory[] = [
   says('a problem, then "Not yet"', Q.check, [PROBLEM, NOT_YET]),
   says('a problem, then "Yes" with no result', Q.check, [PROBLEM, YES]),
   says('a problem, then too little information', Q.check, [PROBLEM, LITTLE]),
+  says('a problem, too little information, then "Not yet"', Q.check, [PROBLEM, LITTLE, NOT_YET]),
+  says('an accepted problem whose answer was withdrawn', Q.check, [PROBLEM], async (fx, p) => { await decide(fx, p, Q.check, 'accepted'); await answer(fx, p, Q.check, { status: 'withdrawn' }); }),
+  says('an exception without a letter, and the answer withdrawn', Q.rule, [NOT_YET], async (fx, p) => { await decide(fx, p, Q.rule, 'exception'); await answer(fx, p, Q.rule, { status: 'withdrawn' }); }),
   says('a problem, found again in a check that is not finished', Q.check, [PROBLEM, { status: 'partly', result: 'concern' }]),
   says('a problem, then "Partly" with no result', Q.check, [PROBLEM, { status: 'partly' }]),
   says('a problem, then the answer withdrawn', Q.check, [PROBLEM, { status: 'withdrawn' }]),
@@ -157,3 +163,4 @@ export const HISTORIES: readonly PaperHistory[] = [
   before('older, accepted and opened again', { [Q.check]: 'not_yet' }, async (fx, _p, f) => { await addAcceptedRisk(fx, f, {}); await addFindingEvent(fx, f, { kind: 'reopened' }); }),
   before('older, accepted and accepted again', { [Q.check]: 'not_yet' }, async (fx, p, f) => { await addAcceptedRisk(fx, f, {}); await addFindingEvent(fx, f, { kind: 'reopened' }); await decideOnFinding(fx, p, f); }),
 ];
+export const HISTORIES = historiesOf();

@@ -154,11 +154,29 @@ const PLAN = [
 ];
 const planFields = () => PLAN.map(([section, fieldId, label, ...sources]) => ({ fieldId, label, section, sources: sources.map((s) => (typeof s === 'string' ? { kind: 'stage', stage: 'review', show: s } : s)), typedAddition: false }));
 const BY_TYPE = new Set(['0.0.8-fixture', '0.0.9-fixture']);
+const OPEN_SECTION = 'What is open, and what the team decided';
+/** The cards of such a version: the lists of findings by risk area go, and one field says what is open in the whole stage. */
+function cardByType(type, map) {
+  const own = type === 'data_card' ? 'pre-processing' : 'in-processing';
+  const show = (what) => ({ kind: 'stage', stage: own, show: what });
+  const field = (id) => map.fields.find((f) => f.fieldId === id);
+  const added = type === 'data_card'
+    ? [['DC-36', 'What is open about this dataset, and what the team decided', 'card'], ['DC-37', 'Risks accepted on findings of the pre-processing stage', 'accepted']]
+    : [['MC-34', 'What is open about how this model was built and tested, and what the team decided', 'card']];
+  if (type === 'data_card') field('DC-23').sources = field('DC-23').sources.filter((s) => s.kind !== 'findings');
+  else {
+    field('MC-23').sources = [{ kind: 'results', questionIds: ['Q-IP-04', 'Q-IP-06', 'Q-IP-15'], preface: 'What the team reported from its fairness evaluations, one question at a time.' }];
+    field('MC-25').sources = [show('accepted')];
+  }
+  const end = map.fields.findIndex((f) => f.section === 'Stage record and seal');
+  map.fields.splice(end, 0, ...added.map(([fieldId, label, what]) => ({ fieldId, label, section: OPEN_SECTION, sources: [show(what)], typedAddition: false })));
+  return map;
+}
 function mapOf(type, version, gone) {
   const map = JSON.parse(readFileSync(join(MAPS, `${type}.json`), 'utf8'));
   if (gone !== undefined) for (const f of map.fields) f.sources = f.sources.filter((s) => s.questionId !== gone);
   if (type === 'mitigation_plan' && BY_TYPE.has(version)) return { ...map, fields: planFields() };
-  if (type !== 'model_card' || !LATER.has(version)) return map;
+  if (type !== 'model_card' || !LATER.has(version)) return BY_TYPE.has(version) ? cardByType(type, map) : map;
   const at = (id) => map.fields.findIndex((f) => f.fieldId === id);
   map.fields[at('MC-12')].label = 'Name of the training dataset';
   map.fields[at('MC-20')].sources.push({ kind: 'record_part', questionId: 'Q-IP-04', part: 'threshold' });
@@ -166,7 +184,7 @@ function mapOf(type, version, gone) {
   [map.fields[overall], map.fields[groups]] = [map.fields[groups], map.fields[overall]];
   const licence = at('MC-08');
   map.fields.splice(licence, 1, { fieldId: 'MC-90', label: 'Where the model can be used', section: map.fields[licence].section, sources: [{ kind: 'typed' }], typedAddition: false });
-  return map;
+  return BY_TYPE.has(version) ? cardByType(type, map) : map;
 }
 const hashes = {};
 /** `hashFieldMaps` of lib/content/fieldMapHash.ts, which this plain module cannot import; the loader refuses a map whose hash differs. */

@@ -6,7 +6,7 @@ import { loadContent } from '@/lib/content/loader';
 import { userRefs } from '@/lib/data/views';
 import { FindingIntegrityError } from '@/lib/findings/lines';
 import { decisionStatusWord } from '@/lib/findings/labels';
-import { dueSince, type AnswerOnPage, type DueFact, type EndedDecision, type ItemLogEntry, type ItemOnPage } from '@/lib/findings/itemPage';
+import { dueSince, uncheckedSince, type AnswerOnPage, type DueFact, type EndedDecision, type ItemLogEntry, type ItemOnPage } from '@/lib/findings/itemPage';
 import type { ItemDecisionView } from '@/types/api';
 
 /** An answer in the words of the question as it was asked then; a waiver has a word of its own. */
@@ -67,6 +67,7 @@ export async function itemsAndLog(tx: TenantTx, projectId: string, findingId: st
     return {
       id: i.id, questionId: i.questionId, state, ruleBehind: i.ruleBehind, raised, latest: last.status === 'withdrawn' ? null : answerOnPage(last), answerNumber: last.number,
       found: i.found,
+      unchecked: i.type === 'concern' && uncheckedSince(answers, Math.max(...answers.filter((a) => a.result === 'concern').map((a) => a.number))),
       unfinished: i.type === 'concern' && last.status === 'partly' && last.result === 'concern',
       comesBack: i.type === 'concern' && unknownAfterEnding(answers),
       due: i.due, notDue: !duePassed(i.due, now), dueSince: due === null || Date.parse(raised.at) > Date.parse(due.at) ? null : due, settledBy: settling, scope: by?.scope === true,

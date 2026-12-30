@@ -1,5 +1,6 @@
 import type { DuePoint, ItemType } from '@/lib/findings/itemState';
 import type { DecisionBearer, ExceptionCovers } from '@/types/api';
+import type { Stage } from '@/types/record';
 
 /**
  * What a document says about an open question, a decision, its end and finished work (FR-DOC-01). In the third person: a document is read by
@@ -26,6 +27,7 @@ export const OPEN_COPY = Object.freeze({
   // A decision that stands.
   on: (day: string): string => `, on ${day}`,
   recordedOn: (day: string): string => `, recorded on ${day}`,
+  decidedOn: (day: string): string => `Decided on ${day}.`,
   accepted: (day: string): string => `Accepted as a risk until ${day}.`,
   endsInUseSooner: 'It ends sooner if people start to use the system.',
   bearer: Object.freeze({ project: 'Affected if it goes wrong: the project itself.', other_people: 'Affected if it goes wrong: other people.' } satisfies Record<DecisionBearer, string>),
@@ -95,6 +97,9 @@ export const OPEN_COPY = Object.freeze({
   problem: (day: string): string => `The team reported a problem on ${day}.`,
   hadProblem: (day: string): string => `It had reported a problem on ${day}.`,
   stillOpen: 'It is still open.',
+  /** Beside an answer. */
+  noRecord: 'The team reports this; no record is linked.',
+  disputedNo: 'The team answered No to the personal data question, and the project form says that personal data is used. The two do not agree, so this question is still asked.',
   scope: 'Not asked any more: the team answered No to the personal data question.',
   otherForm: (day: string, version: string): string => `On ${day} it was answered in another form (version ${version}).`,
   withdrawn: (day: string): string => `The answer was withdrawn on ${day}.`,
@@ -118,6 +123,8 @@ export const OPEN_COPY = Object.freeze({
     withdrawn: (day: string): string => `answer withdrawn on ${day}.`,
     noLonger: 'no longer applies.',
     byMistake: 'listed by mistake.',
+    /** A finding with no question on the list: its own state stands there. */
+    finding: (state: string): string => `The finding it was for: ${state}.`,
   }),
   mitigation: (what: string, name: string, day: string, status: string): string => `Mitigation: ${what}. Assigned to ${name}, due ${day}, ${status}.`,
   overdue: 'overdue',
@@ -185,4 +192,13 @@ export const PLAN_COPY = Object.freeze({
     `This document shows the record as it was sealed on ${sealed}. Since ${since} the project form ${stage === null ? 'gives no development stage' : `gives the stage "${stage}"`}.`,
   inUseSince: (day: string): string => `The system came into use on ${day}, after the seal. Decisions that held only until then have ended.`,
   newerSeal: (day: string): string => `A newer seal of this stage exists, made on ${day}.`,
+});
+
+/** The field of a card that holds everything open and decided in its own stage, beside the fields that print the answers. */
+export const CARD_COPY = Object.freeze({
+  open: 'Still open.',
+  accepted: 'Accepted as a risk', exception: 'Under an exception', notExamining: 'Decided not to examine', limits: 'Cannot be found out any more',
+  acceptedWhole: (day: string | null): string => (day === null ? 'Accepted as a risk.' : `Accepted as a risk until ${day}.`),
+  dueNoAnswer: (n: number): string => `${n === 1 ? '1 question that should be answered by now has no answer' : `${n} questions that should be answered by now have no answer`}.`,
+  otherStage: (n: number, stage: Stage): string => `${n === 1 ? '1 open problem is' : `${n} open problems are`} recorded for the ${stage} stage. The mitigation plan of that stage lists ${n === 1 ? 'it' : 'them'}.`,
 });

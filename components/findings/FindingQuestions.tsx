@@ -32,7 +32,7 @@ function sinceWords(i: ItemOnPage): string | null {
     const [first, last] = [day(i.found.first), day(i.found.last)];
     words.push(`${FINDING_ITEMS_COPY.found(first, first === last ? null : last)}.`);
     if (i.unfinished) words.push(C.unfinished);
-    else if (i.latest !== null && Date.parse(i.latest.at) > Date.parse(i.found.last)) words.push(C.answered(i.latest.word, day(i.latest.at)), C.notCheckedSince);
+    else if (i.latest !== null && Date.parse(i.latest.at) > Date.parse(i.found.last)) words.push(C.answered(i.latest.word, day(i.latest.at)), ...(i.unchecked ? [C.notCheckedSince] : []));
   } else if (i.latest !== null) words.push(C.answered(i.latest.word, day(i.latest.at)));
   if (i.latest === null) words.push(C.withdrawnStays);
   if (i.state === 'open' && i.dueSince !== null) {

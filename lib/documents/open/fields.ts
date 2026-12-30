@@ -5,11 +5,12 @@ import type { StageShow } from '@/types/documents';
 import type { FindingTier, LoadedQuestion } from '@/types/content';
 import type { ManifestItemDecision, SealManifestV3 } from '@/types/seal';
 import type { MitigationVersionView } from '@/types/api';
+import type { Stage } from '@/types/record';
 import { NONE, TIER_WORD } from '../copy';
 import type { SealedFinding, SinceSeal, SnapshotStage } from '../resolve';
 import type { OpenQuestion, PaperFinding, StageView } from '../stageView';
 import { acceptanceLines, closedLines, day, decisionLines, decisionsOf, factLines, joined, mitigationLine, mitigationNotes, questionLines, stageWord, workLine, type Lines, type Paper } from './block';
-import { MOMENT_COPY, OPEN_COPY as C, OPEN_HEADINGS, PLAN_COPY as P } from './copy';
+import { CARD_COPY, MOMENT_COPY, OPEN_COPY as C, OPEN_HEADINGS, PLAN_COPY as P } from './copy';
 
 /**
  * The lists of a document that show what a stage's record says of its open questions and decisions (a `stage` source of a field map). Each
@@ -32,6 +33,10 @@ export interface StageTools extends Paper {
   notApplicable: () => Lines | null;
   /** The field that shows a list, for a pointer to it. */
   fieldOf: (show: StageShow) => string | null;
+  /** The field that prints a question's answer, with what stands beside it; null where this document prints it nowhere. */
+  answerField: (questionId: string) => string | null;
+  /** The other stages of the document that hold open problems. */
+  otherStages: ReadonlyArray<{ stage: Stage; problems: number }>;
   areaPlace: (areaId: string | null) => number;
   /** That of the questions that a finding holds, as the findings page takes it. */
   tierOf: (f: PaperFinding) => FindingTier | null;
@@ -59,6 +64,7 @@ export function stageField(show: StageShow, s: SnapshotStage, v: StageView, sinc
     case 'closed': return closed(v, t);
     case 'unanswered': return unanswered(v);
     case 'not_applicable': return notApplicable(v, t);
+    case 'card': return cardOf(s, v, since, t);
     default: { const never: never = show; throw new Error(`documents: no list of a stage is called ${JSON.stringify(never)}`); }
   }
 }
@@ -95,11 +101,16 @@ function bySection(findings: readonly PaperFinding[], t: StageTools): Array<{ ke
   }))).map(({ key, ids }) => ({ key, findings: ids.map((id) => of.get(id) as PaperFinding) }));
 }
 
-function openFindings(v: StageView, t: StageTools): Lines {
-  const open = v.findings.filter((f) => f.state === 'open');
+/** What stands before the open findings where no problem is among them. */
+function leadOf(v: StageView, t: StageTools): string[] {
   const problems = inState(v, 'open').filter((q) => q.type === 'concern').length;
   const risks = inState(v, 'accepted').filter((q) => q.type === 'concern').length;
-  const lead = [...(open.length === 0 ? [P.noFinding] : problems === 0 ? [P.noProblem] : []), ...(problems === 0 && risks > 0 ? [P.problemsAccepted(risks, t.fieldOf('accepted'))] : [])];
+  return [...(!v.findings.some((f) => f.state === 'open') ? [P.noFinding] : problems === 0 ? [P.noProblem] : []), ...(problems === 0 && risks > 0 ? [P.problemsAccepted(risks, t.fieldOf('accepted'))] : [])];
+}
+
+function openFindings(v: StageView, t: StageTools): Lines {
+  const open = v.findings.filter((f) => f.state === 'open');
+  const lead = leadOf(v, t);
   if (open.length === 0) return said(...lead);
   const parts = bySection(open, t).map(({ key, findings }) => {
     const heading = OPEN_HEADINGS[key as keyof typeof OPEN_HEADINGS];
@@ -226,4 +237,43 @@ function notApplicable(v: StageView, t: StageTools): Lines {
   const answers = t.notApplicable();
   const gone = v.questions.filter((q) => q.over?.why === 'no_longer').map((q) => joined([said(C.question(q.sentence, q.questionId, null)), closedLines(q, t)]));
   return answers === null && gone.length === 0 ? none : joined([...(answers === null ? [] : [answers]), ...gone]);
+}
+
+/** The lines on the open problems of the other stages of a document, also where its own stage was never sealed. */
+export const otherStageLines = (others: StageTools['otherStages']): string[] => others.filter((o) => o.problems > 0).map((o) => CARD_COPY.otherStage(o.problems, o.stage));
+
+/**
+ * What is open in a card's own stage and what the team decided there. A question whose answer the card prints has all of it beside that
+ * answer, so here it has its state and the field; the others stand here whole. What is over is left out: the answer says it.
+ */
+function cardOf(s: SnapshotStage, v: StageView, since: SinceSeal | null, t: StageTools): Lines {
+  const risks = t.fieldOf('accepted');
+  const head = (q: OpenQuestion): string => C.question(q.sentence, q.questionId, q.tier === null ? null : TIER_WORD[q.tier]);
+  /** `at`: the field with the rest. */
+  const block = (q: OpenQuestion, at: string | null, state: string): Lines => (at === null ? questionLines(q, t) : said(head(q), `${state} ${C.see(at)}`));
+  const lastDay = (d: OpenQuestion['decision']): string | null => (d === null || d.lastDay === null ? null : day(d.lastDay));
+  const open = bySection(v.findings.filter((f) => f.state === 'open'), t).map(({ key, findings }) => joined([
+    said(OPEN_HEADINGS[key as keyof typeof OPEN_HEADINGS].name),
+    numbered(findings.flatMap((f) => (f.source === 'item' ? f.questions.filter((q) => q.state === 'open').map((q) => block(q, t.answerField(q.questionId), CARD_COPY.open)) : [olderFinding(f, v, t)]))),
+  ]));
+  const decidedAs = (heading: string, blocks: Lines[]): Lines[] => (blocks.length === 0 ? [] : [joined([said(heading), numbered(blocks)])]);
+  const own = (s.record as NonNullable<typeof s.record>).own;
+  const decisions = [
+    ...decidedAs(CARD_COPY.accepted, [
+      ...inState(v, 'accepted').map((q) => block(q, risks, CARD_COPY.acceptedWhole(lastDay(q.decision)))),
+      ...acceptedWhole(v).map((f) => (risks === null ? olderFinding(f, v, t) : { lines: [t.title(f.sealed), `${CARD_COPY.acceptedWhole(f.acceptance?.kind === 'decision' ? lastDay(f.acceptance.decision) : null)} ${C.see(risks)}`], sources: t.titleSources(f.sealed) })),
+    ]),
+    ...decidedAs(CARD_COPY.exception, inState(v, 'exception').map((q) => block(q, t.answerField(q.questionId), C.exception(lastDay(q.decision), q.decision?.waiver === true)))),
+    ...decidedAs(CARD_COPY.notExamining, inState(v, 'not_examining').map((q) => block(q, t.answerField(q.questionId), C.notExamining(lastDay(q.decision))))),
+    ...decidedAs(CARD_COPY.limits, [...v.limits].sort(([x], [y]) => (x < y ? -1 : 1)).map(([id, d]) => {
+      const at = t.answerField(id);
+      const name = said(P.question(id, own.questions.get(id)?.text ?? id));
+      return at === null ? joined([name, decisionLines(d, t)]) : joined([name, said(`${C.limit(day(d.receivedAt))} ${C.see(at)}`)]);
+    })),
+  ];
+  const lead = leadOf(v, t);
+  return apart([
+    said(...factLines(v.project), ...sinceLines(s, v, since)), ...(lead.length === 0 ? [] : [said(...lead)]), ...open, ...decisions,
+    said(CARD_COPY.dueNoAnswer(v.unanswered.now.length), P.notDue(inState(v, 'later').length + v.unanswered.later.length), ...otherStageLines(t.otherStages)),
+  ]);
 }

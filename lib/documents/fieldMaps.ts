@@ -9,9 +9,9 @@ import { loadContent, ownFieldMaps, runningContent } from '@/lib/content/loader'
 import { readFieldMapBytes } from '@/lib/content/root';
 import { PROJECT_FIELDS } from './copy';
 
-const KINDS: readonly string[] = ['record', 'record_option', 'record_part', 'findings', 'mitigations', 'accepted_risks', 'project', 'typed', 'meta', 'mapping', 'stage'];
+const KINDS: readonly string[] = ['record', 'record_option', 'record_part', 'findings', 'mitigations', 'accepted_risks', 'project', 'typed', 'meta', 'mapping', 'stage', 'results'];
 const SHOWS: Readonly<Record<StageShow, true>> = {
-  facts: true, numbers: true, open: true, due: true, accepted: true, exceptions: true, not_examining: true, limits: true, to_confirm: true, later: true, closed: true, unanswered: true, not_applicable: true,
+  facts: true, numbers: true, open: true, due: true, accepted: true, exceptions: true, not_examining: true, limits: true, to_confirm: true, later: true, closed: true, unanswered: true, not_applicable: true, card: true,
 };
 
 /**
@@ -41,6 +41,7 @@ const SOURCE_KEYS: { readonly [K in Kind]: Readonly<Record<KeysOf<K>, true>> } =
   meta: { kind: true, item: true },
   mapping: { kind: true },
   stage: { kind: true, stage: true, show: true },
+  results: { kind: true, questionIds: true, preface: true },
 };
 const ENTRY_KEYS: Readonly<Record<keyof FieldMapEntry, true>> = { fieldId: true, label: true, section: true, sources: true, typedAddition: true };
 
@@ -71,6 +72,16 @@ function checkSource(entry: FieldMapEntry, s: FieldSource, content: LoadedConten
     if (!Object.hasOwn(SHOWS, s.show)) fail(entry.fieldId, `a stage source cannot show "${String(s.show)}"`);
     if (!usesTypedFindings(content)) fail(entry.fieldId, `a stage source needs questions that stand on the list one by one, and those of content ${content.semver} do not`);
   }
+  if (s.kind === 'results') {
+    if (!Array.isArray(s.questionIds) || s.questionIds.length === 0) fail(entry.fieldId, 'a results source names no question');
+    if (Object.hasOwn(s, 'preface') && (typeof s.preface !== 'string' || s.preface.trim() === '')) fail(entry.fieldId, 'preface must be a non-empty string');
+    for (const id of s.questionIds) {
+      const asked = content.questions.get(id);
+      if (asked === undefined) fail(entry.fieldId, `question ${id} is not in content ${content.semver}`);
+      else if (!asked.answerParts?.some((p) => p.id === 'result')) fail(entry.fieldId, `question ${id} asks for no result`);
+    }
+    return;
+  }
   if (s.kind !== 'record' && s.kind !== 'record_option' && s.kind !== 'record_part') return;
   const q = content.questions.get(s.questionId);
   if (q === undefined) return fail(entry.fieldId, `question ${s.questionId} is not in content ${content.semver}`);
@@ -89,6 +100,10 @@ function checkSource(entry: FieldMapEntry, s: FieldSource, content: LoadedConten
   if (s.parts.includes('options') && q.type !== 'checklist') fail(entry.fieldId, `part options is only for a checklist question, ${s.questionId} is a ${q.type}`);
 }
 
+/** The field that prints a question's answer: the first that names it. A part of an answer by itself does not count. */
+export const answerField = (map: Pick<FieldMap, 'fields'>, questionId: string): string | null =>
+  map.fields.find((e) => e.sources.some((s) => (s.kind === 'record' || s.kind === 'record_option') && s.questionId === questionId))?.fieldId ?? null;
+
 /** Validates a parsed map file against `content`; returns it typed. Throws an Error naming the field and the cause. */
 export function parseFieldMap(json: unknown, content: LoadedContent): FieldMap {
   const map = json as FieldMap;
@@ -96,6 +111,10 @@ export function parseFieldMap(json: unknown, content: LoadedContent): FieldMap {
   for (const entry of map.fields) {
     checkKeys(entry.fieldId, 'field', entry, ENTRY_KEYS);
     for (const s of entry.sources) checkSource(entry, s, content);
+  }
+  // A list of results points to the field with the rest of each answer, so that field has to exist.
+  for (const entry of map.fields) for (const s of entry.sources) {
+    if (s.kind === 'results') for (const id of s.questionIds) if (answerField(map, id) === null) fail(entry.fieldId, `question ${id} is in the results, and no field prints its answer`);
   }
   return map;
 }
@@ -108,7 +127,7 @@ export function fieldMapFrom(type: DocumentType, bytes: Uint8Array, content: Loa
 }
 
 /** The stage that a document is about: a plan's is that of its review, the data card's is pre-processing, the model card's in-processing. */
-const ownStageOf = (type: DocumentType, reviewStage: Stage): Stage => (type === 'data_card' ? 'pre-processing' : type === 'model_card' ? 'in-processing' : reviewStage);
+export const ownStageOf = (type: DocumentType, reviewStage: Stage): Stage => (type === 'data_card' ? 'pre-processing' : type === 'model_card' ? 'in-processing' : reviewStage);
 
 /**
  * The seal whose version of the questions gives a document its layout, and the words of the questions that the layout names: that of the

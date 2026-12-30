@@ -382,16 +382,13 @@
       "section": "Ethical considerations",
       "sources": [
         {
-          "kind": "findings",
-          "stage": "in-processing",
-          "filter": "open_and_closed",
-          "areas": [
-            "IP-01",
-            "IP-02",
-            "IP-04"
+          "kind": "results",
+          "questionIds": [
+            "Q-IP-04",
+            "Q-IP-06",
+            "Q-IP-15"
           ],
-          "preface": "This record shows whether the team reported doing fairness evaluations. Findings raised from the team's answers do not show what an evaluation found.",
-          "noneText": "No open or closed finding is listed here."
+          "preface": "What the team reported from its fairness evaluations, one question at a time."
         }
       ],
       "typedAddition": false
@@ -415,8 +412,9 @@
       "section": "Ethical considerations",
       "sources": [
         {
-          "kind": "accepted_risks",
-          "stage": "in-processing"
+          "kind": "stage",
+          "stage": "in-processing",
+          "show": "accepted"
         }
       ],
       "typedAddition": false
@@ -491,6 +489,19 @@
         },
         {
           "kind": "typed"
+        }
+      ],
+      "typedAddition": false
+    },
+    {
+      "fieldId": "MC-34",
+      "label": "What is open about how this model was built and tested, and what the team decided",
+      "section": "What is open, and what the team decided",
+      "sources": [
+        {
+          "kind": "stage",
+          "stage": "in-processing",
+          "show": "card"
         }
       ],
       "typedAddition": false

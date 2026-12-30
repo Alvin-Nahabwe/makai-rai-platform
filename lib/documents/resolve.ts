@@ -1,7 +1,7 @@
 import type { OrgRole } from '@prisma/client';
 import type { CalendarDate, DecisionVersionRow, DocumentType, ScopeAnswer, Stage, UtcInstant } from '@/types/record';
 import { STATUSES } from '@/lib/decision/rules';
-import { layoutSeal } from './fieldMaps';
+import { answerField, layoutSeal } from './fieldMaps';
 import { questionOfAnswer } from '@/lib/question/changedSince';
 import { STAGES } from '@/types/record';
 import type {
@@ -14,7 +14,9 @@ import { answerLabel } from '@/lib/question/answerWords';
 import { listedContents, loadContent, runningContent } from '@/lib/content/loader';
 import { controlSuggestionsOn, controlsForArea, controlsForQuestion, questionAreaIds, withoutControls, type ControlGroup } from '@/lib/content/suggestions';
 import { outsideRoleSentence, ROLE_LABEL } from './outsideRole';
-import { stageField, type StageTools } from './open/fields';
+import { besideLines, day, mitigationNotes, problemLine, sentences, workLine, type Lines } from './open/block';
+import { OPEN_COPY } from './open/copy';
+import { otherStageLines, stageField, type StageTools } from './open/fields';
 import { stageView, type StageView } from './stageView';
 import { accepterLine } from '@/lib/findings/labels';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
@@ -389,7 +391,7 @@ function statusWithCode(d: SealedDecision, own: LoadedQuestion, snap: DocumentSn
  * after the rest of it, all of them, whichever record parts or option the map names: a layout from before the results can print a question
  * by one option of its list alone, and a concern recorded for it has to show there, whether or not that option is ticked.
  */
-function extract(d: SealedDecision, sealed: SnapshotStage, snap: DocumentSnapshot, parts: ReadonlySet<PartName>, option?: string): ResolvedPart {
+function extract(d: SealedDecision, sealed: SnapshotStage, snap: DocumentSnapshot, parts: ReadonlySet<PartName>, option?: string, noRecord = false): ResolvedPart {
   const content = snap.contents.get(d.row.contentVersionId);
   if (content === undefined) throw new Error(`documents: content ${d.row.contentVersionId} is not in the snapshot`);
   const own = content.questions.get(d.row.questionId);
@@ -422,7 +424,7 @@ function extract(d: SealedDecision, sealed: SnapshotStage, snap: DocumentSnapsho
   const answered = allPartLines(printedAnswer(d, sealed, snap));
   lines.push(...answered.lines);
   if (answered.texts) sources.push(partTextsRow(d));
-  lines.push(evidenceLine(d, snap));
+  lines.push(noRecord ? OPEN_COPY.noRecord : evidenceLine(d, snap));
   sources.push(...evidenceRows(d.evidence));
   if (d.decidedBy?.kind === 'outside_role') lines.push(outsideRoleSentence(d.enteredBy.name, d.decidedBy.role));
   return part({ text: lines.join('\n'), provenance: provenanceOf(d), sources, decisionIds: [d.row.id], question: { id: own.id, text: own.text, stands: true }, ...(answered.gap && { gap: true as const }) });
@@ -480,17 +482,73 @@ function answerPart(questionId: string, id: PartId, snap: DocumentSnapshot): Res
  * field but the first that names it, else the gate-derived line; no text for a withdrawn or missing decision (D1); `See <that id>`
  * in any field but the first (D4); otherwise the extract, whole in the first of several fields.
  */
-function recordPart(questionId: string, parts: ReadonlySet<PartName>, option: string | undefined, snap: DocumentSnapshot, entry: FieldMapEntry, seen: Map<string, string>): ResolvedPart {
+function recordPart(questionId: string, parts: ReadonlySet<PartName>, option: string | undefined, snap: DocumentSnapshot, entry: FieldMapEntry, seen: Map<string, string>, map: Pick<FieldMap, 'fields'>): ResolvedPart {
   const found = findDecision(questionId, snap);
   const first = seen.get(questionId);
   const later = first !== undefined && first !== entry.fieldId;
   const question = { id: questionId, text: mapQuestion(snap, questionId).text, stands: false };
-  if ('instead' in found) return { ...(found.derived && later ? part({ text: `See ${first}`, stageKeys: found.instead.stageKeys }) : found.instead), question };
+  if ('instead' in found) {
+    if (later) return { ...(found.derived ? part({ text: `See ${first}`, stageKeys: found.instead.stageKeys }) : found.instead), question };
+    const beside = besideAnswer(questionId, null, snap, map);
+    if (beside.lines.length === 0) return { ...found.instead, question };
+    // Something stands on a question with no answer, so the line that names it stands above, and the field still has a gap.
+    const none = found.instead.text === null;
+    return { ...found.instead, question, text: [found.instead.text ?? noDecisionLine(questionId), ...beside.lines].join('\n'), sources: [...found.instead.sources, ...beside.sources], ...(none && { gap: true as const }) };
+  }
   const { sealed, stageKeys, decision: d } = found;
   if (later) return part({ text: `See ${first}`, stageKeys, question });                      // D4, later field
   const wholeDecision = first === entry.fieldId;                                              // D4, first field of several
-  const e = extract(d, sealed, snap, wholeDecision ? ALL_PARTS : parts, wholeDecision ? undefined : option);
-  return { ...e, stageKeys };
+  const noRecord = viewOf(sealed)?.toConfirm.some((c) => c.questionId === questionId && c.why === 'record') === true;
+  const e = extract(d, sealed, snap, wholeDecision ? ALL_PARTS : parts, wholeDecision ? undefined : option, noRecord);
+  const beside = besideAnswer(questionId, d.row.id, snap, map);
+  return { ...e, stageKeys, text: [e.text, ...beside.lines].join('\n'), sources: [...e.sources, ...beside.sources] };
+}
+
+const views = new WeakMap<SnapshotStage, { view: StageView | null }>();
+/** What the stage's record says of its open questions, read once for the whole document; null for a stage from before they stood on the list one by one. */
+function viewOf(s: SnapshotStage): StageView | null {
+  const known = views.get(s) ?? { view: stageView(s) };
+  views.set(s, known);
+  return known.view;
+}
+/** What stands beside a question's answer, or in place of one: why it is asked all the same, a problem nobody cleared, a decision, and that it cannot be found out. `answerId`: the answer printed above. */
+function besideAnswer(questionId: string, answerId: string | null, snap: DocumentSnapshot, map: Pick<FieldMap, 'fields'>): Lines {
+  const { stage } = mapQuestion(snap, questionId);
+  const s = snap.stages[stage];
+  const view = s === null ? null : viewOf(s);
+  if (s === null || view === null) return { lines: [], sources: [] };
+  const beside = besideLines(view.questions.filter((q) => q.questionId === questionId), answerId, view.limits.get(questionId) ?? null, stageTools(s, view, snap, map, stage));
+  const asked = view.project.disputedNo && s.record?.own.questions.get(questionId)?.condition !== undefined;
+  return { lines: [...(asked ? [OPEN_COPY.disputedNo] : []), ...beside.lines], sources: beside.sources };
+}
+
+/** One block for each named question: its answer, what its check showed and any problem that still stands, and the field with the rest of it. */
+function resultsPart(source: Extract<FieldSource, { kind: 'results' }>, snap: DocumentSnapshot, map: Pick<FieldMap, 'fields'>): ResolvedPart {
+  const found = source.questionIds.map((id) => ({ id, found: findDecision(id, snap) }));
+  const stageKeys = [...new Set(found.flatMap(({ found: f }) => ('instead' in f ? f.instead.stageKeys : f.stageKeys)))];
+  const gaps = found.map(({ found: f }) => ('instead' in f ? f.instead.text : null));
+  if (gaps.every((g) => g !== null && isGap(g))) return part({ text: gaps[0], stageKeys });
+  let gap = false as boolean;
+  const blocks = found.map(({ id, found: f }) => {
+    const { stage, text } = mapQuestion(snap, id);
+    const s = snap.stages[stage];
+    const problem = (s === null ? null : viewOf(s))?.questions.filter((q) => q.questionId === id) ?? [];
+    const see = OPEN_COPY.see(answerField(map, id) as string);
+    if ('instead' in f) {
+      gap = true;
+      const stands = problem.flatMap((q) => problemLine(q) ?? []);
+      return [`${id}: ${text}`, sentences(`${(f.instead.text ?? noDecisionLine(id)).replace(/\.$/, '')}.`, ...stands, stands.length > 0 && see)];
+    }
+    const { decision: d, sealed } = f;
+    const a = printedAnswer(d, sealed, snap);
+    const result = d.row.status === 'done' || d.row.status === 'partly' ? onePartLine(a, 'result') : null;
+    if (result?.gap === true) gap = true;
+    return [`${id}: ${a.own.text}`, sentences(
+      OPEN_COPY.answer(answerLabel(a.own, d.row.status as AnswerKey, d.row.answerCode === 'waived'), day(d.row.receivedAt.toISOString())), result !== null && `${result.text.replace(/\.$/, '')}.`,
+      ...problem.filter((q) => q.found?.last.id !== d.row.id).flatMap((q) => problemLine(q) ?? []), see,
+    )];
+  });
+  return part({ text: [...(source.preface === undefined ? [] : [source.preface]), ...blocks.map((b) => b.join('\n'))].join('\n\n'), stageKeys, ...(gap && { gap: true as const }) });
 }
 
 // Project, typed and structured fields ----------------------------------------------------------------------
@@ -1088,20 +1146,30 @@ function resolveMitigations(source: Extract<FieldSource, { kind: 'mitigations' }
   const plan = snap.documentType === 'mitigation_plan';
   const listed = sealed.findings
     .filter(({ finding }) => !plan || finding.state === 'closed_mitigation')
-    .flatMap(({ finding, mitigations }) => mitigations.filter((m) => m.status === 'done').map((m) => ({ finding, m })));
+    .flatMap((sf) => sf.mitigations.filter((m) => m.status === 'done').map((m) => ({ sf, finding: sf.finding, m })));
   // A closing record prints under its finding, not here; its row stays a source of the document, as it was when it printed.
   const sources: RowRef[] = listed.filter(({ m }) => isClosingRecord(m, snap)).map(({ m }) => ({ sourceTable: 'mitigation_versions', sourceId: m.id, field: 'what' }));
   const done = listed.filter(({ m }) => !isClosingRecord(m, snap));
   // The plan's findings list above already says None or holds the findings; an empty list under the same field prints nothing.
   if (done.length === 0 && plan) return part({ sources, stageKeys: [stageKey(sealed)] });
-  const text = done.length === 0 ? NONE : done.map(({ finding, m }, i) => {
+  const text = done.length === 0 ? NONE : done.map(({ sf, finding, m }, i) => {
     const [what, ...rest] = mitigationLines(m, sealed, snap, sources);
     const lines = [`${i + 1}. ${what}`, ...(plan ? [`Finding: ${findingTitle(finding, sealed, snap)}`] : []), ...rest];
     if (plan) sources.push(...titleSourceOf(finding));
-    return [...lines, ...doneLines(m, snap, sources)].join('\n');
+    return [...lines, ...doneLines(m, snap, sources), ...(plan ? [] : sinceWork(sf, m, sealed, snap, sources))].join('\n');
   }).join('\n\n');
   return part({ text, sources, stageKeys: [stageKey(sealed)] });
 }
+/** Whom done work depended on, who confirmed it, and what became of its finding, in a stage that records them. */
+function sinceWork(sf: SealedFinding, m: MitigationVersionView, s: SnapshotStage, snap: DocumentSnapshot, sources: RowRef[]): string[] {
+  const f = viewOf(s)?.findings.find((x) => x.id === sf.finding.id);
+  if (f === undefined) return [];
+  const notes = mitigationNotes(m, { text: paperText(snap) });
+  sources.push(...notes.sources);
+  return [...notes.lines, ...(f.source === 'item' ? f.questions.map((q) => workLine(q, m.receivedAt)) : [OPEN_COPY.work.finding(findingStateWord(sf, snap))])];
+}
+/** A typed text of a row as a document prints it: the text, the line of its erasure, or null where none was typed. */
+const paperText = (snap: DocumentSnapshot): StageTools['text'] => (table, id, field, value) => (value === null && erasedAt(snap, table, id, field) === null ? null : textOf(snap, table, id, field, value));
 
 function resolveAcceptedRisks(source: Extract<FieldSource, { kind: 'accepted_risks' }>, snap: DocumentSnapshot): ResolvedPart {
   const sealed = stageSource(source.stage, snap);
@@ -1340,14 +1408,14 @@ function stageTools(s: SnapshotStage, view: StageView, snap: DocumentSnapshot, m
   const fieldOf = (show: StageShow): string | null => map.fields.find((e) => e.sources.some((x) => x.kind === 'stage' && x.show === show && x.stage === stage))?.fieldId ?? null;
   return {
     evidence: (e) => evidenceItem(e, snap),
-    text: (table, id, field, value) => (value === null && erasedAt(snap, table, id, field) === null ? null : textOf(snap, table, id, field, value)),
+    text: paperText(snap),
     see: (questionId) => {
       const problem = view.questions.find((q) => q.questionId === questionId && q.type === 'concern');
       if (problem === undefined) return null;
       const open = view.findings.some((f) => f.id === problem.findingId && f.state === 'open');
       return fieldOf(problem.over !== null ? (open ? 'open' : 'closed') : problem.state === 'accepted' ? 'accepted' : 'open');
     },
-    limitField: fieldOf('limits'), madeOn: snap.provenance.kind === 'sealed' ? snap.today : null, fieldOf,
+    limitField: fieldOf('limits'), answerField: (questionId) => answerField(map, questionId), otherStages: otherStagesOf(snap, map, s.stage), madeOn: snap.provenance.kind === 'sealed' ? snap.today : null, fieldOf,
     title: ({ finding }) => findingTitle(finding, s, snap), titleSources: ({ finding }) => titleSourceOf(finding),
     olderBody: (sf) => { const sources: RowRef[] = []; return { lines: findingBody(sf, s, layout, snap, { raisedOn: true, allLines: true }, sources), sources }; },
     controls: ({ finding }) => {
@@ -1373,20 +1441,32 @@ function stageTools(s: SnapshotStage, view: StageView, snap: DocumentSnapshot, m
   };
 }
 
+/** The stages that a document prints answers from, but for `own`, with the number of their open problems. */
+function otherStagesOf(snap: DocumentSnapshot, map: Pick<FieldMap, 'fields'>, own: Stage): StageTools['otherStages'] {
+  const read = new Set(map.fields.flatMap((e) => e.sources.flatMap((x) => (x.kind === 'record' || x.kind === 'record_option' ? [mapQuestion(snap, x.questionId).stage] : []))));
+  return STAGES.filter((stage) => stage !== own && read.has(stage)).map((stage) => {
+    const s = snap.stages[stage];
+    return { stage, problems: (s === null ? null : viewOf(s))?.questions.filter((q) => q.type === 'concern' && q.state === 'open').length ?? 0 };
+  });
+}
+
 function stagePart(source: Extract<FieldSource, { kind: 'stage' }>, snap: DocumentSnapshot, map: Pick<FieldMap, 'fields'>): ResolvedPart {
   const s = stageSource(source.stage, snap);
   const gap = stageGap(snap, s);
   // An empty draft still has its numbers, its unanswered questions and what nobody recorded: only a stage with no seal has nothing to say.
-  if (s === null) return part({ text: gap });
-  const view = stageView(s);
+  if (s === null) {
+    const own = source.stage === 'review' ? snap.reviewStage : source.stage;
+    return part({ text: [gap, ...(source.show === 'card' ? otherStageLines(otherStagesOf(snap, map, own)) : [])].join('\n'), gap: true });
+  }
+  const view = viewOf(s);
   if (view === null) throw new Error(`documents: a field shows the open questions of the ${s.stage} stage, whose record holds none`);
   const { lines, sources, omit } = stageField(source.show, s, view, 'sinceSeal' in snap ? (snap as SealedSnapshot).sinceSeal ?? null : null, stageTools(s, view, snap, map, source.stage));
   return part({ text: lines.length === 0 ? null : lines.join('\n'), sources, stageKeys: [stageKey(s)], ...(omit === true && { omit: true as const }) });
 }
 
 export const SOURCE_RESOLVERS: { [K in FieldSource['kind']]: SourceResolver<K> } = {
-  record: (s, snap, _typed, entry, seen) => recordPart(s.questionId, new Set(s.parts), undefined, snap, entry, seen),
-  record_option: (s, snap, _typed, entry, seen) => recordPart(s.questionId, new Set<PartName>(s.status === true ? ['status', 'reason', 'options'] : ['reason', 'options']), s.option, snap, entry, seen),
+  record: (s, snap, _typed, entry, seen, map) => recordPart(s.questionId, new Set(s.parts), undefined, snap, entry, seen, map ?? { fields: [] }),
+  record_option: (s, snap, _typed, entry, seen, map) => recordPart(s.questionId, new Set<PartName>(s.status === true ? ['status', 'reason', 'options'] : ['reason', 'options']), s.option, snap, entry, seen, map ?? { fields: [] }),
   record_part: (s, snap) => answerPart(s.questionId, s.part, snap),
   project: (s, snap) => {
     const v = projectValue(snap, s.field);
@@ -1400,6 +1480,7 @@ export const SOURCE_RESOLVERS: { [K in FieldSource['kind']]: SourceResolver<K> }
   accepted_risks: (s, snap) => resolveAcceptedRisks(s, snap),
   meta: (s, snap) => resolveMeta(s, snap),
   mapping: (_s, snap) => mappedControls(snap),
+  results: (s, snap, _typed, _entry, _seen, map) => resultsPart(s, snap, map ?? { fields: [] }),
   stage: (s, snap, _typed, _entry, _seen, map) => stagePart(s, snap, map ?? { fields: [] }),
 };
 

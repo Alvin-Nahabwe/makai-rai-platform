@@ -23,6 +23,8 @@ export interface ItemOnPage {
   answerNumber: number;
   /** Of a problem: when a check first and last recorded it. */
   found: { first: string; last: string } | null;
+  /** Of a problem: the team answered since, and no check was made since. */
+  unchecked: boolean;
   /** Of a problem: the latest answer says that the check is not finished. */
   unfinished: boolean;
   /** Of a problem: saying that it no longer applies lists the question again as not examined, because its last answer leaves the check open. */
@@ -50,6 +52,12 @@ export type ItemLogEntry = { questionId: string; at: string; by: UserRef } & ({ 
 export type Barred = 'in_use' | 'no_stage' | null;
 /** `list`: open ones first. `canDecide`, `canExcept`: the person's rights, in a project that is not archived. */
 export interface ItemsOfPage { type: ItemType; list: PageItem[]; log: ItemLogEntry[]; barred: Barred; canDecide: boolean; canExcept: boolean }
+
+/** Whether a problem that answer `reported` was the last to report has answers since and no check among them. One with too little information to say was a check. */
+export function uncheckedSince(answers: ReadonlyArray<{ number: number; result: string | null }>, reported: number): boolean {
+  const since = answers.filter((a) => a.number > reported);
+  return since.length > 0 && since.every((a) => a.result === null);
+}
 
 export interface DueFact { fact: 'development_stage' | 'data_collection_started'; value: string | null; at: string }
 

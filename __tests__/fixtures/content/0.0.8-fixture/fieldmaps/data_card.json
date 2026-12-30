@@ -404,20 +404,6 @@
           "parts": [
             "options"
           ]
-        },
-        {
-          "kind": "findings",
-          "stage": "pre-processing",
-          "filter": "all",
-          "areas": [
-            "PP-02",
-            "PP-03",
-            "PP-04",
-            "PP-05",
-            "PP-07"
-          ],
-          "preface": "Findings raised from the team's answers show where a practice was not reported as done. They do not show what a check found.",
-          "noneText": "No finding is listed here."
         }
       ],
       "typedAddition": true
@@ -510,6 +496,32 @@
       "sources": [
         {
           "kind": "typed"
+        }
+      ],
+      "typedAddition": false
+    },
+    {
+      "fieldId": "DC-36",
+      "label": "What is open about this dataset, and what the team decided",
+      "section": "What is open, and what the team decided",
+      "sources": [
+        {
+          "kind": "stage",
+          "stage": "pre-processing",
+          "show": "card"
+        }
+      ],
+      "typedAddition": false
+    },
+    {
+      "fieldId": "DC-37",
+      "label": "Risks accepted on findings of the pre-processing stage",
+      "section": "What is open, and what the team decided",
+      "sources": [
+        {
+          "kind": "stage",
+          "stage": "pre-processing",
+          "show": "accepted"
         }
       ],
       "typedAddition": false

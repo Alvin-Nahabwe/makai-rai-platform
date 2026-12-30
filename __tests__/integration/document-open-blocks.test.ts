@@ -292,3 +292,41 @@ it('prints a decision once, and what cannot be found out after it', async () => 
   expect(all.filter((l) => l.startsWith('Accepted as a risk'))).toHaveLength(1);
   expect(all).toContain(`The team recorded on ${today()} that this cannot be found out any more.`);
 });
+
+describe('what a decision leaves of the lines about an open question', () => {
+  it('a question under a decision does not count as open since a day, and does not stay open', async () => {
+    const v = await run('an accepted problem whose answer was withdrawn');
+    const lines = questionLines(one(v), paper).lines;
+    expect(lines).toContain(`The answer was withdrawn on ${today()}.`);
+    expect(lines.join('\n')).not.toMatch(/stays open|Counts as open/);
+    p = (await addProject(fx)).id;
+    await stageIs(fx, p, 'concept');
+    await answer(fx, p, Q.rule, { status: 'not_yet' });
+    await stageIs(fx, p, 'testing');
+    expect(questionLines(one(await read('pre-processing')), paper).lines).toContain(DUE());
+    await decide(fx, p, Q.rule, 'exception');
+    expect(questionLines(one(await read('pre-processing')), paper).lines.join('\n')).not.toContain('Counts as open');
+  });
+  it('an exception with no letter is to confirm, also once the answer is withdrawn', async () => {
+    const v = await run('an exception without a letter, and the answer withdrawn');
+    expect(v.toConfirm).toEqual([expect.objectContaining({ questionId: Q.rule, why: 'letter' })]);
+  });
+  it('"No longer applies" names who recorded it, and who decided it where that was somebody else', async () => {
+    await stageIs(fx, p, 'testing');
+    await answer(fx, p, Q.general, { status: 'not_yet' });
+    await decide(fx, p, Q.general, 'no_longer_applies', { decidedBy: { kind: 'outside_role', role: 'ethics_committee' }, deciderRole: null });
+    expect(closedLines(one(await read('pre-processing')), paper).lines).toEqual([
+      `No longer applies, recorded on ${today()} by ${OWNER()}.`, 'The project stopped doing what this question is about.', 'Reason: The reason.', 'Decided by: Ethics committee',
+      expect.stringMatching(/^Entered by .* as a decision of the ethics committee\./),
+    ]);
+  });
+  it('the letter of an exception can be erased from the document', async () => {
+    const v = await run('a waiver with a letter');
+    const { sources } = questionLines(one(v), paper);
+    expect(sources.filter((s) => s.sourceTable === 'evidence').map((s) => s.field)).toEqual([null, 'fileName']);
+  });
+  it('the day on which the project decided to bear its own risk prints where it was given', () => {
+    const d = { id: 'd', kind: 'accepted', bearer: 'project', lastDay: '2099-06-30', decidedOn: '2026-12-01', decidedBy: { kind: 'outside_role', role: 'supervisor' }, deciderRole: null, enteredBy: { userId: 'u', name: 'Ada', formerMember: false }, enteredByRole: 'owner', receivedAt: '2026-12-02T08:00:00.000Z', texts: { reason: 'Small.' }, textsErased: null, evidence: null } as unknown as Parameters<typeof decisionLines>[0];
+    expect(decisionLines(d, paper).lines).toContain('Decided on 1 Dec 2026.');
+  });
+});

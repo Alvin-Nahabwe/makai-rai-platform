@@ -399,6 +399,7 @@ const SHOW_WORDS: Readonly<Record<StageShow, string>> = {
   accepted: 'the risks that were accepted, of questions and of whole findings', exceptions: 'the exceptions and waivers that cover everything; the field is left out when there is none',
   not_examining: 'the checks that the team decided not to make; the field is left out when there is none', limits: 'what the team recorded that it cannot find out any more; the field is left out when there is none',
   to_confirm: 'the answers with no result, record or letter behind them, and what nobody recorded in the stage', later: 'the open questions whose moment has not come', closed: 'the closed findings, with what closed each question',
+  card: 'what is open in the whole stage and what the team decided, with the field that holds the rest of each answer the document prints',
   unanswered: 'the other questions with no answer: not due yet, or with no set moment', not_applicable: 'the questions answered "Not applicable", and those that no longer apply, each with its reason',
 };
 
@@ -433,6 +434,7 @@ export function sourceWords(s: FieldSource, entry: FieldMapEntry, map: Pick<Fiel
     case 'typed': return s.structured === undefined ? 'what the team types when it makes the document' : 'the ethics review as the team types it when it makes the document: its state, the committee, the reference, the date, and why and by whom none was needed';
     case 'meta': return META_WORDS[s.item] ?? s.item;
     case 'mapping': return 'the controls that the framework suggests for each open finding';
+    case 'results': return `${s.preface === undefined ? '' : `"${s.preface}" Then `}for each of these questions its answer, what its check showed and the field with the rest: ${s.questionIds.map(stem).join('; ')}`;
     case 'stage': return `${SHOW_WORDS[s.show]} (${stageOf(s.stage)})`;
   }
 }

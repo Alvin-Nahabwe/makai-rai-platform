@@ -54,6 +54,14 @@ describe('a question on the page of its finding', () => {
     expect(markup(d).split('finding-questions')[1].split('</ul>')[0]).not.toContain('<h3>');
     expect(t).toMatch(/Found on \d+ \w+ \d{4}\. Your team answered "[^"]+" on .+? Not checked again since\. This closes when a new check finds nothing/);
   });
+  it('a problem: a check with too little information is a check, whatever was answered after it', async () => {
+    await answer(fx, p, 'Q-PP-04', { status: 'done', result: 'concern' });
+    await answer(fx, p, 'Q-PP-04', { status: 'done', result: 'too_little' });
+    const page = async () => text(await load({ id: (await testDb.findingLine.findFirstOrThrow({ where: { projectId: p, type: 'concern' } })).areaFindingId }));
+    expect(await page()).not.toContain('Not checked again since.');
+    await answer(fx, p, 'Q-PP-04', { status: 'not_yet' });
+    expect(await page()).not.toContain('Not checked again since.');
+  });
   it('without a stage: says that every question counts as open, and where to give the stage', async () => {
     await stageIs(fx, p, null);
     await answer(fx, p, 'Q-PO-03', { status: 'not_yet' });

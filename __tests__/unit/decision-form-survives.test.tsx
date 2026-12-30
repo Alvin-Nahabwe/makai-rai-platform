@@ -20,7 +20,7 @@ const decision = {
 } as unknown as ItemDecisionView;
 const item: PageItem = {
   id: 'i1', questionId: 'Q-1', state: 'accepted', ruleBehind: null, raised: { number: 1, at: '2026-11-01T08:00:00.000Z', word: 'Not yet' }, latest: { number: 1, at: '2026-11-01T08:00:00.000Z', word: 'Not yet' }, answerNumber: 1,
-  found: null, unfinished: false, comesBack: false, due: null, notDue: false, dueSince: null, settledBy: null, scope: false, decision, beside: null, ended: null, earlier: [], sentence: 'A sentence.', tier: null, href: '/q/1', noControlCovers: false, asksResult: false,
+  found: null, unchecked: false, unfinished: false, comesBack: false, due: null, notDue: false, dueSince: null, settledBy: null, scope: false, decision, beside: null, ended: null, earlier: [], sentence: 'A sentence.', tier: null, href: '/q/1', noControlCovers: false, asksResult: false,
 };
 const data = { orgSlug: 'org', projectId: 'p1', detail: { id: 'f1' }, title: 'A finding', members: [{ userId: 'u1', name: 'Grace A.' }], viewer: { userId: 'u1', name: 'Grace A.' } } as unknown as FindingPageData;
 const items = (i: PageItem): ItemsOfPage => ({ type: 'not_in_place', list: [i], log: [], barred: null, canDecide: true, canExcept: true });

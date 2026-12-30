@@ -106,6 +106,7 @@ describe('a problem that stands', () => {
     ['a problem, then "Not yet"', { unchecked: true, unfinished: false, noResult: false, last: 1 }],
     ['a problem, then "Yes" with no result', { unchecked: true, unfinished: false, noResult: true, last: 1 }],
     ['a problem, then too little information', { unchecked: false, unfinished: false, noResult: false, last: 1 }],
+    ['a problem, too little information, then "Not yet"', { unchecked: false, unfinished: false, noResult: false, last: 1 }],
     ['a problem, found again in a check that is not finished', { unchecked: false, unfinished: true, noResult: false, last: 2 }],
     ['a problem, then "Partly" with no result', { unchecked: true, unfinished: false, noResult: false, last: 1 }],
     ['a problem, then the answer withdrawn', { unchecked: true, unfinished: false, noResult: false, last: 1 }],

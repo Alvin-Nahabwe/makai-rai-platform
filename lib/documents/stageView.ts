@@ -1,6 +1,6 @@
 import { loadContent, questionsInStage } from '@/lib/content/loader';
 import { answerHasParts } from '@/lib/decision/parts';
-import { dueSince, type DueSince } from '@/lib/findings/itemPage';
+import { dueSince, uncheckedSince, type DueSince } from '@/lib/findings/itemPage';
 import { acceptanceEnd, duePassed, isOver, lastDecision, standingLimit, typesOf, type ItemStateInput, type ItemStateName, type ItemType, type RuleDecision } from '@/lib/findings/itemState';
 import { itemSentence } from '@/lib/findings/itemSentence';
 import { gateQuestionId, stagesThatApply } from '@/lib/project/applicability';
@@ -44,7 +44,7 @@ export interface OpenQuestion {
   tier: FindingTier | null; sentence: string; raised: PaperAnswer; latest: PaperAnswer;
   /** Of a problem: the answers that first and last reported it. */
   found: { first: PaperAnswer; last: PaperAnswer } | null;
-  /** Of a problem: a later answer says nothing of a check. */
+  /** Of a problem: the team answered since, and no check was made since. */
   unchecked: boolean;
   /** Of a problem: the latest answer reports it from a check that is not finished. */
   unfinished: boolean;
@@ -200,7 +200,7 @@ function openQuestion(i: ManifestItem, own: readonly OwnAnswer[], input: ItemSta
     id: i.id, questionId: i.question, findingId: i.finding, type: i.type, state: state as OpenQuestion['state'], ruleBehind: i.ruleBehind, due: i.due,
     asked: q, tier: (q ?? raised.question)?.tier ?? null, sentence, raised, latest,
     found: reports.length === 0 ? null : { first: reports[0], last: reports[reports.length - 1] },
-    unchecked: i.type === 'concern' && over === null && latest.number > reports[reports.length - 1].number && latest.result === null,
+    unchecked: i.type === 'concern' && over === null && uncheckedSince(own, reports[reports.length - 1].number),
     unfinished: i.type === 'concern' && latest.status === 'partly' && latest.result === 'concern',
     noResult: latest.status === 'done' && latest.kind === 'examination' && latest.result === null,
     since: over !== null ? null : sinceOf(i, record, raised.at),
@@ -272,7 +272,8 @@ function unansweredOf(s: SnapshotStage, record: StageRecord, project: PaperProje
   const without = new Set(questions.flatMap((q) => { const d = q.state === 'exception' ? q.decision : q.part; return d !== null && d !== undefined && d.evidence === null ? [q.questionId] : []; }));
   const toConfirm = toConfirmOf(own, asked.flatMap((q) => {
     const d = s.decisions.get(q.id);
-    if (d === undefined || d.row.status === null || d.row.status === 'withdrawn') return [];
+    // An exception outlives the answer it was recorded beside.
+    if (d === undefined || d.row.status === null || d.row.status === 'withdrawn') return without.has(q.id) ? [{ questionId: q.id, text: q.text, kind: 'shortfall' as const, evidenceCount: 0 }] : [];
     const open = answerHasParts(q, d.row.status) && q.answerParts?.some((x) => x.id === 'result') === true && d.row.partCodes?.result === undefined;
     return [{ questionId: q.id, text: q.text, kind: d.row.status === 'done' ? 'done' as const : 'shortfall' as const, evidenceCount: d.evidence.length, ...(open && { resultOpen: true as const }) }];
   }), without);

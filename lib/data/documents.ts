@@ -16,7 +16,7 @@ import { FINDING_MESSAGES, NOT_STORABLE, textLength } from '@/lib/findings/valid
 import { idempotentWrite, isRequestId } from '@/lib/data/idempotency';
 import { assertProjectWritable } from '@/lib/data/projectGuard';
 import { isSerializationFailure, isUniqueViolation, uniqueViolationIndex } from '@/lib/data/pgErrors';
-import { loadFieldMapOf } from '@/lib/documents/fieldMaps';
+import { loadFieldMapOf, ownStageOf } from '@/lib/documents/fieldMaps';
 // Types only: the renderer (React PDF, fonts) is loaded on the issue path alone (`rendererFor`), so a page that reads drafts never pulls it in.
 import type { RenderInput, Renderer } from '@/lib/documents/render';
 import { ethicsFieldIds, layoutStage, resolveFields, typedEntries } from '@/lib/documents/resolve';
@@ -413,7 +413,10 @@ export async function readDocumentSnapshot(
   const { project, organisationName } = await readProjectHeader(tx, a.projectId);
   // Every raw stage above has a sealed origin, so every hydrated stage is a `SealedStage`.
   const sealedStages = stages as Record<Stage, SealedStage | null>;
-  const sinceSeal = await readSinceSeal(tx, a.projectId, { id: chosenRow.id, stage: reviewStage, manifest: chosenManifest });
+  // A document tells what is open in its own stage, so what changed since is asked of that stage's seal.
+  const own = ownStageOf(a.documentType, reviewStage);
+  const ownSeal = sealed.get(own);
+  const sinceSeal = ownSeal === undefined ? undefined : await readSinceSeal(tx, a.projectId, { id: ownSeal.row.id, stage: own, manifest: ownSeal.manifest });
   return {
     provenance: { kind: 'sealed' }, documentType: a.documentType, reviewStage, chosen: sealedStages[reviewStage] as SealedStage, stages: sealedStages, contents, project,
     organisationName, today, erasures, ...(sinceSeal !== undefined && { sinceSeal }),
