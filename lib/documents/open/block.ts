@@ -51,25 +51,30 @@ const wordOf = (a: PaperAnswer): string => {
   return a.word;
 };
 
-/** One open question, without its mitigations. */
-export function questionLines(q: OpenQuestion, p: Paper): Lines {
+/**
+ * One open question, without its mitigations. `brief`: for a page that gives an overview. Of an answer it prints what the check showed and leaves
+ * the other boxes out, of a decision until when it holds and why, and it does not say since when the question counts as open.
+ */
+export function questionLines(q: OpenQuestion, p: Paper, brief = false): Lines {
+  const boxesOf = (a: PaperAnswer): Lines => (brief ? { lines: resultOf(q, a), sources: [] } : partsOf(q, a));
   const out: Lines[] = [];
   const say = (...lines: Array<string | null | false>) => out.push({ lines: lines.filter((l) => typeof l === 'string'), sources: [] });
   say(C.question(q.sentence, q.questionId, q.tier === null ? null : TIER_WORD[q.tier]));
   if (q.found !== null) {
     const [first, last] = [day(q.found.first.at), day(q.found.last.at)];
     say(C.reported(first, last === first ? null : last));
-    out.push(partsOf(q, q.found.last));
+    out.push(boxesOf(q.found.last));
     say(q.unchecked && C.notCheckedSince, q.unfinished && C.unfinished);
   }
   // Under a decision the question is off the list, so nothing says that it is open, or since when.
   if (q.latest.withdrawn) say((q.state === 'open' ? C.withdrawnOpen : C.withdrawn)(day(q.latest.at)));
   else if (q.latest.id !== q.found?.last.id) {
     say(C.answer(wordOf(q.latest), day(q.latest.at)), q.noResult && C.noResult);
-    if (q.latest.result === 'too_little') out.push(partsOf(q, q.latest));
+    if (q.latest.result === 'too_little') out.push(boxesOf(q.latest));
   }
-  if (q.state === 'open' && q.since !== null) say(C.since(day(q.since.at), q.since.because, q.since.stage === null ? null : stageWord(q.since.stage)));
-  out.push(decisionsOf(q, p));
+  if (!brief && q.state === 'open' && q.since !== null) say(C.since(day(q.since.at), q.since.because, q.since.stage === null ? null : stageWord(q.since.stage)));
+  const stands = q.decision ?? q.part;
+  out.push(brief && stands !== null ? briefDecision(stands, p, q.state) : decisionsOf(q, p));
   if (q.limit !== null) say(sentences(C.limit(day(q.limit.receivedAt)), p.limitField !== null && C.see(p.limitField)));
   return joined(out);
 }
@@ -87,12 +92,33 @@ function decider(d: ItemDecisionView): string {
 }
 const enteredBy = (d: ItemDecisionView): string => accepterLine({ acceptedBy: { kind: 'member', user: d.enteredBy }, accepterRole: d.enteredByRole });
 
+/** The first line of a decision that stands: that it does, and until when. */
+function holds(d: ItemDecisionView, p: Paper, state?: OpenQuestion['state']): string {
+  const last = d.lastDay === null ? null : day(d.lastDay);
+  const passed = d.lastDay !== null && p.madeOn !== null && d.lastDay < p.madeOn && C.passed;
+  switch (d.kind) {
+    case 'accepted':
+      if (last === null || d.bearer === null) throw new Error(`documents: acceptance ${d.id} has no last day or does not say who is affected`);
+      return sentences(C.accepted(last), d.bearer === 'project' && C.endsInUseSooner, passed);
+    case 'exception': return sentences(d.covers === 'all' || d.covers === null ? C.exception(last, d.waiver === true) : C.exceptionPart(last, d.waiver === true, d.covers, state !== 'later'), passed);
+    case 'not_examining': return sentences(C.notExamining(last), C.endsInUse, passed);
+    case 'cannot_establish': return C.limit(day(d.receivedAt));
+    default: throw new Error(`documents: decision ${d.id} of the kind ${d.kind} does not stand for a time`);
+  }
+}
+/** A decision that stands, in short: until when it holds, and why. An exception has no reason; it has the body that granted it. */
+export function briefDecision(d: ItemDecisionView, p: Paper, state?: OpenQuestion['state']): Lines {
+  const { reason, body, leavesOpen } = d.texts ?? {};
+  return { lines: [
+    holds(d, p, state), ...(leavesOpen === undefined ? [] : [C.unknown(leavesOpen)]), ...(body === undefined ? [] : [C.grantedBy(body, d.decidedOn === null ? null : day(d.decidedOn))]),
+    ...(reason === undefined ? [] : [C.reason(reason)]), ...(d.textsErased === null ? [] : [C.textsErased(day(d.textsErased.erasedOn))]),
+  ], sources: [] };
+}
+
 /** A decision that stands, whole: what holds until when, for whom, by whom, why, and the record behind it. `state`: of the question that an exception for a part leaves open. */
 export function decisionLines(d: ItemDecisionView, p: Paper, state?: OpenQuestion['state']): Lines {
   const lines: string[] = [];
   const text = (field: string, line: (t: string) => string): void => { const t = d.texts?.[field]; if (t !== undefined) lines.push(line(t)); };
-  const last = d.lastDay === null ? null : day(d.lastDay);
-  const passed = d.lastDay !== null && p.madeOn !== null && d.lastDay < p.madeOn && C.passed;
   const decidedOn = d.decidedOn === null ? null : day(d.decidedOn);
   const decided = (dated: boolean): void => {
     lines.push(C.decidedBy(`${decider(d)}${dated ? C.recordedOn(day(d.receivedAt)) : ''}`));
@@ -100,8 +126,7 @@ export function decisionLines(d: ItemDecisionView, p: Paper, state?: OpenQuestio
   };
   switch (d.kind) {
     case 'accepted': {
-      if (last === null || d.bearer === null) throw new Error(`documents: acceptance ${d.id} has no last day or does not say who is affected`);
-      lines.push(sentences(C.accepted(last), d.bearer === 'project' && C.endsInUseSooner, passed), C.bearer[d.bearer]);
+      lines.push(holds(d, p), C.bearer[d.bearer as NonNullable<typeof d.bearer>]);
       if (d.bearer === 'project' && decidedOn !== null) lines.push(C.decidedOn(decidedOn));
       const [who, whom] = [d.texts?.inCharge, d.texts?.onBehalfOf];
       if (d.bearer === 'other_people') lines.push(who === undefined || whom === undefined ? C.inChargeErased(decidedOn) : C.inCharge(who, whom, decidedOn));
@@ -110,17 +135,15 @@ export function decisionLines(d: ItemDecisionView, p: Paper, state?: OpenQuestio
       text('reference', C.reference);
       break;
     }
-    case 'exception': {
-      const waiver = d.waiver === true;
-      lines.push(sentences(d.covers === 'all' || d.covers === null ? C.exception(last, waiver) : C.exceptionPart(last, waiver, d.covers, state !== 'later'), passed));
+    case 'exception':
+      lines.push(holds(d, p, state));
       if (d.texts?.body !== undefined) lines.push(C.grantedBy(d.texts.body, decidedOn));
       else if (decidedOn !== null) lines.push(C.grantedErased(decidedOn));
       text('coverage', C.covers);
       text('reference', C.reference);
       break;
-    }
     case 'not_examining':
-      lines.push(sentences(C.notExamining(last), C.endsInUse, passed));
+      lines.push(holds(d, p));
       text('goOnWithout', C.until);
       text('bringBack', C.bringBack);
       text('reason', C.reason);
@@ -133,7 +156,7 @@ export function decisionLines(d: ItemDecisionView, p: Paper, state?: OpenQuestio
       if (d.decidedBy !== null && (d.decidedBy.kind === 'outside_role' || d.decidedBy.user.userId !== d.enteredBy.userId)) decided(false);
       break;
     case 'cannot_establish':
-      lines.push(C.limit(day(d.receivedAt)));
+      lines.push(holds(d, p));
       text('leavesOpen', C.unknown);
       text('reason', C.reason);
       if (d.goOn !== null) lines.push(goOn(d));
@@ -227,13 +250,13 @@ export function besideLines(questions: readonly OpenQuestion[], printedId: strin
   return joined([...out, ...(limit === null ? [] : [decisionLines(limit, p)])]);
 }
 
-/** The last acceptance of a whole finding: whole while it stands, and what undid it once it does not. `at`: the moment that the record is read as of. */
-export function acceptanceLines(f: PaperFinding, at: UtcInstant, p: Paper): Lines {
+/** The last acceptance of a whole finding: whole while it stands, or `brief`, and what undid it once it does not. `at`: the moment that the record is read as of. */
+export function acceptanceLines(f: PaperFinding, at: UtcInstant, p: Paper, brief = false): Lines {
   const a = f.acceptance;
   if (a === null) throw new Error(`documents: finding ${f.id} was never accepted`);
   const over = a.end !== null && (a.end.how === 'reopened' || a.end.how === 'withdrawn') ? C.acceptanceOver(a.end.how, day(a.end.at)) : null;
   if (over !== null) return { lines: [over], sources: [] };
-  if (a.kind === 'decision') return a.end === null ? withMoved(f, decisionLines(a.decision, p)) : { lines: [endedSentence({ decision: a.decision, how: a.end.how as Exclude<EndedOnPaper['how'], 'answer'>, on: a.end.at })], sources: [] };
+  if (a.kind === 'decision') return a.end === null ? withMoved(f, (brief ? briefDecision : decisionLines)(a.decision, p)) : { lines: [endedSentence({ decision: a.decision, how: a.end.how as Exclude<EndedOnPaper['how'], 'answer'>, on: a.end.at })], sources: [] };
   return withMoved(f, olderLines(a.risk, at, p));
 }
 /** Some of the questions of a finding from before findings had types can stand on newer findings, which the acceptance does not reach. */

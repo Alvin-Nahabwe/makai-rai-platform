@@ -1,4 +1,5 @@
 import type { ReactElement, ReactNode } from 'react';
+import { keyedTermTips } from '@/components/question/termTips';
 import { ButtonLink } from '@/components/ui/Button';
 import { Breadcrumb } from '@/components/ui/Breadcrumb';
 import { ListLink } from '@/components/ui/ListLink';
@@ -19,7 +20,8 @@ import { STAGE_TITLE, type StageRow } from '@/lib/question/stageList';
 import { nextStageThatApplies } from '@/lib/project/applicability';
 import { PROJECT_COPY } from '@/lib/project/copy';
 import type { SealStepState } from '@/lib/review/sealStep';
-import { firstControlAt, groupKey, noteKey, type ReportControl, type WorkingReportPageOne } from '@/lib/documents/workingReport';
+import { OPEN_HEADINGS } from '@/lib/documents/open/copy';
+import { firstControlAt, groupKey, noteKey, startsSection, type OpenSectionKey, type ReportControl, type WorkingReportPageOne } from '@/lib/documents/workingReport';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { TERM_CONTROL, TERM_FINDING, TERM_RISK_AREA, TERM_STAGE_REVIEW, TERM_WORKING_REPORT } from '@/lib/vocabulary/terms';
 import type { DefinedEntry, VocabularyEntry } from '@/lib/vocabulary/types';
@@ -41,7 +43,7 @@ function marked(words: string, name: string, term: VocabularyEntry): ReactElemen
 }
 
 /** The (i) beside a term the screen defines at its first use. */
-const tip = (term: DefinedEntry): ReactElement => <TermTip of={term} label={E.whatMeans(term.term)} />;
+const tip = (term: DefinedEntry): ReactElement => <TermTip key={term.id} of={term} label={E.whatMeans(term.term)} />;
 
 export type StageEndProps = {
   orgSlug: string; projectId: string; projectName: string; projectArchived?: boolean; stage: Stage; takenAt: UtcInstant;
@@ -82,21 +84,64 @@ export function StageEnd(p: StageEndProps): ReactElement {
   // First uses on this screen, in reading order, each defined beside it: a risk area at the first heading of items that have none,
   // a control at the first line that no control covers an item or the first "Suggested controls", whichever comes first, and the
   // working report at the "more" line when there is one and else at the action.
-  const firstControl = firstControlAt(groups, p.summary.controlsShown);
   const note = FINDINGS_COPY.areas.noControlCovers;
-  const definesArea = groups.find((g) => g.areaId === null);
+  const definesArea = groups.find((g) => g.areaId === null && g.section !== 'concern');
+  // Where findings have types, the headings and the names of the questions can use a term first.
+  const tips = keyedTermTips(p.summary.decided === undefined ? [] : groups.flatMap((g, n) => [
+    ...(startsSection(groups, n) ? [{ key: `${g.section}`, text: OPEN_HEADINGS[g.section as OpenSectionKey].name }] : []),
+    ...(g.section === 'concern' ? [] : [{ text: g.areaName }]), ...g.items.map((i) => ({ key: i.itemId, text: i.title })),
+  ]));
+  const firstControl = Object.values(tips).flat().some((t) => t.id === TERM_CONTROL.id) ? null : firstControlAt(groups, p.summary.controlsShown);
+  const marks = (key: string, words: string): ReactNode => (tips[key] ?? []).reduceRight<ReactNode>((inner, t) => <Term of={t}>{inner}</Term>, words);
+  const tipsAt = (key: string): ReactElement[] => (tips[key] ?? []).map(tip);
   // `ofArea`: the area's own list, after its items, in a block under its own heading. The words stand once: as that heading, or
   // as a line above an item's own list.
-  const controlList = (key: string, controls: readonly ReportControl[], ofArea = false) => {
+  const controlList = (key: string, controls: readonly ReportControl[], ofArea = false, level: 4 | 5 = 4) => {
+    const Heading = `h${level}` as const;
     const words = ofArea ? FINDINGS_COPY.finding.ways : WORKING_REPORT_PAGE.controls;
     const label = key === firstControl ? <><Term of={TERM_CONTROL}>{words}</Term>{tip(TERM_CONTROL)}</> : words;
     return (
       <div className={ofArea ? 'stage-end__controls stage-end__controls--area' : 'stage-end__controls'}>
-        {ofArea ? <h4 className="stage-end__ways">{label}</h4> : <p>{label}</p>}
+        {ofArea ? <Heading className="stage-end__ways">{label}</Heading> : <p>{label}</p>}
         <ul role="list">{controls.map((c) => <li key={c.id} data-control>{`${c.name} (${c.id})`}</li>)}</ul>
       </div>
     );
   };
+  // Where findings have types, what the team found stands above what it has not answered yet.
+  const typed = p.summary.decided !== undefined;
+  const unanswered = (
+    <MustHaveList base={base} stage={p.stage} questions={mustHaves} heading={due ? DUE_COPY.mustHaves : E.mustHaves} level={3} before={typed ? groups.flatMap((g, n) => [...(startsSection(groups, n) ? [OPEN_HEADINGS[g.section as OpenSectionKey].name] : []), g.areaName, ...g.items.map((i) => i.title)]) : []}
+        others={others} othersLabel={DUE_COPY.others(others.length, mustHaves.length > 0)} />
+  );
+  const open = groups.map((g, n) => {
+      const Area = g.section === undefined ? 'h3' : 'h4';
+      return (
+      <div key={groupKey(g)} className="stage-end__group">
+        {startsSection(groups, n) ? <h3>{marks(`${g.section}`, OPEN_HEADINGS[g.section as OpenSectionKey].name)}{tipsAt(`${g.section}`)}</h3> : null}
+        {/* The problems found stand under their section's heading alone. */}
+        {g.section === 'concern' ? null : (
+          <Area>{g.areaId === null ? <Term of={TERM_RISK_AREA}>{g.areaName}</Term> : g.areaName}{g === definesArea ? tip(TERM_RISK_AREA) : null}</Area>
+        )}
+        <ul className="stage-end__items" role="list">
+          {g.items.map((i) => (
+            <li key={i.itemId} className="stage-end__item" data-open-item>
+              {/* An item with no question of its own (an area finding with no short line; a team finding about no
+                  question) links to its finding's page; one on a question running content holds, to the question. */}
+              {i.questionId === null
+                ? <ListLink href={`${base}/findings/${i.findingId}`}>{marks(i.itemId, i.title)}</ListLink>
+                : !p.hasQuestion(i.stage, i.questionId)
+                  ? marks(i.itemId, i.title)
+                  : <ListLink href={`${base}/stages/${i.stage}/questions/${i.questionId}`}>{marks(i.itemId, i.title)}</ListLink>}{tipsAt(i.itemId)}
+              {i.noControlCovers ? <p className="stage-end__note">{noteKey(i) === firstControl ? <><Term of={TERM_CONTROL}>{note}</Term>{tip(TERM_CONTROL)}</> : note}</p> : null}
+              {p.summary.controlsShown && i.controls.length > 0 ? controlList(i.itemId, i.controls) : null}
+            </li>
+          ))}
+        </ul>
+        {/* As page 1: with area findings, the area's controls once, after its items. */}
+        {p.summary.controlsShown && g.controls.length > 0 ? controlList(groupKey(g), g.controls, true, g.section === undefined ? 4 : 5) : null}
+      </div>
+      );
+    });
   const reportInMore = more > 0;
   const reportLabel = reportInMore ? null : marked(E.openReport, 'working report', TERM_WORKING_REPORT);
   return (
@@ -117,37 +162,14 @@ export function StageEnd(p: StageEndProps): ReactElement {
 
       <section className="stage-end__open" aria-labelledby="stage-end-open">
         <h2 id="stage-end-open">{E.openHeading}</h2>
-        <MustHaveList base={base} stage={p.stage} questions={mustHaves} heading={due ? DUE_COPY.mustHaves : E.mustHaves} level={3} before={[]}
-          others={others} othersLabel={DUE_COPY.others(others.length, mustHaves.length > 0)} />
+        {typed ? null : unanswered}
         {groups.length === 0 && mustHaves.length + others.length === 0 ? (p.applies.has(p.stage)
           // With nothing to list, this sentence is the screen's first "finding".
           ? <p><Term of={TERM_FINDING}>{E.nothingOpen}</Term>{' '}{tip(TERM_FINDING)}</p>
           : <p>{PROJECT_COPY.overview.doesNotApply}</p>) : null}
-        {groups.map((g) => (
-          <div key={g.areaId ?? g.areaName} className="stage-end__group">
-            <h3>
-              {g.areaId === null ? <Term of={TERM_RISK_AREA}>{g.areaName}</Term> : g.areaName}{g === definesArea ? tip(TERM_RISK_AREA) : null}
-            </h3>
-            <ul className="stage-end__items" role="list">
-              {g.items.map((i) => (
-                <li key={i.itemId} className="stage-end__item" data-open-item>
-                  {/* An item with no question of its own (an area finding with no short line; a team finding about no
-                      question) links to its finding's page; one on a question running content holds, to the question. */}
-                  {i.questionId === null
-                    ? <ListLink href={`${base}/findings/${i.findingId}`}>{i.title}</ListLink>
-                    : !p.hasQuestion(i.stage, i.questionId)
-                      ? i.title
-                      : <ListLink href={`${base}/stages/${i.stage}/questions/${i.questionId}`}>{i.title}</ListLink>}
-                  {i.noControlCovers ? <p className="stage-end__note">{noteKey(i) === firstControl ? <><Term of={TERM_CONTROL}>{note}</Term>{tip(TERM_CONTROL)}</> : note}</p> : null}
-                  {p.summary.controlsShown && i.controls.length > 0 ? controlList(i.itemId, i.controls) : null}
-                </li>
-              ))}
-            </ul>
-            {/* As page 1: with area findings, the area's controls once, after its items. */}
-            {p.summary.controlsShown && g.controls.length > 0 ? controlList(groupKey(g), g.controls, true) : null}
-          </div>
-        ))}
+        {open}
         {reportInMore ? <p className="stage-end__more"><Term of={TERM_WORKING_REPORT}>{E.more(more)}</Term>{tip(TERM_WORKING_REPORT)}</p> : null}
+        {typed ? unanswered : null}
       </section>
 
       {p.toConfirm === undefined || p.toConfirm.length === 0 ? null : (

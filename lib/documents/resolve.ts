@@ -14,7 +14,7 @@ import { answerLabel } from '@/lib/question/answerWords';
 import { listedContents, loadContent, runningContent } from '@/lib/content/loader';
 import { controlSuggestionsOn, controlsForArea, controlsForQuestion, questionAreaIds, withoutControls, type ControlGroup } from '@/lib/content/suggestions';
 import { outsideRoleSentence, ROLE_LABEL } from './outsideRole';
-import { besideLines, day, mitigationNotes, problemLine, sentences, workLine, type Lines } from './open/block';
+import { besideLines, day, mitigationNotes, problemLine, sentences, workLine, type Lines, type Paper } from './open/block';
 import { OPEN_COPY } from './open/copy';
 import { otherStageLines, stageField, type StageTools } from './open/fields';
 import { stageView, type StageView } from './stageView';
@@ -506,7 +506,7 @@ function recordPart(questionId: string, parts: ReadonlySet<PartName>, option: st
 
 const views = new WeakMap<SnapshotStage, { view: StageView | null }>();
 /** What the stage's record says of its open questions, read once for the whole document; null for a stage from before they stood on the list one by one. */
-function viewOf(s: SnapshotStage): StageView | null {
+export function viewOf(s: SnapshotStage): StageView | null {
   const known = views.get(s) ?? { view: stageView(s) };
   views.set(s, known);
   return known.view;
@@ -1169,6 +1169,8 @@ function sinceWork(sf: SealedFinding, m: MitigationVersionView, s: SnapshotStage
   return [...notes.lines, ...(f.source === 'item' ? f.questions.map((q) => workLine(q, m.receivedAt)) : [OPEN_COPY.work.finding(findingStateWord(sf, snap))])];
 }
 /** A typed text of a row as a document prints it: the text, the line of its erasure, or null where none was typed. */
+/** What the lines of an open question or a decision need of a snapshot, on a page that points to no field. */
+export const paperWithoutFields = (snap: DocumentSnapshot): Paper => ({ evidence: (e) => evidenceItem(e, snap), text: paperText(snap), see: () => null, limitField: null, madeOn: null });
 const paperText = (snap: DocumentSnapshot): StageTools['text'] => (table, id, field, value) => (value === null && erasedAt(snap, table, id, field) === null ? null : textOf(snap, table, id, field, value));
 
 function resolveAcceptedRisks(source: Extract<FieldSource, { kind: 'accepted_risks' }>, snap: DocumentSnapshot): ResolvedPart {

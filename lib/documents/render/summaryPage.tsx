@@ -1,10 +1,11 @@
-import { DUE_COPY } from '@/lib/question/confirm/copy';
+import { CONFIRM_COPY, DUE_COPY } from '@/lib/question/confirm/copy';
 import { Link, StyleSheet, Text, View } from '@react-pdf/renderer';
 import type { ReactElement } from 'react';
 import type { Stage } from '@/types/record';
 import { publicOrigin } from '@/lib/publicOrigin';
 import { CONTROLS_AFTER_APPROVAL, STAGE_TERMS, WORKING_REPORT_PAGE as W, WORKING_REPORT_TITLE } from '../copy';
-import type { OpenItem, ReportControl, WorkingReportPageOne } from '../workingReport';
+import { OPEN_HEADINGS, PLAN_COPY } from '../open/copy';
+import { couldSuggest, startsSection, type OpenItem, type OpenSectionKey, type ReportControl, type WorkingReportPageOne } from '../workingReport';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { footerLinesOf, framedPage, newPrinter, pageHead, styles } from './frame';
 
@@ -19,6 +20,7 @@ import { footerLinesOf, framedPage, newPrinter, pageHead, styles } from './frame
 
 const local = StyleSheet.create({
   group: { fontSize: 11.5, lineHeight: 1.35, marginTop: 8, marginBottom: 4 },
+  area: { fontSize: 10.5, color: '#333333', marginTop: 6, marginBottom: 3 },
   item: { marginBottom: 7 },
   fact: { fontSize: 10, marginTop: 1 },
   control: { fontSize: 10, marginTop: 1, marginLeft: 10 },
@@ -32,7 +34,8 @@ const local = StyleSheet.create({
 type ControlLine = { label: string; notebookUrl: string | null };
 
 type Block =
-  | { kind: 'section' | 'group' | 'note' | 'line'; text: string }
+  /** `area`: a risk area under the heading of what is the matter. */
+  | { kind: 'section' | 'group' | 'area' | 'note' | 'line'; text: string }
   | { kind: 'item'; label: string; facts: string[]; controls?: ControlLine[]; place: string }
   /** An area's controls, once, after its items. */
   | { kind: 'controls'; controls: ControlLine[] };
@@ -46,6 +49,7 @@ function factsOf(i: OpenItem): string[] {
   if (i.questionText !== null && !i.title.includes(i.questionText)) facts.push(`${i.questionWhenAnswered ? W.questionWhenAnswered : W.question}: ${i.questionText}`);
   if (i.answer !== null) facts.push(`${W.answer}: ${i.answer}`);
   if (i.result !== undefined) facts.push(i.result);
+  facts.push(...(i.facts ?? []));
   if (i.alsoAreas.length > 0) facts.push(`${W.alsoTouches}: ${i.alsoAreas.join(', ')}`);
   // A line no control covers says so.
   if (i.noControlCovers) facts.push(FINDINGS_COPY.areas.noControlCovers);
@@ -65,22 +69,31 @@ function blocksOf(s: WorkingReportPageOne): Block[] {
   if (s.omittedAnswers > 0) blocks.push({ kind: 'note', text: W.omitted(s.omittedAnswers) });
 
   blocks.push({ kind: 'section', text: W.nextSteps });
+  const [due, open]: [Block[], Block[]] = [[], []];
   for (const m of s.mustHaves) {
     const name = stageName(m.stage);
-    if (m.questions.length > 0) blocks.push({ kind: 'group', text: m.others === undefined ? W.mustHaves(name) : DUE_COPY.mustHavesOf(name) });
-    for (const q of m.questions) blocks.push({ kind: 'line', text: `${q.number} ${q.text}` });
+    if (m.questions.length > 0) due.push({ kind: 'group', text: m.others === undefined ? W.mustHaves(name) : DUE_COPY.mustHavesOf(name) });
+    for (const q of m.questions) due.push({ kind: 'line', text: `${q.number} ${q.text}` });
     if (m.others === undefined || m.others.length === 0) continue;
-    blocks.push({ kind: 'group', text: DUE_COPY.othersOf(m.others.length, m.questions.length > 0, name) });
-    for (const q of m.others) blocks.push({ kind: 'line', text: `${q.number} ${q.text}` });
+    due.push({ kind: 'group', text: DUE_COPY.othersOf(m.others.length, m.questions.length > 0, name) });
+    for (const q of m.others) due.push({ kind: 'line', text: `${q.number} ${q.text}` });
   }
   if (s.nextSteps.length === 0) {
-    if (s.mustHaves.length === 0) blocks.push({ kind: 'line', text: W.nothingOpen });
-  } else if (!s.controlsShown) blocks.push({ kind: 'line', text: CONTROLS_AFTER_APPROVAL });
-  for (const g of s.nextSteps) {
-    blocks.push({ kind: 'group', text: g.areaName });
-    for (const i of g.items) blocks.push({ kind: 'item', label: i.title, facts: factsOf(i), controls: s.controlsShown ? controlLines(i.controls) : [], place: place(i.stage, i.questionId) });
-    if (s.controlsShown && g.controls.length > 0) blocks.push({ kind: 'controls', controls: controlLines(g.controls) });
+    if (s.mustHaves.length === 0) open.push({ kind: 'line', text: W.nothingOpen });
+  } else if (!s.controlsShown && couldSuggest(s.nextSteps)) open.push({ kind: 'line', text: CONTROLS_AFTER_APPROVAL });
+  for (const [n, g] of s.nextSteps.entries()) {
+    if (startsSection(s.nextSteps, n)) {
+      const { name, what } = OPEN_HEADINGS[g.section as OpenSectionKey];
+      open.push({ kind: 'group', text: name }, { kind: 'line', text: what });
+    }
+    // The problems found are one group and stand under their section's heading alone.
+    if (g.section !== 'concern') open.push({ kind: g.section === undefined ? 'group' : 'area', text: g.areaName });
+    for (const i of g.items) open.push({ kind: 'item', label: i.title, facts: factsOf(i), controls: s.controlsShown ? controlLines(i.controls) : [], place: place(i.stage, i.facts === undefined ? i.questionId : null) });
+    if (s.controlsShown && g.controls.length > 0) open.push({ kind: 'controls', controls: controlLines(g.controls) });
   }
+  // Where findings have types, what the team found stands above what it has not answered yet.
+  blocks.push(...(s.decided === undefined ? [...due, ...open] : [...open, ...due]));
+  if (s.notDue !== undefined && s.notDue > 0) blocks.push({ kind: 'note', text: PLAN_COPY.notDue(s.notDue) });
 
   if (s.riskAccepted.length > 0) {
     blocks.push({ kind: 'section', text: W.riskAccepted });
@@ -89,12 +102,20 @@ function blocksOf(s: WorkingReportPageOne): Block[] {
     }
   }
 
+  for (const d of s.decided ?? []) {
+    blocks.push({ kind: 'section', text: d.heading }, ...d.rows.map((x) => ({ kind: 'item' as const, label: x.title, facts: [...x.facts], place: stageName(x.stage) })));
+  }
+  if (s.toConfirm !== undefined && s.toConfirm.length > 0) {
+    blocks.push({ kind: 'section', text: CONFIRM_COPY.heading }, { kind: 'line', text: CONFIRM_COPY.lead });
+    for (const c of s.toConfirm) blocks.push({ kind: 'item', label: PLAN_COPY.question(c.questionId, c.text), facts: [CONFIRM_COPY.why[c.why]], place: stageName(c.stage) });
+  }
+
   blocks.push({ kind: 'section', text: W.inPlace });
   if (s.inPlace.length === 0) blocks.push({ kind: 'line', text: W.nothingInPlace });
   let last: Stage | null = null;
   for (const q of s.inPlace) {
     if (q.stage !== last) { blocks.push({ kind: 'group', text: stageName(q.stage) }); last = q.stage; }
-    blocks.push({ kind: 'item', label: `${q.questionId} ${q.questionWhenAnswered ? `${W.questionWhenAnswered}: ` : ''}${q.questionText}`, facts: [`${W.answer}: ${q.answer}`, ...(q.result === undefined ? [] : [q.result])], place: '' });
+    blocks.push({ kind: 'item', label: `${q.questionId} ${q.questionWhenAnswered ? `${W.questionWhenAnswered}: ` : ''}${q.questionText}`, facts: [`${W.answer}: ${q.answer}`, ...(q.result === undefined ? [] : [q.result]), ...(q.toConfirm === undefined ? [] : [W.toConfirm(q.toConfirm)])], place: '' });
   }
 
   blocks.push({ kind: 'section', text: W.doesNotApply });
@@ -102,7 +123,7 @@ function blocksOf(s: WorkingReportPageOne): Block[] {
   last = null;
   for (const q of s.doesNotApply) {
     if (q.stage !== last) { blocks.push({ kind: 'group', text: stageName(q.stage) }); last = q.stage; }
-    blocks.push({ kind: 'item', label: `${q.questionId} ${q.questionWhenAnswered ? `${W.questionWhenAnswered}: ` : ''}${q.questionText}`, facts: [...(q.answer !== null ? [`${W.answer}: ${q.answer}`] : []), q.why], place: '' });
+    blocks.push({ kind: 'item', label: `${q.questionId} ${q.questionWhenAnswered ? `${W.questionWhenAnswered}: ` : ''}${q.questionText}`, facts: [...(q.answer !== null ? [`${W.answer}: ${q.answer}`] : []), ...q.why.split('\n')], place: '' });
   }
   return blocks;
 }
@@ -119,6 +140,7 @@ export function summaryPage(s: WorkingReportPageOne, meta: { organisationName: s
     switch (b.kind) {
       case 'section': return <Text key={n} style={styles.section}>{print(b.text)}</Text>;
       case 'group': return <Text key={n} style={local.group}>{print(b.text)}</Text>;
+      case 'area': return <Text key={n} style={local.area}>{print(b.text)}</Text>;
       case 'note': return <Text key={n} style={styles.note}>{print(b.text)}</Text>;
       case 'line': return <Text key={n} style={styles.text}>{print(b.text)}</Text>;
       case 'controls': return (
@@ -153,7 +175,7 @@ export function summaryPage(s: WorkingReportPageOne, meta: { organisationName: s
   const lines: string[] = [header as string, W.title, `Organisation: ${meta.organisationName}`, `Project: ${meta.projectName}`];
   for (const b of blocks) {
     switch (b.kind) {
-      case 'section': case 'group': lines.push('', b.text); break;
+      case 'section': case 'group': case 'area': lines.push('', b.text); break;
       case 'note': case 'line': lines.push(b.text); break;
       case 'item': lines.push('', b.label, ...b.facts);
         if (b.controls !== undefined && b.controls.length > 0) {

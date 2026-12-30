@@ -33,3 +33,7 @@ export function routeTermTips(
 export function mustHaveTermTips(before: readonly string[], questions: readonly UnansweredMustHave[]): Record<string, DefinedEntry[]> {
   return firstUseTips([...before.map((text) => ({ text })), ...questions.map((q) => ({ text: q.text, questionId: q.questionId }))], DEFINED);
 }
+
+/** The terms whose first use is one of the texts of a page with a `key`, by key. `texts`: what the page shows, in reading order; one without a key defines its terms itself. */
+export const keyedTermTips = (texts: ReadonlyArray<{ text: string; key?: string }>): Record<string, DefinedEntry[]> =>
+  firstUseTips(texts.map(({ text, key }) => ({ text, ...(key !== undefined && { questionId: key }) })), DEFINED);

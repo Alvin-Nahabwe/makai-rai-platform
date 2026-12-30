@@ -22,6 +22,13 @@
   margin-block: var(--space-4) var(--space-1);
 }
 
+.stage-end__group h4:not(.stage-end__ways) {
+  margin-block: var(--space-2) var(--space-1);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-ink-muted);
+}
+
 .stage-end__items,
 .stage-end__controls ul {
   margin: 0;

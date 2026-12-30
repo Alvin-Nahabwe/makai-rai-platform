@@ -134,6 +134,25 @@
   font-size: var(--font-size-body);
 }
 
+.report-section .report-open__heading {
+  margin-block: var(--space-6) var(--space-1);
+  font-size: var(--font-size-h3);
+}
+
+.report-open__what {
+  max-inline-size: var(--measure-reading);
+  margin-block: 0 var(--space-3);
+  color: var(--color-ink-muted);
+}
+
+/* A risk area under the heading of what is the matter: quieter than the questions it holds. */
+.report-section .report-open__area {
+  margin-block: var(--space-4) var(--space-2);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-ink-muted);
+}
+
 .report-group > h3:first-child {
   margin-block-start: var(--space-8);
 }

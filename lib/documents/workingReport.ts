@@ -12,13 +12,20 @@ import {
   controlSuggestionsOn, controlsForArea, controlsForQuestion, questionAreaIds, withoutControls, type ControlGroup,
 } from '@/lib/content/suggestions';
 import { carryTicks, questionOfAnswer } from '@/lib/question/changedSince';
-import { GATE_DERIVED_NA, NO_RISK_AREA_GROUP, REMOVED_QUESTION_GROUP, earlierFindingTitle, wordsThenCode } from '@/lib/documents/copy';
+import { GATE_DERIVED_NA, NO_RISK_AREA_GROUP, REMOVED_QUESTION_GROUP, TIER_WORD, earlierFindingTitle, wordsThenCode } from '@/lib/documents/copy';
 import { onePartLine } from '@/lib/documents/answerParts';
 import { usesAreaFindings } from '@/lib/content/findingFields';
-import { FindingIntegrityError, areaTier, controlCoverage, controlsLeftOut, shownLine } from '@/lib/findings/lines';
+import { usesTypedFindings } from '@/lib/content/typedFindings';
+import { FindingIntegrityError, areaTier, controlCoverage, controlsLeftOut, itemLine, shownLine } from '@/lib/findings/lines';
+import { SECTION_ORDER, type SectionKey } from '@/lib/findings/sections';
+import { CONFIRM_COPY } from '@/lib/question/confirm/copy';
+import type { ToConfirm } from '@/lib/question/confirm/toConfirm';
 import { unknownFindingSource } from '@/lib/findings/source';
+import { acceptanceLines, briefDecision, closedLines, questionLines, type Lines } from '@/lib/documents/open/block';
+import { CARD_COPY, OPEN_COPY, OPEN_HEADINGS, PLAN_COPY } from '@/lib/documents/open/copy';
+import type { OpenQuestion, StageView } from '@/lib/documents/stageView';
 import {
-  earlierFindingArea, findingTitle, notApplicableReasonLine, textOf, type DocumentSnapshot, type SealedDecision, type SealedFinding,
+  earlierFindingArea, findingTitle, notApplicableReasonLine, paperWithoutFields, textOf, viewOf, type DocumentSnapshot, type SealedDecision, type SealedFinding,
 } from '@/lib/documents/resolve';
 
 /**
@@ -51,13 +58,20 @@ export type OpenItem = {
   covers: boolean;
   /** The area's controls the item does not offer (`controlsLeftOut`), when there are any. */
   leftOut?: readonly string[];
+  /** Where findings have types: what is known of the question and what holds now, in the sentences of the documents. The title then holds the question's code. */
+  facts?: readonly string[];
 };
+/** What is the matter with the open questions of a group, or where an older finding comes from: the headings of the findings page. */
+export type OpenSectionKey = Extract<SectionKey, keyof typeof OPEN_HEADINGS>;
 /**
+ * `section`: where findings have types. The groups of one section follow each other. The problems found are one group, with no area.
  * `tier`: with content that uses area findings, the area's tier over the questions its items list; otherwise null.
  * `controls`: with content that uses area findings, the area's controls, listed once under its name as S-14 and S-15 show them,
  * and only while one of its items shows them (`controlCoverage`); empty otherwise, the items then carrying their own.
  */
-export type AreaGroup = { areaId: string | null; areaName: string; tier: FindingTier | null; controls: ReportControl[]; items: OpenItem[] };
+export type AreaGroup = { areaId: string | null; areaName: string; tier: FindingTier | null; controls: ReportControl[]; items: OpenItem[]; section?: OpenSectionKey };
+/** What was decided and still holds, by the kind of decision. `id`: of the question on the list, of the whole finding, or the question's own. */
+export type DecidedList = { key: 'accepted' | 'exception' | 'not_examining' | 'limits'; heading: string; rows: Array<{ id: string; stage: Stage; title: string; facts: readonly string[] }> };
 /** Of an area's controls, those at least one of the items offers: an item that shows none, or leaves the control out, does not. */
 export function controlsOfItems(controls: readonly ReportControl[], items: readonly OpenItem[]): ReportControl[] {
   return controls.filter((c) => items.some((i) => i.covers && !(i.leftOut ?? []).includes(c.id)));
@@ -73,13 +87,20 @@ export type WorkingReportSummary = {
   riskAccepted: Array<{ findingId: string; title: string; reason: string; areaName: string | null }>;
   /** `answer` is the label of the version the answer was saved under, as an open item's. */
   /** `questionWhenAnswered` as an open item's: the saved-under stem differs from today's. `result`: what was found, for a question that asks it. */
-  inPlace: Array<{ stage: Stage; questionId: string; questionText: string; questionWhenAnswered: boolean; answer: string; result?: string }>;
+  /** `toConfirm`: why the record does not back the answer yet. */
+  inPlace: Array<{ stage: Stage; questionId: string; questionText: string; questionWhenAnswered: boolean; answer: string; result?: string; toConfirm?: string }>;
   /**
    * `answer` and `questionWhenAnswered` as a "Recorded as done" item's; `why` is the
    * reason line without the label, which `answer` already prints. A gate-derived item has no saved answer of its own, so `answer`
    * is null and it is never marked: it prints its reason line only, as the sealed documents do.
    */
   doesNotApply: Array<{ stage: Stage; questionId: string; questionText: string; questionWhenAnswered: boolean; answer: string | null; why: string }>;
+  /** Where findings have types, in place of `riskAccepted`: only the kinds of decision of which there is one. */
+  decided?: DecidedList[];
+  /** Where findings have types: the questions, answered or not, whose moment has not come. */
+  notDue?: number;
+  /** Where findings have types: the answers that the record does not back yet. */
+  toConfirm?: Array<ToConfirm & { stage: Stage }>;
 };
 
 /** A stage's must-have questions with no answer, and the others that should have one by now (absent before questions have due points). */
@@ -159,27 +180,46 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
     return d === undefined ? now : questionOfAnswer(now, ownQuestion(d), (r.contents.get(d.row.contentVersionId) as LoadedContent).semver, d.row.status);
   };
 
-  type Placed = { item: OpenItem; areaId: string | null; order: [number, number, string, string] };
+  type Placed = { item: OpenItem; areaId: string | null; order: [number, number, string, string]; section?: OpenSectionKey };
   const open: Placed[] = [];
   // With content that uses area findings, items sit under their area (an area finding's short lines, its
   // earlier findings by their question's primary area), read as gap sentences, and areas go must-have first.
   const areas = usesAreaFindings(content);
   const groupQuestions = new Map<string, Set<string>>();
-  const countQuestion = (areaId: string | null, questionId: string | null) => {
+  const keyOf = (areaId: string, section?: OpenSectionKey): string => (section === undefined ? areaId : `${section} ${areaId}`);
+  const countQuestion = (areaId: string | null, questionId: string | null, section?: OpenSectionKey) => {
     if (areaId === null || questionId === null || !content.questions.has(questionId)) return;
-    const set = groupQuestions.get(areaId) ?? new Set<string>();
+    const key = keyOf(areaId, section);
+    const set = groupQuestions.get(key) ?? new Set<string>();
     set.add(questionId);
-    groupQuestions.set(areaId, set);
+    groupQuestions.set(key, set);
   };
   const controlsOf = (areaId: string | null, leftOut: ReadonlySet<string>): ReportControl[] =>
     (controlsShown && areaId !== null ? reportControls(controlsForArea(content, areaId)[0], leftOut) : []);
   const questionOrderOf = (questionId: string | null) => (questionId !== null && content.questions.has(questionId) ? (content.questions.get(questionId) as LoadedQuestion).order : Number.MAX_SAFE_INTEGER);
   const accepted: Array<{ order: [number, number, string, string]; row: WorkingReportSummary['riskAccepted'][number] }> = [];
 
+  // Where findings have types, the questions on the list are read from the view that the plans of the stages are written from.
+  const typed = usesTypedFindings(content);
+  const views = new Map(STAGES.map((st): [Stage, StageView | null] => [st, typed ? typedViewOf(r, st) : null]));
+  const decided: Record<DecidedList['key'], DecidedList['rows']> = { accepted: [], exception: [], not_examining: [], limits: [] };
+
   for (const [si, st] of STAGES.entries()) {
     const stage = r.stages[st];
+    const view = views.get(st) ?? null;
+    if (view !== null) placeQuestions(view, si, st);
     for (const sf of stage.findings) {
       const f = sf.finding;
+      const section = view === null ? undefined : f.source === 'team' ? 'team' as const : 'before' as const;
+      const older = view?.findings.find((x) => x.id === f.id);
+      if (view !== null && f.source === 'item') continue;
+      if (view !== null && older !== undefined && (f.state === 'accepted' || f.state === 'closed_accepted_risk')) {
+        decided.accepted.push({ id: f.id, stage: st, title: findingTitle(f, stage, snapOf(st)), facts: acceptanceLines(older, view.at, paperWithoutFields(snapOf(st)), true).lines });
+        continue;
+      }
+      // An acceptance of the whole finding that ended is told once, with the finding's first line.
+      let undone = view === null || older === undefined || older.acceptance === null ? [] : acceptanceLines(older, view.at, paperWithoutFields(snapOf(st))).lines;
+      const factsOnce = (): Pick<OpenItem, 'facts'> => { const facts = undone; undone = []; return facts.length === 0 ? {} : { facts }; };
       if (f.state !== 'open' && f.state !== 'closed_accepted_risk') continue;
       switch (f.source) {
         case 'area': case 'item': {
@@ -196,7 +236,7 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
           // under its area's name, so an open finding is never dropped from the list. The area's tier is over every line of it, short
           // or not.
           const own = stage.lines.filter((l) => l.areaFindingId === f.id);
-          for (const l of own) countQuestion(f.riskArea, l.questionId);
+          for (const l of own) countQuestion(f.riskArea, l.questionId, section);
           const short = own.filter((l) => l.status === 'short');
           // A line no control covers is not shown the area's controls; its item says so instead.
           // A line's coverage is that of the line alone; an item for a finding with no short line left shows none.
@@ -212,8 +252,9 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
             const coverage = controlCoverage(f, content, alone);
             const leftOut = controlsLeftOut(f, content, alone);
             open.push({
-              areaId: f.riskArea, order: [si, questionOrderOf(l.questionId), f.raisedAt, l.id],
+              areaId: f.riskArea, order: [si, questionOrderOf(l.questionId), f.raisedAt, l.id], section,
               item: {
+                ...factsOnce(),
                 itemId: l.id, findingId: f.id, stage: st, questionId: l.questionId, questionText: null, questionWhenAnswered: false,
                 answer: saved === undefined || status === null || status === 'withdrawn' ? null : answerLabel(saved, status as AnswerKey, decision?.row.answerCode === 'waived'),
                 ...(decision !== undefined && saved !== undefined && resultOf(decision, saved)),
@@ -224,8 +265,8 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
           }
           if (short.length === 0) {
             open.push({
-              areaId: f.riskArea, order,
-              item: { itemId: f.id, findingId: f.id, stage: st, questionId: null, questionText: null, questionWhenAnswered: false, answer: null, title, alsoAreas: [], controls: [], noControlCovers: false, covers: false },
+              areaId: f.riskArea, order, section,
+              item: { ...factsOnce(), itemId: f.id, findingId: f.id, stage: st, questionId: null, questionText: null, questionWhenAnswered: false, answer: null, title, alsoAreas: [], controls: [], noControlCovers: false, covers: false },
             });
           }
           continue;
@@ -244,7 +285,7 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
         : known ? whereOfQuestion(content, f.questionId as string, ticked) : { heading: null, others: [] };
       const areaId = placed !== null ? q.heading : f.riskArea ?? q.heading;
       const alsoAreaIds = f.riskArea !== null ? [] : q.others;
-      if (placed !== null) countQuestion(areaId, f.questionId);
+      if (placed !== null) countQuestion(areaId, f.questionId, section);
       const saved = decision === undefined ? undefined : ownQuestion(decision);
       // With area findings an earlier finding reads as its question's gap sentence, in place of the question text.
       const gapSentence = placed !== null && f.questionId !== null ? titledBy(f.questionId, decision)?.gapSentence : undefined;
@@ -278,10 +319,10 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
       const today = f.questionId === null ? undefined : content.questions.get(f.questionId)?.text;
       const questionWhenAnswered = saved !== undefined && today !== undefined && saved.text !== today;
       const item: OpenItem = {
-        itemId: f.id, findingId: f.id, stage: st, questionId: f.questionId, questionText: words, questionWhenAnswered, answer, ...(decision !== undefined && saved !== undefined && resultOf(decision, saved)), title, alsoAreas: alsoAreaIds.map(areaWords), controls,
+        ...factsOnce(), itemId: f.id, findingId: f.id, stage: st, questionId: f.questionId, questionText: words, questionWhenAnswered, answer, ...(decision !== undefined && saved !== undefined && resultOf(decision, saved)), title, alsoAreas: alsoAreaIds.map(areaWords), controls,
         noControlCovers: coverage === 'none_covered', covers: coverage === 'covered', ...(leftOut.size > 0 && { leftOut: [...leftOut] }),
       };
-      open.push({ item, areaId, order });
+      open.push({ item, areaId, order, section });
     }
   }
   const byOrder = (a: { order: [number, number, string, string] }, b: { order: [number, number, string, string] }): number =>
@@ -291,12 +332,13 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
 
   // Groups: one per heading area, plus two with no area (a team finding with none; a finding on a question the framework no longer has).
   const groups = new Map<string, AreaGroup>();
-  for (const { item, areaId } of open) {
+  for (const { item, areaId, section } of open) {
     const removed = areaId === null && item.questionId !== null;
-    const key = areaId ?? (removed ? '\0removed' : '\0none');
+    const key = keyOf(areaId ?? (removed ? '\0removed' : '\0none'), section);
     let g = groups.get(key);
     if (g === undefined) {
-      g = { areaId, areaName: areaId !== null ? areaWords(areaId) : removed ? REMOVED_QUESTION_GROUP : NO_RISK_AREA_GROUP, tier: null, controls: [], items: [] };
+      const areaName = section === 'concern' ? OPEN_HEADINGS.concern.name : areaId !== null ? areaWords(areaId) : removed ? REMOVED_QUESTION_GROUP : NO_RISK_AREA_GROUP;
+      g = { areaId, areaName, tier: null, controls: [], items: [], ...(section !== undefined && { section }) };
       groups.set(key, g);
     }
     g.items.push(item);
@@ -306,12 +348,14 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
   const areaOrder = [...content.areas.keys()];
   const rank = (g: AreaGroup): number => (g.areaId === null ? Number.MAX_SAFE_INTEGER : areaOrder.includes(g.areaId) ? areaOrder.indexOf(g.areaId) : areaOrder.length);
   for (const g of groups.values()) {
-    const questions = g.areaId === null ? undefined : groupQuestions.get(g.areaId);
+    const questions = g.areaId === null ? undefined : groupQuestions.get(keyOf(g.areaId, g.section));
     g.tier = areas && questions !== undefined && questions.size > 0 ? areaTier([...questions], content) : null;
   }
   // Must-have before good practice before no tier, only with area findings; then more items first, then area order.
   const tierPlace = (g: AreaGroup) => (g.tier === 'must-have' ? 0 : g.tier === 'good-practice' ? 1 : 2);
+  const sectionPlace = (g: AreaGroup): number => (g.section === undefined ? 0 : SECTION_ORDER.indexOf(g.section));
   const nextSteps = [...groups.values()].sort((a, b) => {
+    if (sectionPlace(a) !== sectionPlace(b)) return sectionPlace(a) - sectionPlace(b);
     if ((a.areaId === null) !== (b.areaId === null)) return a.areaId === null ? 1 : -1;
     if (a.areaId === null) return a.areaName === NO_RISK_AREA_GROUP ? -1 : 1;
     return tierPlace(a) - tierPlace(b) || b.items.length - a.items.length || rank(a) - rank(b);
@@ -321,6 +365,8 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
   const doesNotApply: WorkingReportSummary['doesNotApply'] = [];
   for (const st of STAGES) {
     const stage = r.stages[st];
+    const view = views.get(st) ?? null;
+    const held = view === null ? new Set<string>() : heldQuestions(view);
     const decisions = [...stage.decisions.values()].sort((a, b) => (content.questions.get(a.row.questionId)?.order ?? 1e9) - (content.questions.get(b.row.questionId)?.order ?? 1e9));
     for (const d of decisions) {
       // The answer's own content, as the open items read it; a missing one is named (ownQuestion), not covered by the running words.
@@ -331,7 +377,9 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
       const today = content.questions.get(d.row.questionId)?.text;
       const row = { stage: st, questionId: d.row.questionId, questionText: q.text, questionWhenAnswered: today !== undefined && q.text !== today, answer: answerLabel(q, d.row.status) };
       if (d.row.status === 'done') {
-        inPlace.push({ ...row, ...resultOf(d, q) });
+        if (held.has(d.row.questionId)) continue;
+        const why = view?.toConfirm.find((c) => c.questionId === d.row.questionId)?.why;
+        inPlace.push({ ...row, ...(why !== 'result' && resultOf(d, q)), ...(why !== undefined && { toConfirm: CONFIRM_COPY.why[why] }) });
       }
       else doesNotApply.push({ ...row, why: notApplicableReasonLine(d, own) });
     }
@@ -340,6 +388,10 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
       if (q !== undefined && q.type !== 'gate') {
         doesNotApply.push({ stage: st, questionId, questionText: q.text, questionWhenAnswered: false, answer: null, why: GATE_DERIVED_NA });
       }
+    }
+    for (const q of view?.questions ?? []) {
+      if (q.over?.why !== 'no_longer' || doesNotApply.some((x) => x.stage === st && x.questionId === q.questionId)) continue;
+      doesNotApply.push({ stage: st, questionId: q.questionId, questionText: q.asked?.text ?? q.sentence, questionWhenAnswered: false, answer: null, why: closedLines(q, paperWithoutFields(snapOf(st))).lines.join('\n') });
     }
   }
 
@@ -353,11 +405,65 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
   const mustHaves = STAGES.map((stage) => {
     const { mustHaves: questions, others } = unansweredDue(content, stage, new Map([...r.stages[stage].decisions].map(([id, d]) => [id, d.row])), gateAnswer,
       { applies: applies.has(stage), developmentStage: r.developmentStage as DevelopmentStage | null, dataCollectionStarted: r.dataCollectionStarted ?? null });
-    return { stage, questions, ...(others !== undefined && { others }) };
+    // A question on the list whose answer was withdrawn stands with what is open.
+    const listed = new Set((views.get(stage)?.questions ?? []).filter((q) => q.over === null).map((q) => q.questionId));
+    const rest = (qs: UnansweredMustHave[]) => qs.filter((q) => !listed.has(q.questionId));
+    return { stage, questions: rest(questions), ...(others !== undefined && { others: rest(others) }) };
   }).filter((s) => s.questions.length + (s.others?.length ?? 0) > 0);
 
-  return { takenAt: r.takenAt, controlsShown, omittedAnswers: r.omittedAnswers, omittedByStage: r.omittedByStage, nextSteps, riskAccepted: accepted.map((a) => a.row), inPlace, doesNotApply, mustHaves };
+  return { takenAt: r.takenAt, controlsShown, omittedAnswers: r.omittedAnswers, omittedByStage: r.omittedByStage, nextSteps, riskAccepted: accepted.map((a) => a.row), inPlace, doesNotApply, mustHaves, ...(typed && typedLists()) };
+
+  /** The questions of a stage that are on the list or under a decision, each in its place. */
+  function placeQuestions(view: StageView, si: number, st: Stage): void {
+    const paper = paperWithoutFields(snapOf(st));
+    const areaOf = new Map(view.findings.map((f) => [f.id, f.sealed.finding.riskArea]));
+    for (const q of view.questions) {
+      const title = OPEN_COPY.question(q.sentence, q.questionId, q.tier === null ? null : TIER_WORD[q.tier]);
+      const facts = (): Lines['lines'] => questionLines(q, paper, true).lines.slice(1);
+      if (q.state === 'accepted' || q.state === 'exception' || q.state === 'not_examining') decided[q.state].push({ id: q.id, stage: st, title, facts: facts() });
+      if (q.state !== 'open') continue;
+      const line = [itemLine(q.type, { questionId: q.questionId, state: { state: q.state } }, content)];
+      const finding = { source: 'item' as const, questionId: null };
+      // The heading of what has no control at all says so for all of them.
+      const suggests = q.type !== 'concern' && q.type !== 'unknown';
+      const [coverage, leftOut] = [controlCoverage(finding, content, line), controlsLeftOut(finding, content, line)];
+      const problem = q.type === 'concern';
+      const areaId = problem ? null : areaOf.get(q.findingId) ?? null;
+      countQuestion(areaId, q.questionId, q.type);
+      open.push({
+        section: q.type, areaId, order: [problem && q.tier !== 'must-have' ? si + STAGES.length : si, questionOrderOf(q.questionId), q.raised.at, q.id],
+        item: {
+          itemId: q.id, findingId: q.findingId, stage: st, questionId: q.questionId, questionText: null, questionWhenAnswered: false, answer: null, title, facts: facts(), alsoAreas: [], controls: [],
+          noControlCovers: suggests && coverage === 'none_covered', covers: coverage === 'covered', ...(leftOut.size > 0 && { leftOut: [...leftOut] }),
+        },
+      });
+    }
+    for (const [id, d] of [...view.limits].sort(([x], [y]) => questionOrderOf(x) - questionOrderOf(y))) {
+      const words = content.questions.get(id)?.text ?? id;
+      decided.limits.push({ id, stage: st, title: PLAN_COPY.question(id, words), facts: briefDecision(d, paper).lines });
+    }
+  }
+  function typedLists(): Pick<WorkingReportSummary, 'decided' | 'notDue' | 'toConfirm'> {
+    const heading = { accepted: CARD_COPY.accepted, exception: CARD_COPY.exception, not_examining: CARD_COPY.notExamining, limits: CARD_COPY.limits } as const;
+    const all = [...views].flatMap(([stage, view]) => (view === null ? [] : [{ stage, view }]));
+    return {
+      decided: (['accepted', 'exception', 'not_examining', 'limits'] as const).flatMap((key) => (decided[key].length === 0 ? [] : [{ key, heading: heading[key], rows: decided[key] }])),
+      notDue: all.reduce((n, { view }) => n + view.questions.filter((q) => q.state === 'later').length + view.unanswered.later.length, 0),
+      toConfirm: all.flatMap(({ stage, view }) => view.toConfirm.map((c) => ({ ...c, stage }))),
+    };
+  }
 }
+
+function typedViewOf(r: DraftRecord, stage: Stage): StageView {
+  const view = viewOf(r.stages[stage]);
+  if (view === null) throw new Error(`workingReport: the questions in use sort findings by type, and the draft of the ${stage} stage holds none of them`);
+  return view;
+}
+/** The questions that are open or rest on a decision, so that a "Yes" to one is not work that is done. */
+const heldQuestions = (view: StageView): Set<string> => {
+  const holds = (q: OpenQuestion): boolean => q.over === null && q.state !== 'later';
+  return new Set([...view.questions.filter(holds).map((q) => q.questionId), ...view.limits.keys()]);
+};
 
 /**
  * Where page 1 (and the end screen, over its own groups) first says "control", in reading order: an item's line that no control
@@ -376,11 +482,16 @@ export function firstControlAt(groups: readonly AreaGroup[], controlsShown: bool
   return null;
 }
 
+/** Whether the group at `n` is the first of its section, so that the section's heading stands above it. */
+export const startsSection = (groups: readonly AreaGroup[], n: number): boolean => groups[n].section !== undefined && groups[n].section !== groups[n - 1]?.section;
+/** Whether a control could be suggested for something that is open. While none is, a line says when they appear. */
+export const couldSuggest = (groups: readonly AreaGroup[]): boolean => groups.some((g) => g.section !== 'concern' && g.section !== 'unknown');
+
 /** The key of an item's line that no control covers it. */
 export const noteKey = (i: Pick<OpenItem, 'itemId'>): string => `note:${i.itemId}`;
 
 /** A group's key on screen: its area, or its name for the two groups with no area. */
-export const groupKey = (g: Pick<AreaGroup, 'areaId' | 'areaName'>): string => `group:${g.areaId ?? g.areaName}`;
+export const groupKey = (g: Pick<AreaGroup, 'areaId' | 'areaName' | 'section'>): string => `group:${g.section === undefined ? '' : `${g.section}:`}${g.areaId ?? g.areaName}`;
 
 // ─── The parts of the report, in order ────────────────────────────────────────────────────────────
 

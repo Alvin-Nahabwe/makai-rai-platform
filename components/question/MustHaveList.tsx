@@ -21,6 +21,8 @@ export type MustHaveListProps = {
   /** The other questions that should have an answer by now, folded under the list; `othersLabel` is the fold's words. */
   others?: readonly UnansweredMustHave[];
   othersLabel?: string;
+  /** Where only the others are there: a heading over their fold, with `headingTip`, and the fold's words under it. */
+  othersHeading?: { heading: ReactNode; label: string };
   /** The page's own words ahead of the list, so a term they already use is not defined again in it. */
   before: readonly string[];
 };
@@ -30,7 +32,7 @@ export type MustHaveListProps = {
  * page 1 of the working report. Where questions have due points, the others that are due stand in a fold after them. It only reads:
  * nothing is raised, stored or blocked by it. With no question it draws nothing, neither the heading nor a container. The list keeps role="list" because Safari drops the role from a list with no markers.
  */
-export function MustHaveList({ base, stage, questions, heading, headingTip, level, before, others = [], othersLabel }: MustHaveListProps): ReactElement | null {
+export function MustHaveList({ base, stage, questions, heading, headingTip, level, before, others = [], othersLabel, othersHeading }: MustHaveListProps): ReactElement | null {
   if (questions.length === 0 && others.length === 0) return null;
   const Heading = `h${level}` as const;
   const headingId = `must-haves-${stage}`;
@@ -56,9 +58,10 @@ export function MustHaveList({ base, stage, questions, heading, headingTip, leve
           <ul className="must-haves__items" role="list" aria-labelledby={headingId} data-must-haves={stage}>{questions.map(item)}</ul>
         </>
       )}
+      {questions.length > 0 || othersHeading === undefined ? null : <Heading className="must-haves__heading"><span>{othersHeading.heading}</span>{headingTip}</Heading>}
       {others.length === 0 ? null : (
         <details className="must-haves__others" data-also-due={stage}>
-          <summary>{othersLabel}</summary>
+          <summary>{questions.length === 0 && othersHeading !== undefined ? othersHeading.label : othersLabel}</summary>
           <ul className="must-haves__items" role="list">{others.map(item)}</ul>
         </details>
       )}

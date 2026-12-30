@@ -163,6 +163,8 @@ export const WORKING_REPORT_PAGE = Object.freeze({
   /** The question line of an item whose answer was saved under other wording than today's. */
   questionWhenAnswered: 'Question as worded when answered',
   answer: 'Answer',
+  /** Under an answer in "Recorded as done" that the record does not back yet. */
+  toConfirm: (why: string): string => `To confirm: ${why}`,
   alsoTouches: 'Also touches',
   controls: 'Suggested controls',
   /** A control's notebook on page 1, on screen and in the PDF alike. */
