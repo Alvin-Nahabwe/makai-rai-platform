@@ -10,6 +10,7 @@ import { reasonCount } from '@/lib/decision/copy';
 import { REASON_MAX } from '@/lib/decision/rules';
 import { EXCEPTION_COPY as C } from '@/lib/findings/exception/copy';
 import type { ExceptionDraft } from '@/lib/findings/exceptionBody';
+import { FIELD_COPY } from '@/lib/ui/field/copy';
 import type { ExceptionCovers } from '@/types/api';
 
 export interface ExceptionFieldsProps {
@@ -46,7 +47,7 @@ export function ExceptionFields({ prefix, value, disabled = false, error, onChan
       <TextArea id={id('coverage')} name={id('coverage')} label={C.coverage} hint={C.coverageHint} required rows={2} maxLength={REASON_MAX} count={(n) => reasonCount(n)} disabled={disabled}
         error={error('coverage')} value={value.coverage} onChange={(e) => onChange({ coverage: e.target.value })} />
       <div className="answer-parts__choice">
-        <RadioCards name={id('covers')} legend={C.covers} required disabled={disabled} error={error('covers')} value={value.covers}
+        <RadioCards name={id('covers')} legend={`${C.covers} ${FIELD_COPY.required}`} required disabled={disabled} error={error('covers')} value={value.covers}
           options={covers.map((o, i) => ({ ...o, id: i === 0 ? id('covers') : undefined }))} onChange={(v) => onChange({ covers: v as ExceptionCovers })} />
       </div>
       {line('reference', C.reference, C.referenceHint)}

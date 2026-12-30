@@ -20,6 +20,17 @@ export const CONFLICT_VIEW_COPY = Object.freeze({
   discardObject: 'Discard your version?',
 });
 
+/** An exception as one row of the view: what the unsaved version holds, and what is known of the saved one's. */
+export const CONFLICT_EXCEPTION_COPY = Object.freeze({
+  waiver: 'The waiver', exception: 'The exception',
+  body: 'Granted by', coverage: 'Covers', covers: 'Everything that is still missing', granted: (day: string): string => `Granted on ${day}`, noGranted: 'Granted on',
+  lastDay: 'Last day', noLastDay: 'It has no last day', reference: 'Reference',
+  empty: 'not filled in',
+  /** The saved version of an answer that a body waived always has one. */
+  inHistory: 'Recorded with this version. The history shows it.',
+  notKnown: 'This page does not show whether this version has one. The history does.',
+});
+
 /**
  * The Discard confirm's consequence: what goes, "from this page" where
  * the browser cannot keep drafts; the uploads that stop, when any run (Discard stops every one); then that it cannot be

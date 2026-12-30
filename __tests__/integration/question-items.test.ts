@@ -1,14 +1,18 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { OrgRole } from '@prisma/client';
 import type { Identity } from '@/lib/auth/identity';
 import { runningContent } from '@/lib/content/loader';
 import { MOMENT } from '@/lib/findings/items/copy';
 import { EFFECTS_COPY as E } from '@/lib/question/effects/copy';
+import { exceptionsOfVersions } from '@/lib/data/itemDecisions';
 import { loadQuestionPanel } from '@/lib/question/panel';
 import { resetDb, testDb } from '../helpers/db';
 import { useFixtureContent as publishFixtureContent } from '../helpers/content';
 import { answer, BOXES, decide, end, gate, stageIs } from '../helpers/itemSave';
 import { addAcceptedRisk, addProject, buildOrg, ctxFor, type OrgFixture } from '../helpers/recordFixture';
+
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh() {} }), usePathname: () => '/x', useParams: () => ({ slug: 'acme' }), notFound: () => { throw new Error('not found'); } }));
+const { loadHistoryPage } = await import('@/app/(authenticated)/orgs/[slug]/projects/[id]/stages/[stage]/questions/[questionId]/history/page');
 
 /**
  * What the question page gets about its question's findings (FR-DEC-01, FR-FND-05): what each answer would do, the decision that the form has to
@@ -153,5 +157,19 @@ describe('what stands beside the answer', () => {
     expect((await panel(RECORD, 'viewer')).limit).toMatchObject({ id: d.id, kind: 'cannot_establish', texts: { leavesOpen: 'Who labelled it' } });
     await end(fx, p, d.id);
     expect((await panel(RECORD, 'viewer')).limit).toBeNull();
+  });
+
+  it('each exception under the version of the answer that it was recorded with or for, and none under the others', async () => {
+    await answer(fx, p, DUTY, { status: 'not_yet', waived: true });
+    await answer(fx, p, DUTY, { status: 'partly' }, { base: 1 });
+    await decide(fx, p, DUTY, 'exception', { coverage: 'The records of 2024' });
+    await answer(fx, p, DUTY, { status: 'done' }, { base: 2 });
+    const { value: other } = await answer(fx, p, RULE, { status: 'not_yet' });
+    const page = (await loadHistoryPage(ctxFor(fx, 'viewer'), fx.members.viewer.userId, { projectId: p, stage: 'pre-processing', questionId: DUTY }))!;
+    expect(page.entries.map((e) => [e.version.versionNumber, e.exceptions?.map((x) => x.texts?.coverage)])).toEqual([[3, undefined], [2, ['The records of 2024']], [1, [BOXES.coverage]]]);
+    expect((await exceptionsOfVersions(ctxFor(fx, 'viewer'), [other.id])).size).toBe(0);
+    // Another organisation reads none of them.
+    const elsewhere = await buildOrg();
+    expect((await exceptionsOfVersions(ctxFor(elsewhere, 'owner'), page.versions.map((v) => v.id))).size).toBe(0);
   });
 });

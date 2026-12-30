@@ -5,6 +5,7 @@ import { requireIdentity } from '@/lib/auth/identity';
 import { requireOrgContextFor } from '@/lib/auth/context';
 import { withOrg, type OrgContext } from '@/lib/data/tenant';
 import { decisionHistory } from '@/lib/data/decisions';
+import { exceptionsOfVersions } from '@/lib/data/itemDecisions';
 import { sealsIncludingRows } from '@/lib/data/seals';
 import { loadContent, reasonLabels, runningContent } from '@/lib/content/loader';
 import { canWithdrawVersion, questionHref as questionHrefOf } from '@/lib/question/draft';
@@ -59,12 +60,13 @@ export async function loadHistoryPage(ctx: OrgContext, viewerId: string, p: { pr
   const project = await withOrg(ctx, (tx) => tx.project.findFirst({ where: { id: p.projectId }, select: { name: true, archivedAt: true, org: { select: { slug: true } } } }));
   if (project === null) return null;
   const versions = await decisionHistory(ctx, p.projectId, p.questionId);
-  const seals = await sealsIncludingRows(ctx, versions.map((v) => v.id));
+  const ids = versions.map((v) => v.id);
+  const [seals, exceptions] = [await sealsIncludingRows(ctx, ids), await exceptionsOfVersions(ctx, ids)];
   const reasons = reasonLabels();
   return {
     orgSlug: project.org.slug, projectId: p.projectId, projectName: project.name, projectArchived: project.archivedAt !== null, stage: p.stage, questionId: p.questionId,
     viewer: { userId: viewerId, role: ctx.role }, versions,
-    entries: versions.map((v) => ({ version: v, wording: wordingIn(v.content.semver, p.questionId), seals: seals.get(v.id) ?? [], ...(v.reasonCode !== null && { mainReason: reasons[v.reasonCode] }) })),
+    entries: versions.map((v) => ({ version: v, wording: wordingIn(v.content.semver, p.questionId), seals: seals.get(v.id) ?? [], ...(exceptions.has(v.id) && { exceptions: exceptions.get(v.id) }), ...(v.reasonCode !== null && { mainReason: reasons[v.reasonCode] }) })),
   };
 }
 

@@ -1,5 +1,5 @@
 import { Prisma } from '@prisma/client';
-import { assertCan, NotFoundError, type OrgContext, type TenantTx } from '@/lib/data/tenant';
+import { assertCan, NotFoundError, withOrg, type OrgContext, type TenantTx } from '@/lib/data/tenant';
 import { assertNoEarlierFindingOpen, lockArea, lockAreasOfOldFinding } from '@/lib/data/areaFindings';
 import { assertEvidenceAttachable } from '@/lib/data/evidenceGuard';
 import { closedConflict, refuseOnItems } from '@/lib/data/findingConflicts';
@@ -70,6 +70,18 @@ export async function itemDecisionViews(tx: TenantTx, rows: readonly DecisionRow
       evidence: linked, enteredBy: person(r.id, enteredById), receivedAt: receivedAt.toISOString(),
     };
   });
+}
+
+/** The exceptions recorded with each of these versions of an answer, or for it on its finding's page, oldest first. A version without one has no entry. */
+export async function exceptionsOfVersions(ctx: OrgContext, versionIds: readonly string[]): Promise<Map<string, ItemDecisionView[]>> {
+  const out = new Map<string, ItemDecisionView[]>();
+  if (versionIds.length === 0) return out;
+  await withOrg(ctx, async (tx) => {
+    const rows = await tx.itemDecision.findMany({ where: { kind: 'exception', answerVersionId: { in: [...versionIds] } }, select: { ...DECISION_SELECT, answerVersionId: true }, orderBy: { number: 'asc' } });
+    const views = await itemDecisionViews(tx, rows.map(({ answerVersionId: _version, ...r }) => r));
+    rows.forEach((r, i) => { const of = r.answerVersionId as string; out.set(of, [...(out.get(of) ?? []), views[i]]); });
+  });
+  return out;
 }
 
 /** The moment after a last day: the start of the next day in East Africa Time (UTC+3, no daylight saving). */

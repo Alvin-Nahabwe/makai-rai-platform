@@ -1089,7 +1089,7 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
         <ConflictOnDemand
           historyHref={`/orgs/${data.orgSlug}/projects/${data.projectId}/stages/${data.stage}/questions/${data.question.id}/history`}
           reasonWords={reasonWords(data)}
-          current={conflictShown ?? conflict} mine={value} question={data.runningQuestion} currentQuestion={questionOfVersion(conflictShown ?? conflict, page)} viewerId={data.viewer.userId}
+          current={conflictShown ?? conflict} mine={value} question={data.runningQuestion} items={data.items} currentQuestion={questionOfVersion(conflictShown ?? conflict, page)} viewerId={data.viewer.userId}
           sinceTyped={sinceTyped(F.outdatedVersion)} mineDecidedBy={deciderName} mineEvidence={evidenceItems.map((i) => i.fileName ?? i.label ?? i.url ?? F.evidenceFallback)}
           mineKeptEvidence={extraEvidenceIds.length} storageUnavailable={storageUnavailable} uploading={uploads.uploading.length}
           // The view goes with its focused button: the save bar, which holds the status line, takes focus rather than the page.

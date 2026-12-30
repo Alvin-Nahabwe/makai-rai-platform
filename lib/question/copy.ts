@@ -208,6 +208,7 @@ export const QUESTION_COPY = Object.freeze({
     reason: 'Reason',
     decidedBy: 'Decided by',
     enteredBy: 'Entered by',
+    exception: 'Exception, as it was recorded',
     questionThen: 'Question as worded then',
     goodPracticeThen: 'What good looked like',
     evidence: 'Evidence',

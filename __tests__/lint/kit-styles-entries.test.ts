@@ -209,7 +209,7 @@ describe('NFR-PERF-02 L6-2: each styles entry is the one importer of the sheets 
   });
 
   // The order is part of the rule: the page's sheets override the kit's (the answer cards' two columns on a phone).
-  it('the question page\'s entry names the kit\'s record controls first, then the page\'s twenty sheets in their order, and nothing else', () => {
+  it('the question page\'s entry names the kit\'s record controls first, then the page\'s twenty-one sheets in their order, and nothing else', () => {
     const body = pageEntryBody();
     expect(body.other).toEqual([]);
     expect(body.imports).toEqual(['@/components/ui/recordStyles',
@@ -217,7 +217,7 @@ describe('NFR-PERF-02 L6-2: each styles entry is the one importer of the sheets 
       ...['DecisionCard', 'DecisionFields', 'AnswerPartFields', 'DecisionForm', 'ConflictView', 'WithdrawDecision'].map((n) => `@/components/decision/${n}.css`),
       ...['EvidenceBlock', 'VersionEvidenceList'].map((n) => `@/components/evidence/${n}.css`),
       '@/components/review/TermList.css', '@/components/suggestions/ControlCard.css', '@/components/findings/TierWord.css',
-      '@/components/project/PersonalDataDiffers.css']);
+      '@/components/project/PersonalDataDiffers.css', '@/components/findings/DecisionPanel.css']);
   });
 
   it('every sheet the question page\'s entry names has exactly one importer, that entry', () => {

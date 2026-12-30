@@ -15,6 +15,7 @@ import { formatDay } from '@/lib/format/dates';
 import { askedOf, takesException, type DecisionDraft } from '@/lib/question/draft';
 import type { QuestionPanelData } from '@/lib/question/panel';
 import { STANDING_COPY as T } from '@/lib/question/standing/copy';
+import { FIELD_COPY } from '@/lib/ui/field/copy';
 import type { EvidenceItemView } from '@/types/api';
 import type { FieldError } from '@/types/record';
 import '@/components/question/workspaceStyles';
@@ -81,7 +82,7 @@ function StandingBlock({ data, draft, onDraft, errors, disabled }: DecisionBoxes
       <p className="answer-parts__lead">{d.kind === 'accepted' ? T.accepted(until ?? '') : T.exception(until)} {T.recorded(d.by, formatDay(d.at))}</p>
       <p className="answer-parts__lead">{d.text === null ? T.erased : <>{d.kind === 'accepted' ? T.why : T.coverage} <q><bdi>{d.text}</bdi></q></>}</p>
       <RadioCards
-        name="standing" legend={T.legend[asks]} required disabled={disabled} error={errors.find((e) => e.field === 'standing')?.message}
+        name="standing" legend={`${T.legend[asks]} ${FIELD_COPY.required}`} required disabled={disabled} error={errors.find((e) => e.field === 'standing')?.message}
         value={draft.standing?.decisionId === d.id ? draft.standing.reply : ''}
         options={replies.map((r) => ({ ...r, id: r.value === 'yes' ? boxId('standing') : `${boxId('standing')}-${r.value}`, help: r.value === (asks === 'worse' ? 'no' : 'yes') ? stays : ends }))}
         onChange={(v) => onDraft({ standing: { decisionId: d.id, reply: v as 'yes' | 'no' | 'not_sure' } })}

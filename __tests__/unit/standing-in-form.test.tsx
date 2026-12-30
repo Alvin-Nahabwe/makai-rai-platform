@@ -59,7 +59,7 @@ describe('saving while a decision stands', () => {
     const user = userEvent.setup();
     mocks.send.mockResolvedValue({ kind: 'saved', status: 201, body: saved({ versionNumber: 2 }) });
     open(true);
-    await user.click(within(screen.getByRole('group', { name: STANDING_COPY.legend.worse })).getByRole('radio', { name: /^No\b/ }));
+    await user.click(within(screen.getByRole('group', { name: `${STANDING_COPY.legend.worse} (required)` })).getByRole('radio', { name: /^No\b/ }));
     await save(user);
     expect(mocks.send.mock.calls[0][2]).toMatchObject({ status: 'done', standing: { decisionId: 'd1', reply: 'no' } });
     await waitFor(() => expect(mocks.push).toHaveBeenCalledWith('/stage/next?after=Q-PP-18'));
@@ -91,7 +91,7 @@ describe('saving while a decision stands', () => {
     const user = userEvent.setup();
     mocks.send.mockResolvedValue(refused);
     open(true);
-    await user.click(within(screen.getByRole('group', { name: STANDING_COPY.legend.worse })).getByRole('radio', { name: /^No\b/ }));
+    await user.click(within(screen.getByRole('group', { name: `${STANDING_COPY.legend.worse} (required)` })).getByRole('radio', { name: /^No\b/ }));
     await save(user);
     await waitFor(() => expect(summary()).toContain(FORM_COPY.standingNew));
     expect(mocks.refresh).toHaveBeenCalledTimes(1);

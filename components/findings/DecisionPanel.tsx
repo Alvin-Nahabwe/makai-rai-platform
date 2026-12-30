@@ -6,6 +6,7 @@ import type { EndedDecision } from '@/lib/findings/itemPage';
 import { FINDING_ITEMS_COPY } from '@/lib/findings/items/copy';
 import { accepterClause } from '@/lib/findings/labels';
 import type { ItemDecisionView } from '@/types/api';
+import '@/components/question/workspaceStyles';
 
 /** What a decision about an open question holds, and what ended one. Rendered on the server; no client part, so a page that shows one loads no script for it. */
 const C = FINDING_ITEMS_COPY.page;

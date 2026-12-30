@@ -5,16 +5,20 @@ import { Button } from '@/components/ui/Button';
 import { InlineConfirm } from '@/components/ui/InlineConfirm';
 import { NEAREST_INSTANT } from '@/components/ui/revealInView';
 import { WITHDRAWAL_CODE_LABELS, deciderLabel } from '@/lib/decision/copy';
-import { CONFLICT_VIEW_COPY, discardConsequence } from '@/lib/decision/form/conflict/copy';
+import { CONFLICT_EXCEPTION_COPY as X, CONFLICT_VIEW_COPY, discardConsequence } from '@/lib/decision/form/conflict/copy';
 import { FORM_COPY } from '@/lib/decision/form/page/copy';
 import { statusText } from '@/lib/question/stageList';
 import { answerLabel, type AnswerNames } from '@/lib/question/answerWords';
 import { keptEvidenceLine } from '@/lib/question/draft';
-import { formatDeclaredDate, formatTime } from '@/lib/format/dates';
+import { EXCEPTION_COPY } from '@/lib/findings/exception/copy';
+import { EMPTY_EXCEPTION, exceptionDay, type ExceptionDraft } from '@/lib/findings/exceptionBody';
+import { formatDay, formatDeclaredDate, formatTime } from '@/lib/format/dates';
 import { evidenceDisplayName } from '@/components/evidence/EvidenceItemText';
 import { conflictText } from '@/lib/question/saveOutcome';
 import { declaredDateFromParts } from '@/lib/decision/rules';
-import type { DecisionDraft } from '@/lib/question/draft';
+import { askedOf, takesException, type DecisionDraft } from '@/lib/question/draft';
+import type { QuestionItems } from '@/lib/question/items';
+import { STANDING_COPY } from '@/lib/question/standing/copy';
 import type { PanelQuestion } from '@/lib/question/panelQuestion';
 import { carryTicks } from '@/lib/question/changedSince';
 import { reportClientError } from '@/lib/client/reportClientError';
@@ -28,9 +32,11 @@ const C = { ...FORM_COPY.conflict, ...CONFLICT_VIEW_COPY };
 export type ConflictViewProps = {
   current: DecisionVersionView; mine: DecisionDraft; viewerId: string;
   /** The running question, whose labels name "your version" as the form's answer cards do. */
-  question: Pick<PanelQuestion, 'answerLabels' | 'waived' | 'answerParts' | 'options' | 'optionsBefore'>;
+  question: Pick<PanelQuestion, 'answerLabels' | 'waived' | 'answerParts' | 'options' | 'optionsBefore' | 'ruleBehind'>;
   /** The question in the content version `current` was saved under (`questionOfVersion`), whose labels name it and its parts. */
   currentQuestion?: Pick<PanelQuestion, 'answerLabels' | 'waived' | 'answerParts'>;
+  /** What the page knows about the question's findings: whether an answer takes an exception, and what it has to say about a decision that stands. */
+  items?: QuestionItems;
   /** The words of a reason code, today's or an earlier version's. */
   reasonWords?: (code: string) => string | undefined;
   onSaveMine: () => void; onEditMine: () => void; onDiscard: () => void;
@@ -88,6 +94,16 @@ const reportUnreadable = (what: string): void => reportClientError({ kind: 'erro
 const rowsOfParts = (v: Parameters<typeof partRows>[0], question: ConflictViewProps['question']): Row[] =>
   partRows(v, question, reportUnreadable).map((r) => ({ key: `part:${r.id}`, label: r.label, value: r.value, same: r.code ?? seen(r.value) }));
 
+/** An exception in one row, each box by its name; an empty required box says so. */
+function exceptionText(x: ExceptionDraft): string {
+  const [granted, last] = [exceptionDay(x.decidedOn), exceptionDay(x.lastDay)];
+  const covers = { all: EXCEPTION_COPY.coversAll, part: EXCEPTION_COPY.coversPart, not_sure: EXCEPTION_COPY.coversNotSure, '': X.empty }[x.covers];
+  return [
+    `${X.body}: ${x.body.trim() || X.empty}`, `${X.coverage}: ${x.coverage.trim() || X.empty}`, `${X.covers}: ${covers}`, granted === null ? `${X.noGranted}: ${X.empty}` : X.granted(formatDay(granted)),
+    x.noLastDay ? X.noLastDay : `${X.lastDay}: ${last === null ? X.empty : formatDay(last)}`, ...(x.reference.trim() === '' ? [] : [`${X.reference}: ${x.reference.trim()}`]),
+  ].map((t) => (t.endsWith('.') ? t : `${t}.`)).join(' ');
+}
+
 /** A text as a person sees it: the same letters typed another way, or a space at an end, are no difference. */
 const seen = (text: string): string => text.normalize('NFC').trim();
 
@@ -134,13 +150,21 @@ export function ConflictView(p: ConflictViewProps): ReactElement {
   const theirCode = c.reasonCode ?? null;
   const codeRow = (code: string | null): Row[] => (theirCode === null && myCode === null ? []
     : [row(PART_ROWS_COPY.mainReason, code === null ? C.none : p.reasonWords?.(code) ?? code, code ?? '')]);
+  // The saved version says that it is a waiver, and not what its exception holds: the history has that.
+  const about = { items: p.items, runningQuestion: { ruleBehind: p.question.ruleBehind } };
+  const myException = p.mine.waived === true || takesException(p.mine, about) ? p.mine.exception ?? (p.mine.waived === true ? EMPTY_EXCEPTION : undefined) : undefined;
+  const exceptionRow = (waived: boolean, value: string): Row => ({ key: 'exception', label: waived ? X.waiver : X.exception, value, same: value });
+  const theirException = c.waived === true ? [exceptionRow(true, X.inHistory)] : myException !== undefined && (c.status === 'partly' || c.status === 'not_yet') ? [exceptionRow(false, X.notKnown)] : [];
+  const asks = askedOf(p.mine, about);
+  const reply = p.mine.standing?.decisionId === p.items?.standing?.id ? p.mine.standing?.reply : undefined;
+  const replyRow = asks === null ? [] : [row(STANDING_COPY.legend[asks], reply === undefined ? C.notChosen : { yes: STANDING_COPY.yes, no: STANDING_COPY.no, not_sure: STANDING_COPY.notSure }[reply])];
   const ids = (evidence: readonly string[]): string => JSON.stringify([...evidence].sort());
   const theirs: Row[] = [
     row(C.status, statusWords(c, p.currentQuestion ?? p.question), `${c.status}:${c.scopeAnswer}:${c.waived === true}`),
     ...tickRow(theirTicks), ...codeRow(theirCode),
     // An empty reason prints "None" on both sides, so the rows line up; an erased one shows the erased line.
     row(C.reason, c.reasonErased !== null ? C.erased : (c.reason ?? '').trim() === '' ? C.none : (c.reason as string), c.reasonErased !== null ? C.erased : seen(c.reason ?? '')),
-    ...rowsOfParts(c, p.currentQuestion ?? p.question),
+    ...rowsOfParts(c, p.currentQuestion ?? p.question), ...theirException,
     row(C.decidedBy, c.decidedBy === null ? C.none : `${deciderLabel(c.decidedBy, p.viewerId, 'record')}${c.declaredDate ? `, ${formatDeclaredDate(c.declaredDate)}` : ''}`,
       decidedAs(theirDecider, c.declaredDate ? formatDeclaredDate(c.declaredDate) : '')),
     row(C.evidence, c.evidence.length === 0 ? C.none : c.evidence.map(evidenceDisplayName).join(', '), ids(c.evidence.map((e) => e.id))),
@@ -149,7 +173,7 @@ export function ConflictView(p: ConflictViewProps): ReactElement {
     row(C.status, statusWords({ status: p.mine.status, scopeAnswer: p.mine.scopeAnswer, withdrawalCode: null, waived: p.mine.waived }, p.question), `${p.mine.status}:${p.mine.scopeAnswer}:${p.mine.waived === true}`),
     ...tickRow(myTicks), ...codeRow(myCode),
     row(C.reason, p.mine.reason.trim() === '' ? C.none : p.mine.reason, seen(p.mine.reason)),
-    ...rowsOfParts({ status: p.mine.status, parts: p.mine.parts ?? null, partTextsErased: null }, p.question),
+    ...rowsOfParts({ status: p.mine.status, parts: p.mine.parts ?? null, partTextsErased: null }, p.question), ...(myException === undefined ? [] : [exceptionRow(p.mine.waived === true, exceptionText(myException))]), ...replyRow,
     // A first decision's draft may have no decider yet: say so, never "Decided by: , 14 Nov 2026".
     row(C.decidedBy, `${p.mineDecidedBy || C.notChosen}${mineDay === '' ? '' : `, ${mineDay}`}`, decidedAs(p.mine.decidedBy ?? null, mineDay)),
     row(C.evidence, (p.mineEvidence ?? []).length === 0 ? C.none : (p.mineEvidence ?? []).join(', '), ids(p.mine.evidenceIds ?? [])),

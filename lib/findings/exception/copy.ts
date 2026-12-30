@@ -6,7 +6,7 @@
 export const EXCEPTION_COPY = Object.freeze({
   body: 'Which body granted it?', bodyHint: 'If two bodies had to agree, name both and give the earlier last day.',
   coverage: 'What does it cover?', coverageHint: 'Name the data, the use and the people it is about.',
-  covers: 'Does it cover everything that is still missing? (required)',
+  covers: 'Does it cover everything that is still missing?',
   coversAll: 'Yes', coversAllHint: 'The question leaves the open list while the exception holds.',
   coversPart: 'No, only a part', coversNotSure: 'Not sure', coversOpenHint: 'The question stays open, with this exception beside it.',
   reference: 'Reference (optional)', referenceHint: 'For example, the number of a minute or a letter.',
