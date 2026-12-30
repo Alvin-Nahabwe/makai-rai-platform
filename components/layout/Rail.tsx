@@ -86,20 +86,26 @@ function Item({ item }: { item: RailItem }) {
  * else the server's homeSlug. It is remembered in state, updated during render when the address names one of the person's
  * own organisations (React's "storing information from previous renders"), so the first render already has it.
  */
-export default function Rail({ shell, project, reportEmail, onReportProblem }: {
+export default function Rail({ shell, project, reportEmail, onReportProblem, onStillSignedIn }: {
   shell: ShellData;
   project?: ReactNode;
   /** The help address: with one the foot holds the "Report a problem" trigger; null or absent, no trigger. */
   reportEmail?: string | null;
   /** The trigger's press. The dialog it opens is the top bar's, outside the Menu panel this rail sits in below 1024 px. */
   onReportProblem?: () => void;
+  /** Called before the line under Sign out says that the person may still be signed in, so that whoever closed the rail shows it again. */
+  onStillSignedIn?: () => void;
 }) {
   const pathname = usePathname();
   const addressSlug = currentOrgSlug(pathname);
   const signOutPending = useRef(false);
   const [signOutPhase, setSignOutPhase] = useState<SignOutPhase>('idle');
   // `working` is committed at once, so the line is empty in the page before a later refusal fills it again.
-  const showSignOut = (next: SignOutPhase) => { if (next === 'working') flushSync(() => setSignOutPhase(next)); else setSignOutPhase(next); };
+  const showSignOut = (next: SignOutPhase) => {
+    if (next === 'working') { flushSync(() => setSignOutPhase(next)); return; }
+    if (next === 'stillSignedIn') onStillSignedIn?.();
+    setSignOutPhase(next);
+  };
   const [lastSeen, setLastSeen] = useState<string | null>(null);
   const seen = rememberOrgSlug(lastSeen, pathname, shell.orgs);
   if (seen !== lastSeen) setLastSeen(seen);

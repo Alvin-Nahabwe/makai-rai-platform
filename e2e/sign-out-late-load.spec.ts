@@ -126,6 +126,12 @@ async function stillSignedInAt(page: Page, path: string, signedIn: (tab: Page) =
   await tab.close();
 }
 
+/** The refusal under the sidebar's Sign out, in the colour of the button's own words: the page's ink cannot be read on the navy. */
+async function expectReadableOnTheSidebar(page: Page): Promise<void> {
+  const colour = (selector: string) => page.locator(selector).evaluate((e) => getComputedStyle(e).color);
+  expect(await colour('.shell-rail .ui-status--error')).toBe(await colour('.shell-rail__signout'));
+}
+
 test.describe('T16-Q11: the sign-out controls load their code when pressed', () => {
   test('NFR-PERF-02 T16-Q11: a slow load at the acceptances form\'s sign out keeps it busy and focused, and two presses send one sign-out', async ({ browser }) => {
     const { page, viewer } = await acceptancesPage(browser, 'lateslowb');
@@ -244,9 +250,38 @@ test.describe('T16-Q11: the sign-out controls load their code when pressed', () 
     expect(fail.failed()).toBeGreaterThan(0);
     expect(posts()).toBe(0);
     await expect(control).toBeFocused();
+    await expectReadableOnTheSidebar(page);
     await fail.stop();
     await Promise.all([page.waitForURL((url) => url.pathname === '/login'), control.click()]);
     expect(posts()).toBe(1);
+  });
+
+  test('NFR-PRIV-06: at phone width, a sign-out that fails after the Menu panel was closed opens the panel again and leaves the focus', async ({ browser }) => {
+    const fx = await buildOrg({ label: 'latepanel' });
+    const page = await newPage(browser);
+    await page.setViewportSize({ width: 375, height: 812 });
+    await signIn(page, fx.members.viewer);
+    await page.goto(`/orgs/${fx.org.slug}/dashboard`);
+    await page.waitForLoadState('networkidle');
+    const menu = page.locator('.shell-topbar__menu-button');
+    const control = page.locator('.shell-rail__signout');
+    await menu.click();
+    const hold = await holdLateScripts(page);
+    await control.click();
+    await expect.poll(hold.held).toBeGreaterThan(0);
+    await page.keyboard.press('Escape');
+    await expect(control).toBeHidden();
+    const elsewhere = page.locator('main');
+    await elsewhere.focus();
+    await expect(page.getByRole('alert').filter({ hasText: ACCEPTANCES_COPY.stillSignedIn })).toBeVisible({ timeout: 15_000 });
+    await expect(control).toBeVisible();
+    await expectReadableOnTheSidebar(page);
+    await expect(menu).toHaveAttribute('aria-expanded', 'true');
+    await expect(elsewhere).toBeFocused();
+    if (process.env.PANEL_SHOT !== undefined) await page.screenshot({ path: process.env.PANEL_SHOT });
+    await page.keyboard.press('Escape');
+    await expect(control).toBeHidden();
+    await hold.release();
   });
 
   test('NFR-PRIV-06 M-41: with a draft on the device, "Delete them and sign out" deletes it even when the sign-out\'s code cannot load', async ({ browser }) => {

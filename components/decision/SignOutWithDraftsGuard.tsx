@@ -60,10 +60,12 @@ export function SignOutWithDraftsGuard({ userId, children, onPhase }: SignOutWit
   const guarded = useRef<HTMLSpanElement | null>(null);
   useEffect(() => { if (count !== null) warning.current?.focus(); }, [count]);
 
-  /** The warning goes and the page stays: the focus returns to the button that opened it, and is not lost with the warning. */
+  /** The warning goes and the page stays. A focus that would be lost with it returns to the button that opened it; one that the person has moved elsewhere, as to a text they type, stays. */
   function close(): void {
+    const at = document.activeElement;
+    const lost = at === null || at === document.body || warning.current?.contains(at) === true;
     setCount(null);
-    guarded.current?.querySelector('button')?.focus();
+    if (lost) guarded.current?.querySelector('button')?.focus();
   }
 
   function onClickCapture(e: MouseEvent<HTMLSpanElement>): void {

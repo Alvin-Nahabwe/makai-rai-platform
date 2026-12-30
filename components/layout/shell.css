@@ -369,6 +369,11 @@
   border-block-start: 1px solid var(--color-border-container);
 }
 
+/* The line that says a sign-out failed: the status line's own ink is for the page, and is dark on the navy in the light theme. */
+.shell-rail__foot > .ui-status {
+  color: var(--color-shell-ink);
+}
+
 .shell-rail__account {
   display: flex;
   flex-direction: column;

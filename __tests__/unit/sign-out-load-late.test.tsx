@@ -10,9 +10,11 @@ const code = vi.hoisted(() => {
   return { loaded, arrive: (m: unknown) => arrive(m) };
 });
 vi.mock('@/lib/client/signOutClearingDrafts', () => code.loaded);
+Object.defineProperty(window, 'matchMedia', { value: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }) });
 const { SIGN_OUT_LOAD_MS, loadSignOutClearingDrafts, signOutMessage } = await import('@/lib/client/signOutPress');
 const { signOutFromRail } = await import('@/components/layout/Rail');
 const { SignOutWithDraftsGuard } = await import('@/components/decision/SignOutWithDraftsGuard');
+const { default: TopBar } = await import('@/components/layout/TopBar');
 const { GateSignOut } = await import('@/components/layout/GateSignOut');
 const { openDraftStore } = await import('@/lib/client/drafts');
 
@@ -63,6 +65,48 @@ describe('the sign-out code does not arrive', () => {
     expect(phases).toEqual(['working', 'stillSignedIn']);
     expect(screen.queryByRole('alertdialog')).toBeNull();
     expect(document.activeElement).toBe(leave);
+  });
+
+  it('a failure that comes while the person types elsewhere leaves the focus where they are', async () => {
+    const write = () => openDraftStore()!.write({ userId: 'u1', orgId: 'o', projectId: 'p', target: { kind: 'question', questionId: 'Q' } },
+      { baseVersionNumber: null, value: {}, savedAt: new Date().toISOString(), savePressedAt: null, retry: { requestId: null, sentBody: null } } as never);
+    render(<><button type="button">Menu</button><SignOutWithDraftsGuard userId="u1" onPhase={() => {}}><button type="button">Leave</button></SignOutWithDraftsGuard><input aria-label="Reason" /></>);
+    const typing = screen.getByLabelText('Reason');
+    const press = () => { write(); fireEvent.click(screen.getByText('Leave')); fireEvent.click(screen.getByRole('button', { name: /sign out$/ })); };
+    // After Cancel, and with the warning still open.
+    press();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(document.activeElement).toBe(screen.getByText('Leave'));   // not the first button of the page
+    typing.focus();
+    await pass(SIGN_OUT_LOAD_MS);
+    expect(document.activeElement).toBe(typing);
+    press();
+    typing.focus();
+    await pass(SIGN_OUT_LOAD_MS);
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(document.activeElement).toBe(typing);
+  });
+
+  it('below 1024 px the closed Menu panel opens again, so the line is seen, and the focus stays', async () => {
+    // The narrow rules of shell.css, for the class used where a browser has no popovers (jsdom has none).
+    const css = '.shell-topbar__panel:not(.shell-topbar__panel--open) { display: none; } .shell-topbar__panel--open { display: block; }';
+    const shell = { userId: 'u1', userName: 'A', platformLabel: null, roleLabels: {}, orgs: [], homeSlug: null };
+    const { container } = render(<><style>{css}</style><TopBar shell={shell} /><input aria-label="Reason" /></>);
+    const panel = container.querySelector('.shell-topbar__panel')!;
+    const menu = container.querySelector<HTMLButtonElement>('.shell-topbar__menu-button')!;
+    const seen = () => getComputedStyle(panel).display !== 'none';
+    fireEvent.click(menu);
+    expect(seen()).toBe(true);
+    fireEvent.click(container.querySelector('.shell-rail__signout')!);
+    fireEvent.click(menu);
+    expect(seen()).toBe(false);
+    const typing = screen.getByLabelText('Reason');
+    typing.focus();
+    await pass(SIGN_OUT_LOAD_MS);
+    expect(seen()).toBe(true);
+    expect(menu.getAttribute('aria-expanded')).toBe('true');
+    expect([...panel.querySelectorAll('[role=alert]')].map((e) => e.textContent)).toContain(STILL_SIGNED_IN);
+    expect(document.activeElement).toBe(typing);
   });
 
   // The last case: the code stays there once it has arrived.

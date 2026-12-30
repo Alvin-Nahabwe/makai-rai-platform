@@ -44,7 +44,7 @@ function isPopoverOpen(panel: HTMLElement): boolean {
  * the browser maps the popover's state itself); places the panel's top edge at the bar's bottom edge as it opens (no anchor
  * positioning); closes the panel on any press of a link inside it and when the address changes, since the layout outlives a
  * client navigation; closes it when the viewport reaches 1024 px. In a browser without popovers a click on the button
- * toggles a class the closed-state rule also reads. The `popover` property is never written: attributes only.
+ * toggles a class the closed-state rule also reads. A failed sign-out opens the closed panel again (showPanel). The `popover` property is never written: attributes only.
  */
 export default function TopBar({ shell, project, reportEmail, initialReportOpen = false }: {
   shell: ShellData;
@@ -85,6 +85,17 @@ export default function TopBar({ shell, project, reportEmail, initialReportOpen 
     }
     if (typeof panel.hidePopover === 'function' && isPopoverOpen(panel)) panel.hidePopover();
   }, []);
+
+  // A sign-out that failed says so under its button. Below 1024 px the person may have closed the panel meanwhile: it opens again,
+  // before the line is filled, because they asked to leave and may still be signed in. The focus stays where it is.
+  const showPanel = () => {
+    const panel = panelRef.current;
+    if (panel === null || getComputedStyle(panel).display !== 'none') return;
+    placePanel(panel);
+    if (typeof panel.showPopover === 'function') { panel.showPopover(); return; }
+    panel.classList.add(OPEN_CLASS);
+    setExpanded(true);
+  };
 
   // At mount: take the panel's real state, which a press made before the scripts arrived may have opened (its toggle event
   // came before React), and close it when the viewport becomes 1024 px or wider. Nothing is closed here.
@@ -161,7 +172,7 @@ export default function TopBar({ shell, project, reportEmail, initialReportOpen 
       </header>
       <div id={PANEL_ID} className="shell-topbar__panel" popover="auto" ref={panelRef} onClick={onPanelClick}
         onBeforeToggle={onBeforeToggle} onToggle={(e) => setExpanded(e.newState === 'open')}>
-        <Rail shell={shell} project={project} reportEmail={reportEmail} onReportProblem={openReport} />
+        <Rail shell={shell} project={project} reportEmail={reportEmail} onReportProblem={openReport} onStillSignedIn={showPanel} />
       </div>
       {/* Mounted only while open, so a page holds one <dialog> (the idle warning's) until this one is asked for. (The address itself
           is public, and reaches every signed-in page as a prop in the server's payload; only the dialog that shows it is on demand.) Outside the panel: showModal() closes an open popover and a dialog inside would go with it. */}
