@@ -19,7 +19,7 @@ import { assertProjectWritable } from '@/lib/data/projectGuard';
 import { assertEvidenceAttachable } from '@/lib/data/evidenceGuard';
 import { erasedFields, evidenceViews } from '@/lib/data/views';
 import { sealsIncludingRows } from '@/lib/data/seals';
-import { listedContents, loadContent, runningContent } from '@/lib/content/loader';
+import { loadContent, runningContent } from '@/lib/content/loader';
 import { usesAreaFindings } from '@/lib/content/findingFields';
 import { usesTypedFindings } from '@/lib/content/typedFindings';
 import { assertNoEarlierFindingOpen, earlierAreasOf, lockAreaOfFinding, lockAreasOfOldFinding, openEarlierAreas, raiseAreaLine } from '@/lib/data/areaFindings';
@@ -33,7 +33,7 @@ import { logRaised, raiseFromOldFinding, type RaisedItem } from '@/lib/data/item
 import { currentVersions, gateNoCounts, gateOf, lineStates, type LineState } from '@/lib/data/oldFindings';
 import { isOver } from '@/lib/findings/itemState';
 import type { ItemWithState } from '@/lib/data/items';
-import { questionOfAnswer } from '@/lib/question/changedSince';
+import { itemSentence } from '@/lib/findings/itemSentence';
 import { FindingIntegrityError, areaFindingName, controlChoice, controlCoverage, itemLine, placeEarlierFinding, shownLine, type ShownLine } from '@/lib/findings/lines';
 import { contentRefById } from '@/lib/data/framework';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
@@ -201,22 +201,15 @@ async function findingViews(tx: TenantTx, records: readonly FindingRecord[], tod
       openMitigations: open.length, hasNoMitigation: open.length === 0,
       overdueMitigations: current.filter((m) => isOverdue({ status: m.status as MitigationStatus, dueDate: day(m.dueDate) }, state, today)).length,
       ...(area === undefined ? {} : { area }),
-      ...(items.length === 0 ? {} : { items: { type: items[0].type, list: items.map((i) => ({ id: i.id, questionId: i.questionId, sentence: itemSentence(i), state: i.state, raisedBy: i.raisedBy, due: i.due, until: i.until, found: i.found, endedAlone: i.endedAlone })) } }),
+      ...(items.length === 0 ? {} : { items: { type: items[0].type, list: items.map((i) => ({ id: i.id, questionId: i.questionId, sentence: sentenceOf(i), state: i.state, raisedBy: i.raisedBy, due: i.due, until: i.until, found: i.found, endedAlone: i.endedAlone })) } }),
       ...(last === undefined || (state !== 'accepted' && ended === null) ? {} : { acceptance: { until: state === 'accepted' ? last.lastDay : null, endedAlone: ended } }),
     };
   });
 }
 
-/**
- * What is the matter with an item, in the running words of its question; in those of the answer that raised it where the question asks
- * something else since, or is no longer there. Content that raises items has a sentence for every type (`checkTypedFindings`). An item can
- * also be raised from an answer that is older than findings with types: where the running words have no sentence of its type any more, it
- * reads as in the newest version that has one.
- */
-function itemSentence(i: ItemWithState): string {
-  const [now, then] = [runningContent().questions.get(i.questionId), loadContent(i.semver).questions.get(i.questionId)];
-  const s = [questionOfAnswer(now, then, i.semver, null), now, then].map((q) => q?.findingSentences?.[i.type]).find((x) => x !== undefined)
-    ?? listedContents().map((c) => c.questions.get(i.questionId)?.findingSentences?.[i.type]).find((x) => x !== undefined);
+/** What is the matter with an item, in the running words of its question. */
+function sentenceOf(i: ItemWithState): string {
+  const s = itemSentence(runningContent(), i);
   if (s === undefined) throw new FindingIntegrityError(`findings: no content words item ${i.id} (${i.type}) of ${i.questionId}`);
   return s;
 }

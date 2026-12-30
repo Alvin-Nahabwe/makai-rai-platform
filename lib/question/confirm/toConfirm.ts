@@ -10,7 +10,7 @@ export type ToConfirm = { questionId: string; text: string; why: ConfirmReason }
  * "Yes" to a question that a rule stands behind with no record linked, and an exception that stands with no letter linked. None before
  * findings have types. `withoutLetter`: the questions with such an exception.
  */
-export function toConfirmOf(content: LoadedContent, rows: readonly StageRow[], withoutLetter: ReadonlySet<string>): ToConfirm[] {
+export function toConfirmOf(content: LoadedContent, rows: ReadonlyArray<Pick<StageRow, 'questionId' | 'text' | 'kind' | 'resultOpen' | 'evidenceCount'>>, withoutLetter: ReadonlySet<string>): ToConfirm[] {
   if (!usesTypedFindings(content)) return [];
   return rows.flatMap((r) => {
     const why = r.kind === 'done' && r.resultOpen === true ? 'result'

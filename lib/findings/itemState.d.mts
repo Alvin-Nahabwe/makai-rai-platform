@@ -52,6 +52,8 @@ export function typesOf(kind: RuleKind): readonly ItemType[];
 export function raisedType(a: Pick<RuleAnswer, 'status' | 'result' | 'kind'>): ItemType | null;
 export function settles(type: ItemType, a: Pick<RuleAnswer, 'status' | 'result' | 'kind'>): boolean;
 export function duePassed(due: DuePoint | null, facts: { stage: string | null; dataCollectionStarted: boolean | null }): boolean;
+/** The last decision on the item that can stand, and its end: `at` in ISO 8601, or null while it stands. */
+export function lastDecision(input: ItemStateInput): { decision: RuleDecision; end: ({ at: string } & Omit<NonNullable<ItemState['after']>, 'decision'>) | null } | null;
 export function itemState(input: ItemStateInput): ItemState;
 export function acceptanceEnd(input: {
   decision: Pick<RuleDecision, 'id' | 'at' | 'kind' | 'bearer' | 'endsAt' | 'stageFact'>; ends: readonly Pick<RuleDecision, 'id' | 'at' | 'endsDecision'>[];
