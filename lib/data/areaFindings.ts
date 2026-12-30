@@ -35,8 +35,9 @@ export class AreaIsolationError extends Error {
  * close or add to an area finding of (project, stage, area) holds it, so at most one is open. Order in every writer: what
  * the write waits on before it (a receipt-mode write's request key; on the decision save, which runs `idempotentWrite` in
  * record mode and takes no request key, the `decision_versions` unique-index entry of its insert), then this key, then
- * `finding:<id>` locks in id order. Every writer takes one area key, except the decision save and withdrawal, which may take
- * several and takes them sorted by area id in one place, `lockAreasForDecisionSave`; a
+ * `finding:<id>` locks in id order. A writer that takes several area keys takes them sorted by area id, in one place for each kind of
+ * write: the decision save and withdrawal in `lockAreasForDecisionSave`, work on an older finding as a whole in `lockAreasOfOldFinding`,
+ * decisions on items in `lockItems` (lib/data/itemDecisions.ts); a
  * later take of a key the transaction holds does not wait. So that no wait cycle can form, a writer holding this key
  * never inserts a decision version and never takes `projects ... FOR UPDATE`. The save of the personal data question holds
  * that row `FOR UPDATE` too, so every writer takes the project row, shared or alone, before its first area or finding key:

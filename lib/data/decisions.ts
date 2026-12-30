@@ -279,7 +279,8 @@ async function checkSave(
     if (a.waived === true && (question.waived === undefined || a.status !== 'not_yet')) errors.push({ field: 'status', message: DECISION_FIELDS_COPY.waived });
     if (a.waived === true && a.exception === undefined) errors.push({ field: 'exception', message: DECISION_FIELDS_COPY.body });
     if (a.exception !== undefined) {
-      if (question.ruleBehind !== 'exception' || (a.status !== 'partly' && a.status !== 'not_yet')) errors.push({ field: 'exception', message: DECISION_FIELDS_COPY.exception });
+      if (question.ruleBehind !== 'exception') errors.push({ field: 'exception', message: DECISION_FIELDS_COPY.noException });
+      else if (a.status !== 'partly' && a.status !== 'not_yet') errors.push({ field: 'exception', message: DECISION_FIELDS_COPY.exception });
       else await intoErrors(errors, () => checkExceptionOfAnswer(tx, a.projectId, a.exception as ExceptionBoxes));
     }
     const parsed = parseParts(a.parts, question, a.status);

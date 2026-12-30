@@ -4,8 +4,10 @@
  */
 export const DECISION_FIELDS_COPY = Object.freeze({
   items: 'Choose at least one open question of this finding.',
-  ruleBehind: 'This finding holds a question with a rule behind it that is not settled yet. Such a question cannot be accepted as a risk: settle it, or record an exception when you answer it again.',
+  ruleBehind: 'This finding holds a question with a rule behind it that is not settled yet. Such a question cannot be accepted as a risk. Settle it first, or record an exception when you answer it again.',
+  ruleWithoutException: 'This finding holds a question with a rule behind it that is not settled yet. Such a question cannot be accepted as a risk. Settle it first.',
   itemsOutOfDate: 'Reload the page: the open questions of this finding have changed.',
+  notAsked: 'Reload the page: this question is not asked any more.',
   kind: 'Choose what was decided.',
   reason: 'Write the reason.',
   decidedBy: 'Choose who decided.',
@@ -25,7 +27,7 @@ export const DECISION_FIELDS_COPY = Object.freeze({
   covers: 'Choose whether it covers everything that is still missing.',
   goOnWithout: 'Write what the project goes on with while this is not examined.',
   bringBack: 'Write what would make you examine it after all.',
-  notExaminingInUse: 'Your project form says the system is in use. From then on this cannot be left unexamined by a decision: examine it, or plan an action.',
+  notExaminingInUse: 'Your project form says the system is in use. So this can no longer be left unexamined by a decision. Examine it, or plan an action.',
   notExaminingNoStage: 'Your project form gives no development stage. Choose the stage in the project form first.',
   code: 'Choose why it no longer applies.',
   leavesOpen: 'Write what stays open because this cannot be found out.',
@@ -36,14 +38,15 @@ export const DECISION_FIELDS_COPY = Object.freeze({
   standingWorse: 'Choose whether the problem is worse than what was accepted.',
   standingCovers: 'Choose whether the exception covers everything that is still missing.',
   standingMoved: 'Reload the page: the decision about this question has changed since you opened it.',
-  exception: 'An exception cannot be recorded with this answer.',
-  waived: 'This question has no answer for a waiver.',
+  exception: 'An exception can be recorded only with "Partly" or "Not yet". Choose one of these, or remove the exception.',
+  noException: 'No exception can be recorded on this question. Remove it, and save the answer alone.',
+  waived: 'This question has no answer for a waiver. Choose another answer.',
 });
 
 /** The refusals of a decision as a whole. */
 export const DECISION_REFUSALS = Object.freeze({
-  itemOver: 'Not saved. This question is not open any more.',
+  itemOver: 'Not saved. This question is not open any more. Reload the page to see what became of it.',
   answerMoved: 'Not saved. This question was answered again after you opened the page. Reload the page to see the new answer.',
-  notStanding: 'Not saved. This decision does not stand any more.',
-  kindNotForItem: 'This decision is not possible for this kind of open question.',
+  notStanding: 'Not saved. This decision ended or was replaced after you opened the page. Reload the page to see how things stand.',
+  kindNotForItem: 'This decision is not possible for this question. Choose one of the others beside it.',
 });

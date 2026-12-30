@@ -11,6 +11,7 @@ import { lineStates } from '@/lib/data/oldFindings';
 import { assertProjectWritable } from '@/lib/data/projectGuard';
 import { erasedMark, erasureDates, evidenceViews, userRefs } from '@/lib/data/views';
 import { questionApplies, runningContent } from '@/lib/content/loader';
+import { QUESTION_DOES_NOT_APPLY } from '@/lib/decision/copy';
 import { DECISION_FIELDS_COPY as M, DECISION_REFUSALS } from '@/lib/findings/decisionCopy';
 import { parseEndDecision, parseException, parseItemDecision } from '@/lib/findings/itemDecisionRules';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
@@ -280,7 +281,8 @@ async function acceptFinding(tx: TenantTx, ctx: OrgContext, actor: Actor, projec
   if (areaId !== null && record.state === 'open') await assertNoEarlierFindingOpen(tx, projectId, finding.stage as Stage, areaId);
   const running = runningContent();
   const lines = (await lineStates(tx, projectId, [{ ...finding, source: parseFindingSource(finding.source) }])).get(finding.id) ?? [];
-  if (lines.some((l) => l.status === 'short' && running.questions.get(l.questionId)?.ruleBehind !== undefined)) throw new ValidationFailed([{ field: 'findingId', message: M.ruleBehind }]);
+  const rules = lines.flatMap((l) => (l.status === 'short' ? running.questions.get(l.questionId)?.ruleBehind ?? [] : []));
+  if (rules.length > 0) throw new ValidationFailed([{ field: 'findingId', message: rules.includes('no_exception') ? M.ruleWithoutException : M.ruleBehind }]);
   const stage = await tx.projectFact.findFirst({ where: { projectId, fact: 'development_stage' }, select: { value: true }, orderBy: { number: 'desc' } });
   await checkAcceptance(tx, projectId, req, relied(stage?.value ?? null), today);
   const row = await insertDecision(tx, ctx, actor, await wholeTarget(tx, record), acceptanceDetails(req), request, await roleOfDecider(tx, req.decidedBy));
@@ -291,12 +293,12 @@ async function acceptFinding(tx: TenantTx, ctx: OrgContext, actor: Actor, projec
 async function recordLimit(tx: TenantTx, ctx: OrgContext, actor: Actor, projectId: string, req: Extract<ItemDecisionRequest, { kind: 'cannot_establish' }>, today: CalendarDate, request: Request): Promise<ItemDecisionView> {
   const content = runningContent();
   const q = content.questions.get(req.questionId);
-  if (q === undefined || q.type === 'gate') throw new ValidationFailed([{ field: 'questionId', message: M.itemsOutOfDate }]);
+  if (q === undefined || q.type === 'gate') throw new ValidationFailed([{ field: 'questionId', message: M.notAsked }]);
   if (q.primaryArea !== undefined) await lockArea(tx, projectId, q.stage, q.primaryArea);
   const inputs = await readItemInputs(tx, { projectIds: [projectId], questionIds: [q.id] });
   const project = inputs.projects.get(projectId);
   if (project === undefined) throw new NotFoundError();
-  if (!questionApplies(content, q.id, project.scope)) throw new ValidationFailed([{ field: 'questionId', message: M.itemsOutOfDate }]);
+  if (!questionApplies(content, q.id, project.scope)) throw new ValidationFailed([{ field: 'questionId', message: QUESTION_DOES_NOT_APPLY }]);
   const answer = lastAnswerOf(inputs, q.id);
   if ((answer?.number ?? null) !== req.answerNumber) {
     throw new AppError(409, 'answer_moved', DECISION_REFUSALS.answerMoved, { current: { questionId: q.id, answerNumber: answer?.number ?? 0 } satisfies AnswerMovedConflict });
@@ -406,7 +408,7 @@ export async function decideWithAnswer(tx: TenantTx, ctx: OrgContext, actor: Act
   const derived = (scope: string) => ({ digest: request.digest, requestId: derivedRequestId(request.requestId, `item_decisions:${scope}`) });
   if (w.exception !== undefined) {
     const item = onList.find((i) => i.type === 'required' && i.ruleBehind === 'exception');
-    // A "Partly" or "Not yet" to a question with such a rule is always on the list.
+    // `raiseItem` raises one for every answer with an exception, whatever was accepted before.
     if (item === undefined) throw new Error(`item decisions: answer ${version.id} has an exception and no open item`);
     return itemDecisionViews(tx, [await insertDecision(tx, ctx, actor, targetOf({ item, answer }), exceptionDetails(w.exception), derived('exception'))]);
   }
