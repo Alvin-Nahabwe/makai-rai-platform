@@ -1,7 +1,7 @@
 import type { OrgRole, Prisma } from '@prisma/client';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { assertCan, NotFoundError, withOrg, type OrgContext, type TenantTx } from '@/lib/data/tenant';
-import type { Actor, CalendarDate, DecisionVersionRow, DocumentType, FieldError, OutsideRole, PartCodes, Stage, StoredDecisionStatus, ScopeAnswer, DeclaredPrecision, UtcInstant, WithdrawalCode, WriteOutcome } from '@/types/record';
+import type { Actor, CalendarDate, DocumentType, FieldError, OutsideRole, Stage, UtcInstant, WriteOutcome } from '@/types/record';
 import { DOCUMENT_TYPES, STAGES } from '@/types/record';
 import type {
   AcceptedRiskView, ContentRef, DeciderView, DocumentPreview, EvidenceItemView, FindingEventView, FindingView, IssuedDocumentView,
@@ -19,9 +19,10 @@ import { isSerializationFailure, isUniqueViolation, uniqueViolationIndex } from 
 import { loadFieldMapOf } from '@/lib/documents/fieldMaps';
 // Types only: the renderer (React PDF, fonts) is loaded on the issue path alone (`rendererFor`), so a page that reads drafts never pulls it in.
 import type { RenderInput, Renderer } from '@/lib/documents/render';
-import { ethicsFieldIds, resolveFields, typedEntries } from '@/lib/documents/resolve';
+import { ethicsFieldIds, layoutStage, resolveFields, typedEntries } from '@/lib/documents/resolve';
 import { contentRefById, resolveRunningContentVersion } from '@/lib/data/framework';
 import { erasedMark, erasureDates, evidenceViews, userRefs } from '@/lib/data/views';
+import { ANSWER_SELECT, readSinceSeal, readStageRecord, toDecisionRow, type AnswerRow } from '@/lib/data/stageRecord';
 import { loadContent, questionsInStage } from '@/lib/content/loader';
 import { logSecurityEvent } from '@/lib/security-logger';
 import { eatDate, isOverdue } from '@/lib/followup/overdue';
@@ -36,20 +37,13 @@ import {
 import { readStageRows, stagePlan, withoutQuestions } from '@/lib/seal/manifest';
 import { currentOrg } from '@/lib/seal/reads';
 import type {
-  DocumentSnapshot, DraftReviewRef, SealedDecision, SealedFinding, SealedLine, SealedSnapshot, SealedStage, SnapshotProvenance, SnapshotStage, StageDraft, StageSeal,
+  DocumentSnapshot, DraftReviewRef, SealedDecision, SealedFinding, SealedLine, SealedSnapshot, SealedStage, SnapshotProvenance, SnapshotStage, StageDraft, StageRecord, StageSeal,
 } from '@/lib/documents/resolve';
 
 // ─── The snapshot (NFR-INT-10) ───────────────────────────────────────────────────────────────────
 
 const day = (d: Date): CalendarDate => d.toISOString().slice(0, 10);
 
-const DECISION_SELECT = {
-  id: true, orgId: true, projectId: true, stage: true, questionId: true, contentVersionId: true, versionNumber: true,
-  baseVersionNumber: true, status: true, scopeAnswer: true, optionsInPlace: true, reasonCode: true, answerCode: true, reason: true, reasonSalt: true,
-  partCodes: true, partTexts: true, partTextsSalt: true,
-  decidedByUserId: true, decidedByRole: true, declaredOn: true, declaredPrecision: true, withdrawalCode: true, enteredById: true,
-  enteredByRole: true, receivedAt: true, requestId: true, requestDigest: true, evidence: { select: { evidenceId: true } },
-} satisfies Prisma.DecisionVersionSelect;
 const FINDING_SELECT = {
   id: true, projectId: true, stage: true, source: true, questionId: true, decisionVersionId: true, riskArea: true, title: true,
   description: true, raisedById: true, raisedAt: true,
@@ -71,7 +65,6 @@ const SEAL_SELECT = {
 } satisfies Prisma.SealSelect;
 
 type SealRow = Prisma.SealGetPayload<{ select: typeof SEAL_SELECT }>;
-type DecisionRow = Prisma.DecisionVersionGetPayload<{ select: typeof DECISION_SELECT }>;
 type FindingRow = Prisma.FindingGetPayload<{ select: typeof FINDING_SELECT }>;
 type EventRow = Prisma.FindingEventGetPayload<{ select: typeof EVENT_SELECT }>;
 type MitigationRow = Prisma.MitigationVersionGetPayload<{ select: typeof MITIGATION_SELECT }>;
@@ -90,7 +83,7 @@ type StageOrigin =
 /** The rows one manifest names, as stored (nothing saved after the manifest was made is read: the ids come from the manifest). */
 interface RawStage {
   stage: Stage; origin: StageOrigin; manifest: SealManifest; derived: Map<string, string>;
-  decisions: DecisionRow[]; findings: FindingRow[]; events: EventRow[]; mitigations: MitigationRow[]; risks: RiskRow[];
+  decisions: AnswerRow[]; findings: FindingRow[]; events: EventRow[]; mitigations: MitigationRow[]; risks: RiskRow[];
 }
 
 /** How an error names a stage's manifest: its seal's id, or `draft:<stage>`. Ids only (NFR-PRIV-03). */
@@ -143,7 +136,7 @@ async function readRawStage(tx: TenantTx, stage: Stage, origin: StageOrigin, man
   const ids = manifestIds(manifest);
   const decisionIds = manifest.decisions.flatMap((d) => ('id' in d ? [d.id] : []));
   const [decisions, findings, events, mitigations, risks] = [
-    await tx.decisionVersion.findMany({ where: { id: { in: decisionIds } }, select: DECISION_SELECT, orderBy: { questionId: 'asc' } }),
+    await tx.decisionVersion.findMany({ where: { id: { in: decisionIds } }, select: ANSWER_SELECT, orderBy: { questionId: 'asc' } }),
     await tx.finding.findMany({ where: { id: { in: [...ids.findings] } }, select: FINDING_SELECT, orderBy: [{ raisedAt: 'asc' }, { id: 'asc' }] }),
     await tx.findingEvent.findMany({ where: { id: { in: [...ids.findingEvents] } }, select: EVENT_SELECT, orderBy: { findingSeq: 'asc' } }),
     await tx.mitigationVersion.findMany({ where: { id: { in: [...ids.mitigationVersions] } }, select: MITIGATION_SELECT, orderBy: { findingSeq: 'asc' } }),
@@ -158,17 +151,6 @@ async function readRawStage(tx: TenantTx, stage: Stage, origin: StageOrigin, man
   }
   const derived = new Map(manifest.decisions.flatMap((d) => ('derived' in d ? [[d.question, d.from] as [string, string]] : [])));
   return { stage, origin, manifest, derived, decisions, findings, events, mitigations, risks };
-}
-
-function toDecisionRow(r: DecisionRow): DecisionVersionRow {
-  const { evidence, ...rest } = r;
-  return {
-    ...rest,
-    stage: rest.stage as Stage, status: rest.status as StoredDecisionStatus | null, scopeAnswer: rest.scopeAnswer as ScopeAnswer | null,
-    decidedByRole: rest.decidedByRole as OutsideRole | null, declaredPrecision: rest.declaredPrecision as DeclaredPrecision | null,
-    withdrawalCode: rest.withdrawalCode as WithdrawalCode | null, partCodes: rest.partCodes as PartCodes | null, answerCode: rest.answerCode as DecisionVersionRow['answerCode'],
-    evidenceIds: evidence.map((e) => e.evidenceId).sort(),
-  };
 }
 
 /** The review a sealed origin names; a draft origin names none (it reads reviews only for their names and states, ADR 0023). */
@@ -189,6 +171,11 @@ async function hydrateStages(tx: TenantTx, raw: ReadonlyMap<Stage, RawStage>, to
 }> {
   // Lookups for every stage at once.
   const all = [...raw.values()];
+  const records = new Map<Stage, StageRecord>();
+  for (const r of all) {
+    const record = await readStageRecord(tx, r.manifest, originName(r.stage, r.origin));
+    if (record !== undefined) records.set(r.stage, record);
+  }
   const sealers = all.flatMap((r) => { switch (r.origin.kind) { case 'sealed': return [r.origin.row.sealedById]; case 'draft': return []; } });
   const reviewIds = all.flatMap((r) => sealedReviewOf(r.origin)?.id ?? []);
   const people = [
@@ -201,6 +188,7 @@ async function hydrateStages(tx: TenantTx, raw: ReadonlyMap<Stage, RawStage>, to
     ]),
   ];
   const evidenceIds = all.flatMap((r) => [...r.decisions.flatMap((d) => d.evidence.map((e) => e.evidenceId)), ...r.mitigations.flatMap((m) => m.evidence.map((e) => e.evidenceId))]);
+  const linked = [...records.values()].flatMap((r) => [...r.decisions.values()].flatMap((d) => (d.evidence === null ? [] : [d.evidence.id])));
   const [refs, evidence, erasedDecisions, erasedMitigations, erasedRisks, erasedReviews, erasedFindings, erasedEvidence] = [
     await userRefs(tx, people),
     await evidenceViews(tx, evidenceIds),
@@ -209,7 +197,7 @@ async function hydrateStages(tx: TenantTx, raw: ReadonlyMap<Stage, RawStage>, to
     await erasureDates(tx, 'accepted_risks', all.flatMap((r) => r.risks.map((x) => x.id))),
     await erasureDates(tx, 'stage_reviews', reviewIds),
     await erasureDates(tx, 'findings', all.flatMap((r) => r.findings.map((f) => f.id))),
-    await erasureDates(tx, 'evidence', evidenceIds),
+    await erasureDates(tx, 'evidence', [...evidenceIds, ...linked]),
   ];
   const person = (row: string, id: string): UserRef => {
     const ref = refs.get(id);
@@ -230,6 +218,7 @@ async function hydrateStages(tx: TenantTx, raw: ReadonlyMap<Stage, RawStage>, to
     contentRefs.set(id, ref);
     contents.set(id, loadContent(ref.semver));
   }
+  for (const a of [...records.values()].flatMap((r) => [...r.answers.values()])) contents.set(a.content.contentVersionId, loadContent(a.content.semver));
 
   const stages: Record<Stage, SnapshotStage | null> = { 'pre-processing': null, 'in-processing': null, 'post-processing': null };
   for (const [stage, r] of raw) {
@@ -324,7 +313,8 @@ async function hydrateStages(tx: TenantTx, raw: ReadonlyMap<Stage, RawStage>, to
         preparedFor = null;
         break;
     }
-    stages[stage] = { stage, seal, preparedFor, manifest: r.manifest, decisions, derived: r.derived, findings, lines: sealedLines(r, decisions, contents) };
+    const record = records.get(stage);
+    stages[stage] = { stage, seal, preparedFor, manifest: r.manifest, decisions, derived: r.derived, findings, lines: sealedLines(r, decisions, contents), ...(record !== undefined && { record }) };
   }
 
   return {
@@ -419,9 +409,10 @@ export async function readDocumentSnapshot(
   const { project, organisationName } = await readProjectHeader(tx, a.projectId);
   // Every raw stage above has a sealed origin, so every hydrated stage is a `SealedStage`.
   const sealedStages = stages as Record<Stage, SealedStage | null>;
+  const sinceSeal = await readSinceSeal(tx, a.projectId, { id: chosenRow.id, stage: reviewStage, manifest: chosenManifest });
   return {
     provenance: { kind: 'sealed' }, documentType: a.documentType, reviewStage, chosen: sealedStages[reviewStage] as SealedStage, stages: sealedStages, contents, project,
-    organisationName, today, erasures,
+    organisationName, today, erasures, ...(sinceSeal !== undefined && { sinceSeal }),
   };
 }
 
@@ -889,8 +880,9 @@ async function build(renderer: Renderer, snap: SealedSnapshot, map: FieldMap, ty
   return { map, resolved, rendered: await renderer(input) };
 }
 
-/** The map a document of this type follows: that of the content version its chosen seal was made on, never the running one. */
-const mapOfSeal = (type: DocumentType, snap: SealedSnapshot): FieldMap => loadFieldMapOf(type, snap.chosen.manifest.content.semver);
+/** The version of the questions whose map a document of this type follows, never the running one (`layoutSeal`). */
+const layoutVersion = (type: DocumentType, snap: SealedSnapshot): ContentSemver => layoutStage({ ...snap, documentType: type }).manifest.content.semver;
+const mapOfSeal = (type: DocumentType, snap: SealedSnapshot): FieldMap => loadFieldMapOf(type, layoutVersion(type, snap));
 
 /** The renderer of a type, loaded here and only here: the draft pages read documents without pulling React PDF in. */
 async function rendererFor(type: DocumentType): Promise<Renderer> {
@@ -1067,10 +1059,10 @@ export async function documentDraft(ctx: OrgContext, projectId: string, type: Do
   return row === null ? {} : { ...(row.fieldValues as Record<string, string>) };
 }
 
-/** The fields a person types into for a document type (FR-DOC-03) made from a seal on this content version, in map order: S-18 shows these inputs. */
-export function typedFieldsOf(type: DocumentType, semver: ContentSemver): Array<{ fieldId: string; label: string; structured?: 'ethics_approval' }> {
-  return typedEntries(loadFieldMapOf(type, semver));
-}
+/** A field that a person types into for a document (FR-DOC-03), in the order of its map: S-18 shows these inputs. */
+export type TypedField = { fieldId: string; label: string; structured?: 'ethics_approval' };
+/** `typedFields` and the figures follow the map that the document would take from this seal. */
+export type DocumentSummary = { fields: number; questions: number; notRecorded: number; neverSealedStages: Stage[]; typedFields: TypedField[] };
 
 /**
  * What S-18 says before generating (UX-20): for each document type whose renderer exists, how many fields come from how many
@@ -1079,23 +1071,23 @@ export function typedFieldsOf(type: DocumentType, semver: ContentSemver): Array<
  */
 export async function documentSummaries(
   ctx: OrgContext, a: { projectId: string; reviewId: string; sealId: string }, drafts: Readonly<Record<DocumentType, Record<string, string>>>,
-): Promise<Record<DocumentType, { fields: number; questions: number; notRecorded: number; neverSealedStages: Stage[] } | null>> {
+): Promise<Record<DocumentType, DocumentSummary | null>> {
   assertCan(ctx, 'record:read');
   const { RENDERERS } = await import('@/lib/documents/render');
   const types = DOCUMENT_TYPES.filter((t) => RENDERERS[t] !== null);
   const snap = await withOrg(ctx, (tx) => readDocumentSnapshot(tx, { ...a, documentType: types[0] }), { isolationLevel: 'RepeatableRead', timeoutMs: READ_TIMEOUT_MS });
-  const out = { data_card: null, model_card: null, mitigation_plan: null } as Record<DocumentType, { fields: number; questions: number; notRecorded: number; neverSealedStages: Stage[] } | null>;
+  const out = { data_card: null, model_card: null, mitigation_plan: null } as Record<DocumentType, DocumentSummary | null>;
   for (const type of types) {
     const map = mapOfSeal(type, snap);
     const resolved = resolveFields(map, { ...snap, documentType: type }, drafts[type]);
     const questions = new Set(map.fields.flatMap((e) => e.sources.flatMap((s) => ('questionId' in s ? [s.questionId] : []))));
     // The map was checked against this content when it was loaded, so each question is in it.
-    const content = loadContent(snap.chosen.manifest.content.semver);
+    const content = loadContent(layoutVersion(type, snap));
     const needed = new Set<Stage>([...questions].map((q) => (content.questions.get(q) as { stage: Stage }).stage));
     for (const e of map.fields) for (const s of e.sources) if ('stage' in s && s.stage !== undefined) needed.add(s.stage === 'review' ? snap.reviewStage : s.stage);
     out[type] = {
       fields: map.fields.length, questions: questions.size, notRecorded: resolved.notRecordedFields.length,
-      neverSealedStages: STAGES.filter((st) => needed.has(st) && snap.stages[st] === null),
+      neverSealedStages: STAGES.filter((st) => needed.has(st) && snap.stages[st] === null), typedFields: typedEntries(map),
     };
   }
   return out;

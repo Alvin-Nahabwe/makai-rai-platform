@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { DOCUMENT_TYPES, type DocumentType } from '@/types/record';
+import { DOCUMENT_TYPES, type DocumentType, type Stage } from '@/types/record';
 import type { FieldMap, FieldMapEntry, FieldSource } from '@/types/documents';
 import type { ContentSemver, LoadedContent } from '@/types/content';
 import { hashFieldMaps } from '@/lib/content/fieldMapHash';
@@ -98,10 +98,23 @@ export function fieldMapFrom(type: DocumentType, bytes: Uint8Array, content: Loa
   return map;
 }
 
+/** The stage that a document is about: a plan's is that of its review, the data card's is pre-processing, the model card's in-processing. */
+const ownStageOf = (type: DocumentType, reviewStage: Stage): Stage => (type === 'data_card' ? 'pre-processing' : type === 'model_card' ? 'in-processing' : reviewStage);
+
+/**
+ * The seal whose version of the questions gives a document its layout, and the words of the questions that the layout names: that of the
+ * document's own stage, so that a card cannot leave out what a newer version records there. The chosen seal's where that stage has none, and
+ * between two versions that share the frozen layout. `at` finds the seal of a stage.
+ */
+export function layoutSeal<T>(type: DocumentType, reviewStage: Stage, chosen: T, at: (stage: Stage) => T | null | undefined, semverOf: (seal: T) => ContentSemver): T {
+  const own = at(ownStageOf(type, reviewStage)) ?? chosen;
+  return ownFieldMaps(semverOf(own)) === null && ownFieldMaps(semverOf(chosen)) === null ? chosen : own;
+}
+
 /**
  * The map that a document type has in one content version: the version's own where `index.json` names it, else the frozen one, which
- * every version before 5.4.0 shares. A document takes the version of its chosen seal, so that a new map never changes what an earlier
- * seal prints. A version's own maps must match their hash, all three together, so one that is changed after its release is refused.
+ * every version before 5.4.0 shares. A document takes the version of a seal (`layoutSeal`), so that a new map never changes what an
+ * earlier seal prints. A version's own maps must match their hash, all three together, so one that is changed after its release is refused.
  */
 export function loadFieldMapOf(type: DocumentType, semver: ContentSemver): FieldMap {
   const content = loadContent(semver);

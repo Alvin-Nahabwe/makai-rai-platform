@@ -1,14 +1,15 @@
 import type { OrgRole } from '@prisma/client';
 import type { CalendarDate, DecisionVersionRow, DocumentType, OutsideRole, ScopeAnswer, Stage, UtcInstant } from '@/types/record';
 import { STATUSES } from '@/lib/decision/rules';
+import { layoutSeal } from './fieldMaps';
 import { questionOfAnswer } from '@/lib/question/changedSince';
 import { STAGES } from '@/types/record';
 import type {
-  AcceptedRiskView, ContentRef, DeciderView, ErasedMark, EvidenceItemView, FindingEventView, FindingView, MitigationVersionView, UserRef,
+  AcceptedRiskView, ContentRef, DeciderView, ErasedMark, EvidenceItemView, FindingEventView, FindingView, ItemDecisionView, MitigationVersionView, UserRef,
 } from '@/types/api';
 import type { AnswerKey, FindingTier, LoadedContent, LoadedQuestion, PartId } from '@/types/content';
 import type { FieldMap, FieldMapEntry, FieldSource, RecordPart, SourceStage } from '@/types/documents';
-import type { SealManifest, SealRef } from '@/types/seal';
+import type { ManifestFact, SealManifest, SealRef } from '@/types/seal';
 import { answerLabel } from '@/lib/question/answerWords';
 import { listedContents, loadContent, runningContent } from '@/lib/content/loader';
 import { controlSuggestionsOn, controlsForArea, controlsForQuestion, questionAreaIds, withoutControls, type ControlGroup } from '@/lib/content/suggestions';
@@ -81,6 +82,21 @@ export type StageDraft = {
   kind: 'draft'; key: `draft:${Stage}`; takenAt: UtcInstant; enteredByPeople: number;
   openReview: DraftReviewRef | null; lastSealedReview: DraftReviewRef | null;
 };
+/** An answer that a state of the stage rests on, the present one or an earlier one, with the version whose words it was given in. */
+export interface RecordedAnswer { row: DecisionVersionRow; content: ContentRef; partTextsErased: ErasedMark | null }
+/** What the project's form said, who said it, and when. */
+export interface RecordedFact { fact: ManifestFact['fact']; number: number; value: string | null; by: UserRef | null; at: UtcInstant }
+/** What a manifest of the third format holds beside answers and findings, as its rows have it: by id, the decisions and the answers. */
+export interface StageRecord {
+  decisions: ReadonlyMap<string, ItemDecisionView>;
+  answers: ReadonlyMap<string, RecordedAnswer>;
+  /** By their numbers within each kind. */
+  facts: readonly RecordedFact[];
+  /** The questions as the stage's own version words them. */
+  own: LoadedContent;
+}
+/** What a seal cannot know, read when a document is made of it: the stage that the form gives now where it is another, the first use, and the stage's newer seal. */
+export interface SinceSeal { stage: { value: string | null; at: UtcInstant } | null; inUseSince: UtcInstant | null; newerSeal: UtcInstant | null }
 export interface SnapshotStage {
   stage: Stage;
   seal: StageSeal | StageDraft;
@@ -92,6 +108,8 @@ export interface SnapshotStage {
   findings: readonly SealedFinding[];               // every finding of the manifest, its current mitigation versions and accepted risk
   /** Every line of the manifest (none in `/1`), by line id. */
   lines: readonly SealedLine[];
+  /** Absent in the first two formats, which have no open items. */
+  record?: StageRecord;
 }
 export type SealedStage = SnapshotStage & { seal: StageSeal };
 /**
@@ -126,6 +144,7 @@ export interface DocumentSnapshot {
 }
 /** The only snapshot the issue path takes (a draft is never issued). */
 export type SealedSnapshot = DocumentSnapshot & {
+  sinceSeal?: SinceSeal;
   provenance: { kind: 'sealed' }; chosen: SealedStage; stages: Readonly<Record<Stage, SealedStage | null>>;
 };
 
@@ -193,8 +212,12 @@ function runningQuestion(snap: DocumentSnapshot, questionId: string): LoadedQues
   return q;
 }
 
+/** The stage whose version of the questions gives the document its layout and the layout's questions their words. A draft has one version, the running one. */
+export const layoutStage = (snap: DocumentSnapshot): SnapshotStage =>
+  isDraft(snap) ? snap.chosen : layoutSeal(snap.documentType, snap.reviewStage, snap.chosen, (stage) => snap.stages[stage], (s) => s.manifest.content.semver);
+
 /**
- * The question as the document's map has it: the map belongs to the content the chosen seal was made on (in a draft, the running
+ * The question as the document's map has it: the map belongs to the content of one of the document's seals (in a draft, the running
  * one), so a question that the running content has lost is still found.
  */
 function mapQuestion(snap: DocumentSnapshot, questionId: string): LoadedQuestion {
@@ -204,7 +227,7 @@ function mapQuestion(snap: DocumentSnapshot, questionId: string): LoadedQuestion
   if (q === undefined) throw new Error(`documents: question ${questionId} is not in content ${c.semver}`);
   return q;
 }
-const mapContent = (snap: DocumentSnapshot): LoadedContent => namingContent(snap.chosen, snap) ?? running(snap);
+const mapContent = (snap: DocumentSnapshot): LoadedContent => namingContent(layoutStage(snap), snap) ?? running(snap);
 
 function stageSource(stage: SourceStage, snap: DocumentSnapshot): SnapshotStage | null {
   return snap.stages[stage === 'review' ? snap.reviewStage : stage];

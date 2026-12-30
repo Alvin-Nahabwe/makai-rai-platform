@@ -9,7 +9,7 @@ import { withOrg } from '@/lib/data/tenant';
 import { listStageReviews } from '@/lib/data/reviews';
 import { listSeals } from '@/lib/data/seals';
 import { documentStatuses } from '@/lib/data/documentStatus';
-import { documentDraft, documentSummaries, listDocuments, SealUnreadableError, typedFieldsOf } from '@/lib/data/documents';
+import { documentDraft, documentSummaries, listDocuments, SealUnreadableError } from '@/lib/data/documents';
 import { runningContent } from '@/lib/content/loader';
 import { DOCUMENT_TITLES, DOCUMENTS_COPY } from '@/lib/documents/copy';
 import { orNotFound } from '@/lib/auth/titleGate';
@@ -54,7 +54,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 }
 
 /**
- * The fields, the boxes and the summary of each document follow the map of the chosen seal's questions, so each content version among
+ * The fields, the boxes and the summary of each document follow the map that it takes from the chosen seal, so each content version among
  * the usable seals has its own, worked out from its newest seal that can be read. The form changes them with the seal. `failed` has the
  * seals found unreadable on the way, and `otherStage` the stage whose latest seal is: every document needs that one, so none can be made.
  */
@@ -76,7 +76,7 @@ async function layoutsPerVersion(ctx: OrgContext, of: { projectId: string; revie
     const partsOf = (t: DocumentType): GenerateFormLayout => {
       const own = summaries[t];
       return {
-        neverSealedStages: own?.neverSealedStages ?? [], typedFields: typedFieldsOf(t, s.contentSemver),
+        neverSealedStages: own?.neverSealedStages ?? [], typedFields: own?.typedFields ?? [],
         fromRecord: own === null ? null : { fields: own.fields, questions: own.questions, notRecorded: own.notRecorded, ...(i > 0 && { sealNumber: s.sealNumber }) },
       };
     };

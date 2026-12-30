@@ -96,17 +96,13 @@ export async function readOldFacts(tx: TenantTx, findings: readonly OldFinding[]
     const status = new Map((rest.get(f.id) ?? []).map((l) => [l.questionId, l.status]));
     out.set(f.id, {
       acceptances: own.filter((d) => d.kind === 'accepted').map((d): Acceptance => {
-        const end = (given: StageFact[]) => acceptanceEnd({
+        const end = acceptanceEnd({
           decision: { id: d.id, at: d.receivedAt.toISOString(), kind: 'accepted', bearer: d.bearer as 'project' | 'other_people', endsAt: d.endsAt?.toISOString() ?? null, stageFact: d.stageFact },
-          ends, stages: given, at, archivedAt: archived.get(f.projectId) ?? null,
+          ends, stages, at, archivedAt: archived.get(f.projectId) ?? null,
         });
-        const endedAt = end(stages);
-        const waits = endedAt !== null && end(stages.filter((s) => s.value !== null)) === null;
-        const how = d.endsAt?.toISOString() === endedAt ? 'last_day' as const : 'first_use' as const;
-        const alone = endedAt !== null && !waits && !ends.some((e) => e.endsDecision === d.id && e.at === endedAt);
         return {
-          id: d.id, findingSeq: d.findingSeq as number, at: d.receivedAt.toISOString(), enteredById: d.enteredById, bearer: d.bearer as Acceptance['bearer'], endedAt, waits,
-          lastDay: d.lastDay === null ? null : d.lastDay.toISOString().slice(0, 10), endedAlone: alone ? { kind: 'accepted', how, at: endedAt, day: endDay(how, endedAt) } : null,
+          id: d.id, findingSeq: d.findingSeq as number, at: d.receivedAt.toISOString(), enteredById: d.enteredById, bearer: d.bearer as Acceptance['bearer'], endedAt: end?.at ?? null, waits: end?.how === 'no_stage',
+          lastDay: d.lastDay === null ? null : d.lastDay.toISOString().slice(0, 10), endedAlone: end?.how === 'last_day' || end?.how === 'first_use' ? { kind: 'accepted', how: end.how, at: end.at, day: endDay(end.how, end.at) } : null,
         };
       }),
       moved: questionsMoved({ lines: ls.map((l) => ({ status: status.get(l.questionId) ?? null, movedAt: l.moved?.at ?? null })), reopenedAt: ls[0]?.reopenedAt ?? null }),

@@ -31,8 +31,11 @@ describe('the state with a decision to accept', () => {
 });
 
 describe('the end of an acceptance of a whole finding', () => {
-  const end = (d: { bearer?: 'project' | 'other_people'; endsAt?: string | null; stageFact?: number }, o: { ends?: { id: string; at: string; endsDecision: string | null }[]; stages?: StageFact[]; at?: string; archivedAt?: string | null } = {}) =>
-    acceptanceEnd({ decision: { id: 'd', at: T(1), kind: 'accepted', bearer: 'other_people', endsAt: T(20), stageFact: 1, ...d }, ends: [], stages: [{ number: 1, value: 'testing', at: T(0) }], at: T(12), archivedAt: null, ...o });
+  const whole = (d: { bearer?: 'project' | 'other_people'; endsAt?: string | null; stageFact?: number }, o: { ends?: { id: string; at: string; endsDecision: string | null }[]; stages?: StageFact[]; at?: string; archivedAt?: string | null } = {}) =>
+    acceptanceEnd({ decision: { id: 'd', at: T(1), kind: 'accepted', bearer: 'other_people', endsAt: T(20), stageFact: 1, ...d }, ends: [], stages: [{ number: 1, value: 'testing', at: T(0) }], at: T(12), archivedAt: null, ...o })
+  const end = (...a: Parameters<typeof whole>) =>
+    whole(...a)?.at ?? null;
+
   const deployed = [{ number: 1, value: 'testing', at: T(0) }, { number: 2, value: 'deployed', at: T(5) }, { number: 3, value: 'testing', at: T(6) }];
   it('is none before its last day has passed, and that moment from then on', () => { expect([end({}), end({}, { at: T(20) }), end({ endsAt: T(12) })]).toEqual([null, T(20), T(12)]); });
   it('is the row that ended it, and no row that ends another', () => { expect([end({}, { ends: [{ id: 'e', at: T(7), endsDecision: 'd' }] }), end({}, { ends: [{ id: 'e', at: T(7), endsDecision: 'x' }] })]).toEqual([T(7), null]); });
@@ -43,6 +46,12 @@ describe('the end of an acceptance of a whole finding', () => {
   it('is the day the stage was emptied while it is empty, for the project’s own alone', () => {
     const stages = [{ number: 1, value: 'testing', at: T(0) }, { number: 2, value: null, at: T(4) }];
     expect([end({ bearer: 'project' }, { stages }), end({}, { stages }), end({ bearer: 'project' }, { stages: [...stages, { number: 3, value: 'development', at: T(5) }] }), end({ bearer: 'project' }, { stages: [] })]).toEqual([T(4), null, null, T(1)]);
+  });
+  it('names its cause', () => {
+    const emptied = [{ number: 1, value: 'testing', at: T(0) }, { number: 2, value: null, at: T(4) }];
+    expect([
+      whole({}, { at: T(20) }), whole({}, { ends: [{ id: 'e', at: T(7), endsDecision: 'd' }] }), whole({ bearer: 'project' }, { stages: deployed }), whole({ bearer: 'project' }, { stages: emptied }), whole({}),
+    ].map((e) => e?.how ?? null)).toEqual(['last_day', 'ended', 'first_use', 'no_stage', null]);
   });
   it('does not pass in an archived project', () => { expect(end({}, { at: T(23), archivedAt: T(19) })).toBeNull(); });
 });

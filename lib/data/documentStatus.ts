@@ -3,7 +3,7 @@ import type { LoadedContent } from '@/types/content';
 import { STAGES, type CalendarDate, type ScopeAnswer, type Stage, type StoredDecisionStatus } from '@/types/record';
 import type { SealManifest } from '@/types/seal';
 import { loadContent, questionApplies } from '@/lib/content/loader';
-import { loadFieldMapOf } from '@/lib/documents/fieldMaps';
+import { layoutSeal, loadFieldMapOf } from '@/lib/documents/fieldMaps';
 import { formatHasItems, trustedManifest } from '@/lib/integrity/sealCheck.mjs';
 import { logSecurityEvent } from '@/lib/security-logger';
 import { withOrg, type OrgContext } from './tenant';
@@ -71,11 +71,12 @@ export async function documentStatuses(ctx: OrgContext, projectId: string, docum
     const own = d.seals.map((s) => sealOf.get(s.sealId)).filter((s) => s !== undefined);
     const home = own[0];
     if (home === undefined || own.some((s) => s.manifest === null)) return null;
-    const content = loadContent(home.semver);
-    const contradicted = home.manifest !== null && formatHasItems(home.manifest.format) && form?.processesPersonalData === true;
+    const content = loadContent(layoutSeal(d.documentType, home.stage, home, (stage) => own.find((s) => s.stage === stage), (s) => s.semver).semver);
     /** The answer in the document and the one now, where they are not the same. */
     const change = (question: string, stage: Stage): [Standing, Standing] | null => {
-      const [now, seal] = [standingNow(content, question, current, contradicted), own.find((s) => s.stage === stage)];
+      const seal = own.find((s) => s.stage === stage);
+      const contradicted = form?.processesPersonalData === true && formatHasItems(((seal ?? home).manifest as SealManifest).format);
+      const now = standingNow(content, question, current, contradicted);
       if (seal === undefined) return now !== null && secondOf(current.get(question)?.receivedAt) > secondOf(new Date(d.issuedAt)) ? [null, now] : null;
       const then = sealedStanding(seal.manifest as SealManifest, question);
       return same(then, now) ? null : [then, now];
