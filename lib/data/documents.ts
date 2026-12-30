@@ -45,7 +45,7 @@ const day = (d: Date): CalendarDate => d.toISOString().slice(0, 10);
 
 const DECISION_SELECT = {
   id: true, orgId: true, projectId: true, stage: true, questionId: true, contentVersionId: true, versionNumber: true,
-  baseVersionNumber: true, status: true, scopeAnswer: true, optionsInPlace: true, reasonCode: true, reason: true, reasonSalt: true,
+  baseVersionNumber: true, status: true, scopeAnswer: true, optionsInPlace: true, reasonCode: true, answerCode: true, reason: true, reasonSalt: true,
   partCodes: true, partTexts: true, partTextsSalt: true,
   decidedByUserId: true, decidedByRole: true, declaredOn: true, declaredPrecision: true, withdrawalCode: true, enteredById: true,
   enteredByRole: true, receivedAt: true, requestId: true, requestDigest: true, evidence: { select: { evidenceId: true } },
@@ -166,7 +166,7 @@ function toDecisionRow(r: DecisionRow): DecisionVersionRow {
     ...rest,
     stage: rest.stage as Stage, status: rest.status as StoredDecisionStatus | null, scopeAnswer: rest.scopeAnswer as ScopeAnswer | null,
     decidedByRole: rest.decidedByRole as OutsideRole | null, declaredPrecision: rest.declaredPrecision as DeclaredPrecision | null,
-    withdrawalCode: rest.withdrawalCode as WithdrawalCode | null, partCodes: rest.partCodes as PartCodes | null,
+    withdrawalCode: rest.withdrawalCode as WithdrawalCode | null, partCodes: rest.partCodes as PartCodes | null, answerCode: rest.answerCode as DecisionVersionRow['answerCode'],
     evidenceIds: evidence.map((e) => e.evidenceId).sort(),
   };
 }
@@ -353,7 +353,7 @@ function sealedLines(r: RawStage, decisions: ReadonlyMap<string, SealedDecision>
     return {
       id: l.id, areaFindingId: l.areaFindingId, questionId: l.questionId, raisingVersionId: l.decisionVersionId,
       raisingSemver: l.raisingContent.semver, status: l.status,
-      answer: own === undefined || status === undefined || status === null || status === 'withdrawn' ? null : answerLabel(own, status as AnswerKey),
+      answer: own === undefined || status === undefined || status === null || status === 'withdrawn' ? null : answerLabel(own, status as AnswerKey, entry?.row.answerCode === 'waived'),
     };
   });
 }

@@ -31,7 +31,7 @@ function sealedDecision(qid: string, s: Spec): SealedDecision {
   const row: DecisionVersionRow = {
     id: `dv-${qid}-1`, orgId: 'o', projectId: 'p', stage: (content.questions.get(qid) as { stage: Stage }).stage, questionId: qid, contentVersionId: 'cv1',
     versionNumber: 1, baseVersionNumber: null, status: s.status === undefined ? 'done' : s.status, scopeAnswer: s.scopeAnswer ?? null,
-    optionsInPlace: [], reasonCode: null, reason: s.reason ?? 'A reason.', reasonSalt: null, partCodes: null, partTexts: null, partTextsSalt: null,
+    optionsInPlace: [], reasonCode: null, reason: s.reason ?? 'A reason.', reasonSalt: null, partCodes: null, answerCode: null, partTexts: null, partTextsSalt: null,
     decidedByUserId: 'u-Amina N.', decidedByRole: null, declaredOn: new Date('2026-10-12T00:00:00Z'), declaredPrecision: 'day', withdrawalCode: null,
     enteredById: 'u-enterer', enteredByRole: 'assessor', receivedAt: new Date('2026-10-30T09:00:00Z'), requestId: 'r', requestDigest: 'd', evidenceIds: [],
   };

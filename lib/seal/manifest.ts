@@ -77,7 +77,8 @@ export function sealFormatFor(content: LoadedContent, hasItems = false): typeof 
  * decision on an item names, and a fact's name and number, and which version a confirmation is of, never free text.
  *
  * - questions: the content's questions of the stage, sorted; one whose gate's current scope answer makes
- *   `questionApplies` false is derived from that gate version;
+ *   `questionApplies` false is derived from that gate version; in the third format not while the project's form says that personal data
+ *   is used, because an open item on it then stays open;
  * - a question's version: its highest `versionNumber` (a withdrawal is a current version);
  * - findings: every finding of the stage, with every event, the highest version of each mitigation and the
  *   accepted risk with the highest `findingSeq`;
@@ -102,13 +103,19 @@ export function stagePlan(rows: StagePlanRows, a: { stage: Stage; content: Loade
     if (!known.has(q)) throw new Error(`stagePlan: ${q} has a current decision but is not a question of ${a.stage} in content ${a.content.semver}`);
   }
 
+  const ofStage = new Set(rows.findings.filter((r) => str(r, 'stage') === a.stage).map((r) => str(r, 'id')));
+  const format = sealFormatFor(a.content, rows.finding_lines.some((r) => (r.type ?? null) !== null && ofStage.has(str(r, 'areaFindingId'))));
+  const said = latestBy(rows.project_facts, (r) => str(r, 'fact'), 'number').get('uses_personal_data');
+  if (said !== undefined && said.value === undefined) throw new TypeError(`stagePlan: the fact ${str(said, 'id')} was read without its value`);
+  const contradicted = formatHasItems(format) && said?.value === 'true';
+
   const questions: { question: string; derivedFrom: string | null; version: string | null }[] = [];
   const decisionVersions: string[] = [];
   const entryVersions = new Set<string>();
   for (const q of inStage) {
     const gate = q.condition === undefined ? undefined : current.get(q.condition.questionId);
     const gateAnswer = gate === undefined || gate.status === 'withdrawn' ? null : (gate.scopeAnswer as 'yes' | 'no' | 'not_sure' | null);
-    if (gate !== undefined && !questionApplies(a.content, q.id, gateAnswer)) {
+    if (gate !== undefined && !contradicted && !questionApplies(a.content, q.id, gateAnswer)) {
       questions.push({ question: q.id, derivedFrom: str(gate, 'id'), version: null });
       decisionVersions.push(str(gate, 'id'));
       continue;
@@ -148,7 +155,6 @@ export function stagePlan(rows: StagePlanRows, a: { stage: Stage; content: Loade
   ];
 
   const items = rows.finding_lines.filter((r) => isItem(r) && ofFinding.has(str(r, 'areaFindingId')));
-  const format = sealFormatFor(a.content, items.length > 0);
   const more = formatHasItems(format) ? itemPlan(rows, { items, versions, current, content: a.content, stage: a.stage }) : null;
 
   return {

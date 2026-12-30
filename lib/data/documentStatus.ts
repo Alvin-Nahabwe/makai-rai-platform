@@ -4,7 +4,7 @@ import { STAGES, type CalendarDate, type ScopeAnswer, type Stage, type StoredDec
 import type { SealManifest } from '@/types/seal';
 import { loadContent, questionApplies } from '@/lib/content/loader';
 import { loadFieldMapOf } from '@/lib/documents/fieldMaps';
-import { trustedManifest } from '@/lib/integrity/sealCheck.mjs';
+import { formatHasItems, trustedManifest } from '@/lib/integrity/sealCheck.mjs';
 import { logSecurityEvent } from '@/lib/security-logger';
 import { withOrg, type OrgContext } from './tenant';
 
@@ -29,11 +29,11 @@ function sealedStanding(m: SealManifest, question: string): Standing {
   return 'id' in d ? { id: d.id, status: d.status } : null;
 }
 
-/** As it is now, by the rule a seal taken now would follow. */
-function standingNow(content: LoadedContent, question: string, now: ReadonlyMap<string, Row>): Standing {
+/** As it is now, by the rule a seal taken now would follow. `contradicted`: the project's form says that personal data is used, and a "No" to that question then switches nothing off. */
+function standingNow(content: LoadedContent, question: string, now: ReadonlyMap<string, Row>, contradicted: boolean): Standing {
   const gate = [...content.questions.values()].find((q) => q.type === 'gate');
   const answer = gate === undefined ? undefined : now.get(gate.id);
-  if (answer !== undefined && answer.status !== 'withdrawn' && !questionApplies(content, question, answer.scopeAnswer)) return { id: answer.id, status: 'not_applicable' };
+  if (answer !== undefined && answer.status !== 'withdrawn' && !contradicted && !questionApplies(content, question, answer.scopeAnswer)) return { id: answer.id, status: 'not_applicable' };
   const row = now.get(question);
   return row === undefined || row.status === 'withdrawn' ? null : { id: row.id, status: row.status };
 }
@@ -46,7 +46,7 @@ function standingNow(content: LoadedContent, question: string, now: ReadonlyMap<
  */
 export async function documentStatuses(ctx: OrgContext, projectId: string, documents: readonly IssuedDocumentView[], logged: ReadonlySet<string> = new Set()): Promise<Map<string, DocumentStatus>> {
   if (documents.length === 0) return new Map();
-  const { seals, current, onFinding } = await withOrg(ctx, async (tx) => {
+  const { seals, current, onFinding, form } = await withOrg(ctx, async (tx) => {
     const sealRows = await tx.seal.findMany({
       where: { id: { in: [...new Set(documents.flatMap((d) => d.seals.map((s) => s.sealId)))] } },
       select: { id: true, manifest: true, fingerprint: true, stageReview: { select: { stage: true } }, contentVersion: { select: { publishedAt: true, semver: true } } },
@@ -56,7 +56,8 @@ export async function documentStatuses(ctx: OrgContext, projectId: string, docum
       WHERE "projectId" = ${projectId} ORDER BY "questionId", "versionNumber" DESC`;
     const lines = await tx.findingLine.findMany({ where: { projectId }, distinct: ['questionId'], select: { questionId: true } });
     const alone = await tx.finding.findMany({ where: { projectId, source: 'shortfall' }, distinct: ['questionId'], select: { questionId: true } });
-    return { seals: sealRows, current: new Map(rows.map((r) => [r.questionId, r])), onFinding: new Set([...lines, ...alone].map((r) => r.questionId)) };
+    const form = await tx.projectMetadata.findFirst({ where: { projectId }, select: { processesPersonalData: true } });
+    return { form, seals: sealRows, current: new Map(rows.map((r) => [r.questionId, r])), onFinding: new Set([...lines, ...alone].map((r) => r.questionId)) };
   });
   const sealOf = new Map(seals.map((s) => {
     const stage = s.stageReview.stage as Stage;
@@ -71,9 +72,10 @@ export async function documentStatuses(ctx: OrgContext, projectId: string, docum
     const home = own[0];
     if (home === undefined || own.some((s) => s.manifest === null)) return null;
     const content = loadContent(home.semver);
+    const contradicted = home.manifest !== null && formatHasItems(home.manifest.format) && form?.processesPersonalData === true;
     /** The answer in the document and the one now, where they are not the same. */
     const change = (question: string, stage: Stage): [Standing, Standing] | null => {
-      const [now, seal] = [standingNow(content, question, current), own.find((s) => s.stage === stage)];
+      const [now, seal] = [standingNow(content, question, current, contradicted), own.find((s) => s.stage === stage)];
       if (seal === undefined) return now !== null && secondOf(current.get(question)?.receivedAt) > secondOf(new Date(d.issuedAt)) ? [null, now] : null;
       const then = sealedStanding(seal.manifest as SealManifest, question);
       return same(then, now) ? null : [then, now];

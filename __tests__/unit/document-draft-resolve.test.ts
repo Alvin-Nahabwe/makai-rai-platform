@@ -46,7 +46,7 @@ function decision(qid: string, status: DecisionStatus = 'done', reason: string |
   return {
     row: {
       id: `dv-${qid}-1`, orgId: 'o', projectId: 'p', stage, questionId: qid, contentVersionId: 'cv1', versionNumber: 1, baseVersionNumber: null,
-      status, scopeAnswer: null, optionsInPlace: [], reasonCode: null, reason, reasonSalt: null, partCodes: null, partTexts: null, partTextsSalt: null, decidedByUserId: 'u-Amina N.', decidedByRole: null,
+      status, scopeAnswer: null, optionsInPlace: [], reasonCode: null, reason, reasonSalt: null, partCodes: null, answerCode: null, partTexts: null, partTextsSalt: null, decidedByUserId: 'u-Amina N.', decidedByRole: null,
       declaredOn: new Date('2026-10-12T00:00:00Z'), declaredPrecision: 'day', withdrawalCode: null, enteredById: 'u-enterer', enteredByRole: 'assessor',
       receivedAt: new Date('2026-10-30T09:00:00Z'), requestId: 'r', requestDigest: 'd', evidenceIds: [],
     },

@@ -214,7 +214,7 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
               areaId: f.riskArea, order: [si, questionOrderOf(l.questionId), f.raisedAt, l.id],
               item: {
                 itemId: l.id, findingId: f.id, stage: st, questionId: l.questionId, questionText: null, questionWhenAnswered: false,
-                answer: saved === undefined || status === null || status === 'withdrawn' ? null : answerLabel(saved, status as AnswerKey),
+                answer: saved === undefined || status === null || status === 'withdrawn' ? null : answerLabel(saved, status as AnswerKey, decision?.row.answerCode === 'waived'),
                 ...(decision !== undefined && saved !== undefined && resultOf(decision, saved)),
                 title: lineTitle, alsoAreas: [], controls: !areas && coverage === 'covered' ? controlsOf(f.riskArea, leftOut) : [],
                 noControlCovers: coverage === 'none_covered', covers: coverage === 'covered', ...(leftOut.size > 0 && { leftOut: [...leftOut] }),
@@ -272,7 +272,7 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
       }
       const answerStatus = decision?.row.status ?? null;
       // The label of the version the answer was saved under (the shared word when that version gives the question none).
-      const answer = saved === undefined || answerStatus === null || answerStatus === 'withdrawn' ? null : answerLabel(saved, answerStatus);
+      const answer = saved === undefined || answerStatus === null || answerStatus === 'withdrawn' ? null : answerLabel(saved, answerStatus, decision?.row.answerCode === 'waived');
       // The line names the wording as the one the answer was given under, only when today's wording differs.
       const today = f.questionId === null ? undefined : content.questions.get(f.questionId)?.text;
       const questionWhenAnswered = saved !== undefined && today !== undefined && saved.text !== today;

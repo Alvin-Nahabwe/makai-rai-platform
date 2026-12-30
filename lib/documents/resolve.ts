@@ -353,8 +353,9 @@ function evidenceLine(d: SealedDecision, snap: DocumentSnapshot): string {
   return d.evidence.length === 0 ? NO_EVIDENCE : `Evidence: ${d.evidence.map((e) => evidenceItem(e, snap)).join('; ')}`;
 }
 
-/** The answer's label with the label of its reason code, both from the decision's own content. */
+/** The answer's label with the label of its reason code, both from the decision's own content. One that says that a body waived it has no code. */
 function statusWithCode(d: SealedDecision, own: LoadedQuestion, snap: DocumentSnapshot): string {
+  if (d.row.answerCode === 'waived') return answerLabel(own, d.row.status as AnswerKey, true);
   const code = snap.contents.get(d.row.contentVersionId)?.reasonCodes.find((c) => c.code === d.row.reasonCode);
   if (code === undefined) throw new Error(`documents: reason code ${String(d.row.reasonCode)} of ${d.row.id} is not in content ${d.content.semver}`);
   return `${answerLabel(own, d.row.status as AnswerKey)} (${code.label})`;

@@ -14,6 +14,7 @@ import { currentDecisionRows } from '@/lib/data/decisions';
 import { listFindings } from '@/lib/data/findings';
 import { contentRefById, resolveRunningContentVersion } from '@/lib/data/framework';
 import { loadContent, questionApplies, questionsInStage } from '@/lib/content/loader';
+import { usesTypedFindings } from '@/lib/content/typedFindings';
 import { manifestIds, stageSnapshotIds } from '@/lib/seal/ids';
 import { stagePlan, withoutQuestions } from '@/lib/seal/manifest';
 import { readStagePlanRows } from '@/lib/seal/reads';
@@ -428,7 +429,7 @@ const DECISION_STATUSES: readonly DecisionStatus[] = ['done', 'partly', 'not_yet
  * would seal). Inside one REPEATABLE READ snapshot: the
  * questions of the stage in the running content, the gate rule as the seal builder applies it (lib/seal/manifest.ts
  * stagePlan: a question whose gate's current scope answer makes `questionApplies` false is derived from the gate and is
- * no decision of its own), the current version of each other question (a withdrawal is current and means no decision),
+ * no decision of its own, but not where findings have types and the project's form says that personal data is used), the current version of each other question (a withdrawal is current and means no decision),
  * and the evidence `stageSnapshotIds` would seal. Findings and mitigations come from `listFindings`, which opens its
  * own transaction; the preview is advice before sealing, and the seal builder reads its own snapshot.
  *
@@ -447,6 +448,7 @@ export async function sealPreview(ctx: OrgContext, actor: Actor, reviewId: strin
     const running = await resolveRunningContentVersion(tx);
     const content = loadContent(running.semver);
     const current = new Map((await currentDecisionRows(tx, review.projectId, stage)).map((v) => [v.questionId, v]));
+    const form = usesTypedFindings(content) ? await tx.projectMetadata.findFirst({ where: { projectId: review.projectId }, select: { processesPersonalData: true } }) : null;
 
     const byStatus = Object.fromEntries(DECISION_STATUSES.map((st) => [st, 0])) as Record<DecisionStatus, number>;
     const byReasonCode: Record<string, number> = {};
@@ -462,7 +464,7 @@ export async function sealPreview(ctx: OrgContext, actor: Actor, reviewId: strin
     for (const q of inStage) {
       const gate = q.condition === undefined ? undefined : current.get(q.condition.questionId);
       const gateAnswer = gate === undefined || gate.status === 'withdrawn' ? null : gate.scopeAnswer;
-      if (gate !== undefined && !questionApplies(content, q.id, gateAnswer)) continue;   // derived from the gate
+      if (gate !== undefined && form?.processesPersonalData !== true && !questionApplies(content, q.id, gateAnswer)) continue;   // derived from the gate
       const v = current.get(q.id);
       if (v === undefined || v.status === 'withdrawn') {
         noDecision.push(q.id);

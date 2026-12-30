@@ -79,7 +79,7 @@ export interface DecisionVersionRow {
   reasonSalt: Uint8Array | null; partCodes: PartCodes | null; partTexts: string | null; partTextsSalt: Uint8Array | null; decidedByUserId: string | null; decidedByRole: OutsideRole | null;
   declaredOn: Date | null; declaredPrecision: DeclaredPrecision | null; withdrawalCode: WithdrawalCode | null;
   /** `waived`: the answer said that a body with the authority waived it. Only with the status "Not yet". */
-  answerCode?: 'waived' | null;
+  answerCode: 'waived' | null;
   enteredById: string; enteredByRole: OrgRole; receivedAt: Date; requestId: string; requestDigest: string;
   evidenceIds: string[];
 }

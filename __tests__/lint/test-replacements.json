@@ -4790,5 +4790,13 @@
     "replacedBy": "__tests__/integration/system-context.test.ts::NFR-SEC-09 ADR-C5: the lane exposes exactly its seven members and no transaction",
     "property": "The file's own description gives the number of members that the test pins.",
     "proof": "The test compares the lane's keys with the seven names, written out."
+  },
+  {
+    "task": "step 2, findings by type",
+    "kind": "structure",
+    "changed": "__tests__/unit/document-resolve.test.ts::(module)",
+    "replacedBy": "__tests__/integration/documents-items.test.ts::an answer that a body waived the consent > prints in its own words, in a draft and in a sealed document",
+    "property": "A document names every answer in the words it was given in. The rows that the file builds now say of each answer that no body waived it, which the row's type asks for since a reader that left the field out printed an error in its place.",
+    "proof": "The file's cases are unchanged and pass. Without the field in the reader, the replacing test fails with \"reason code null ... is not in content\"."
   }
 ]
