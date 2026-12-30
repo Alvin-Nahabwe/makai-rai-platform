@@ -404,7 +404,7 @@ export async function saveDecision(
       await lockAreasForDecisionSave(tx, a.projectId, a.stage, a.questionId, a.status, loaded);
       const request = { requestId: a.requestId, digest };
       if (typed) {
-        const raised = await raiseItem(tx, ctx, row, request, loaded, new Date());
+        const raised = await raiseItem(tx, ctx, row, request, loaded, new Date(), a.exception !== undefined);
         finding = raised === null ? null : { source: 'item', findingId: raised.findingId, lineId: raised.lineId, createdArea: raised.createdFinding };
         // An item that was on the list before this answer may be under a decision; one that it raised is not.
         if (a.exception !== undefined || (raised === null && a.status !== null)) decided = await decideWithAnswer(tx, ctx, actor, row, a, request);

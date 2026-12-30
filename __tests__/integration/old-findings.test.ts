@@ -17,7 +17,7 @@ import { withTriggersDisabled } from '../helpers/triggers';
 import { useFixtureContent as publishFixtureContent } from '../helpers/content';
 import { captureLogs } from '../helpers/logCapture';
 import { callRoute, sessionAs } from '../helpers/routeDriver';
-import { answer, decide, decideOnFinding, end, gate, itemsOf, onList, stageIs, type Answer } from '../helpers/itemSave';
+import { answer, BOXES, decide, decideOnFinding, end, gate, itemsOf, onList, stageIs, type Answer } from '../helpers/itemSave';
 import { addProject, buildOrg, ctxFor, type OrgFixture } from '../helpers/recordFixture';
 
 /**
@@ -278,6 +278,17 @@ describe('an answer to a question that an older finding is about', () => {
     expect(await onList(fx, p.id)).toEqual(list);
     expect(await stateOf(p.id, f.id)).toBe('closed_accepted_risk');
   });
+
+  it.each<[string, string, Answer]>([['a waiver', DUTY, { status: 'not_yet', waived: true }], ['an exception', RULE, { status: 'partly' }], ['an exception', RULE, { status: 'not_yet' }]])(
+    '%s on %s is recorded on an item of its own, although the question was accepted as a risk before', async (_, question, a) => {
+      const p = await addProject(fx);
+      await before(p.id, { [question]: 'not_yet' });
+      const f = await old(p.id);
+      await acceptAsBefore(p.id, f.id);
+      await release();
+      await answer(fx, p.id, question, a, { extra: { exception: BOXES } });
+      expect((await itemsOf(fx, p.id)).map((i) => [i.questionId, i.type, i.state.state])).toEqual([[question, 'required', 'exception']]);
+    });
 
   it('raises an item after a finding that an action closed', async () => {
     const p = await addProject(fx);

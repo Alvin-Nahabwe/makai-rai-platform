@@ -28,7 +28,7 @@ export function statesBefore(inputs: ItemInputs, number: number, at: Date): Part
  * area (`lockAreasForDecisionSave` took it, with those of the areas where the question already has items), so a decision on an item and a
  * second save wait for this one, and no two findings of one area and type can come about.
  */
-export async function raiseItem(tx: TenantTx, ctx: OrgContext, version: Version, request: Request, content: LoadedContent, at: Date): Promise<RaisedItem | null> {
+export async function raiseItem(tx: TenantTx, ctx: OrgContext, version: Version, request: Request, content: LoadedContent, at: Date, withException = false): Promise<RaisedItem | null> {
   const q = content.questions.get(version.questionId);
   // The save checked the question against this content.
   if (q === undefined) throw new Error(`items: question ${version.questionId} is not in content ${content.semver}`);
@@ -40,8 +40,9 @@ export async function raiseItem(tx: TenantTx, ctx: OrgContext, version: Version,
   const type = itemRaisedBy(own, statesBefore(inputs, own.number, at));
   if (type === null) return null;
   // Until the question has an item, an acceptance from before findings had types stands against an answer that is no worse. A problem that
-  // was found, and a "Yes" that says too little, are news whatever was accepted.
-  if (inputs.items.length === 0 && type !== 'concern' && own.status !== 'done' && await acceptanceStands(tx, { ...version, status: own.status })) return null;
+  // was found, and a "Yes" that says too little, are news whatever was accepted; and an exception that comes with the answer needs an item to
+  // stand on, which it then keeps from being open.
+  if (inputs.items.length === 0 && !withException && type !== 'concern' && own.status !== 'done' && await acceptanceStands(tx, { ...version, status: own.status })) return null;
   return insertItem(tx, ctx, { ...version, type, area: q.primaryArea, kind: ruleKindOf(q), ruleBehind: q.ruleBehind ?? null, due: q.due ?? null }, inputs, own, request);
 }
 
