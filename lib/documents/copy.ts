@@ -351,7 +351,11 @@ export const DOCUMENTS_COPY = Object.freeze({
   list: Object.freeze({
     empty: 'No documents issued from this review yet.',
     /** The facts of one issued document, a description list in place of a line joined with " · ". */
-    facts: Object.freeze({ seal: 'From seal', issuedOn: 'Issued on', issuedBy: 'Issued by', fingerprint: 'Fingerprint' }),
+    facts: Object.freeze({ seal: 'From seal', issuedOn: 'Issued on', issuedBy: 'Issued by', fingerprint: 'Fingerprint', approved: 'Questions approved on' }),
+    /** The stages stand beside the days where a document was made from questions approved on different days. */
+    approvedOf: (day: string, stage: string): string => `${day} (${stage})`,
+    answersChanged: 'Some answers in this document are out of date.',
+    answersUnknown: 'This document cannot be compared with the answers of today: a seal it was made from failed its check against the record.',
     olderSeal: 'Made from an older seal. A newer seal exists.',
     withdrawn: (day: string, reason: string): string => `Withdrawn on ${day}: ${reason}`,
     erased: (day: string): string => `File erased on ${day}`,

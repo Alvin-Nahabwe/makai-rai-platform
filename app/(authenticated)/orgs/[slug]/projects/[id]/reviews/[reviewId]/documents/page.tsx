@@ -8,6 +8,7 @@ import { can } from '@/lib/authz/policy';
 import { withOrg } from '@/lib/data/tenant';
 import { listStageReviews } from '@/lib/data/reviews';
 import { listSeals } from '@/lib/data/seals';
+import { documentStatuses } from '@/lib/data/documentStatus';
 import { documentDraft, documentSummaries, listDocuments, SealUnreadableError, typedFieldsOf } from '@/lib/data/documents';
 import { runningContent } from '@/lib/content/loader';
 import { DOCUMENT_TITLES, DOCUMENTS_COPY } from '@/lib/documents/copy';
@@ -106,7 +107,8 @@ export default async function DocumentsPage({ params }: PageProps) {
   let formProps: GenerateDocumentFormProps | null = null;
   // A seal that fails its check cannot be a source (NFR-INT-05): the form's place holds that line, and the issued list and its downloads stay.
   let failedLine = canGenerate && seals.length > 0 && usable.length === 0 ? MSG_SEAL_CHECK_FAILED : null;
-  if (canGenerate) for (const s of seals.filter((x) => !x.bytesMatch)) logSecurityEvent('SEAL_CHECK_FAILED', 'error', { details: { sealId: s.id, reviewId, kind: 'bytes_mismatch' } });
+  const failing = canGenerate ? seals.filter((x) => !x.bytesMatch) : [];
+  for (const s of failing) logSecurityEvent('SEAL_CHECK_FAILED', 'error', { details: { sealId: s.id, reviewId, kind: 'bytes_mismatch' } });
   if (canGenerate && usable.length > 0) {
     const drafts = Object.fromEntries(await Promise.all(DOCUMENT_TYPES.map(async (t) => [t, await documentDraft(ctx, id, t)] as const))) as Record<DocumentType, Record<string, string>>;
     const { layouts: perVersion, failed, otherStage } = await layoutsPerVersion(ctx, { projectId: id, reviewId }, usable, drafts);
@@ -124,6 +126,7 @@ export default async function DocumentsPage({ params }: PageProps) {
       };
     }
   }
+  const statuses = await documentStatuses(ctx, id, documents, new Set(failing.map((s) => s.id)));
   const form = formProps === null ? null : <GenerateDocumentForm {...formProps} />;
   // The other stages the form's never-sealed notes name, defined under the heading before those notes use them.
   const named = new Set(formProps?.documents.flatMap((d) => [d, ...Object.values(d.otherVersions ?? {})]).flatMap((v) => v.neverSealedStages) ?? []);
@@ -140,7 +143,7 @@ export default async function DocumentsPage({ params }: PageProps) {
           {failedLine !== null ? <section className="documents-section" aria-labelledby="documents-generate"><h2 id="documents-generate">{DOCUMENTS_COPY.page.chooseHeading}</h2><p>{failedLine}</p></section> : null}
           <section className="documents-section" aria-labelledby="documents-issued">
             <h2 id="documents-issued">{DOCUMENTS_COPY.page.issuedHeading}</h2>
-            <IssuedDocumentsList orgSlug={slug} documents={documents} latestSealNumber={latestNumber} canWithdraw={canWithdraw} />
+            <IssuedDocumentsList orgSlug={slug} documents={documents} statuses={statuses} latestSealNumber={latestNumber} canWithdraw={canWithdraw} />
           </section>
         </>
       )}
