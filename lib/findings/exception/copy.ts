@@ -1,3 +1,5 @@
+import { TOO_LONG } from '@/lib/findings/tooLong/copy';
+
 /**
  * The words of an exception that a body with the authority granted: its boxes, what its checks say, and what the list will say. Both forms that
  * record one use them (the question page's and the finding page's), and the server's checks say the same. Apart from the other decisions, whose
@@ -32,5 +34,5 @@ export const EXCEPTION_CHECKS = Object.freeze({
   grantedOnLater: 'This day is in the future. Enter the day it was granted.',
   lastDayOrNone: 'Enter the last day, or choose "It has no last day".',
   lastDayPast: 'The last day has passed. Enter a later day.',
-  tooLong: (n: number, max: number): string => `This is ${n.toLocaleString('en-GB')} characters. The limit is ${max.toLocaleString('en-GB')}.`,
+  tooLong: TOO_LONG,
 });

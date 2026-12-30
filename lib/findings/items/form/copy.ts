@@ -1,14 +1,8 @@
+import { DECIDE_OPEN_COPY } from '@/lib/findings/items/open/copy';
+
 /** The words of the forms in which a person decides about open questions, and of the buttons that open them. */
 export const DECIDE_COPY = Object.freeze({
-  /** The buttons, by the form they open. */
-  open: Object.freeze({
-    accepted: 'Accept as a risk', again: 'Accept it again', not_examining: 'Go on without examining it', no_longer_applies: 'Say that it no longer applies',
-    exception: 'Record an exception', end: 'End this decision',
-  }),
-  /** What a button acts on, after its words, for a screen reader. */
-  about: (what: string): string => `: ${what}`,
-  loading: 'The form is loading.',
-  notLoaded: (button: string): string => `The form did not load. Check your connection, then select ${button} again.`,
+  ...DECIDE_OPEN_COPY,
   heading: Object.freeze({
     accepted: 'Accept as a risk', not_examining: 'Go on without examining it', no_longer_applies: 'Say that it no longer applies', exception: 'Record an exception', end: 'End this decision',
   }),
@@ -58,10 +52,6 @@ export const DECIDE_COPY = Object.freeze({
   submit: Object.freeze({ accepted: 'Accept as a risk', not_examining: 'Record this decision', no_longer_applies: 'Record that it no longer applies', exception: 'Record the exception', end: 'End this decision' }),
   cancel: 'Cancel',
   confirm: Object.freeze({ title: 'End this for good?', consequence: 'You cannot undo it.', action: 'End it for good' }),
-  saved: Object.freeze({
-    accepted: 'Saved. The risk is accepted until its last day.', not_examining: 'Saved. The decision not to examine is recorded.', no_longer_applies: 'Saved. It no longer applies.',
-    exception: 'Saved. The exception is recorded.', end: 'Saved. The decision has ended.',
-  }),
   saving: 'Saving...', slow: 'Still saving. No reply yet. What you typed is still in the form.',
   /** What the form was about is not open any more. */
   nothingLeft: 'Not saved. Nothing in this form is open any more. The page now shows what became of it. You can copy your text, then cancel.',

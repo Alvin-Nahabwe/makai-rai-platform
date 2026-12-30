@@ -8,7 +8,7 @@ import { ACCEPT_OPENER } from '@/components/findings/FocusAcceptOnArrival';
 import { Button } from '@/components/ui/Button';
 import { reportClientError } from '@/lib/client/reportClientError';
 import type { DecisionFormKind } from '@/lib/findings/decisionForm';
-import { DECIDE_COPY as C } from '@/lib/findings/items/form/copy';
+import { DECIDE_OPEN_COPY as C } from '@/lib/findings/items/open/copy';
 
 /** A decision the page offers. `questions`: what it can be about; null for a decision about the whole finding or about the end of `decisionId`. */
 export interface DecisionOffer {
