@@ -216,11 +216,13 @@ export function closedLines(q: OpenQuestion, p: Paper): Lines {
   if (q.over === null) throw new Error(`documents: question ${q.questionId} of item ${q.id} is not closed`);
   const o = q.over;
   const see = (): string | null => { const f = p.see(q.questionId); return f === null ? null : C.see(f); };
+  // The question's own words say nothing of the problem.
+  const had = q.found === null ? null : C.hadProblem(day(q.found.last.at));
   let own: Lines;
   switch (o.why) {
-    case 'settled': own = { lines: [C.settled(wordOf(o.answer), day(o.answer.at)), ...resultOf(q, o.answer)], sources: [] }; break;
+    case 'settled': own = { lines: [sentences(C.settled(wordOf(o.answer), day(o.answer.at)), had), ...resultOf(q, o.answer)], sources: [] }; break;
     case 'found': own = { lines: [sentences(C.problem(day(o.answer.at)), see())], sources: [] }; break;
-    case 'not_applicable': own = { lines: [sentences(C.answered(wordOf(o.answer), day(o.answer.at)), q.found !== null && C.hadProblem(day(q.found.last.at)))], sources: [] }; break;
+    case 'not_applicable': own = { lines: [sentences(C.answered(wordOf(o.answer), day(o.answer.at)), had)], sources: [] }; break;
     case 'personal_data': own = { lines: [C.scope], sources: [] }; break;
     case 'other_form': own = { lines: [C.otherForm(day(o.answer.at), o.answer.semver)], sources: [] }; break;
     case 'withdrawn': {
@@ -228,7 +230,7 @@ export function closedLines(q: OpenQuestion, p: Paper): Lines {
       own = { lines: [sentences(C.withdrawn(day(o.answer.at)), ...again)], sources: [] };
       break;
     }
-    case 'no_longer': case 'by_mistake': own = decisionLines(o.decision, p); break;
+    case 'no_longer': case 'by_mistake': own = joined([decisionLines(o.decision, p), { lines: had === null ? [] : [had], sources: [] }]); break;
     default: { const never: never = o; throw new Error(`documents: no words for a question closed by ${JSON.stringify(never)}`); }
   }
   return joined([own, { lines: endLines(q), sources: [] }]);

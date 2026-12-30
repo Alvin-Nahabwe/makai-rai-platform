@@ -2,14 +2,14 @@ import { questionsInStage } from '@/lib/content/loader';
 import { CONFIRM_COPY } from '@/lib/question/confirm/copy';
 import { sectionsOf, type SectionKey } from '@/lib/findings/sections';
 import type { StageShow } from '@/types/documents';
-import type { FindingTier, LoadedQuestion } from '@/types/content';
+import type { FindingTier, LoadedContent, LoadedQuestion } from '@/types/content';
 import type { ManifestItemDecision, SealManifestV3 } from '@/types/seal';
 import type { MitigationVersionView } from '@/types/api';
 import type { Stage } from '@/types/record';
 import { NONE, TIER_WORD } from '../copy';
 import type { SealedFinding, SinceSeal, SnapshotStage } from '../resolve';
 import type { OpenQuestion, PaperFinding, StageView } from '../stageView';
-import { acceptanceLines, closedLines, day, decisionLines, decisionsOf, factLines, joined, mitigationLine, mitigationNotes, questionLines, stageWord, workLine, type Lines, type Paper } from './block';
+import { acceptanceLines, closedLines, day, decisionLines, decisionsOf, factLines, joined, mitigationLine, mitigationNotes, questionLines, sentences, stageWord, workLine, type Lines, type Paper } from './block';
 import { CARD_COPY, MOMENT_COPY, OPEN_COPY as C, OPEN_HEADINGS, PLAN_COPY as P } from './copy';
 
 /**
@@ -127,6 +127,8 @@ function openFindings(v: StageView, tools: StageTools): Lines {
 }
 const apart = (parts: readonly Lines[]): Lines => joined(parts.map((x, i) => (i === 0 ? x : { lines: ['', ...x.lines], sources: x.sources })));
 
+/** What is closed has the words of its question: its sentence says what was open. */
+const closedHead = (q: OpenQuestion): string => P.question(q.questionId, (q.asked ?? q.raised.question)?.text ?? q.sentence);
 function openFinding(f: PaperFinding, v: StageView, t: StageTools): Lines {
   const work = t.mitigations(f.sealed);
   const controls = f.type === 'concern' || f.type === 'unknown' ? null : t.controls(f.sealed);
@@ -137,7 +139,9 @@ function openFinding(f: PaperFinding, v: StageView, t: StageTools): Lines {
   if (f.source !== 'item') return joined([olderFinding(f, v, t), mitigations]);
   const questions = f.questions.map((q) => {
     if (q.state === 'open') return questionLines(q, t);
-    if (q.over !== null) return joined([said(C.question(q.sentence, q.questionId, null)), closedLines(q, t)]);
+    // What is not done any more is told whole with the questions that do not apply.
+    if (q.over?.why === 'no_longer') return said(closedHead(q), sentences(C.noLongerApplies, seeField(t, 'not_applicable')));
+    if (q.over !== null) return joined([said(closedHead(q)), closedLines(q, t)]);
     // It stands whole in the list of its own state.
     return said(workLine(q, q.latest.at));
   });
@@ -158,6 +162,13 @@ function reportedLines({ id, sealed: { reported: r } }: PaperFinding, t: StageTo
   return { lines: [P.reported(who, how, r.on === null ? null : day(r.on))], sources: [source('reportedBy'), ...(how === null ? [] : [source('reportedHow')])] };
 }
 
+/** A question by its words. */
+function questionOf(own: LoadedContent, id: string): string {
+  const q = own.questions.get(id);
+  if (q === undefined) throw new Error(`documents: question ${id} is not in the questions that its stage was recorded under`);
+  return questionLine(q);
+}
+const seeField = (t: StageTools, show: StageShow): string | null => { const f = t.fieldOf(show); return f === null ? null : C.see(f); };
 const questionLine = (q: LoadedQuestion): string => P.question(q.id, q.text);
 function due(questions: readonly LoadedQuestion[]): Lines {
   if (questions.length === 0) return none;
@@ -202,7 +213,7 @@ function accepted(v: StageView, t: StageTools): Lines {
 function limits(s: SnapshotStage, v: StageView, t: StageTools): StageField {
   if (v.limits.size === 0) return { ...said(), omit: true };
   const own = (s.record as NonNullable<typeof s.record>).own;
-  return numbered([...v.limits].sort(([x], [y]) => (x < y ? -1 : 1)).map(([id, d]) => joined([said(P.question(id, own.questions.get(id)?.text ?? id)), decisionLines(d, t)])));
+  return numbered([...v.limits].sort(([x], [y]) => (x < y ? -1 : 1)).map(([id, d]) => joined([said(questionOf(own, id)), decisionLines(d, t)])));
 }
 
 /** What the record does not back yet, and which kinds of decision nobody took in this stage, ended ones counted. */
@@ -234,7 +245,7 @@ function closed(v: StageView, tools: StageTools): Lines {
     }
     const over = f.questions.filter((q) => q.over !== null && q.over.why !== 'no_longer');
     if (over.length === 0) return [];
-    const questions = over.map((q) => joined([said(C.question(q.sentence, q.questionId, null)), closedLines(q, t)]));
+    const questions = over.map((q) => joined([said(closedHead(q)), closedLines(q, t)]));
     // The work on a finding that a decision or a day still holds stands with that decision.
     return [joined([...(f.type === 'concern' ? [] : [said(t.title(f.sealed))]), ...questions, workPlace(f)?.list === 'closed' ? workOf(f, t) : said()])];
   });
@@ -248,7 +259,7 @@ function unanswered({ unanswered: { later: waiting, noMoment } }: StageView): Li
 
 function notApplicable(v: StageView, t: StageTools): Lines {
   const answers = t.notApplicable();
-  const gone = v.questions.filter((q) => q.over?.why === 'no_longer').map((q) => joined([said(C.question(q.sentence, q.questionId, null)), closedLines(q, t), workAt(v, q, 'not_applicable', t)]));
+  const gone = v.questions.filter((q) => q.over?.why === 'no_longer').map((q) => joined([said(closedHead(q)), closedLines(q, t), workAt(v, q, 'not_applicable', t)]));
   return answers === null && gone.length === 0 ? none : joined([...(answers === null ? [] : [answers]), ...gone]);
 }
 
@@ -282,7 +293,7 @@ function cardOf(s: SnapshotStage, v: StageView, since: SinceSeal | null, t: Stag
     ...decidedAs(CARD_COPY.notExamining, inState(v, 'not_examining').map((q) => block(q, t.answerField(q.questionId), C.notExamining(lastDay(q.decision))))),
     ...decidedAs(CARD_COPY.limits, [...v.limits].sort(([x], [y]) => (x < y ? -1 : 1)).map(([id, d]) => {
       const at = t.answerField(id);
-      const name = said(P.question(id, own.questions.get(id)?.text ?? id));
+      const name = said(questionOf(own, id));
       return at === null ? joined([name, decisionLines(d, t)]) : joined([name, said(`${C.limit(day(d.receivedAt))} ${C.see(at)}`)]);
     })),
   ];

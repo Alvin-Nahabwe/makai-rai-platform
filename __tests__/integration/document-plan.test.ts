@@ -59,8 +59,12 @@ describe('every history has each of its questions and findings in one place', ()
     const open = new Set(view.findings.filter((f) => f.state === 'open').map((f) => f.id));
     for (const q of view.questions) {
       // A closed question stands under its finding: with the open ones while the finding is open. One that is not done any more is a question that does not apply.
-      const place = q.over !== null ? (q.over.why === 'no_longer' ? 'MP-08' : open.has(q.findingId) ? 'MP-03' : 'MP-05') : PLACE[q.state as keyof typeof PLACE];
-      expect([q.questionId, q.type, placesOf(plan, q)]).toEqual([q.questionId, q.type, [place]]);
+      const place = PLACE[q.state as keyof typeof PLACE];
+      // One that is closed has the words of its question, since the sentence says what was open. Under an open finding, what is not done any more is named too.
+      const places = q.over === null ? placesOf(plan, q) : Object.keys(plan).filter((f) => !['MP-07', 'MP-14'].includes(f) && plan[f].split('\n').some((l) => l.replace(/^\d+\. /, '') === `${q.questionId}: ${q.asked?.text}`));
+      const closedAt = (x: OpenQuestion): string[] => (x.over?.why !== 'no_longer' ? [open.has(x.findingId) ? 'MP-03' : 'MP-05'] : open.has(x.findingId) ? ['MP-03', 'MP-08'] : ['MP-08']);
+      const all = q.over === null ? [place] : [...new Set(view.questions.filter((x) => x.over !== null && x.questionId === q.questionId).flatMap(closedAt))].sort();
+      expect([q.questionId, q.type, [...places].sort()]).toEqual([q.questionId, q.type, all]);
       if (q.over === null && q.type === 'concern') expect(plan[place]).toContain('The team reported this problem on ');
       if (q.over === null && q.type === 'concern') expect(plan['MP-05']).not.toMatch(new RegExp(`${q.questionId}[^\\n]*\\nSettled`));
     }
@@ -72,9 +76,11 @@ describe('every history has each of its questions and findings in one place', ()
     for (const q of view.unanswered.now) expect(plan['MP-14']).toContain(`${q.id}: ${q.text}`);
     for (const q of [...view.unanswered.later, ...view.unanswered.noMoment]) expect(plan['MP-07']).toContain(`${q.id}: ${q.text}`);
     // Each piece of work that the numbers count stands in one place, and no field sends its reader to itself.
-    for (const m of view.findings.flatMap((f) => f.sealed.mitigations)) expect([m.what, Object.keys(plan).filter((k) => plan[k].includes(m.what as string))]).toEqual([m.what, [expect.any(String)]]);
+    for (const m of view.findings.flatMap((f) => f.sealed.mitigations)) expect([m.what, Object.values(plan).join('\n').split(m.what as string).length - 1]).toEqual([m.what, 1]);
     for (const [field, text] of Object.entries(plan)) expect(text).not.toContain(`See ${field}.`);
     expect(plan['MP-02']).toContain(`${new Set([...view.questions.filter((q) => q.state === 'open').map((q) => q.questionId), ...view.findings.filter((f) => f.state === 'open').flatMap((f) => f.short)]).size} open question`);
+    const [findings, waits] = [open.size, view.questions.filter((q) => q.state === 'later').length + view.unanswered.later.length];
+    expect(plan['MP-02'].split('\n')).toEqual(expect.arrayContaining([expect.stringMatching(new RegExp(`^${findings} open finding`)), waits === 1 ? '1 question is not due yet.' : `${waits} questions are not due yet.`, expect.stringMatching(/^Mitigations planned: /)]));
     expect(Object.values(plan).join('\n')).not.toMatch(/undefined|null|\[object|NaN/);
     // Whatever a person typed and the plan prints can be erased from it.
     const erasable = new Set(resolved.sources.map((x) => `${x.sourceTable} ${x.field}`));
@@ -297,4 +303,42 @@ it('the whole plan can be issued and stored', async () => {
   expect(text).toContain('Accepted as a risk until 30 Jun 2099.');
   const sources = await testDb.issuedDocumentSource.findMany({ where: { documentId: value.id, sourceTable: 'item_decisions' } });
   expect(sources).toHaveLength(2);
+});
+
+describe('an outsider reads it', () => {
+  it('a question that is closed in a finding that is still open says so without its old sentence, and tells its decision once', async () => {
+    await stageIs(fx, p, 'testing');
+    for (const q of ['Q-PP-10', 'Q-PP-16', 'Q-PP-17']) await answer(fx, p, q, { status: 'not_yet' });
+    const [finding] = (await draft('pre-processing')).view.findings.filter((f) => f.questions.length >= 2 && f.state === 'open');
+    const [settled, gone] = finding.questions;
+    await answer(fx, p, settled.questionId, { status: 'done', result: 'none' });
+    if (finding.questions.length > 2) await decide(fx, p, gone.questionId, 'no_longer_applies');
+    const { plan } = await draft('pre-processing');
+    expect(plan['MP-03']).toContain(`${settled.questionId}: ${settled.asked?.text}\nSettled: the team answered "Done" on ${today()}.`);
+    expect(plan['MP-03']).not.toContain(settled.sentence);
+    expect(plan['MP-03']).toContain(`${gone.questionId}: ${gone.asked?.text}\nNo longer applies. See MP-08.`);
+    expect(Object.values(plan).join('\n').split('Reason: The reason.')).toHaveLength(2);
+  });
+  it('a problem that was cleared says that there was one', async () => {
+    await stageIs(fx, p, 'testing');
+    await answer(fx, p, Q.check, { status: 'done', result: 'concern' });
+    await answer(fx, p, Q.check, { status: 'done', result: 'none' });
+    expect((await draft('pre-processing')).plan['MP-05']).toContain(`Settled: the team answered "Done" on ${today()}. It had reported a problem on ${today()}.`);
+  });
+  it('places a finding by the questions that are still open in it', async () => {
+    await stageIs(fx, p, 'testing');
+    // Must-have, and settled; the good practice beside it is still open.
+    await answer(fx, p, 'Q-PP-05', { status: 'not_yet' });
+    await answer(fx, p, Q.check, { status: 'not_yet' });
+    await answer(fx, p, 'Q-PP-05', { status: 'done', result: 'none' });
+    await answer(fx, p, 'Q-PP-09', { status: 'not_yet' });
+    const text = (await draft('pre-processing')).plan['MP-03'];
+    expect(text.indexOf('(Q-PP-09). Must-have.')).toBeGreaterThan(-1);
+    expect(text.indexOf('(Q-PP-09). Must-have.')).toBeLessThan(text.indexOf(`(${Q.check}). Good practice.`));
+  });
+  it('an empty draft has its numbers, those of the work included', async () => {
+    const { plan } = await draft('pre-processing');
+    expect(plan['MP-02']).not.toContain('Not recorded');
+    expect(plan['MP-02'].split('\n').at(-1)).toMatch(/^Mitigations planned: 0/);
+  });
 });

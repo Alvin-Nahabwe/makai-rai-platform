@@ -97,6 +97,7 @@ export const OPEN_COPY = Object.freeze({
   answered: (word: string, day: string): string => `The team answered "${word}" on ${day}.`,
   answeredProblem: (word: string, day: string): string => `The team answered "${word}" on ${day} and reported a problem.`,
   problem: (day: string): string => `The team reported a problem on ${day}.`,
+  noLongerApplies: 'No longer applies.',
   hadProblem: (day: string): string => `It had reported a problem on ${day}.`,
   stillOpen: 'It is still open.',
   /** Beside an answer. */

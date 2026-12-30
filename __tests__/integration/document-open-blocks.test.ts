@@ -155,7 +155,7 @@ describe('a decision that does not count any more, under its question', () => {
 describe('a closed question', () => {
   const closed = async (name: string, type?: string) => closedLines(one(await run(name), type), paper).lines;
   it.each<[string, string | undefined, () => string[]]>([
-    ['a problem, then a clean check', undefined, () => [`Settled: the team answered "Done" on ${today()}.`, 'What the comparison showed: The team saw no difference that concerns it.']],
+    ['a problem, then a clean check', undefined, () => [`Settled: the team answered "Done" on ${today()}. It had reported a problem on ${today()}.`, 'What the comparison showed: The team saw no difference that concerns it.']],
     ['a rule, "Yes" with nothing linked', undefined, () => [`Settled: the team answered "Done" on ${today()}.`]],
     ['"Not yet", then a problem', 'unknown', () => [`The team reported a problem on ${today()}. See MP-03.`]],
     ['a problem that is said not to apply', undefined, () => [`The team answered "Not applicable" on ${today()}. It had reported a problem on ${today()}.`]],
@@ -165,7 +165,7 @@ describe('a closed question', () => {
     ['"Not yet", withdrawn', undefined, () => [`The answer was withdrawn on ${today()}.`]],
     ['"Not yet", withdrawn, then a problem', 'unknown', () => [`The answer was withdrawn on ${today()}. The team answered "Done" on ${today()} and reported a problem. See MP-03.`]],
     ['something listed by mistake', undefined, () => [`Listed by mistake, recorded on ${today()} by ${fx.members.owner.name}.`, 'Reason: The reason.']],
-    ['something not done any more', undefined, () => [`No longer applies, recorded on ${today()} by ${OWNER()}.`, 'The team says that the project stopped doing what this question is about.', 'Reason: The reason.']],
+    ['something not done any more', undefined, () => [`No longer applies, recorded on ${today()} by ${OWNER()}.`, 'The team says that the project stopped doing what this question is about.', 'Reason: The reason.', `It had reported a problem on ${today()}.`]],
     ['a waiver, then "Yes"', undefined, () => [`Settled: the team answered "Done" on ${today()}.`, `A waiver was recorded on ${today()}. It ended on ${today()}.`]],
   ])('%s', async (name, type, lines) => { expect(await closed(name, type)).toEqual(lines()); });
   it.each(HISTORIES.map((h) => h.name))('is called settled only where a clean result or a "Yes" closed it: %s', async (name) => {

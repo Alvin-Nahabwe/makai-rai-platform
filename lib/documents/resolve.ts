@@ -164,7 +164,7 @@ export const OTHER_COMPANIONS: Readonly<Record<string, string>> = { aiSystemType
 export type RowRef = { sourceTable: string; sourceId: string; field: string | null };
 export interface ResolvedPart { text: string | null; provenance: string; sources: RowRef[]; /** The stages it read, by `stageKey`. */ stageKeys: string[]; /** Decision versions whose extract this part printed. */ decisionIds: string[]; /** It says that something is not recorded, so the preview marks its field. */ gap?: true; /** Its list is empty, and a field that holds nothing else is left out. */ omit?: true; /** The question its text speaks of, and whether the text begins with it. */ question?: { id: string; text: string; stands: boolean } }
 export type SourceResolver<K extends FieldSource['kind']> = (
-  source: Extract<FieldSource, { kind: K }>, snap: DocumentSnapshot, typed: Readonly<Record<string, string>>, entry: FieldMapEntry, seen: Map<string, string>, map?: Pick<FieldMap, 'fields'>,
+  source: Extract<FieldSource, { kind: K }>, snap: DocumentSnapshot, typed: Readonly<Record<string, string>>, entry: FieldMapEntry, seen: Map<string, string>, map: Pick<FieldMap, 'fields'>,
 ) => ResolvedPart;
 
 const part = (p: Partial<ResolvedPart> = {}): ResolvedPart => ({ text: null, provenance: '', sources: [], stageKeys: [], decisionIds: [], ...p });
@@ -1138,6 +1138,8 @@ function doneLines(m: MitigationVersionView, snap: DocumentSnapshot, sources: Ro
 
 function resolveMitigations(source: Extract<FieldSource, { kind: 'mitigations' }>, snap: DocumentSnapshot): ResolvedPart {
   const sealed = stageSource(source.stage, snap);
+  // Beside the numbers of what is open, those of the work stand also where nothing is recorded yet.
+  if (source.filter === 'counts' && sealed !== null && viewOf(sealed) !== null) return mitigationCounts(sealed, snap);
   const gap = stageGap(snap, sealed);
   if (gap !== null || sealed === null) return part({ text: gap });
   if (source.filter === 'counts') return mitigationCounts(sealed, snap);
@@ -1168,9 +1170,9 @@ function sinceWork(sf: SealedFinding, m: MitigationVersionView, s: SnapshotStage
   sources.push(...notes.sources);
   return [...notes.lines, ...(f.source === 'item' ? f.questions.map((q) => workLine(q, m.receivedAt)) : [OPEN_COPY.work.finding(findingStateWord(sf, snap))])];
 }
-/** A typed text of a row as a document prints it: the text, the line of its erasure, or null where none was typed. */
 /** What the lines of an open question or a decision need of a snapshot, on a page that points to no field. */
 export const paperWithoutFields = (snap: DocumentSnapshot): Paper => ({ evidence: (e) => evidenceItem(e, snap), text: paperText(snap), see: () => null, limitField: null, madeOn: null });
+/** A typed text of a row as a document prints it: the text, the line of its erasure, or null where none was typed. */
 const paperText = (snap: DocumentSnapshot): StageTools['text'] => (table, id, field, value) => (value === null && erasedAt(snap, table, id, field) === null ? null : textOf(snap, table, id, field, value));
 
 function resolveAcceptedRisks(source: Extract<FieldSource, { kind: 'accepted_risks' }>, snap: DocumentSnapshot): ResolvedPart {
@@ -1442,7 +1444,8 @@ function stageTools(s: SnapshotStage, view: StageView, snap: DocumentSnapshot, m
     notApplicable: () => { const p = notApplicableList(snap); return p.text === null || p.text === NONE ? null : { lines: p.text.split('\n'), sources: p.sources }; },
     areaPlace: (id) => (id === null || !areas.includes(id) ? areas.length : areas.indexOf(id)),
     tierOf: ({ source, sealed: { finding }, questions }) => {
-      const held = source === 'item' ? questions.map((q) => q.questionId) : source === 'area' ? s.lines.filter((l) => l.areaFindingId === finding.id).map((l) => l.questionId) : finding.questionId === null ? [] : [finding.questionId];
+      const standing = questions.filter((q) => q.over === null);
+      const held = source === 'item' ? (standing.length > 0 ? standing : questions).map((q) => q.questionId) : source === 'area' ? s.lines.filter((l) => l.areaFindingId === finding.id).map((l) => l.questionId) : finding.questionId === null ? [] : [finding.questionId];
       const asked = [...new Set(held)].filter((id) => layout?.questions.has(id));
       return layout === null || asked.length === 0 ? null : areaTier(asked, layout);
     },
@@ -1474,8 +1477,8 @@ function stagePart(source: Extract<FieldSource, { kind: 'stage' }>, snap: Docume
 }
 
 export const SOURCE_RESOLVERS: { [K in FieldSource['kind']]: SourceResolver<K> } = {
-  record: (s, snap, _typed, entry, seen, map) => recordPart(s.questionId, new Set(s.parts), undefined, snap, entry, seen, map ?? { fields: [] }),
-  record_option: (s, snap, _typed, entry, seen, map) => recordPart(s.questionId, new Set<PartName>(s.status === true ? ['status', 'reason', 'options'] : ['reason', 'options']), s.option, snap, entry, seen, map ?? { fields: [] }),
+  record: (s, snap, _typed, entry, seen, map) => recordPart(s.questionId, new Set(s.parts), undefined, snap, entry, seen, map),
+  record_option: (s, snap, _typed, entry, seen, map) => recordPart(s.questionId, new Set<PartName>(s.status === true ? ['status', 'reason', 'options'] : ['reason', 'options']), s.option, snap, entry, seen, map),
   record_part: (s, snap) => answerPart(s.questionId, s.part, snap),
   project: (s, snap) => {
     const v = projectValue(snap, s.field);
@@ -1489,8 +1492,8 @@ export const SOURCE_RESOLVERS: { [K in FieldSource['kind']]: SourceResolver<K> }
   accepted_risks: (s, snap) => resolveAcceptedRisks(s, snap),
   meta: (s, snap) => resolveMeta(s, snap),
   mapping: (_s, snap) => mappedControls(snap),
-  results: (s, snap, _typed, _entry, _seen, map) => resultsPart(s, snap, map ?? { fields: [] }),
-  stage: (s, snap, _typed, _entry, _seen, map) => stagePart(s, snap, map ?? { fields: [] }),
+  results: (s, snap, _typed, _entry, _seen, map) => resultsPart(s, snap, map),
+  stage: (s, snap, _typed, _entry, _seen, map) => stagePart(s, snap, map),
 };
 
 // resolveFields ------------------------------------------------------------------------------------------------
@@ -1545,7 +1548,7 @@ export function resolveFields(map: FieldMap, snap: DocumentSnapshot, typed: Read
   const printed = new Set(parts.flat().flatMap((p) => p?.decisionIds ?? []));
   const narrow = narrowed(snap, usedStages, printed);
   map.fields.forEach((e, i) => e.sources.forEach((s, j) => {
-    if (isDeferred(s)) parts[i][j] = SOURCE_RESOLVERS.meta(s as Extract<FieldSource, { kind: 'meta' }>, narrow, values, e, seen);
+    if (isDeferred(s)) parts[i][j] = SOURCE_RESOLVERS.meta(s as Extract<FieldSource, { kind: 'meta' }>, narrow, values, e, seen, map);
   }));
 
   const sources = new Map<string, RowRef>();

@@ -5,7 +5,7 @@ import { withOrg } from '@/lib/data/tenant';
 import { runningContent } from '@/lib/content/loader';
 import { summaryPage } from '@/lib/documents/render/summaryPage';
 import { stageView, type StageView } from '@/lib/documents/stageView';
-import { buildWorkingReportSummary, type WorkingReportPageOne } from '@/lib/documents/workingReport';
+import { buildWorkingReportSummary, groupKey, type WorkingReportPageOne } from '@/lib/documents/workingReport';
 import { formatDay } from '@/lib/format/dates';
 import { PLATFORM_ZONE } from '@/lib/format/zone';
 import { stagesThatApply } from '@/lib/project/applicability';
@@ -93,6 +93,7 @@ describe('every history has each of its questions, findings and decisions in one
       for (const c of s.toConfirm ?? []) expect(text).toContain(c.text);
       expect(text).not.toMatch(/undefined|\bnull\b|\[object|NaN/);
     }
+    expect(new Set(s.nextSteps.map(groupKey)).size).toBe(s.nextSteps.length);
     expect(undefinedTerms(s, htmlOf)).toEqual([]);
     const ids = [...html.matchAll(/\sid="([^"]*)"/g)].map((m) => m[1]);
     expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);

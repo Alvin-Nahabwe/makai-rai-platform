@@ -227,7 +227,7 @@ describe('the mitigation plan resolvers', () => {
   it('FR-DOC-01 (MP-07, MP-04): the stem of an undecided question is read from the content the seal was made on, so a seal on content that is not installed fails loudly', () => {
     expect(text(resolve({ none: ['Q-PP-03'] }), 'MP-07')).toBe(`Q-PP-03: ${(content.questions.get('Q-PP-03') as { text: string }).text}`);
     // The MP-07 resolver alone (MP-04 also loads the seal's content, so the field-level call would throw for it).
-    const meta = (snap: DocumentSnapshot) => SOURCE_RESOLVERS.meta({ kind: 'meta', item: 'no_decision' }, snap, {}, mpMap.fields[0], new Map());
+    const meta = (snap: DocumentSnapshot) => SOURCE_RESOLVERS.meta({ kind: 'meta', item: 'no_decision' }, snap, {}, mpMap.fields[0], new Map(), { fields: [] });
     expect(meta(snapshot({ none: ['Q-PP-03'] })).text).toContain('Q-PP-03');
     expect(() => meta(snapshot({ none: ['Q-PP-03'], contentSemver: '9.9.9-not-installed' }))).toThrow();
   });

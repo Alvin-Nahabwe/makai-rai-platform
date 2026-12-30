@@ -439,8 +439,9 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
       });
     }
     for (const [id, d] of [...view.limits].sort(([x], [y]) => questionOrderOf(x) - questionOrderOf(y))) {
-      const words = content.questions.get(id)?.text ?? id;
-      decided.limits.push({ id, stage: st, title: PLAN_COPY.question(id, words), facts: briefDecision(d, paper).lines });
+      const asked = content.questions.get(id);
+      if (asked === undefined) throw new Error(`workingReport: question ${id}, which cannot be found out, is not among those in use`);
+      decided.limits.push({ id, stage: st, title: PLAN_COPY.question(id, asked.text), facts: briefDecision(d, paper).lines });
     }
   }
   function typedLists(): Pick<WorkingReportSummary, 'decided' | 'notDue' | 'toConfirm'> {

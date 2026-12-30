@@ -185,7 +185,7 @@ describe('documents from a /2 seal with area findings (design §6.8)', () => {
       { kind: 'mapping' } as FieldSource,
     ];
     for (const src of sources) {
-      expect(() => SOURCE_RESOLVERS[src.kind](src as never, snap, {}, entry, new Map()), JSON.stringify(src)).toThrow(UnknownFindingSourceError);
+      expect(() => SOURCE_RESOLVERS[src.kind](src as never, snap, {}, entry, new Map(), { fields: [] }), JSON.stringify(src)).toThrow(UnknownFindingSourceError);
     }
     for (const sf of snap.chosen.findings) expect(() => findingTitle(sf.finding, snap.chosen, snap)).toThrow(UnknownFindingSourceError);
     // The issued path, whole, for the other two documents.
@@ -419,10 +419,10 @@ describe('T9-R3: documents show an area\'s controls only while an open line is a
     const record = await withOrg(ctxFor(fx, 'admin'), (tx) => readDraftRecord(tx, p, actor('admin')), { isolationLevel: 'RepeatableRead' });
     const draft = withoutLines(draftSnapshot(record, 'mitigation_plan', 'pre-processing'));
     expect(draft.chosen.manifest.format).toBe('makrai.seal/2');
-    const text = (SOURCE_RESOLVERS.mapping(mapping as never, draft, {}, entry, new Map()) as { text: string }).text;
+    const text = (SOURCE_RESOLVERS.mapping(mapping as never, draft, {}, entry, new Map(), { fields: [] }) as { text: string }).text;
     expect(text).not.toContain('(PP-01)');
     // The same record presented as sealed: a /2 seal holds every line of every sealed finding, so none is a fault.
-    expect(() => SOURCE_RESOLVERS.mapping(mapping as never, { ...draft, provenance: { kind: 'sealed' } }, {}, entry, new Map())).toThrow(FindingIntegrityError);
+    expect(() => SOURCE_RESOLVERS.mapping(mapping as never, { ...draft, provenance: { kind: 'sealed' } }, {}, entry, new Map(), { fields: [] })).toThrow(FindingIntegrityError);
   });
 
   it('working report (the owner, 2 Dec 2026): an earlier finding on a flagged question says the design\'s sentence, and alone gives its area no controls', async () => {

@@ -176,6 +176,12 @@ describe('what is open in the whole stage', () => {
     expect(whole).toContain(`(${pair[1].question}).`);
     expect(whole).not.toContain(`(${pair[0].question}).`);
   });
+  it('names no stage that it prints nothing from', async () => {
+    await stageIs(fx, p, 'deployed');
+    await answer(fx, p, 'Q-PO-12', { status: 'done', result: 'concern' });
+    expect((await draft('data_card')).card['DC-36']).not.toContain('post-processing');
+    expect((await draft('model_card')).card['MC-34']).toContain('1 open problem is recorded for the post-processing stage.');
+  });
   it('says so where nothing is open and nothing was decided', async () => {
     const { card } = await draft('data_card');
     expect(card['DC-36']).toContain('No open finding is recorded.');
