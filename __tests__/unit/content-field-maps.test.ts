@@ -23,14 +23,15 @@ afterAll(() => { for (const r of roots) rmSync(r, { recursive: true, force: true
 const json = (p: string): Json => JSON.parse(readFileSync(p, 'utf8'));
 const write = (p: string, v: unknown) => writeFileSync(p, `${JSON.stringify(v, null, 2)}\n`);
 
-/** A copy of content 5.4.0 beside the earlier versions. */
-function copy(edit: (dir: string, index: Json) => void = () => {}): string {
+/** A copy of content 5.4.0 beside the earlier versions, or of `version` with 5.4.0's maps added to it. */
+function copy(edit: (dir: string, index: Json) => void = () => {}, version = VERSION): string {
   const root = mkdtempSync(join(tmpdir(), 'cnt-maps-'));
   roots.push(root);
   const index = json(join(REAL, 'index.json'));
-  for (const v of index.versions as string[]) if (v !== VERSION) symlinkSync(join(REAL, v), join(root, v));
-  const dir = join(root, VERSION);
-  cpSync(join(REAL, VERSION), dir, { recursive: true });
+  for (const v of index.versions as string[]) if (v !== version) symlinkSync(join(REAL, v), join(root, v));
+  const dir = join(root, version);
+  cpSync(join(REAL, version), dir, { recursive: true });
+  if (version !== VERSION) cpSync(join(REAL, VERSION, 'fieldmaps'), join(dir, 'fieldmaps'), { recursive: true });
   edit(dir, index);
   write(join(root, 'index.json'), index);
   return dir;
@@ -77,6 +78,15 @@ describe('the field maps of a content version', () => {
   it('an earlier version keeps the shared maps and needs none', () => {
     expect(said(join(REAL, '5.3.0'), true)).toEqual([]);
     expect(contentWithFieldMaps('5.3.0').fieldMaps).toBeUndefined();
+    // Maps of its own would change what documents print from seals made before there were any, and no signature covers them.
+    for (const hash of [null, hashOf(join(REAL, VERSION))]) {
+      const given = copy((_, i) => { i.fieldMaps['5.3.0'] = hash; }, '5.3.0');
+      expect(said(given, true)).toEqual([expect.stringContaining('5.3.0: field maps: a version before 5.4.0 has none of its own')]);
+      expect(said(given, false)).toEqual([expect.stringContaining('5.3.0: field maps: a version before 5.4.0 has none of its own')]);
+    }
+    // Named in the index without a folder: the loader would look for maps that are not there.
+    const named = copy((dir, i) => { rmSync(join(dir, 'fieldmaps'), { recursive: true }); i.fieldMaps['5.3.0'] = null; }, '5.3.0');
+    expect(said(named, false)).toEqual([expect.stringContaining('5.3.0: field maps: a version before 5.4.0 has none of its own')]);
   });
 });
 

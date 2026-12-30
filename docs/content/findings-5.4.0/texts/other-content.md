@@ -554,105 +554,107 @@ Stage: post-processing. Principle: Transparency & Explainability.
 
 ## What each document prints
 
-Each row is one field, in the order of the document. Several sources print one after the other.
+Each row is one field, in the order of the document. "Prints" says in words what stands there; numbered items print one after the other. "As signed" is the same as the software holds it.
+
+An answer prints under its question, always with the names of its evidence and with who decided it. Where the question asks for parts of an answer, those print too, except beside a single tick. A "Not applicable" prints its reason code and its reason. "The whole answer" is the status, the reason, every tick of a list and the evidence, whatever the field asks for: when several fields read one question, the first prints the whole answer and the others only point to it.
 
 ### Data card
 
 Stage of its own: pre-processing. Version of the template: 5.1.0.
 
-| Field | Section | Label | Text from | Words can be added |
-|---|---|---|---|---|
-| DC-01 | Motivation | Purpose: why was this dataset created? | the answer to Q-PP-08 (reason) | no |
-| DC-02 | Motivation | Dataset creators, and the project's institution and department | typed when the document is made. the project form (institution). the project form (department) | no |
-| DC-03 | Motivation | Project funding, and who paid for the dataset | the project form (fundingSource) | yes |
-| DC-04 | Composition | What do the instances represent? | the project form (datasetDescription) | yes |
-| DC-05 | Composition | Total instance count | typed when the document is made. the project form (datasetSize) | no |
-| DC-06 | Composition | Data types included | the project form (datasetType) | yes |
-| DC-07 | Composition | Is this a sample or complete collection? How was the sample chosen? | the answer to Q-PP-18 (status, reason) | no |
-| DC-08 | Composition | Target variable / labels | typed when the document is made | no |
-| DC-09 | Composition | What is known about missing data? Which data quality checks does the team report? | the option "Missing data analysis" of Q-PP-16 | yes |
-| DC-10 | Composition | Predefined splits (train/validation/test) | typed when the document is made | no |
-| DC-11 | Collection process | How was the data collected? | the answer to Q-PP-08 (reason, evidence) | no |
-| DC-12 | Collection process | Who collected the data? | typed when the document is made | no |
-| DC-13 | Collection process | Time period | typed when the document is made. the answer to Q-PP-20 (status, reason) | no |
-| DC-14 | Collection process | The project's country, and the places the data covers | the project form (country) | yes |
-| DC-15 | Collection process | Ethics review | typed when the document is made (ethics_approval) | no |
-| DC-16 | Collection process | Informed consent or a recorded waiver | the answer to Q-PP-GATE-SENSITIVE (scope). the answer to Q-PP-13 (status, reason, evidence) | no |
-| DC-35 | Collection process | Personal or sensitive data, and de-identification | the answer to Q-PP-GATE-SENSITIVE (scope). the project form (processesPersonalData). the answer to Q-PP-14 (status, reason) | no |
-| DC-17 | Preprocessing and labelling | What preprocessing or cleaning was applied? | typed when the document is made. the answer to Q-PP-14 (status, reason). the answer to Q-PP-16 (options) | no |
-| DC-18 | Preprocessing and labelling | Is the raw (unprocessed) data available? | typed when the document is made | no |
-| DC-19 | Preprocessing and labelling | How were labels assigned? By whom? | the answer to Q-PP-12 (reason) | no |
-| DC-20 | Preprocessing and labelling | What quality checks were applied to labels? Which bias types does the team report assessing? | the answer to Q-PP-12 (status, evidence). the answer to Q-PP-23 (status, reason, evidence). the option "Labeling bias" of Q-PP-17 | no |
-| DC-21 | Uses and restrictions | What problem is the project's system meant to solve? | the answer to Q-PP-02 (status, reason) | no |
-| DC-22 | Uses and restrictions | Inappropriate uses | typed when the document is made | no |
-| DC-23 | Uses and restrictions | Could the dataset's make-up harm future uses? Which bias checks were run, and what did they show? | the answer to Q-PP-09 (status, reason). the answer to Q-PP-19 (status, reason). the answer to Q-PP-22 (status, reason). the answer to Q-PP-17 (options). findings of pre-processing (all); areas PP-02, PP-03, PP-04, PP-05, PP-07; before them "Findings raised from the team's answers show where a practice was not reported as done. They do not show what a check found."; with none "No finding is listed here." | yes |
-| DC-24 | Distribution and maintenance | Distribution method | typed when the document is made | no |
-| DC-25 | Distribution and maintenance | Licence | typed when the document is made | no |
-| DC-26 | Distribution and maintenance | Rules for using, sharing, storing and keeping the data | the answer to Q-PP-21 (status, reason, evidence) | no |
-| DC-27 | Distribution and maintenance | Maintainer | typed when the document is made | no |
-| DC-28 | Distribution and maintenance | Update frequency | typed when the document is made | no |
-| DC-29 | Distribution and maintenance | Retention policy and versioning | the answer to Q-PP-21 (reason). the option "Data lineage/provenance tracking" of Q-PP-16 | yes |
-| DC-30 | Distribution and maintenance | Data ownership and benefit-sharing | typed when the document is made | no |
-| DC-31 | Stage record and seal | Does the team keep its own datasheet? Where? | typed when the document is made | no |
-| DC-32 | Stage record and seal | Decisions above were made by | the record itself (deciders) | no |
-| DC-33 | Stage record and seal | Sealed by, seal number and date | the record itself (seals) | no |
-| DC-34 | Stage record and seal | Next review date | typed when the document is made | no |
+| Field | Section | Label | Prints | The team can add words | As signed |
+|---|---|---|---|---|---|
+| DC-01 | Motivation | Purpose: why was this dataset created? | the whole answer to Q-PP-08 "Have you written down where your data comes from, how it was collected and why you chose it?" | no | record; questionId "Q-PP-08"; parts reason |
+| DC-02 | Motivation | Dataset creators, and the project's institution and department | (1) what the team types when it makes the document (2) "Institution" from the project form (3) "Department" from the project form | no | (1) typed (2) project; field "institution" (3) project; field "department" |
+| DC-03 | Motivation | Project funding, and who paid for the dataset | "Funding source" from the project form | yes | project; field "fundingSource" |
+| DC-04 | Composition | What do the instances represent? | the description of the dataset kept with the project, which the project form does not ask for | yes | project; field "datasetDescription" |
+| DC-05 | Composition | Total instance count | (1) what the team types when it makes the document (2) "Dataset size" from the project form | no | (1) typed (2) project; field "datasetSize" |
+| DC-06 | Composition | Data types included | "Dataset type" from the project form | yes | project; field "datasetType" |
+| DC-07 | Composition | Is this a sample or complete collection? How was the sample chosen? | the answer to Q-PP-18 "Have you checked whether the way your data was collected could leave some people out?": the status, the reason | no | record; questionId "Q-PP-18"; parts status, reason |
+| DC-08 | Composition | Target variable / labels | what the team types when it makes the document | no | typed |
+| DC-09 | Composition | What is known about missing data? Which data quality checks does the team report? | the whole answer to Q-PP-16 "Which listed data quality checks have you run?" | yes | record_option; questionId "Q-PP-16"; option "Missing data analysis" |
+| DC-10 | Composition | Predefined splits (train/validation/test) | what the team types when it makes the document | no | typed |
+| DC-11 | Collection process | How was the data collected? | only "See DC-01", where the answer to Q-PP-08 "Have you written down where your data comes from, how it was collected and why you chose it?" prints | no | record; questionId "Q-PP-08"; parts reason, evidence |
+| DC-12 | Collection process | Who collected the data? | what the team types when it makes the document | no | typed |
+| DC-13 | Collection process | Time period | (1) what the team types when it makes the document (2) the answer to Q-PP-20 "Have you checked whether your data is recent enough for the time your system will be used?": the status, the reason | no | (1) typed (2) record; questionId "Q-PP-20"; parts status, reason |
+| DC-14 | Collection process | The project's country, and the places the data covers | "Country" from the project form | yes | project; field "country" |
+| DC-15 | Collection process | Ethics review | the ethics review as the team types it when it makes the document: its state, the committee, the reference, the date, and why and by whom none was needed | no | typed; structured "ethics_approval" |
+| DC-16 | Collection process | Informed consent or a recorded waiver | (1) the whole answer to Q-PP-GATE-SENSITIVE "Does your data contain information that could identify a person, or other sensitive personal information?" (2) the answer to Q-PP-13 "Have you obtained informed consent to collect and use your data?": the status, the reason | no | (1) record; questionId "Q-PP-GATE-SENSITIVE"; parts scope (2) record; questionId "Q-PP-13"; parts status, reason, evidence |
+| DC-35 | Collection process | Personal or sensitive data, and de-identification | (1) only "See DC-16", where the answer to Q-PP-GATE-SENSITIVE "Does your data contain information that could identify a person, or other sensitive personal information?" prints (2) "Does the system use personal data?" from the project form (3) the whole answer to Q-PP-14 "Have you removed or replaced the details in your data that could identify a person, by anonymisation or pseudonymisation?" | no | (1) record; questionId "Q-PP-GATE-SENSITIVE"; parts scope (2) project; field "processesPersonalData" (3) record; questionId "Q-PP-14"; parts status, reason |
+| DC-17 | Preprocessing and labelling | What preprocessing or cleaning was applied? | (1) what the team types when it makes the document (2) only "See DC-35", where the answer to Q-PP-14 "Have you removed or replaced the details in your data that could identify a person, by anonymisation or pseudonymisation?" prints (3) only "See DC-09", where the answer to Q-PP-16 "Which listed data quality checks have you run?" prints | no | (1) typed (2) record; questionId "Q-PP-14"; parts status, reason (3) record; questionId "Q-PP-16"; parts options |
+| DC-18 | Preprocessing and labelling | Is the raw (unprocessed) data available? | what the team types when it makes the document | no | typed |
+| DC-19 | Preprocessing and labelling | How were labels assigned? By whom? | the whole answer to Q-PP-12 "Have you checked that the labels in your data are correct and consistent?" | no | record; questionId "Q-PP-12"; parts reason |
+| DC-20 | Preprocessing and labelling | What quality checks were applied to labels? Which bias types does the team report assessing? | (1) only "See DC-19", where the answer to Q-PP-12 "Have you checked that the labels in your data are correct and consistent?" prints (2) the answer to Q-PP-23 "Have domain experts reviewed the quality and relevance of your data?": the status, the reason (3) the whole answer to Q-PP-17 "Which listed bias types have you assessed your data for?" | no | (1) record; questionId "Q-PP-12"; parts status, evidence (2) record; questionId "Q-PP-23"; parts status, reason, evidence (3) record_option; questionId "Q-PP-17"; option "Labeling bias" |
+| DC-21 | Uses and restrictions | What problem is the project's system meant to solve? | the answer to Q-PP-02 "Have you defined the problem your system will solve, with its objectives and success measures?": the status, the reason | no | record; questionId "Q-PP-02"; parts status, reason |
+| DC-22 | Uses and restrictions | Inappropriate uses | what the team types when it makes the document | no | typed |
+| DC-23 | Uses and restrictions | Could the dataset's make-up harm future uses? Which bias checks were run, and what did they show? | (1) the answer to Q-PP-09 "Have you checked whether your data represents the people your system will serve?": the status, the reason (2) the answer to Q-PP-19 "Have you checked whether past patterns in your data reflect discrimination or systemic inequity?": the status, the reason (3) the answer to Q-PP-22 "Have you checked whether your data has enough examples of rare cases and conditions?": the status, the reason (4) only "See DC-20", where the answer to Q-PP-17 "Which listed bias types have you assessed your data for?" prints (5) every finding, withdrawn ones too of the pre-processing stage, in the risk areas PP-02 Data Quality and Rare Cases; PP-03 Fair Treatment and Past Decisions; PP-04 People the System Affects; PP-05 Data Collection and Sampling; PP-07 Labels and Expert Review. Before them: "Findings raised from the team's answers show where a practice was not reported as done. They do not show what a check found.". When there is none: "No finding is listed here." | yes | (1) record; questionId "Q-PP-09"; parts status, reason (2) record; questionId "Q-PP-19"; parts status, reason (3) record; questionId "Q-PP-22"; parts status, reason (4) record; questionId "Q-PP-17"; parts options (5) findings; stage "pre-processing"; filter "all"; areas PP-02, PP-03, PP-04, PP-05, PP-07; preface "Findings raised from the team's answers show where a practice was not reported as done. They do not show what a check found."; noneText "No finding is listed here." |
+| DC-24 | Distribution and maintenance | Distribution method | what the team types when it makes the document | no | typed |
+| DC-25 | Distribution and maintenance | Licence | what the team types when it makes the document | no | typed |
+| DC-26 | Distribution and maintenance | Rules for using, sharing, storing and keeping the data | the whole answer to Q-PP-21 "Have you set rules for who can use your data, how it is shared and how long it is kept?" | no | record; questionId "Q-PP-21"; parts status, reason, evidence |
+| DC-27 | Distribution and maintenance | Maintainer | what the team types when it makes the document | no | typed |
+| DC-28 | Distribution and maintenance | Update frequency | what the team types when it makes the document | no | typed |
+| DC-29 | Distribution and maintenance | Retention policy and versioning | (1) only "See DC-26", where the answer to Q-PP-21 "Have you set rules for who can use your data, how it is shared and how long it is kept?" prints (2) only "See DC-09", where the answer to Q-PP-16 "Which listed data quality checks have you run?" prints | yes | (1) record; questionId "Q-PP-21"; parts reason (2) record_option; questionId "Q-PP-16"; option "Data lineage/provenance tracking" |
+| DC-30 | Distribution and maintenance | Data ownership and benefit-sharing | what the team types when it makes the document | no | typed |
+| DC-31 | Stage record and seal | Does the team keep its own datasheet? Where? | what the team types when it makes the document | no | typed |
+| DC-32 | Stage record and seal | Decisions above were made by | the names or roles of those who made the decisions printed above | no | meta; item "deciders" |
+| DC-33 | Stage record and seal | Sealed by, seal number and date | the seals the document was made from: who sealed, the number and the date | no | meta; item "seals" |
+| DC-34 | Stage record and seal | Next review date | what the team types when it makes the document | no | typed |
 
 ### Model card
 
 Stage of its own: in-processing. Version of the template: 5.1.0.
 
-| Field | Section | Label | Text from | Words can be added |
-|---|---|---|---|---|
-| MC-01 | Model details | Model name | typed when the document is made | no |
-| MC-02 | Model details | Version | typed when the document is made | no |
-| MC-03 | Model details | Model type | the project form (aiSystemType) | yes |
-| MC-04 | Model details | Architecture | typed when the document is made. the answer to Q-IP-01 (status, reason) | no |
-| MC-05 | Model details | Framework | typed when the document is made | no |
-| MC-06 | Model details | Developer(s) | typed when the document is made | no |
-| MC-07 | Model details | Date | typed when the document is made | no |
-| MC-08 | Model details | Licence | typed when the document is made | no |
-| MC-09 | Intended use | Primary use case | the answer to Q-PP-02 (status, reason) | no |
-| MC-10 | Intended use | Intended users, others the system affects, and the sector | the answer to Q-PP-03 (status, reason). the project form (deploymentSector) | no |
-| MC-11 | Intended use | Out-of-scope uses | the answer to Q-IP-20 (status, reason, evidence) | no |
-| MC-12 | Training and evaluation data | Dataset name | typed when the document is made. the answer to Q-PP-08 (status, evidence) | no |
-| MC-13 | Training and evaluation data | Dataset size | typed when the document is made. the project form (datasetSize) | no |
-| MC-14 | Training and evaluation data | Features used | typed when the document is made | no |
-| MC-15 | Training and evaluation data | Geographic scope and demographic composition | the answer to Q-PP-09 (status, reason). the project form (country) | no |
-| MC-16 | Training and evaluation data | Known limitations and under-represented populations | the answer to Q-PP-09 (reason). the answer to Q-PP-22 (status, reason) | no |
-| MC-17 | Training and evaluation data | Evaluation data and how it differs from training data | typed when the document is made. the answer to Q-IP-02 (status, reason) | no |
-| MC-18 | Performance | Overall metrics (accuracy, precision, recall, specificity, F1, AUC-ROC) | typed when the document is made. the answer to Q-IP-03 (status, evidence). the option "AUC-ROC curve analysis" of Q-IP-13, with the status of the answer | no |
-| MC-19 | Performance | Performance for each group | typed when the document is made. the answer to Q-IP-04 (status, evidence). the answer to Q-IP-15 (status, reason) | no |
-| MC-20 | Performance | Fairness metrics with the team's own threshold | typed when the document is made. the answer to Q-IP-06 (status, reason, options) | no |
-| MC-21 | Ethical considerations | Sensitive attributes and personal data: what the team reported | the answer to Q-PP-11 (status, reason). the answer to Q-PP-GATE-SENSITIVE (scope) | no |
-| MC-22 | Ethical considerations | Potential consequences of model errors | the answer to Q-IP-19 (status, reason) | no |
-| MC-23 | Ethical considerations | Fairness evaluations: what this record holds | findings of in-processing (open_and_closed); areas IP-01, IP-02, IP-04; before them "This record shows whether the team reported doing fairness evaluations. Findings raised from the team's answers do not show what an evaluation found."; with none "No open or closed finding is listed here." | no |
-| MC-24 | Ethical considerations | Mitigations marked done on findings of the in-processing stage | actions of in-processing (done) | no |
-| MC-25 | Ethical considerations | Risks accepted on findings of the in-processing stage | accepted risks of in-processing | no |
-| MC-26 | Limitations and recommendations | Known limitations and conditions where the model should not be relied on | the answer to Q-IP-20 (reason). the answer to Q-IP-08 (status, reason) | no |
-| MC-27 | Limitations and recommendations | Deployment recommendations | the answer to Q-PO-15 (status, reason) | yes |
-| MC-28 | Limitations and recommendations | Monitoring requirements and retraining triggers | the answer to Q-PO-01 (status, reason). the answer to Q-PO-02 (status, reason) | no |
-| MC-33 | Environmental impact | Environmental note: compute and energy | the answer to Q-PP-07 (status, reason). typed when the document is made | no |
-| MC-29 | Stage record and seal | Does the team keep its own model card? Where? | the answer to Q-IP-12 (status, evidence) | no |
-| MC-30 | Stage record and seal | Decisions above were made by | the record itself (deciders) | no |
-| MC-31 | Stage record and seal | Sealed by, seal numbers and dates | the record itself (seals) | no |
-| MC-32 | Stage record and seal | Next review date | typed when the document is made | no |
+| Field | Section | Label | Prints | The team can add words | As signed |
+|---|---|---|---|---|---|
+| MC-01 | Model details | Model name | what the team types when it makes the document | no | typed |
+| MC-02 | Model details | Version | what the team types when it makes the document | no | typed |
+| MC-03 | Model details | Model type | "AI system type" from the project form | yes | project; field "aiSystemType" |
+| MC-04 | Model details | Architecture | (1) what the team types when it makes the document (2) the answer to Q-IP-01 "Have you written down why you chose this type of model for your problem and your data?": the status, the reason | no | (1) typed (2) record; questionId "Q-IP-01"; parts status, reason |
+| MC-05 | Model details | Framework | what the team types when it makes the document | no | typed |
+| MC-06 | Model details | Developer(s) | what the team types when it makes the document | no | typed |
+| MC-07 | Model details | Date | what the team types when it makes the document | no | typed |
+| MC-08 | Model details | Licence | what the team types when it makes the document | no | typed |
+| MC-09 | Intended use | Primary use case | the answer to Q-PP-02 "Have you defined the problem your system will solve, with its objectives and success measures?": the status, the reason | no | record; questionId "Q-PP-02"; parts status, reason |
+| MC-10 | Intended use | Intended users, others the system affects, and the sector | (1) the answer to Q-PP-03 "Have you listed the groups your system affects, directly or indirectly, and how it affects each of them?": the status, the reason (2) "Sector" from the project form | no | (1) record; questionId "Q-PP-03"; parts status, reason (2) project; field "deploymentSector" |
+| MC-11 | Intended use | Out-of-scope uses | the whole answer to Q-IP-20 "Have you written down your model's known limits, the errors it makes and when it should not be used?" | no | record; questionId "Q-IP-20"; parts status, reason, evidence |
+| MC-12 | Training and evaluation data | Dataset name | (1) what the team types when it makes the document (2) the answer to Q-PP-08 "Have you written down where your data comes from, how it was collected and why you chose it?": the status | no | (1) typed (2) record; questionId "Q-PP-08"; parts status, evidence |
+| MC-13 | Training and evaluation data | Dataset size | (1) what the team types when it makes the document (2) "Dataset size" from the project form | no | (1) typed (2) project; field "datasetSize" |
+| MC-14 | Training and evaluation data | Features used | what the team types when it makes the document | no | typed |
+| MC-15 | Training and evaluation data | Geographic scope and demographic composition | (1) the whole answer to Q-PP-09 "Have you checked whether your data represents the people your system will serve?" (2) "Country" from the project form | no | (1) record; questionId "Q-PP-09"; parts status, reason (2) project; field "country" |
+| MC-16 | Training and evaluation data | Known limitations and under-represented populations | (1) only "See MC-15", where the answer to Q-PP-09 "Have you checked whether your data represents the people your system will serve?" prints (2) the answer to Q-PP-22 "Have you checked whether your data has enough examples of rare cases and conditions?": the status, the reason | no | (1) record; questionId "Q-PP-09"; parts reason (2) record; questionId "Q-PP-22"; parts status, reason |
+| MC-17 | Training and evaluation data | Evaluation data and how it differs from training data | (1) what the team types when it makes the document (2) the answer to Q-IP-02 "Have you checked that your training, validation and test sets do not leak into each other and come from the same population?": the status, the reason | no | (1) typed (2) record; questionId "Q-IP-02"; parts status, reason |
+| MC-18 | Performance | Overall metrics (accuracy, precision, recall, specificity, F1, AUC-ROC) | (1) what the team types when it makes the document (2) the answer to Q-IP-03 "Have you measured the different kinds of error your model makes, for example with a confusion matrix, precision, recall, specificity and F1?": the status (3) the answer to Q-IP-13 "Which of these evaluation methods have you used?": the status, the reason and the tick of "AUC-ROC curve analysis" alone | no | (1) typed (2) record; questionId "Q-IP-03"; parts status, evidence (3) record_option; questionId "Q-IP-13"; option "AUC-ROC curve analysis"; status true |
+| MC-19 | Performance | Performance for each group | (1) what the team types when it makes the document (2) the answer to Q-IP-04 "Have you measured your model's performance separately for each group that matters where it will be used, such as sex, age group, language or district?": the status (3) the answer to Q-IP-15 "Have you checked whether tuning your model's settings, such as the decision threshold, makes results worse for some groups?": the status, the reason | no | (1) typed (2) record; questionId "Q-IP-04"; parts status, evidence (3) record; questionId "Q-IP-15"; parts status, reason |
+| MC-20 | Performance | Fairness metrics with the team's own threshold | (1) what the team types when it makes the document (2) the answer to Q-IP-06 "Which fairness measures have you computed?": the status, the reason, the ticks | no | (1) typed (2) record; questionId "Q-IP-06"; parts status, reason, options |
+| MC-21 | Ethical considerations | Sensitive attributes and personal data: what the team reported | (1) the answer to Q-PP-11 "Have you checked whether any input could stand in for a sensitive attribute, as village can for ethnicity, and decided what to do about it?": the status, the reason (2) the answer to Q-PP-GATE-SENSITIVE "Does your data contain information that could identify a person, or other sensitive personal information?": Yes, No or Not sure | no | (1) record; questionId "Q-PP-11"; parts status, reason (2) record; questionId "Q-PP-GATE-SENSITIVE"; parts scope |
+| MC-22 | Ethical considerations | Potential consequences of model errors | the answer to Q-IP-19 "Have you assessed whether your model's errors harm some groups more than others?": the status, the reason | no | record; questionId "Q-IP-19"; parts status, reason |
+| MC-23 | Ethical considerations | Fairness evaluations: what this record holds | the findings that are open or closed, not the withdrawn ones of the in-processing stage, in the risk areas IP-01 Model Results Across Groups of People; IP-02 Pooling and Splitting Data; IP-04 Evaluation Methods and Measures. Before them: "This record shows whether the team reported doing fairness evaluations. Findings raised from the team's answers do not show what an evaluation found.". When there is none: "No open or closed finding is listed here." | no | findings; stage "in-processing"; filter "open_and_closed"; areas IP-01, IP-02, IP-04; preface "This record shows whether the team reported doing fairness evaluations. Findings raised from the team's answers do not show what an evaluation found."; noneText "No open or closed finding is listed here." |
+| MC-24 | Ethical considerations | Mitigations marked done on findings of the in-processing stage | the actions on findings of the in-processing stage that are marked done | no | mitigations; stage "in-processing"; filter "done" |
+| MC-25 | Ethical considerations | Risks accepted on findings of the in-processing stage | the risks accepted on findings of the in-processing stage, with who accepted them and why | no | accepted_risks; stage "in-processing" |
+| MC-26 | Limitations and recommendations | Known limitations and conditions where the model should not be relied on | (1) only "See MC-11", where the answer to Q-IP-20 "Have you written down your model's known limits, the errors it makes and when it should not be used?" prints (2) the answer to Q-IP-08 "Have you tested your model on data that differs from its training data, such as noisy, incomplete or unusual inputs?": the status, the reason | no | (1) record; questionId "Q-IP-20"; parts reason (2) record; questionId "Q-IP-08"; parts status, reason |
+| MC-27 | Limitations and recommendations | Deployment recommendations | the answer to Q-PO-15 "Have you told the people who decide on, run or rely on your system its intended use and limits?": the status, the reason | yes | record; questionId "Q-PO-15"; parts status, reason |
+| MC-28 | Limitations and recommendations | Monitoring requirements and retraining triggers | (1) the answer to Q-PO-01 "Once your system is in use, do you regularly check whether its performance or its input data have changed?": the status, the reason (2) the answer to Q-PO-02 "Have you set triggers for retraining your model, and written down the steps?": the status, the reason | no | (1) record; questionId "Q-PO-01"; parts status, reason (2) record; questionId "Q-PO-02"; parts status, reason |
+| MC-33 | Environmental impact | Environmental note: compute and energy | (1) the answer to Q-PP-07 "Have you estimated the energy your system needs, for training and for use?": the status, the reason (2) what the team types when it makes the document | no | (1) record; questionId "Q-PP-07"; parts status, reason (2) typed |
+| MC-29 | Stage record and seal | Does the team keep its own model card? Where? | the answer to Q-IP-12 "Have you written or updated a model card for your model?": the status | no | record; questionId "Q-IP-12"; parts status, evidence |
+| MC-30 | Stage record and seal | Decisions above were made by | the names or roles of those who made the decisions printed above | no | meta; item "deciders" |
+| MC-31 | Stage record and seal | Sealed by, seal numbers and dates | the seals the document was made from: who sealed, the number and the date | no | meta; item "seals" |
+| MC-32 | Stage record and seal | Next review date | what the team types when it makes the document | no | typed |
 
 ### Mitigation plan
 
 Stage of its own: review. Version of the template: 5.1.0.
 
-| Field | Section | Label | Text from | Words can be added |
-|---|---|---|---|---|
-| MP-01 | Scope | Stage and review | the record itself (review) | no |
-| MP-02 | Scope | Number of findings and mitigations | findings of review (counts). actions of review (counts) | no |
-| MP-03 | Open findings and accepted risks | Open findings and their mitigations | findings of review (open). actions of review (current) | no |
-| MP-04 | Open findings and accepted risks | Controls the framework suggests for open findings | the table of which field answers which requirement | no |
-| MP-06 | Open findings and accepted risks | Accepted risks | accepted risks of review | no |
-| MP-05 | Findings closed by a mitigation or a changed decision | What the team recorded about each closed finding | findings of review (closed_by_mitigation). actions of review (done) | no |
-| MP-07 | Questions left unanswered or recorded as not applicable | Questions of this stage with no decision | the record itself (no_decision) | no |
-| MP-08 | Questions left unanswered or recorded as not applicable | Questions recorded as not applicable, and why | the record itself (not_applicable) | no |
-| MP-09 | Notes and stage seal | Team note to the reader | typed when the document is made | no |
-| MP-10 | Notes and stage seal | Sealed by, seal number and date | the record itself (seals) | no |
+| Field | Section | Label | Prints | The team can add words | As signed |
+|---|---|---|---|---|---|
+| MP-01 | Scope | Stage and review | the stage and the name of the review, with whom it was prepared for | no | meta; item "review" |
+| MP-02 | Scope | Number of findings and mitigations | (1) how many findings the stage of the review has, by state (2) how many actions the stage of the review has, by state | no | (1) findings; stage "review"; filter "counts" (2) mitigations; stage "review"; filter "counts" |
+| MP-03 | Open findings and accepted risks | Open findings and their mitigations | (1) the open findings of the stage of the review (2) the actions on findings of the stage of the review | no | (1) findings; stage "review"; filter "open" (2) mitigations; stage "review"; filter "current" |
+| MP-04 | Open findings and accepted risks | Controls the framework suggests for open findings | the controls that the framework suggests for each open finding | no | mapping |
+| MP-06 | Open findings and accepted risks | Accepted risks | the risks accepted on findings of the stage of the review, with who accepted them and why | no | accepted_risks; stage "review" |
+| MP-05 | Findings closed by a mitigation or a changed decision | What the team recorded about each closed finding | (1) the findings closed by an action marked done or by a changed decision of the stage of the review (2) the actions on findings of the stage of the review that are marked done | no | (1) findings; stage "review"; filter "closed_by_mitigation" (2) mitigations; stage "review"; filter "done" |
+| MP-07 | Questions left unanswered or recorded as not applicable | Questions of this stage with no decision | the questions of the stage that have no decision | no | meta; item "no_decision" |
+| MP-08 | Questions left unanswered or recorded as not applicable | Questions recorded as not applicable, and why | the questions of the stage recorded as not applicable, each with its reason | no | meta; item "not_applicable" |
+| MP-09 | Notes and stage seal | Team note to the reader | what the team types when it makes the document | no | typed |
+| MP-10 | Notes and stage seal | Sealed by, seal number and date | the seals the document was made from: who sealed, the number and the date | no | meta; item "seals" |
 
 Batch `other-content` sha256: `5aed0aa4171e4ee81871a8d92c8c85aa763b0195a581c377919d9086145fda42`

@@ -31,8 +31,10 @@ import { signOffHash, signOffPayload, type QuestionSetBatch, type QuestionSetPay
 import { signsOtherContent } from '@/lib/content/validate';
 import { DOCUMENT_TITLES } from '@/lib/documents/copy';
 import { contentWithFieldMaps } from '@/lib/documents/fieldMaps';
+import { firstFields } from '@/lib/documents/resolve';
+import { PROJECT_FORM_COPY } from '@/lib/project/form/copy';
 import { ANSWER_KEYS, type AnswerPart, type LoadedContent, type QuestionText } from '@/types/content';
-import type { FieldSource } from '@/types/documents';
+import type { FieldMap, FieldMapEntry, FieldSource, RecordPart, SourceStage } from '@/types/documents';
 import { DOCUMENT_TYPES, type Stage } from '@/types/record';
 
 import {
@@ -367,20 +369,49 @@ export function renderTextTables(c: LoadedContent, version: string): TextTables 
   return out;
 }
 
-/** Where a document field takes its text from, in words; every key of the source is said. */
-function sourceWords(s: FieldSource): string {
+/** A source as the map holds it, every key of it: the value that is signed. */
+function sourceValue(s: FieldSource): string {
+  const { kind, ...rest } = s;
+  return [kind, ...Object.entries(rest).map(([k, v]) => `${k} ${typeof v === 'string' ? `"${v}"` : Array.isArray(v) ? v.join(', ') : String(v)}`)].join('; ');
+}
+
+const PIECE_WORDS: Record<RecordPart, string> = { status: 'the status', reason: 'the reason', options: 'the ticks', scope: 'Yes, No or Not sure', evidence: '' };
+const FINDING_WORDS = { all: 'every finding, withdrawn ones too', open: 'the open findings', open_and_closed: 'the findings that are open or closed, not the withdrawn ones',
+  closed_by_mitigation: 'the findings closed by an action marked done or by a changed decision' } as const;
+const META_WORDS = { seals: 'the seals the document was made from: who sealed, the number and the date', deciders: 'the names or roles of those who made the decisions printed above',
+  no_decision: 'the questions of the stage that have no decision', not_applicable: 'the questions of the stage recorded as not applicable, each with its reason', review: 'the stage and the name of the review, with whom it was prepared for' } as const;
+
+/**
+ * What a document prints for one source of a field, in words, by the rules of the resolver (lib/documents/resolve.ts): an answer that
+ * several fields read prints whole in the first and the others only point to it, and an answer always prints its question and evidence.
+ */
+export function sourceWords(s: FieldSource, entry: FieldMapEntry, map: Pick<FieldMap, 'fields'>, c: LoadedContent): string {
+  const stem = (id: string): string => `${id} "${c.questions.get(id)?.text ?? 'not a question of this version'}"`;
+  const stageOf = (x: SourceStage): string => (x === 'review' ? 'the stage of the review' : `the ${x} stage`);
   switch (s.kind) {
-    case 'record': return `the answer to ${s.questionId} (${s.parts.join(', ')})`;
-    case 'record_option': return `the option "${s.option}" of ${s.questionId}${s.status === true ? ', with the status of the answer' : ''}`;
-    case 'record_part': return `the part "${s.part}" of the answer to ${s.questionId}`;
-    case 'findings': return [`findings of ${s.stage} (${s.filter})`, ...(s.areas === undefined ? [] : [`areas ${s.areas.join(', ')}`]),
-      ...(s.filter === 'counts' ? [] : [...(s.preface === undefined ? [] : [`before them "${s.preface}"`]), ...(s.noneText === undefined ? [] : [`with none "${s.noneText}"`])])].join('; ');
-    case 'mitigations': return `actions of ${s.stage} (${s.filter})`;
-    case 'accepted_risks': return `accepted risks of ${s.stage}`;
-    case 'project': return `the project form (${s.field})`;
-    case 'typed': return s.structured === undefined ? 'typed when the document is made' : `typed when the document is made (${s.structured})`;
-    case 'meta': return `the record itself (${s.item})`;
-    case 'mapping': return 'the table of which field answers which requirement';
+    case 'record': case 'record_option': {
+      const first = firstFields(map).get(s.questionId);
+      if (first !== undefined && first !== entry.fieldId) return `only "See ${first}", where the answer to ${stem(s.questionId)} prints`;
+      if (first !== undefined) return `the whole answer to ${stem(s.questionId)}`;
+      if (s.kind === 'record_option') return `the answer to ${stem(s.questionId)}: ${s.status === true ? 'the status, ' : ''}the reason and the tick of "${s.option}" alone`;
+      const pieces = s.parts.map((p) => PIECE_WORDS[p] ?? p).filter((w) => w !== '');
+      return `the answer to ${stem(s.questionId)}: ${pieces.length === 0 ? 'its evidence alone' : pieces.join(', ')}`;
+    }
+    case 'record_part': return `of the answer to ${stem(s.questionId)}, the part "${c.questions.get(s.questionId)?.answerParts?.find((p) => p.id === s.part)?.readingLabel ?? s.part}" alone`;
+    case 'findings': {
+      if (s.filter === 'counts') return `how many findings ${stageOf(s.stage)} has, by state`;
+      const areas = s.areas === undefined ? '' : `, in the risk areas ${s.areas.map((a) => `${a} ${c.areas.get(a)?.name ?? ''}`.trim()).join('; ')}`;
+      return `${FINDING_WORDS[s.filter] ?? s.filter} of ${stageOf(s.stage)}${areas}${s.preface === undefined ? '' : `. Before them: "${s.preface}"`}${s.noneText === undefined ? '' : `. When there is none: "${s.noneText}"`}`;
+    }
+    case 'mitigations': return s.filter === 'counts' ? `how many actions ${stageOf(s.stage)} has, by state` : `the actions on findings of ${stageOf(s.stage)}${s.filter === 'done' ? ' that are marked done' : ''}`;
+    case 'accepted_risks': return `the risks accepted on findings of ${stageOf(s.stage)}, with who accepted them and why`;
+    case 'project': {
+      const label = (PROJECT_FORM_COPY.labels as Readonly<Record<string, string>>)[s.field];
+      return label === undefined ? 'the description of the dataset kept with the project, which the project form does not ask for' : `"${label}" from the project form`;
+    }
+    case 'typed': return s.structured === undefined ? 'what the team types when it makes the document' : 'the ethics review as the team types it when it makes the document: its state, the committee, the reference, the date, and why and by whom none was needed';
+    case 'meta': return META_WORDS[s.item] ?? s.item;
+    case 'mapping': return 'the controls that the framework suggests for each open finding';
   }
 }
 
@@ -418,11 +449,16 @@ function otherContentTable(c: LoadedContent, version: string): string {
     ]);
   }
   if (p.fieldMaps !== undefined) {
-    lines.push('## What each document prints', '', 'Each row is one field, in the order of the document. Several sources print one after the other.', '');
+    lines.push('## What each document prints', '',
+      'Each row is one field, in the order of the document. "Prints" says in words what stands there; numbered items print one after the other. "As signed" is the same as the software holds it.', '',
+      'An answer prints under its question, always with the names of its evidence and with who decided it. Where the question asks for parts of an answer, those print too, except beside a single tick. '
+        + 'A "Not applicable" prints its reason code and its reason. "The whole answer" is the status, the reason, every tick of a list and the evidence, whatever the field asks for: '
+        + 'when several fields read one question, the first prints the whole answer and the others only point to it.', '');
     for (const t of DOCUMENT_TYPES) {
       const m = p.fieldMaps[t];
       lines.push(`### ${DOCUMENT_TITLES[t]}`, '', `Stage of its own: ${m.homeStage}. Version of the template: ${m.templateVersion}.`, '');
-      table(['Field', 'Section', 'Label', 'Text from', 'Words can be added'], m.fields.map((f) => [f.fieldId, f.section, f.label, f.sources.map(sourceWords).join('. '), f.typedAddition ? 'yes' : 'no']));
+      const listed = (xs: string[]): string => (xs.length === 1 ? xs[0] : xs.map((x, i) => `(${i + 1}) ${x}`).join(' '));
+      table(['Field', 'Section', 'Label', 'Prints', 'The team can add words', 'As signed'], m.fields.map((f) => [f.fieldId, f.section, f.label, listed(f.sources.map((s) => sourceWords(s, f, m, c))), f.typedAddition ? 'yes' : 'no', listed(f.sources.map(sourceValue))]));
     }
   }
   return `${lines.join('\n')}\nBatch \`other-content\` sha256: \`${signOffHash(p)}\`\n`;

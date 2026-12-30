@@ -723,11 +723,25 @@ function listedVersions(versionDir: string, say: (p: string) => void, what: stri
  * The document field maps of the version's own (`<version>/fieldmaps/`), which a version from `OWN_FIELD_MAPS_FROM` on must have. Each
  * is read against the version's questions, and `index.json` names them: with their hash in a complete version, with null before. Returns
  * the content with its maps, for the signature that covers them, or the content as it is where they are absent or refused.
+ * An earlier version keeps the shared maps: with its own, documents of its seals would change, and no signature covers them.
  */
 function checkFieldMaps(c: LoadedContent, versionDir: string, completeness: boolean, say: (p: string) => void): LoadedContent {
   const dir = join(/*turbopackIgnore: true*/ versionDir, 'fieldmaps');
-  if (!existsSync(/*turbopackIgnore: true*/ dir)) {
-    if (completeness && !isEarlier(c.semver, OWN_FIELD_MAPS_FROM)) say(`field maps: a version from ${OWN_FIELD_MAPS_FROM} on has its own, in ${dir}`);
+  const there = existsSync(/*turbopackIgnore: true*/ dir);
+  const file = join(/*turbopackIgnore: true*/ dirname(versionDir), 'index.json');
+  if (isEarlier(c.semver, OWN_FIELD_MAPS_FROM)) {
+    let listed = false;
+    try {
+      const maps = existsSync(/*turbopackIgnore: true*/ file) ? (parseBytes(readFileSync(/*turbopackIgnore: true*/ file)) as Json | null)?.fieldMaps : undefined;
+      listed = isRecord(maps) && Object.hasOwn(maps, c.semver);
+    } catch (e) {
+      say(`field maps: ${file} cannot be read: ${errorCode(e)}`);
+    }
+    if (there || listed) say(`field maps: a version before ${OWN_FIELD_MAPS_FROM} has none of its own; take away ${[there && dir, listed && 'its entry in index.json'].filter(Boolean).join(' and ')}`);
+    return c;
+  }
+  if (!there) {
+    if (completeness) say(`field maps: a version from ${OWN_FIELD_MAPS_FROM} on has its own, in ${dir}`);
     return c;
   }
   const bytes = new Map<string, Buffer>();
@@ -749,7 +763,6 @@ function checkFieldMaps(c: LoadedContent, versionDir: string, completeness: bool
   }
   if (!good) return c;
   const hash = hashFieldMaps((t) => bytes.get(t)!);
-  const file = join(/*turbopackIgnore: true*/ dirname(versionDir), 'index.json');
   let named: unknown;
   try {
     const maps = (parseBytes(readFileSync(/*turbopackIgnore: true*/ file)) as Json | null)?.fieldMaps;
