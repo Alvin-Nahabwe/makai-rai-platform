@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "makrai.team-export/4",
-  "description": "export.json of a MAK-AI RAI Platform team export (SRS 6.3). Every row is its table's columns as stored, with one derived field: a decision version's answerLabel is its answer in the words its question used when the answer was saved, or null for a withdrawal and for an answer to the personal data question. Times are UTC instants, calendar dates are YYYY-MM-DD, salts are lowercase hex, a seal manifest is base64. An evidence row's stored file name is under fileName; file is its entry in the ZIP, or null for a link or erased bytes. An issued document has no pdf; file is its entry, or null when erased; withdrawn is its withdrawal, or null. Version 2 added answerLabel to makrai.team-export/1. Version 3 adds findingLines to each project (the finding_lines table: each line of an area finding, naming its area finding, its question and the decision version that raised it) and closes a finding's source to shortfall, team or area; it changes nothing else. Version 4 adds the parts of an answer to each decision version. partCodes, partTexts and partTextsSalt are its columns as stored; partTexts is one JSON text that holds every filled text by its part. parts is derived: each part by its name, a choice as its code and its label, a text as itself. A part that was asked and left empty is null; a part that was not asked is absent. parts is null when nothing was asked: a withdrawal, an answer of not_yet or not_applicable, or a question without parts in the content version its answer was saved under. partTextsErasedAt is derived: when the texts were erased, or null; after an erasure every text is null, the ones that were filled included.",
+  "description": "export.json of a MAK-AI RAI Platform team export (SRS 6.3). Every row is its table's columns as stored, with one derived field: a decision version's answerLabel is its answer in the words its question used when the answer was saved, or null for a withdrawal and for an answer to the personal data question. Times are UTC instants, calendar dates are YYYY-MM-DD, salts are lowercase hex, a seal manifest is base64. An evidence row's stored file name is under fileName; file is its entry in the ZIP, or null for a link or erased bytes. An issued document has no pdf; file is its entry, or null when erased; withdrawn is its withdrawal, or null. Version 2 added answerLabel to makrai.team-export/1. Version 3 adds findingLines to each project (the finding_lines table: each line of an area finding, naming its area finding, its question and the decision version that raised it) and closes a finding's source to shortfall, team or area; it changes nothing else. Version 4 adds the parts of an answer to each decision version. partCodes, partTexts and partTextsSalt are its columns as stored; partTexts is one JSON text that holds every filled text by its part. parts is derived: each part by its name, a choice as its code and its label, a text as itself. A part that was asked and left empty is null; a part that was not asked is absent. parts is null when nothing was asked: a withdrawal, an answer of not_yet or not_applicable, or a question without parts in the content version its answer was saved under. partTextsErasedAt is derived: when the texts were erased, or null; after an erasure every text is null, the ones that were filled included. It also adds the open items. A finding has the source item, a type and an area, and each of its findingLines is one item: a question, in one type, with the kind, the rule mark, the due point and the number it had when the answer in decisionVersionId raised it. What became of an item is not stored; the file gives the rows it follows from: decisionVersions, projectFacts (each change of the development stage, the start of data collection, the use of personal data and the archive mark, with the person where it is known) and itemDecisions (what was decided about an item, a finding or a question, and what ended a decision; texts is one JSON text that holds every typed text). actionConfirmations names who confirmed an action that was done, and endNotices the notices that were sent before a decision ends. answerCode is waived where a body with the authority waived what the question asks. reportedBy, reportedHow and reportedOn say where a finding raised by hand came from, and heldBy and askedOn which party outside the team has to act on an action, and since when.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -126,7 +126,11 @@
         "issuedDocuments",
         "issuedDocumentSeals",
         "documentEvents",
-        "findingLines"
+        "findingLines",
+        "itemDecisions",
+        "projectFacts",
+        "actionConfirmations",
+        "endNotices"
       ],
       "properties": {
         "id": {
@@ -245,6 +249,30 @@
           "items": {
             "$ref": "#/definitions/documentEvent"
           }
+        },
+        "itemDecisions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/itemDecision"
+          }
+        },
+        "projectFacts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/projectFact"
+          }
+        },
+        "actionConfirmations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/actionConfirmation"
+          }
+        },
+        "endNotices": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/endNotice"
+          }
         }
       }
     },
@@ -274,7 +302,8 @@
         "regulatoryContext",
         "projectStart",
         "projectEnd",
-        "updatedAt"
+        "updatedAt",
+        "dataCollectionStarted"
       ],
       "properties": {
         "id": {
@@ -427,6 +456,12 @@
         "updatedAt": {
           "type": "string",
           "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$"
+        },
+        "dataCollectionStarted": {
+          "type": [
+            "boolean",
+            "null"
+          ]
         }
       }
     },
@@ -463,7 +498,8 @@
         "partTexts",
         "partTextsSalt",
         "parts",
-        "partTextsErasedAt"
+        "partTextsErasedAt",
+        "answerCode"
       ],
       "properties": {
         "id": {
@@ -673,6 +709,19 @@
             "null"
           ],
           "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$"
+        },
+        "answerCode": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "waived"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       }
     },
@@ -870,7 +919,13 @@
         "raisedById",
         "raisedAt",
         "requestId",
-        "requestDigest"
+        "requestDigest",
+        "type",
+        "reportedBy",
+        "reportedBySalt",
+        "reportedHow",
+        "reportedHowSalt",
+        "reportedOn"
       ],
       "properties": {
         "id": {
@@ -890,7 +945,8 @@
           "enum": [
             "shortfall",
             "team",
-            "area"
+            "area",
+            "item"
           ]
         },
         "questionId": {
@@ -949,6 +1005,56 @@
         },
         "requestDigest": {
           "type": "string"
+        },
+        "type": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "unknown",
+                "concern",
+                "not_in_place",
+                "required",
+                "general"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reportedBy": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reportedBySalt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9a-f]*$"
+        },
+        "reportedHow": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reportedHowSalt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9a-f]*$"
+        },
+        "reportedOn": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
         }
       }
     },
@@ -963,7 +1069,12 @@
         "areaFindingId",
         "questionId",
         "decisionVersionId",
-        "linkedAt"
+        "linkedAt",
+        "type",
+        "kind",
+        "ruleBehind",
+        "due",
+        "number"
       ],
       "properties": {
         "id": {
@@ -990,6 +1101,76 @@
         "linkedAt": {
           "type": "string",
           "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$"
+        },
+        "type": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "unknown",
+                "concern",
+                "not_in_place",
+                "required",
+                "general"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "kind": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "examination",
+                "examination_without_result",
+                "safeguard",
+                "rule",
+                "record",
+                "general"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "ruleBehind": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "exception",
+                "no_exception"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "due": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "before_data",
+                "before_use",
+                "in_use"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "number": {
+          "type": [
+            "integer",
+            "null"
+          ]
         }
       }
     },
@@ -1089,7 +1270,10 @@
         "findingSeq",
         "receivedAt",
         "requestId",
-        "requestDigest"
+        "requestDigest",
+        "heldBy",
+        "heldBySalt",
+        "askedOn"
       ],
       "properties": {
         "id": {
@@ -1215,6 +1399,26 @@
         },
         "requestDigest": {
           "type": "string"
+        },
+        "heldBy": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "heldBySalt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9a-f]*$"
+        },
+        "askedOn": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
         }
       }
     },
@@ -1703,6 +1907,417 @@
         },
         "instructionReference": {
           "type": "string"
+        },
+        "at": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$"
+        }
+      }
+    },
+    "itemDecision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "orgId",
+        "projectId",
+        "stage",
+        "questionId",
+        "itemId",
+        "findingId",
+        "number",
+        "kind",
+        "code",
+        "endsDecisionId",
+        "answerVersionId",
+        "stageFact",
+        "bearer",
+        "covers",
+        "goOn",
+        "decidedByUserId",
+        "decidedByRole",
+        "deciderRole",
+        "decidedOn",
+        "lastDay",
+        "endsAt",
+        "lookAgainOn",
+        "texts",
+        "textsSalt",
+        "evidenceId",
+        "enteredById",
+        "enteredByRole",
+        "findingSeq",
+        "receivedAt",
+        "requestId",
+        "requestDigest"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "orgId": {
+          "type": "string"
+        },
+        "projectId": {
+          "type": "string"
+        },
+        "stage": {
+          "type": "string"
+        },
+        "questionId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "itemId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "findingId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "number": {
+          "type": "integer"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "accepted",
+            "exception",
+            "not_examining",
+            "no_longer_applies",
+            "cannot_establish",
+            "ended"
+          ]
+        },
+        "code": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "endsDecisionId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "answerVersionId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "stageFact": {
+          "type": "integer"
+        },
+        "bearer": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "project",
+                "other_people"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "covers": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "all",
+                "part",
+                "not_sure"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "goOn": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "gap_stated",
+                "replace",
+                "retire"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "decidedByUserId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "decidedByRole": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "deciderRole": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "owner",
+                "admin",
+                "assessor",
+                "reviewer",
+                "viewer"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "decidedOn": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "lastDay": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "endsAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$"
+        },
+        "lookAgainOn": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "texts": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "textsSalt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9a-f]*$"
+        },
+        "evidenceId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "enteredById": {
+          "type": "string"
+        },
+        "enteredByRole": {
+          "type": "string",
+          "enum": [
+            "owner",
+            "admin",
+            "assessor",
+            "reviewer",
+            "viewer"
+          ]
+        },
+        "findingSeq": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "receivedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$"
+        },
+        "requestId": {
+          "type": "string"
+        },
+        "requestDigest": {
+          "type": "string"
+        }
+      }
+    },
+    "projectFact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "orgId",
+        "projectId",
+        "fact",
+        "number",
+        "value",
+        "byId",
+        "at"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "orgId": {
+          "type": "string"
+        },
+        "projectId": {
+          "type": "string"
+        },
+        "fact": {
+          "type": "string",
+          "enum": [
+            "development_stage",
+            "data_collection_started",
+            "uses_personal_data",
+            "archived"
+          ]
+        },
+        "number": {
+          "type": "integer"
+        },
+        "value": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "byId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "at": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$"
+        }
+      }
+    },
+    "actionConfirmation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "orgId",
+        "versionId",
+        "evidenceId",
+        "confirmedById",
+        "confirmedByRole",
+        "receivedAt",
+        "requestId",
+        "requestDigest"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "orgId": {
+          "type": "string"
+        },
+        "versionId": {
+          "type": "string"
+        },
+        "evidenceId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "confirmedById": {
+          "type": "string"
+        },
+        "confirmedByRole": {
+          "type": "string",
+          "enum": [
+            "owner",
+            "admin",
+            "assessor",
+            "reviewer",
+            "viewer"
+          ]
+        },
+        "receivedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$"
+        },
+        "requestId": {
+          "type": "string"
+        },
+        "requestDigest": {
+          "type": "string"
+        }
+      }
+    },
+    "endNotice": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "orgId",
+        "projectId",
+        "lastDay",
+        "userId",
+        "attempt",
+        "outcome",
+        "failureCode",
+        "at"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "orgId": {
+          "type": "string"
+        },
+        "projectId": {
+          "type": "string"
+        },
+        "lastDay": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "attempt": {
+          "type": "integer"
+        },
+        "outcome": {
+          "type": "string"
+        },
+        "failureCode": {
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "at": {
           "type": "string",

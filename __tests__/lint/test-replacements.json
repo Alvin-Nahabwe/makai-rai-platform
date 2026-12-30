@@ -4557,7 +4557,7 @@
     "changed": "__tests__/integration/team-export-snapshot.test.ts::FR-EXP-01: the snapshot validates against the published schema and counts every decision version",
     "replacedBy": "__tests__/integration/team-export-snapshot.test.ts::FR-EXP-01: the snapshot validates against the published schema and counts every decision version",
     "property": "The team export's snapshot validates against the published schema of the format it writes, now makrai.team-export/4, and counts every decision version; every other assertion is unchanged.",
-    "proof": "The schema path and the format id move from /3 to /4, the format TEAM_EXPORT_FORMAT now writes; docs/formats/team-export-3.json is kept as released (__tests__/unit/team-export-4-format.test.ts checks that /4 is /3 plus five fields of a decision version). Against team-export-3.json the snapshot fails: its decision versions have partCodes, which /3's additionalProperties: false refuses."
+    "proof": "The schema path and the format id move from /3 to /4, the format TEAM_EXPORT_FORMAT now writes; docs/formats/team-export-3.json is kept as released (__tests__/unit/team-export-4-format.test.ts checks that /4 is /3 plus the fields and tables it lists). Against team-export-3.json the snapshot fails: its decision versions have partCodes, which /3's additionalProperties: false refuses."
   },
   {
     "task": "parts of an answer, download",
@@ -4581,7 +4581,7 @@
     "changed": "__tests__/unit/team-export-format.test.ts::(module)",
     "replacedBy": "__tests__/unit/team-export-format.test.ts::FR-EXP-01 (C4 EXP-1 RE-3): every column of $model is in the format or excluded with a reason, and nothing else is",
     "property": "Every column of every exported table is in the format the export writes, or is excluded with a reason, and that format names nothing else. The file compared is the one TEAM_EXPORT_FORMAT names; it was version 1's, which the export stopped writing at version 2.",
-    "proof": "The path is made from TEAM_EXPORT_FORMAT, the derived fields of versions 2 to 4 are listed as added, and finding_lines (version 3) joins the tables. The three new columns of decision_versions fail the case against any earlier file, and leaving one out of team-export-4.json fails it."
+    "proof": "The path is made from TEAM_EXPORT_FORMAT, the derived fields of versions 2 to 4 are listed as added, and finding_lines (version 3) joins the tables. The columns of the open items and their four tables (item_decisions, project_facts, action_confirmations, end_notice_log) join the list. The new columns fail the case against any earlier file, and leaving one out of team-export-4.json fails it."
   },
   {
     "task": "parts of an answer, download",

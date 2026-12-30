@@ -30,7 +30,7 @@ import { userRefs } from './views';
  * Team export, personal export and account deletion (FR-EXP-01 to 04).
  *
  * The team export's JSON (format `makrai.team-export/4`, SRS 6.3; schema `docs/formats/team-export-4.json`: version 3
- * plus the parts of an answer on each decision version; version 3 added each project's `findingLines` and `area` as a finding source;
+ * plus the parts of an answer on each decision version, and the open items with what was decided about them; version 3 added each project's `findingLines` and `area` as a finding source;
  * version 2 added each decision version's derived `answerLabel` to version 1; each earlier file is kept as released) is read by `readExportSnapshot` inside the caller's one
  * transaction, which the caller opens at REPEATABLE READ so every query sees the same snapshot
  * (NFR-INT-10): a decision and the finding it raised are both in the file or neither is.
@@ -71,6 +71,11 @@ export type ExportProject = {
   mitigationVersions: ExportRow[];
   mitigationEvidence: Array<ExportRow & { versionId: string; evidenceId: string }>;
   acceptedRisks: ExportRow[];
+  /** Format /4: what was decided about open items, what the project has said about itself, who confirmed an action, and the notices sent. */
+  itemDecisions: ExportRow[];
+  projectFacts: ExportRow[];
+  actionConfirmations: ExportRow[];
+  endNotices: ExportRow[];
   stageReviews: ExportRow[];
   seals: Array<ExportRow & { id: string; fingerprint: string }>;
   issuedDocuments: ExportIssuedDocument[];
@@ -95,7 +100,10 @@ export type SnapshotHooks = {
 };
 
 /** `@db.Date` columns, written as YYYY-MM-DD; every other time is a UTC instant. */
-const CALENDAR_DATE_COLUMNS = new Set(['decision_versions.declaredOn', 'mitigation_versions.dueDate', 'accepted_risks.lookAgainOn']);
+const CALENDAR_DATE_COLUMNS = new Set([
+  'decision_versions.declaredOn', 'mitigation_versions.dueDate', 'mitigation_versions.askedOn', 'accepted_risks.lookAgainOn', 'findings.reportedOn',
+  'item_decisions.decidedOn', 'item_decisions.lastDay', 'item_decisions.lookAgainOn', 'end_notice_log.lastDay',
+]);
 
 /** One stored value in the format's form (SRS 6.3; the schema's description). */
 function cell(table: string, column: string, value: unknown): ExportJson {
@@ -179,6 +187,10 @@ export async function readExportSnapshot(tx: TenantTx, scope: { projectId: strin
     where: { version: { finding: inScope } }, orderBy: [{ versionId: 'asc' }, { evidenceId: 'asc' }],
   });
   const acceptedRisks = await tx.acceptedRisk.findMany({ where: { finding: inScope }, orderBy: { id: 'asc' } });
+  const itemDecisions = await tx.itemDecision.findMany({ where: inScope, orderBy: { id: 'asc' } });
+  const projectFacts = await tx.projectFact.findMany({ where: inScope, orderBy: [{ projectId: 'asc' }, { fact: 'asc' }, { number: 'asc' }] });
+  const actionConfirmations = await tx.actionConfirmation.findMany({ where: { version: { finding: inScope } }, orderBy: { id: 'asc' } });
+  const endNotices = await tx.endNoticeLog.findMany({ where: inScope, orderBy: { id: 'asc' } });
   const stageReviews = await tx.stageReview.findMany({ where: inScope, orderBy: { id: 'asc' } });
   const seals = await tx.seal.findMany({ where: { stageReview: inScope }, orderBy: { id: 'asc' } });
   const issuedDocuments = await tx.issuedDocument.findMany({ where: inScope, omit: { pdf: true }, orderBy: { id: 'asc' } });
@@ -224,6 +236,10 @@ export async function readExportSnapshot(tx: TenantTx, scope: { projectId: strin
     mitigationVersions: byProject(mitigationVersions, (m) => findingProject.get(m.findingId)),
     mitigationEvidence: byProject(mitigationEvidence, (l) => mitigationProject.get(l.versionId)),
     acceptedRisks: byProject(acceptedRisks, (a) => findingProject.get(a.findingId)),
+    itemDecisions: byProject(itemDecisions, (d) => d.projectId),
+    projectFacts: byProject(projectFacts, (f) => f.projectId),
+    actionConfirmations: byProject(actionConfirmations, (c) => mitigationProject.get(c.versionId)),
+    endNotices: byProject(endNotices, (n) => n.projectId),
     stageReviews: byProject(stageReviews, (r) => r.projectId),
     seals: byProject(seals, (s) => reviewProject.get(s.stageReviewId)),
     issuedDocuments: byProject(issuedDocuments, (d) => d.projectId),
@@ -253,6 +269,10 @@ export async function readExportSnapshot(tx: TenantTx, scope: { projectId: strin
       mitigationVersions: of(groups.mitigationVersions, p.id).map((r) => row('mitigation_versions', r)),
       mitigationEvidence: of(groups.mitigationEvidence, p.id).map((r) => row('mitigation_evidence', r) as ExportRow & { versionId: string; evidenceId: string }),
       acceptedRisks: of(groups.acceptedRisks, p.id).map((r) => row('accepted_risks', r)),
+      itemDecisions: of(groups.itemDecisions, p.id).map((r) => row('item_decisions', r)),
+      projectFacts: of(groups.projectFacts, p.id).map((r) => row('project_facts', r)),
+      actionConfirmations: of(groups.actionConfirmations, p.id).map((r) => row('action_confirmations', r)),
+      endNotices: of(groups.endNotices, p.id).map((r) => row('end_notice_log', r)),
       stageReviews: of(groups.stageReviews, p.id).map((r) => row('stage_reviews', r)),
       seals: of(groups.seals, p.id).map((r) => row('seals', r) as ExportRow & { id: string; fingerprint: string }),
       issuedDocuments: of(groups.issuedDocuments, p.id).map((d) => ({
@@ -268,7 +288,7 @@ export async function readExportSnapshot(tx: TenantTx, scope: { projectId: strin
   // A tombstone names the row it erased; a project export keeps those of its own rows only.
   const exportedIds = new Set<string>([
     ...projectIds, ...decisionVersions.map((r) => r.id), ...evidence.map((r) => r.id), ...findings.map((r) => r.id),
-    ...findingEvents.map((r) => r.id), ...mitigationVersions.map((r) => r.id), ...acceptedRisks.map((r) => r.id),
+    ...findingEvents.map((r) => r.id), ...mitigationVersions.map((r) => r.id), ...acceptedRisks.map((r) => r.id), ...itemDecisions.map((r) => r.id),
     ...stageReviews.map((r) => r.id), ...seals.map((r) => r.id), ...issuedDocuments.map((r) => r.id), ...documentEvents.map((r) => r.id),
   ]);
 

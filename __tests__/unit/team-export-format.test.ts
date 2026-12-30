@@ -40,7 +40,8 @@ const TABLES: Array<{
   {
     model: 'Project', definition: 'project',
     added: ['metadata', 'decisionVersions', 'decisionEvidence', 'evidence', 'findings', 'findingEvents', 'findingLines', 'mitigationVersions',
-      'mitigationEvidence', 'acceptedRisks', 'stageReviews', 'seals', 'issuedDocuments', 'issuedDocumentSeals', 'documentEvents'],
+      'mitigationEvidence', 'acceptedRisks', 'stageReviews', 'seals', 'issuedDocuments', 'issuedDocumentSeals', 'documentEvents',
+      'itemDecisions', 'projectFacts', 'actionConfirmations', 'endNotices'],
     excluded: {
       orgId: 'the export is of one organisation, named once at the top',
       createdById: 'EXP.md Task 1 lists a project as id, name, description, archivedAt and createdAt',
@@ -57,6 +58,10 @@ const TABLES: Array<{
   { model: 'MitigationVersion', definition: 'mitigationVersion' },
   { model: 'MitigationEvidence', definition: 'mitigationEvidence' },
   { model: 'AcceptedRisk', definition: 'acceptedRisk' },
+  { model: 'ItemDecision', definition: 'itemDecision' },
+  { model: 'ProjectFact', definition: 'projectFact' },
+  { model: 'ActionConfirmation', definition: 'actionConfirmation' },
+  { model: 'EndNoticeLog', definition: 'endNotice' },
   { model: 'StageReview', definition: 'stageReview' },
   { model: 'Seal', definition: 'seal' },
   {

@@ -54,6 +54,36 @@ describe('makrai.team-export/4', () => {
     expect(own[0]!.partTextsSalt).toMatch(/^[0-9a-f]{32}$/);
     expect(versions.find((v) => v.questionId === 'Q-PP-01')).toMatchObject({ parts: null, partCodes: null, partTexts: null, partTextsErasedAt: null });
   });
+  it('FR-EXP-01: the open items come with everything that their states follow from', async () => {
+    await decide({}, { codes: { result: 'concern' }, texts: {} });
+    const [v] = await testDb.decisionVersion.findMany({ where: { projectId } });
+    const owner = { userId: fx.members.owner.userId, role: 'owner' as const };
+    const request = () => ({ requestId: randomUUID(), requestDigest: 'd' });
+    const at = { orgId: fx.org.id, projectId, stage: 'in-processing', questionId: 'Q-IP-04' };
+    await testDb.projectMetadata.create({ data: { orgId: fx.org.id, projectId, developmentStage: 'testing', dataCollectionStarted: true } });
+    const f = await testDb.finding.create({ data: { ...at, source: 'item', type: 'concern', riskArea: 'IP-02', raisedById: owner.userId, ...request() } });
+    const item = await testDb.findingLine.create({ data: { ...at, areaFindingId: f.id, decisionVersionId: v!.id, type: 'concern', kind: 'examination', number: 1 } });
+    const day = (d: string) => new Date(`${d}T00:00:00Z`);
+    const accepted = await testDb.itemDecision.create({ data: {
+      ...at, itemId: item.id, answerVersionId: v!.id, number: 1, kind: 'accepted', bearer: 'other_people', decidedOn: day('2026-12-01'), decidedByRole: 'supervisor', lastDay: day('2027-06-30'),
+      endsAt: new Date('2027-06-30T21:00:00Z'), texts: '{"reason":"Small."}', enteredById: owner.userId, enteredByRole: owner.role, ...request() } });
+    const m = await testDb.mitigationVersion.create({ data: {
+      orgId: fx.org.id, findingId: f.id, mitigationId: randomUUID(), versionNumber: 1, what: 'Ask', ownerUserId: owner.userId, dueDate: day('2026-12-20'), status: 'done', kind: 'action', closureNote: 'Asked.',
+      heldBy: 'The ethics committee', askedOn: day('2026-12-02'), enteredById: owner.userId, enteredByRole: owner.role, findingSeq: 1, ...request() } });
+    await testDb.actionConfirmation.create({ data: { orgId: fx.org.id, versionId: m.id, confirmedById: fx.members.reviewer.userId, confirmedByRole: 'reviewer', ...request() } });
+    await testDb.endNoticeLog.create({ data: { orgId: fx.org.id, projectId, lastDay: day('2027-06-30'), userId: owner.userId, attempt: 1, outcome: 'sent' } });
+    const json = await snapshot();
+    const validate = new Ajv({ allErrors: true }).compile(JSON.parse(readFileSync('docs/formats/team-export-4.json', 'utf8')));
+    expect(validate(json), JSON.stringify(validate.errors)).toBe(true);
+    const p = json.projects[0]!;
+    expect(p.findings).toMatchObject([{ source: 'item', type: 'concern', reportedOn: null }]);
+    expect(p.findingLines).toMatchObject([{ id: item.id, type: 'concern', kind: 'examination', number: 1, due: null }]);
+    expect(p.itemDecisions).toMatchObject([{ id: accepted.id, itemId: item.id, kind: 'accepted', decidedOn: '2026-12-01', lastDay: '2027-06-30', endsAt: '2027-06-30T21:00:00.000Z', texts: '{"reason":"Small."}' }]);
+    expect(p.projectFacts.map((x) => [x.fact, x.value])).toEqual([['data_collection_started', 'true'], ['development_stage', 'testing']]);
+    expect(p.mitigationVersions).toMatchObject([{ heldBy: 'The ethics committee', askedOn: '2026-12-02' }]);
+    expect(p.actionConfirmations).toMatchObject([{ versionId: m.id, confirmedById: fx.members.reviewer.userId }]);
+    expect(p.endNotices).toMatchObject([{ lastDay: '2027-06-30', outcome: 'sent' }]);
+  });
   it('erased texts carry the time of their erasure, so they are not taken for texts nobody wrote', async () => {
     await decide({}, { codes: { result: 'concern' }, texts: {} });
     const [v] = await testDb.decisionVersion.findMany({ where: { projectId } });

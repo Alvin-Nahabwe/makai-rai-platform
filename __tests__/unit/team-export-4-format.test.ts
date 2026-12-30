@@ -5,7 +5,7 @@ import { README_TEXT } from '@/lib/export/readme';
 
 /**
  * The team export's format version 4 (`makrai.team-export/4`, docs/formats/team-export-4.json): version 3 with the parts of an answer
- * on each decision version, three columns as stored and two derived fields, and nothing else changed. Version 3's file stays as it was
+ * on each decision version, and with the open items: columns of five tables, and four tables of their own. Version 3's file stays as it was
  * released, so an export taken before still validates against it.
  */
 type Schema = {
@@ -13,7 +13,15 @@ type Schema = {
   definitions: Record<string, { required: string[]; properties: Record<string, unknown> }>;
 };
 const read = (v: 3 | 4): Schema => JSON.parse(readFileSync(`docs/formats/team-export-${v}.json`, 'utf8')) as Schema;
-const ADDED = ['partCodes', 'partTexts', 'partTextsSalt', 'parts', 'partTextsErasedAt'];
+const ADDED: Record<string, string[]> = {
+  decisionVersion: ['partCodes', 'partTexts', 'partTextsSalt', 'parts', 'partTextsErasedAt', 'answerCode'],
+  finding: ['type', 'reportedBy', 'reportedBySalt', 'reportedHow', 'reportedHowSalt', 'reportedOn'],
+  findingLine: ['type', 'kind', 'ruleBehind', 'due', 'number'],
+  mitigationVersion: ['heldBy', 'heldBySalt', 'askedOn'],
+  projectMetadata: ['dataCollectionStarted'],
+  project: ['itemDecisions', 'projectFacts', 'actionConfirmations', 'endNotices'],
+};
+const TABLES = ['itemDecision', 'projectFact', 'actionConfirmation', 'endNotice'];
 
 describe('makrai.team-export/4', () => {
   it('the export and its README name version 4, and version 4\'s file names it', () => {
@@ -21,17 +29,24 @@ describe('makrai.team-export/4', () => {
     expect([read(4).title, read(4).properties.format.const]).toEqual([TEAM_EXPORT_FORMAT, TEAM_EXPORT_FORMAT]);
     expect(README_TEXT).toContain(`in the format ${TEAM_EXPORT_FORMAT}.`);
   });
-  it('version 4 is version 3 plus five required fields of a decision version, and nothing else', () => {
+  it('version 4 is version 3 plus these required fields, four tables and one source of a finding, and nothing else', () => {
     const [three, four] = [read(3), read(4)];
-    const dv = four.definitions.decisionVersion;
-    for (const f of ADDED) { expect(dv.required).toContain(f); expect(dv.properties).toHaveProperty(f); }
-    const rest = Object.fromEntries(Object.entries(dv.properties).filter(([k]) => !ADDED.includes(k)));
-    expect({ ...four.definitions, decisionVersion: { ...dv, required: dv.required.filter((r) => !ADDED.includes(r)), properties: rest } }).toEqual(three.definitions);
+    const without = Object.fromEntries(Object.entries(four.definitions).filter(([k]) => !TABLES.includes(k)).map(([k, d]) => {
+      const added = ADDED[k] ?? [];
+      for (const f of added) { expect(d.required, k).toContain(f); expect(d.properties, k).toHaveProperty(f); }
+      return [k, { ...d, required: d.required.filter((r) => !added.includes(r)), properties: Object.fromEntries(Object.entries(d.properties).filter(([p]) => !added.includes(p))) }];
+    }));
+    expect((four.definitions.finding.properties.source as { enum: string[] }).enum).toEqual(['shortfall', 'team', 'area', 'item']);
+    without.finding.properties.source = three.definitions.finding.properties.source;
+    expect(without).toEqual(three.definitions);
+    for (const t of TABLES) expect([...four.definitions[t].required].sort(), t).toEqual(Object.keys(four.definitions[t].properties).sort());
   });
   it('the description tells an empty part from one that was never asked, and says how an erased text is marked', () => {
     const { description } = read(4);
     expect(description).toContain('Version 4 adds');
     expect(description).toContain('A part that was asked and left empty is null; a part that was not asked is absent.');
     expect(description).toContain('partTextsErasedAt');
+    expect(description).toContain('What became of an item is not stored; the file gives the rows it follows from');
+    for (const t of ADDED.project) expect(README_TEXT).toContain(`(${t})`);
   });
 });
