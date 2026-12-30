@@ -867,6 +867,18 @@ async function reportOf(tx: TenantTx, f: { id: string; source: string }): Promis
   return { by: r.reportedBy, how: r.reportedHow, on: r.reportedOn === null ? null : day(r.reportedOn), erasedFields: gone };
 }
 
+/** Which of these findings somebody outside the team reported, a report whose texts were erased since included. */
+export async function reportedFromOutside(ctx: OrgContext, ids: readonly string[]): Promise<Set<string>> {
+  if (ids.length === 0) return new Set();
+  return withOrg(ctx, async (tx) => {
+    const [rows, erased] = await Promise.all([
+      tx.finding.findMany({ where: { id: { in: [...ids] }, OR: [{ reportedBy: { not: null } }, { reportedHow: { not: null } }, { reportedOn: { not: null } }] }, select: { id: true } }),
+      erasedFields(tx, 'findings', ids),
+    ]);
+    return new Set([...rows.map((r) => r.id), ...[...erased].filter(([, e]) => e.fields.some((x) => x === 'reportedBy' || x === 'reportedHow')).map(([id]) => id)]);
+  });
+}
+
 /** Every version of the mitigation, newest first, with change notes (5.2 "finding history (S-15)"); none for a mitigation of another project. */
 export async function mitigationHistory(
   ctx: OrgContext, projectId: string, mitigationId: string,

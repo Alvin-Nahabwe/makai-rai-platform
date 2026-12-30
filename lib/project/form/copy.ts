@@ -4,6 +4,8 @@
  */
 const CREATE = 'Create project';
 const SAVE = 'Save changes';
+const decisions = (n: number): string => `${n} ${n === 1 ? 'decision' : 'decisions'}`;
+const listed = (n: number): string => (n === 1 ? 'This question will be listed as open:' : 'These questions will be listed as open:');
 
 export const PROJECT_FORM_COPY = Object.freeze({
   /** The same address in both modes; "Back to {project}" needs a new target and is not built. */
@@ -69,6 +71,16 @@ export const PROJECT_FORM_COPY = Object.freeze({
   save: SAVE,
   creating: 'Creating...',
   saving: 'Saving...',
+  /** Under the development status and the data collection question, before the save: what the choice does to the list of open questions. */
+  preview: Object.freeze({
+    lead: 'If you save this:',
+    opens: (n: number): string => `${n} ${n === 1 ? 'question that waits' : 'questions that wait'} now will be listed as open.`,
+    waits: (n: number): string => `${n} ${n === 1 ? 'question that is' : 'questions that are'} open now will wait again.`,
+    back: (n: number): string => (n === 1 ? '1 decision will count again, and its question leaves the open ones.' : `${n} decisions will count again, and their questions leave the open ones.`),
+    /** Then the questions, one under the other. */
+    endInUse: (n: number): string => `${decisions(n)} will end, because the system is then in use. ${listed(n)}`,
+    endNoStage: (n: number): string => `${decisions(n)} will not count while the form gives no development stage. ${listed(n)}`,
+  }),
   /** The form's own check before it sends anything. */
   nameRequired: 'Enter a project name.',
   /** A start or end date that is incomplete or not in the calendar. */

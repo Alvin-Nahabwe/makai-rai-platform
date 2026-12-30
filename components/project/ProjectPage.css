@@ -329,6 +329,23 @@
   margin-block-start: var(--space-2);
 }
 
+.stage-line__due {
+  order: 4;
+  flex-basis: 100%;
+  margin-block-start: var(--space-2);
+}
+
+.stage-line__due ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stage-line__due li {
+  padding-block: var(--space-1);
+  overflow-wrap: anywhere;
+}
+
 .stage-line__not-applicable {
   font-size: var(--font-size-small);
   color: var(--color-ink-muted);

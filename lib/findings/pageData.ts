@@ -18,7 +18,7 @@ import { loadRecords } from '@/lib/data/findingRecords';
 import type { LineState } from '@/lib/data/oldFindings';
 import {
   acceptedRisksToLookAgain, decisionClosureOf, findingDetail, findingsById, findingLineStates, findingsToCloseByDecision, isShortfallClosure, listFindings,
-  mitigationHistory, mitigationOwnerCandidates,
+  mitigationHistory, mitigationOwnerCandidates, reportedFromOutside,
 } from '@/lib/data/findings';
 import { ownerCannotAct } from '@/lib/data/followup';
 import { contentRefById } from '@/lib/data/framework';
@@ -88,6 +88,8 @@ export interface FindingListItem {
   hasNoMitigation: boolean;
   /** An area finding, an earlier (shortfall) finding, a team finding, or a finding of open items. */
   kind: 'area' | 'earlier' | 'team' | 'item';
+  /** Somebody outside the team reported it. */
+  fromOutside?: true;
   /**
    * Where it shows: an area finding its own area (named from an older content version when `retired`); an earlier
    * finding the area of its question's primary area in running content; a team finding its risk area (`name` null when no
@@ -548,8 +550,9 @@ export async function loadFindingsPage(
   const byRecord = await closedByRecords(ctx, all.filter((f) => f.state === 'closed_mitigation'));
   const typed = usesTypedFindings(running);
   const done = typed ? await withWorkDone(ctx, all.filter((f) => f.source === 'item' && f.state === 'open').map((f) => f.id)) : new Set<string>();
-  const item = (f: FindingView) => itemOf(f, versions.get(raisedFrom.get(f.id) ?? ''), accepted.get(f.id) ?? null, closing.get(f.id), byRecord.has(f.id),
-    placement.get(f.id) as Placement, done.has(f.id));
+  const outside = typed ? await reportedFromOutside(ctx, all.filter((f) => f.source === 'team').map((f) => f.id)) : new Set<string>();
+  const item = (f: FindingView): FindingListItem => ({ ...itemOf(f, versions.get(raisedFrom.get(f.id) ?? ''), accepted.get(f.id) ?? null, closing.get(f.id), byRecord.has(f.id),
+    placement.get(f.id) as Placement, done.has(f.id)), ...(outside.has(f.id) && { fromOutside: true as const }) });
   const items = (fs: readonly FindingView[]) => fs.map(item);
 
   const stages: StageGroupData[] = STAGES.map((stage) => {

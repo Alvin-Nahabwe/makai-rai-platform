@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { requireIdentity } from '@/lib/auth/identity';
 import { requireOrgContextFor } from '@/lib/auth/context';
+import { formPreview } from '@/lib/data/formPreview';
 import { ForbiddenError, withOrg } from '@/lib/data/tenant';
 import { EditProjectView } from '@/components/project/EditProjectView';
 import type { ProjectFormValues } from '@/components/project/ProjectForm';
@@ -30,7 +31,7 @@ const load = cache(async (slug: string, id: string) => {
   }
   const project = await withOrg(ctx, (tx) => tx.project.findUnique({ where: { id }, include: { metadata: true } }));
   if (project === null) notFound();
-  return { project, userId: identity.userId };
+  return { project, preview: project.archivedAt === null ? await formPreview(ctx, id) : null, userId: identity.userId };
 });
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
@@ -45,7 +46,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
  */
 export default async function EditProjectPage({ params }: { params: Params }) {
   const { slug, id } = await params;
-  const { project, userId } = await load(slug, id);
+  const { project, preview, userId } = await load(slug, id);
   const m = project.metadata;
   const initial: ProjectFormValues = {
     name: project.name, description: project.description ?? '',
@@ -58,7 +59,7 @@ export default async function EditProjectPage({ params }: { params: Params }) {
   };
   return (
     <>
-      <EditProjectView data={{ orgSlug: slug, projectId: id, archived: project.archivedAt !== null, initial }} />
+      <EditProjectView data={{ orgSlug: slug, projectId: id, archived: project.archivedAt !== null, initial, ...(preview !== null && { preview }) }} />
       <RememberProject userId={userId} orgSlug={slug} projectId={project.id} />
     </>
   );

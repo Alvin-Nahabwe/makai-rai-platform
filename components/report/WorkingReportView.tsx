@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
 import { Definition, Term } from '@/components/ui/Definition';
 import { TermTip } from '@/components/ui/TermTip';
+import { DUE_COPY } from '@/lib/question/confirm/copy';
 import { MustHaveList } from '@/components/question/MustHaveList';
 import { stageTerm } from '@/components/question/StageMeaning';
 import { ReportDraftLine } from '@/components/report/ReportDraftLine';
@@ -138,12 +139,13 @@ export function Summary({ summary: s, base, headingId }: { summary: WorkingRepor
       {s.omittedAnswers > 0 ? <p className="report-note">{W.omitted(s.omittedAnswers)}</p> : null}
 
       <h3>{W.nextSteps}</h3>
-      {s.mustHaves.map(({ stage, questions }, at) => {
+      {s.mustHaves.map(({ stage, questions, others }, at) => {
         const name = stageName(stage);
-        const [before, after] = W.mustHaves(name).split(name);
+        const [before, after] = (others === undefined ? W.mustHaves(name) : DUE_COPY.mustHavesOf(name)).split(name);
         return (
           <MustHaveList key={stage} base={base} stage={stage} questions={questions} level={4} before={s.mustHaves.slice(0, at).flatMap((m) => m.questions.map((q) => q.text))}
-            heading={<>{before}<Term of={stageTerm(stage)}>{name}</Term>{after}</>} headingTip={tip(stageTerm(stage))} />
+            heading={<>{before}<Term of={stageTerm(stage)}>{name}</Term>{after}</>} headingTip={tip(stageTerm(stage))}
+            others={others} othersLabel={DUE_COPY.othersOf(others?.length ?? 0, questions.length > 0, name)} />
         );
       })}
       {s.nextSteps.length === 0 ? (s.mustHaves.length === 0 ? <p><Term of={TERM_FINDING}>{W.nothingOpen}</Term>{tip(TERM_FINDING)}</p> : null) : s.controlsShown ? null : <ControlsLater />}

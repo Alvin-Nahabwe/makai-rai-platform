@@ -1,7 +1,9 @@
 import { parseFindingSource } from '@/lib/findings/source';
 import { withOrg, type OrgContext, type TenantTx, type FollowUpSourceRows } from '@/lib/data/tenant';
-import { readItemInputs } from '@/lib/data/items';
-import { readOldFacts } from '@/lib/data/oldFindings';
+import { runningContent } from '@/lib/content/loader';
+import { usesTypedFindings } from '@/lib/content/typedFindings';
+import { itemsWithStates, readItemInputs } from '@/lib/data/items';
+import { linesOfProjects, readOldFacts, type LineState } from '@/lib/data/oldFindings';
 import { identityDb } from '@/lib/data/identity';
 import { userRefs } from '@/lib/data/views';
 import { eatDate } from '@/lib/followup/overdue';
@@ -116,7 +118,7 @@ export async function ownerCannotAct(ctx: OrgContext, projectId: string, o: Foll
 /** S-08 and S-11: findings of the stage whose state is open, and the stage's overdue mitigations. */
 export async function stageFollowUpCounts(
   ctx: OrgContext, projectId: string, stage: Stage, today: CalendarDate, o: FollowUpOptions = {},
-): Promise<{ openFindings: number; overdueMitigations: number }> {
+): Promise<StageFollowUpCounts[Stage]> {
   const all = await projectFollowUpCounts(ctx, projectId, today, o);
   // A stage outside STAGES has no entry (an own property only, so 'constructor' is not one); every caller passes a
   // checked Stage, so one that does not is a defect.
@@ -124,15 +126,32 @@ export async function stageFollowUpCounts(
   return all[stage];
 }
 
-/** Findings whose state is open, and overdue mitigations, of each stage. */
-export type StageFollowUpCounts = Record<Stage, { openFindings: number; overdueMitigations: number }>;
+/** Findings whose state is open, the questions they are about (once findings have types), and overdue mitigations, of each stage. */
+export type StageFollowUpCounts = Record<Stage, { openFindings: number; openQuestions?: number; overdueMitigations: number }>;
 
-/** Findings whose state is open, and overdue mitigations, by stage, from the project's follow-up rows. */
-function countsOf(rows: FollowUpSourceRows, today: CalendarDate): StageFollowUpCounts {
+/**
+ * The questions that are still open on each of the findings `ids`: of open items those whose item is open, of an older finding those that
+ * are short and have not moved to a newer one. A finding raised by hand is about none.
+ */
+async function openQuestionsOf(tx: TenantTx, rows: FollowUpSourceRows, ids: readonly string[]): Promise<Map<string, string[]>> {
+  const items = rows.items === undefined ? [] : itemsWithStates(rows.items, new Date(rows.items.readAt)).filter((i) => i.state.state === 'open');
+  const older = rows.findings.filter((f) => ids.includes(f.id) && (f.source === 'area' || f.source === 'shortfall')).map((f) => f.id);
+  const named = older.length === 0 ? [] : await tx.finding.findMany({ where: { id: { in: older } }, select: { id: true, projectId: true, source: true, questionId: true, decisionVersionId: true } });
+  const lines = named.length === 0 ? new Map() : await linesOfProjects(tx, named.map((f) => ({ ...f, source: parseFindingSource(f.source) })));
+  const out = new Map([...Map.groupBy(items, (i) => i.findingId)].map(([id, xs]) => [id, xs.map((i) => i.questionId)]));
+  for (const id of older) out.set(id, (lines.get(id) as LineState[]).filter((l) => l.status === 'short').map((l) => l.questionId));
+  return out;
+}
+
+/** The counts of `StageFollowUpCounts` by stage, from the project's follow-up rows. */
+async function countsOf(tx: TenantTx, rows: FollowUpSourceRows, today: CalendarDate): Promise<StageFollowUpCounts> {
   const states = findingStates(rows);
+  const open = rows.findings.filter((f) => states.get(f.id) === 'open');
+  const questions = usesTypedFindings(runningContent()) ? await openQuestionsOf(tx, rows, open.map((f) => f.id)) : null;
   const overdue = selectOpenMitigations(rows, () => true, today).filter((m) => m.overdue);
   return Object.fromEntries(STAGES.map((stage) => [stage, {
-    openFindings: rows.findings.filter((f) => f.stage === stage && states.get(f.id) === 'open').length,
+    openFindings: open.filter((f) => f.stage === stage).length,
+    ...(questions !== null && { openQuestions: new Set(open.filter((f) => f.stage === stage).flatMap((f) => questions.get(f.id) ?? [])).size }),
     overdueMitigations: overdue.filter((m) => m.stage === stage).length,
   }])) as StageFollowUpCounts;
 }
@@ -141,7 +160,7 @@ function countsOf(rows: FollowUpSourceRows, today: CalendarDate): StageFollowUpC
 export async function projectFollowUpCounts(
   ctx: OrgContext, projectId: string, today: CalendarDate, o: FollowUpOptions = {},
 ): Promise<StageFollowUpCounts> {
-  return withOrg(ctx, async (tx) => countsOf(withArchivedKept(await loadFollowUpSourceRows(tx, { projectId }), o), today));
+  return withOrg(ctx, async (tx) => countsOf(tx, withArchivedKept(await loadFollowUpSourceRows(tx, { projectId }), o), today));
 }
 
 /**
@@ -153,6 +172,6 @@ export async function projectFollowUp(
 ): Promise<{ open: Record<Stage, FollowUpItem[]>; counts: StageFollowUpCounts }> {
   return withOrg(ctx, async (tx) => {
     const rows = withArchivedKept(await loadFollowUpSourceRows(tx, { projectId }), o);
-    return { open: byStageOf(await itemsOf(tx, rows, today)), counts: countsOf(rows, today) };
+    return { open: byStageOf(await itemsOf(tx, rows, today)), counts: await countsOf(tx, rows, today) };
   });
 }

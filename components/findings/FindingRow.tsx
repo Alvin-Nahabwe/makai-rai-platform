@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
 import { CloseByDecisionButton } from '@/components/findings/CloseByDecisionButton';
 import { ListLink } from '@/components/ui/ListLink';
+import { REPORT_CARD_COPY } from '@/lib/findings/report/copy';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import type { FindingListItem, FindingsPageData } from '@/lib/findings/pageData';
 
@@ -34,6 +35,7 @@ export function FindingItem({ d, f }: { d: FindingsPageData; f: FindingListItem 
       {earlier && f.coverage === 'none_covered' ? <p className="finding-line__note">{FINDINGS_COPY.areas.noControlCovers}</p> : null}
       <p className="finding-row__meta">
         {f.sourceLabel}{FINDINGS_COPY.separator}<bdi className="status-label">{f.stateLabel}</bdi>
+        {f.fromOutside === true ? <>{FINDINGS_COPY.separator}{REPORT_CARD_COPY.onRow}</> : null}
         {teamDetail === 'overdue' ? <>{FINDINGS_COPY.separator}<span className="finding-overdue">{FINDINGS_COPY.labels.overdue}</span></> : null}
         {teamDetail === 'none' ? <>{FINDINGS_COPY.separator}{FINDINGS_COPY.areas.teamNoMitigation}</> : null}
       </p>

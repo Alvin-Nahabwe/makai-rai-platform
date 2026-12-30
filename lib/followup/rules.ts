@@ -15,7 +15,7 @@ import type { CalendarDate, FindingState, ReminderKind, Stage } from '@/types/re
 export type FollowUpCore = {
   mitigationId: string; versionId: string; findingId: string; projectId: string; stage: Stage;
   ownerUserId: string; dueDate: CalendarDate; status: 'planned' | 'in_progress';
-  overdue: boolean; ownerCanAct: boolean;
+  overdue: boolean; ownerCanAct: boolean; stands?: 'nothing_open' | 'moved'; movedTo?: string;
 };
 
 /** FR-FUP-05: true only for a role that may write mitigations on an active account. */
@@ -65,6 +65,14 @@ export function findingStates(rows: FollowUpSourceRows): Map<string, FindingStat
   }));
 }
 
+/** What a list says of planned work whose finding is over, and the newer finding where there is one alone. */
+function standsOf(findingId: string, state: FindingState, rows: FollowUpSourceRows): Pick<FollowUpCore, 'stands' | 'movedTo'> {
+  if (state === 'settled' || state === 'ended' || state === 'answer_withdrawn') return { stands: 'nothing_open' };
+  if (state !== 'moved') return {};
+  const to = [...new Set((rows.old?.get(findingId)?.movedTo ?? []).map((x) => x.findingId))];
+  return { stands: 'moved', ...(to.length === 1 && { movedTo: to[0] }) };
+}
+
 /**
  * Current mitigation versions that are planned or in progress, whose finding is `stillFollowed` and whose
  * project is not archived; overdue first, then due date, then mitigation id (FR-FUP-01).
@@ -85,7 +93,7 @@ export function selectOpenMitigations(
     out.push({
       mitigationId: m.mitigationId, versionId: m.versionId, findingId: m.findingId, projectId: finding.projectId,
       stage: finding.stage, ownerUserId: m.ownerUserId, dueDate: m.dueDate, status: m.status,
-      overdue: isOverdue(m, state, today), ownerCanAct: actable(m.ownerUserId),
+      overdue: isOverdue(m, state, today), ownerCanAct: actable(m.ownerUserId), ...standsOf(m.findingId, state, rows),
     });
   }
   return out.sort(compareFollowUp);

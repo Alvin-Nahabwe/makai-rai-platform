@@ -7,6 +7,8 @@ import { ItemPlate } from '@/components/ui/ItemPlate';
 import { RouteTally, type DefinedTallyKind } from '@/components/ui/RouteRow';
 import { Definition, Term } from '@/components/ui/Definition';
 import { TermTip } from '@/components/ui/TermTip';
+import { DUE_COPY } from '@/lib/question/confirm/copy';
+import { AboutQuestions, OverNote } from '@/components/followup/CountNotes';
 import { STATUS_WORD } from '@/components/followup/StageFollowUp';
 import { DeviceDateTime } from '@/components/review/DeviceTime';
 import { plural } from '@/components/project/StageColumn';
@@ -53,6 +55,8 @@ export type StageLineProps = {
   canRecord: boolean;
   /** The question Home names as the next step (loadContinueTarget), when it is in this stage; the next link points at it instead of the first open question. */
   continueId?: string | null;
+  /** The stage's unanswered questions that are due although the project has not reached it. */
+  dueAhead?: readonly string[];
 };
 
 /**
@@ -136,6 +140,7 @@ function StillOpen(p: StageLineProps): ReactElement {
             <li>
               {used(findingFirst, TERM_FINDING, <ListLink href={`${p.base}/findings?stage=${p.stage}`}>{plural(c.openFindings, C.openFinding, C.openFindings)}</ListLink>)}
               {c.openFindingsWithoutMitigation > 0 ? used(m === 'bracket', TERM_MITIGATION, C.withoutMitigation(c.openFindingsWithoutMitigation)) : null}
+              <AboutQuestions counts={c} />
               {defined(findingFirst, TERM_FINDING)}
               {defined(m === 'bracket', TERM_MITIGATION)}
             </li>
@@ -184,6 +189,7 @@ function Plates({ items, base }: { items: readonly FollowUpItem[]; base: string 
                   {i.overdue ? <span className="followup-overdue">{P.wasDue(formatDay(i.dueDate))}</span> : <span>{F.due(formatDay(i.dueDate))}</span>}
                 </span>
                 {i.ownerCanAct ? null : <span className="stage-line__plate-note">{F.cannotAct(i.owner.name)}{' '}{F.reassign}</span>}
+                {i.stands === undefined ? null : <span className="stage-line__plate-note"><OverNote item={i} base={base} /></span>}
               </>
             )}
           />
@@ -295,6 +301,7 @@ function Progress(p: StageLineProps): ReactElement | null {
   return (
     <>
       {p.applies ? null : <p className="stage-line__not-applicable">{P.overview.doesNotApply}</p>}
+      <DueAhead {...p} />
       {hidden ? null : (
         <div className="stage-line__progress" data-stage-bar="">
           <p className="stage-line__progress-words" id={wordsId}>{name}</p>
@@ -309,6 +316,18 @@ function Progress(p: StageLineProps): ReactElement | null {
         </p>
       ) : null}
     </>
+  );
+}
+
+/** In a stage that the project has not reached: its questions that should have an answer already, each a link. */
+function DueAhead({ dueAhead = [], route }: StageLineProps): ReactElement | null {
+  const questions = route.noDecision.filter((q) => dueAhead.includes(q.id));
+  if (questions.length === 0) return null;
+  return (
+    <div className="stage-line__due">
+      <p>{DUE_COPY.ahead}</p>
+      <ul role="list">{questions.map((q) => <li key={q.id}><ListLink href={q.href}>{q.text}</ListLink></li>)}</ul>
+    </div>
   );
 }
 

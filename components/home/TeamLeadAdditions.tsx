@@ -8,6 +8,7 @@ import type { DecisionToCheck } from '@/lib/findings/decisionEnds';
 import { checkWords } from '@/lib/findings/itemWords';
 import { findingName } from '@/lib/findings/findingName';
 import { findingsHref } from '@/lib/shell/nav';
+import { isOver, OverNote } from '@/components/followup/CountNotes';
 import { ListLink } from '@/components/ui/ListLink';
 import type { FirstUses } from '@/components/home/firstUse';
 import { LEAD_CAP } from '@/components/home/limits';
@@ -43,6 +44,7 @@ function OverdueRow({ base, item }: { base: HomeBase; item: FollowUpItem }): Rea
         <bdi title={words}>{words}</bdi>
       </ListLink>
       <MetaLine parts={[<span key="who">{who}</span>, <OverdueDue key="due" day={formatDay(item.dueDate)} />, project === null ? null : <bdi>{project}</bdi>]} />
+      {isOver(item) ? <p className="home-plate__meta"><OverNote item={item} base={`/orgs/${base.orgSlug}/projects/${item.projectId}`} /></p> : null}
     </li>
   );
 }

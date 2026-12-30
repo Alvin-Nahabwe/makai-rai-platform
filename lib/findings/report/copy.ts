@@ -19,6 +19,8 @@ export const REPORT_FORM_COPY = Object.freeze({
 
 /** What the page of the finding says. */
 export const REPORT_CARD_COPY = Object.freeze({
+  /** On its row of the findings list. */
+  onRow: 'Reported from outside the team',
   by: 'Reported from outside the team by:',
   byErased: 'somebody whose role was erased',
   how: 'How it reached the team:',

@@ -121,6 +121,7 @@ export function StageQuestionList(p: StageQuestionListProps): ReactElement {
       !column && r.declaredDate !== null ? formatDeclaredDate(r.declaredDate) : null,
       !column && r.inPlace !== null ? L.row.inPlace(r.inPlace.n, r.inPlace.of) : null,
       r.resultOpen === true ? L.row.resultOpen : null,
+      r.note ?? null,
       r.openFindings > 0 ? L.row.openFindings(r.openFindings) : null,
       r.changedSinceSeal ? L.row.changedSinceSeal(p.sealNumber) : null,
       r.questionChanged === true ? L.row.questionChanged : null,

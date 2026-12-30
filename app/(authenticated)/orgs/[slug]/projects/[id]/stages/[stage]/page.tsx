@@ -14,6 +14,7 @@ import { sealStepTexts } from '@/lib/review/sealStep';
 import { StageQuestionListWithSaveAll } from '@/components/decision/StageQuestionListWithSaveAll';
 import { StageMeaning, stageTerm } from '@/components/question/StageMeaning';
 import { StageTally } from '@/components/question/StageTally';
+import { AboutQuestions, CountingNote } from '@/components/followup/CountNotes';
 import { MustHaveList } from '@/components/question/MustHaveList';
 import { routeTermTips } from '@/components/question/termTips';
 import { Breadcrumb } from '@/components/ui/Breadcrumb';
@@ -22,6 +23,7 @@ import { Term } from '@/components/ui/Definition';
 import { ShowMoreLink } from '@/components/ui/ShowMoreLink';
 import { QUESTION_COPY } from '@/lib/question/copy';
 import { STAGE_LIST_COPY } from '@/lib/question/list/copy';
+import { DUE_COPY } from '@/lib/question/confirm/copy';
 import { STAGE_END_COPY } from '@/lib/question/end/copy';
 import { ListLink } from '@/components/ui/ListLink';
 import { PROJECT_COPY } from '@/lib/project/copy';
@@ -102,7 +104,7 @@ export function StageWorkspace({ data, show, shown }: { data: StagePageData; sho
   const page = pageOf(data.rows, shown, LIST_PAGE_SIZE);
   const { openFindings, overdueMitigations } = data.followUp;
   const F = PROJECT_COPY.followUpCounts;
-  const { mustHaves } = data;
+  const { mustHaves, alsoDue } = data;
   // The page's words ahead of the must-have list and the rows, in reading order: a term they use is not first used below them.
   const ahead = [
     STAGE_TITLE[data.stage], QUESTION_COPY.stage.topics(moduleGroups(data.rows).map((g) => g.moduleTitle)), ...sealStepTexts(data.sealStep),
@@ -128,7 +130,7 @@ export function StageWorkspace({ data, show, shown }: { data: StagePageData; sho
       {/* The follow-up counts as links, each only above zero: the findings list and the stage's follow-up. */}
       {openFindings > 0 || overdueMitigations > 0 ? (
         <p className="stage-route__followup">
-          {openFindings > 0 ? <ListLink href={`${base}/findings`}>{`${openFindings} ${openFindings === 1 ? F.openFinding : F.openFindings}`}</ListLink> : null}
+          {openFindings > 0 ? <span><ListLink href={`${base}/findings`}>{`${openFindings} ${openFindings === 1 ? F.openFinding : F.openFindings}`}</ListLink><AboutQuestions counts={data.followUp} /></span> : null}
           {/* The gap shows the two apart; in text (copied, or read without styles) they are a list, as they were before. */}
           {openFindings > 0 && overdueMitigations > 0 ? <span className="visually-hidden">, </span> : null}
           {overdueMitigations > 0 ? (
@@ -140,6 +142,7 @@ export function StageWorkspace({ data, show, shown }: { data: StagePageData; sho
           ) : null}
         </p>
       ) : null}
+      <CountingNote counts={[data.followUp]} />
       {data.nothingRecorded
         ? <p>{QUESTION_COPY.stage.nothingRecorded}</p>
         : null}
@@ -151,7 +154,8 @@ export function StageWorkspace({ data, show, shown }: { data: StagePageData; sho
         </div>
       ) : null}
       {/* The must-have questions with no decision, ahead of the questions; nothing when there are none. */}
-      <MustHaveList base={base} stage={data.stage} questions={mustHaves} heading={STAGE_END_COPY.mustHaves} level={2} before={ahead} />
+      <MustHaveList base={base} stage={data.stage} questions={mustHaves} heading={alsoDue === undefined ? STAGE_END_COPY.mustHaves : DUE_COPY.mustHaves} level={2} before={ahead}
+        others={alsoDue} othersLabel={DUE_COPY.others(alsoDue?.length ?? 0, mustHaves.length > 0)} />
       <StageQuestionListWithSaveAll
         orgSlug={data.orgSlug} orgId={data.orgId} projectId={data.projectId} stage={data.stage} viewerId={data.viewerId} contentSemver={data.contentSemver}
         rows={page.items} show={show} counts={counts} filters={filters}

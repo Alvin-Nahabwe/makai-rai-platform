@@ -13,6 +13,9 @@ import type { ProjectRoutes } from '@/lib/project/routes';
 import { ButtonLink } from '@/components/ui/Button';
 import type { ContinueTarget } from '@/lib/home/types';
 import { PROJECT_COPY } from '@/lib/project/copy';
+import { ListLink } from '@/components/ui/ListLink';
+import { DUE_COPY } from '@/lib/question/confirm/copy';
+import { CountingNote } from '@/components/followup/CountNotes';
 import { PersonalDataDiffers } from '@/components/project/PersonalDataDiffers';
 import { runningContent } from '@/lib/content/loader';
 import { gateQuestionId } from '@/lib/project/applicability';
@@ -76,6 +79,9 @@ export function ProjectPage({ data, routes, continueTo, children }: {
               {project.descriptiveLine !== '' ? <p className="project-page__facts">{project.descriptiveLine}</p> : null}
               <p className="project-page__order"><span className="project-page__glyph" aria-hidden="true" />{P.overview.anyOrder}</p>
             </div>
+            {data.noStage !== true ? null : (
+              <p>{DUE_COPY.noStage}{can.update ? <>{' '}<ListLink href={`${base}/edit`}>{DUE_COPY.chooseStage}</ListLink></> : null}</p>
+            )}
             {data.personalDataDiffers ? <DiffersFromTheQuestion base={base} /> : null}
           </>
         )}
@@ -100,11 +106,12 @@ export function ProjectPage({ data, routes, continueTo, children }: {
             <StageLine
               key={s} stage={s} base={base} counts={data.counts[s]} route={routes[s]} followUp={data.followUp[s]} reviews={data.reviews[s]}
               canOpenReview={can.openReview} uses={uses} applies={data.applies?.[s] ?? true} canRecord={data.canRecord ?? true}
-              continueId={continueTo?.stage === s ? continueTo.questionId : null}
+              continueId={continueTo?.stage === s ? continueTo.questionId : null} dueAhead={data.dueAhead?.[s]}
             />
           ))}
         </div>
       </div>
+      <CountingNote counts={STAGES.map((s) => data.counts[s])} />
       <p className="project-page__share">
         {share}
         {shareSeal ? <TermTip of={TERM_SEAL} label={P.whatMeans(TERM_SEAL.term)} /> : null}

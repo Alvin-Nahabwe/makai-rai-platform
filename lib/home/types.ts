@@ -34,7 +34,7 @@ export type ChangeGroup = { day: CalendarDate; latestAt: UtcInstant; who: UserRe
  * `nextOpen` is the stage's first question with no decision, in question order, for the stage plate's "Next:" line;
  * `null` when none is open.
  */
-export type StageOpen = { stage: Stage; noDecision: number; openFindings: number; overdueMitigations: number;
+export type StageOpen = { stage: Stage; noDecision: number; openFindings: number; openQuestions?: number; overdueMitigations: number;
   stops: RouteStop[]; tally: Tally;
   nextOpen: { questionId: string; questionText: string; position: { n: number; of: number } } | null };
 

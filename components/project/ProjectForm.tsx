@@ -15,6 +15,7 @@ import { FieldError, FieldLabel } from '@/components/ui/TextInput';
 import { requestIdFor, sendWrite, type RetryState } from '@/lib/client/retrySafeWrite';
 import { DATASET_SIZE_WORDS, LIFECYCLE_STAGE_WORDS, PERSONAL_DATA_WORDS } from '@/lib/project/labels';
 import { PROJECT_FORM_COPY } from '@/lib/project/form/copy';
+import { previewKey, type FormPreview } from '@/lib/project/form/preview';
 import { PROJECT_WRITE_COPY } from '@/lib/project/write/copy';
 import { datePartsOf, parseDateParts } from '@/lib/ui/dateParts';
 import { signInAgainHref } from '@/lib/auth/idle';
@@ -31,7 +32,7 @@ const C = PROJECT_FORM_COPY;
 export type ProjectFormValues = { name: string; description: string } &
   Partial<Record<(typeof PROJECT_METADATA_FIELDS)[number], string | boolean | number | null>>;
 
-type Mode = { mode: 'create' } | { mode: 'edit'; projectId: string; initial: ProjectFormValues };
+type Mode = { mode: 'create' } | { mode: 'edit'; projectId: string; initial: ProjectFormValues; preview?: FormPreview };
 
 /** Every text-like field of the form, as strings. */
 const TEXT_FIELDS = [
@@ -127,6 +128,23 @@ function SelectBox({ children }: { children: ReactNode }): ReactElement {
     <div className="ui-select__wrap">
       {children}
       <span className="ui-select__icon"><Icon name="chevron-down" size={20} /></span>
+    </div>
+  );
+}
+
+/** What the two choices do to the list of open questions, before the save. The region is there from the start, so that a change is announced. */
+function Preview({ preview, stage, started }: { preview: FormPreview; stage: string; started: string }): ReactElement {
+  const e = preview[previewKey(stage, started)];
+  const W = C.preview;
+  const n = e?.ends.length ?? 0;
+  const lines = e === undefined ? [] : [
+    ...(e.opens > 0 ? [W.opens(e.opens)] : []), ...(e.waits > 0 ? [W.waits(e.waits)] : []), ...(e.back > 0 ? [W.back(e.back)] : []),
+    ...(n > 0 ? [stage === '' ? W.endNoStage(n) : W.endInUse(n)] : []),
+  ];
+  return (
+    <div role="status" className="project-form__preview" data-testid="form-preview">
+      {lines.length === 0 ? null : <p>{[W.lead, ...lines].join(' ')}</p>}
+      {n === 0 ? null : <ul>{e.ends.map((q) => <li key={q}>{q}</li>)}</ul>}
     </div>
   );
 }
@@ -319,6 +337,8 @@ export default function NewProjectForm(p: Mode) {
               {select('developmentStage', L.developmentStage, LIFECYCLE_STAGE_WORDS)}
               {select('dataCollectionStarted', L.dataCollectionStarted, PERSONAL_DATA_WORDS)}
             </div>
+
+            {p.mode === 'edit' && p.preview !== undefined ? <Preview preview={p.preview} stage={form.developmentStage} started={form.dataCollectionStarted} /> : null}
 
             <div className="form-row">
               {text('fundingSource', L.fundingSource)}

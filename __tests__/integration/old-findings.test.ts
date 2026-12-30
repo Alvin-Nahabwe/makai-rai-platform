@@ -14,6 +14,7 @@ import { openMitigationsByStage } from '@/lib/data/followup';
 import { raiseTeamFinding } from '@/lib/data/teamFindings';
 import { ForbiddenError, NotFoundError, systemContext, withOrg } from '@/lib/data/tenant';
 import { DECISION_FIELDS_COPY as M } from '@/lib/findings/decisionCopy';
+import { myMitigations } from '@/lib/data/followup';
 import { findingStates } from '@/lib/followup/rules';
 import { loadQuestionOpenWork } from '@/lib/question/openWork';
 import { loadStagePage } from '@/lib/question/stagePage';
@@ -227,6 +228,33 @@ describe('an answer to a question that an older finding is about', () => {
     await answer(fx, p.id, GENERAL, { status: 'partly' });
     expect(await linesOf(p.id, f.id)).toEqual({ [EXAMINATION]: 'moved', [EXAMINATION_2]: 'in_place', [GENERAL]: 'moved' });
     expect(await stateOf(p.id, f.id)).toBe('moved');
+  });
+
+  it('keeps the planned work of a finding whose questions have all moved in the lists, with the newer finding where there is one', async () => {
+    const p = await addProject(fx);
+    const mine = () => myMitigations(ctxFor(fx, 'owner'), fx.members.owner.userId, '2026-12-30');
+    await before(p.id, { [EXAMINATION]: 'not_yet', [GENERAL]: 'not_yet' });
+    const f = await old(p.id);
+    const w = work('planned');
+    await addMitigation(ctxFor(fx, 'owner'), actor('owner'), { ...w, projectId: p.id, findingId: f.id } as never, digested(w));
+    expect((await mine())[0].stands).toBeUndefined();
+    await release();
+    await answer(fx, p.id, EXAMINATION, { status: 'not_yet' });
+    expect((await mine())[0].stands).toBeUndefined();
+    await answer(fx, p.id, GENERAL, { status: 'not_yet' });
+    // Its questions stand on two findings now, so its own page says where each went.
+    expect((await mine())[0]).toMatchObject({ findingId: f.id, stands: 'moved' });
+    expect((await mine())[0].movedTo).toBeUndefined();
+    const q = await addProject(fx);
+    await publishFixtureContent('0.0.3-fixture');
+    await before(q.id, { [EXAMINATION]: 'not_yet' });
+    const g = await old(q.id);
+    const x = work('planned');
+    await addMitigation(ctxFor(fx, 'owner'), actor('owner'), { ...x, projectId: q.id, findingId: g.id } as never, digested(x));
+    await release();
+    await answer(fx, q.id, EXAMINATION, { status: 'not_yet' });
+    const to = await testDb.finding.findFirstOrThrow({ where: { projectId: q.id, source: 'item' } });
+    expect((await mine()).find((i) => i.projectId === q.id)).toMatchObject({ stands: 'moved', movedTo: to.id });
   });
 
   it('names the finding that the question moved to, the latest where it moved on', async () => {

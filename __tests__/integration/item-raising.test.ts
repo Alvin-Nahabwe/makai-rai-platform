@@ -58,7 +58,7 @@ describe('where an item stands', () => {
     await answer(fx, p.id, 'Q-PP-13', { status: 'not_yet' });
     await answer(fx, p.id, 'Q-PO-22', { status: 'partly' });
     const rows = await testDb.findingLine.findMany({ where: { projectId: p.id }, orderBy: { questionId: 'asc' } });
-    expect(rows.map((l) => [l.questionId, l.kind, l.ruleBehind, l.due])).toEqual([['Q-PO-22', 'rule', 'no_exception', 'in_use'], ['Q-PP-13', 'rule', 'exception', 'before_data']]);
+    expect(rows.map((l) => [l.questionId, l.kind, l.ruleBehind, l.due])).toEqual([['Q-PO-22', 'rule', 'no_exception', 'before_data'], ['Q-PP-13', 'rule', 'exception', 'before_data']]);
   });
 
   it('raises nothing from a record, and nothing of the old kinds from any answer', async () => {

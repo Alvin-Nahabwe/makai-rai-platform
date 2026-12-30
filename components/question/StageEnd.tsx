@@ -12,6 +12,8 @@ import { ArchivedBanner } from '@/components/project/ArchivedBanner';
 import type { StatusMarkKind } from '@/components/ui/types';
 import { draftLine, WORKING_REPORT_PAGE } from '@/lib/documents/copy';
 import { endItems } from '@/lib/question/stageEnd';
+import { CONFIRM_COPY, DUE_COPY } from '@/lib/question/confirm/copy';
+import type { ToConfirm } from '@/lib/question/confirm/toConfirm';
 import { STAGE_END_COPY } from '@/lib/question/end/copy';
 import { STAGE_TITLE, type StageRow } from '@/lib/question/stageList';
 import { nextStageThatApplies } from '@/lib/project/applicability';
@@ -53,6 +55,8 @@ export type StageEndProps = {
   /** Whether the running content holds the question in the stage; an item on one it does not hold is text, as its page would be not-found. */
   hasQuestion: (stage: Stage, questionId: string) => boolean;
   sealStep: SealStepState;
+  /** The stage's answers that the record does not back yet. */
+  toConfirm?: readonly ToConfirm[];
   /** The "saved" line a clean Save leaves when it led here: above the heading, and it takes focus. */
   arrival?: ReactNode;
 };
@@ -62,16 +66,18 @@ export type StageEndProps = {
  * question of a stage lands here, and the stage page and the last question link back to it. It says where the project stands,
  * in this order: the draft line (so a screenshot never reads as sealed), the stage's tally in words, its must-have questions with
  * no decision, and the first three of this stage's open items under page 1's risk-area groups (with controls only when page 1 shows
- * them). When there is neither, it says that nothing is open, or that the stage does not apply to the project yet. Then come the
+ * them), the others that should be answered by now in a fold. When there is none, it says that nothing is open, or that the stage does not apply to the project yet. Then come the
  * primary action "Open the working report", the next stage and the seal step for the viewer's role. A role that cannot record sees "View" for the
- * next stage, so no control is offered that the role cannot use. It reads only; nothing here writes.
+ * next stage, so no control is offered that the role cannot use. The answers that the record does not back yet stand before the actions. It reads only; nothing here writes.
  */
 export function StageEnd(p: StageEndProps): ReactElement {
   const base = `/orgs/${p.orgSlug}/projects/${p.projectId}`;
   const stageAt = `${base}/stages/${p.stage}`;
   const next = nextStageThatApplies(p.applies, p.stage);
   const { groups, more } = endItems(p.summary, p.stage);
-  const mustHaves = p.summary.mustHaves.filter((m) => m.stage === p.stage).flatMap((m) => m.questions);
+  const own = p.summary.mustHaves.find((m) => m.stage === p.stage);
+  const [mustHaves, others] = [own?.questions ?? [], own?.others ?? []];
+  const due = p.toConfirm !== undefined;
   const nextLink = next === null ? null : marked(p.canWrite ? E.start(STAGE_TITLE[next]) : E.view(STAGE_TITLE[next]), STAGE_TITLE[next], stageTerm(next));
   // First uses on this screen, in reading order, each defined beside it: a risk area at the first heading of items that have none,
   // a control at the first line that no control covers an item or the first "Suggested controls", whichever comes first, and the
@@ -111,8 +117,9 @@ export function StageEnd(p: StageEndProps): ReactElement {
 
       <section className="stage-end__open" aria-labelledby="stage-end-open">
         <h2 id="stage-end-open">{E.openHeading}</h2>
-        <MustHaveList base={base} stage={p.stage} questions={mustHaves} heading={E.mustHaves} level={3} before={[]} />
-        {groups.length === 0 && mustHaves.length === 0 ? (p.applies.has(p.stage)
+        <MustHaveList base={base} stage={p.stage} questions={mustHaves} heading={due ? DUE_COPY.mustHaves : E.mustHaves} level={3} before={[]}
+          others={others} othersLabel={DUE_COPY.others(others.length, mustHaves.length > 0)} />
+        {groups.length === 0 && mustHaves.length + others.length === 0 ? (p.applies.has(p.stage)
           // With nothing to list, this sentence is the screen's first "finding".
           ? <p><Term of={TERM_FINDING}>{E.nothingOpen}</Term>{' '}{tip(TERM_FINDING)}</p>
           : <p>{PROJECT_COPY.overview.doesNotApply}</p>) : null}
@@ -142,6 +149,21 @@ export function StageEnd(p: StageEndProps): ReactElement {
         ))}
         {reportInMore ? <p className="stage-end__more"><Term of={TERM_WORKING_REPORT}>{E.more(more)}</Term>{tip(TERM_WORKING_REPORT)}</p> : null}
       </section>
+
+      {p.toConfirm === undefined || p.toConfirm.length === 0 ? null : (
+        <section aria-labelledby="stage-end-confirm">
+          <h2 id="stage-end-confirm">{CONFIRM_COPY.heading}</h2>
+          <p>{CONFIRM_COPY.lead}</p>
+          <ul className="stage-end__items" role="list" aria-labelledby="stage-end-confirm">
+            {p.toConfirm.map((c) => (
+              <li key={c.questionId} className="stage-end__item">
+                <ListLink href={`${stageAt}/questions/${c.questionId}`}>{c.text}</ListLink>
+                <p className="stage-end__note">{CONFIRM_COPY.why[c.why]}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <div className="stage-end__actions">
         <p className="stage-end__primary">

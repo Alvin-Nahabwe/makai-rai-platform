@@ -65,7 +65,7 @@ export default async function StageEndPage({ params, searchParams }: { params: P
       <StageEnd
         orgSlug={slug} projectId={id} projectName={page.projectName} projectArchived={page.projectArchived} stage={page.stage} takenAt={takenAt}
         arrival={arrivalData === null ? undefined : <SavedArrival key={arrivalData.version.id} {...arrivalData} viewerId={page.viewerId} />}
-        rows={page.rows} marks={page.marks} summary={summary} applies={applies} canWrite={canWrite} hasQuestion={hasQuestion} sealStep={page.sealStep}
+        rows={page.rows} marks={page.marks} summary={summary} applies={applies} canWrite={canWrite} hasQuestion={hasQuestion} sealStep={page.sealStep} toConfirm={page.toConfirm}
       />
       <RememberProject userId={page.viewerId} orgSlug={slug} projectId={page.projectId} />
     </>

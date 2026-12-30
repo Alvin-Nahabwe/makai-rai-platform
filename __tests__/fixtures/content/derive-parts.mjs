@@ -91,6 +91,8 @@ const RECORDS = ['Q-PP-02', 'Q-PP-03', 'Q-PP-08', 'Q-IP-01', 'Q-IP-10', 'Q-IP-12
 const kindOnly = (kind) => ({ kind, source: `Fixture source of a ${kind}.` });
 const each = (ids, own) => Object.fromEntries(ids.map((id) => [id, own]));
 const DUE = { 'pre-processing': 'before_data', 'in-processing': 'before_use', 'post-processing': 'in_use' };
+// Due before the stage it stands in: a rule's approval has to be settled before data is collected.
+const DUE_OF = { 'Q-PO-22': 'before_data' };
 const ITEM = {
   unknown: (id) => `Not known yet: the outcome of ${id}.`, concern: (id) => `The check of ${id} found a problem.`, not_in_place: (id) => `Not in place: what ${id} asks for.`,
   required: (id) => `Not settled yet: what ${id} asks for.`, general: (id) => `Open: what ${id} asks for.`,
@@ -104,7 +106,7 @@ const typesOf = (q) => {
 function typed(q, stage) {
   if (q.type === 'gate') return q;
   const types = typesOf(q);
-  return { ...q, ...(types.some((t) => t !== 'concern' && t !== 'general') && { due: DUE[stage] }), ...(types.length > 0 && { findingSentences: Object.fromEntries(types.map((t) => [t, ITEM[t](q.id)])) }) };
+  return { ...q, ...(types.some((t) => t !== 'concern' && t !== 'general') && { due: DUE_OF[q.id] ?? DUE[stage] }), ...(types.length > 0 && { findingSentences: Object.fromEntries(types.map((t) => [t, ITEM[t](q.id)])) }) };
 }
 const PARTS_8 = {
   ...each(NO_RESULT, kindOnly('examination')),

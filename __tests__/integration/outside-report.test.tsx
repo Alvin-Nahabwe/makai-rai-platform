@@ -9,12 +9,14 @@ import { loadFindingPage, loadFindingsPage } from '@/lib/findings/pageData';
 import { REPORT_CARD_COPY as R, REPORT_FIELDS_COPY as E } from '@/lib/findings/report/copy';
 import { resetDb, testDb } from '../helpers/db';
 import { useFixtureContent as publishFixtureContent } from '../helpers/content';
+import { withTriggersDisabled } from '../helpers/triggers';
 import { callRoute, sessionAs } from '../helpers/routeDriver';
 import { addProject, buildOrg, ctxFor, type OrgFixture } from '../helpers/recordFixture';
 
 vi.mock('next/navigation', async (original) => ({
   ...(await original<typeof import('next/navigation')>()), useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }), usePathname: () => '/x',
 }));
+const { FindingsPageView } = await import('@/components/findings/FindingsPageView');
 const { FindingPageView } = await import('@/components/findings/FindingPageView');
 
 /** A finding that somebody outside the team reported (FR-FND-02): stored, checked, and named on its page; never on a finding that the platform raised. */
@@ -41,6 +43,17 @@ describe('raising a finding that was reported from outside', () => {
       .toEqual({ source: 'team', reportedBy: 'A nurse at the clinic', reportedHow: 'By phone', reportedOn: new Date('2026-12-04T00:00:00.000Z') });
     const t = await pageText(body.id);
     for (const s of [`${R.by} A nurse at the clinic`, `${R.how} By phone`, R.on('4 Dec 2026')]) expect(t).toContain(s);
+  });
+
+  it('marks the finding on the list, also when the role was erased, and no other', async () => {
+    const [mine, theirs, erased] = [(await raise()).body.id, (await raise({ by: 'A nurse', how: null, on: '2026-12-04' })).body.id, (await raise({ by: 'A parent', how: null, on: null })).body.id];
+    await testDb.$executeRaw`INSERT INTO tombstones (id, "orgId", "targetTable", "targetId", field, digest, "erasureCode", "instructionReference") VALUES (gen_random_uuid()::text, ${fx.org.id}, 'findings', ${erased}, 'reportedBy', ${'b'.repeat(64)}, 'ER', 'I')`;
+    await withTriggersDisabled('findings', () => testDb.finding.update({ where: { id: erased }, data: { reportedBy: null } }));
+    const list = await loadFindingsPage(ctxFor(fx, 'viewer'), identity('viewer'), { projectId: p, stage: null, raise: null });
+    const rows = list.stages.flatMap((s) => [...s.noMitigation, ...s.overdue, ...s.other]);
+    expect(Object.fromEntries(rows.map((r) => [r.id, r.fromOutside === true]))).toEqual({ [mine]: false, [theirs]: true, [erased]: true });
+    const t = decode(renderToStaticMarkup(<FindingsPageView data={list} />).replace(/<[^>]*>/g, ' '));
+    expect(t.split(R.onRow)).toHaveLength(3);
   });
 
   it('takes who alone, and a finding of the team itself says nothing of a report', async () => {

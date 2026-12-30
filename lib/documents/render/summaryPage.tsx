@@ -1,3 +1,4 @@
+import { DUE_COPY } from '@/lib/question/confirm/copy';
 import { Link, StyleSheet, Text, View } from '@react-pdf/renderer';
 import type { ReactElement } from 'react';
 import type { Stage } from '@/types/record';
@@ -65,8 +66,12 @@ function blocksOf(s: WorkingReportPageOne): Block[] {
 
   blocks.push({ kind: 'section', text: W.nextSteps });
   for (const m of s.mustHaves) {
-    blocks.push({ kind: 'group', text: W.mustHaves(stageName(m.stage)) });
+    const name = stageName(m.stage);
+    if (m.questions.length > 0) blocks.push({ kind: 'group', text: m.others === undefined ? W.mustHaves(name) : DUE_COPY.mustHavesOf(name) });
     for (const q of m.questions) blocks.push({ kind: 'line', text: `${q.number} ${q.text}` });
+    if (m.others === undefined || m.others.length === 0) continue;
+    blocks.push({ kind: 'group', text: DUE_COPY.othersOf(m.others.length, m.questions.length > 0, name) });
+    for (const q of m.others) blocks.push({ kind: 'line', text: `${q.number} ${q.text}` });
   }
   if (s.nextSteps.length === 0) {
     if (s.mustHaves.length === 0) blocks.push({ kind: 'line', text: W.nothingOpen });

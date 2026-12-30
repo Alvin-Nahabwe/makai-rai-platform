@@ -298,7 +298,7 @@ async function stagesOpen(
     const chosen = nextStep({ ...stageInputsOf(stage, rows[stage]), after: null });
     const n = chosen === null ? 0 : all.findIndex((q) => q.id === chosen.questionId) + 1;
     return {
-      stage, noDecision: counts[stage].noDecision, openFindings: counts[stage].openFindings, overdueMitigations: counts[stage].overdueMitigations,
+      stage, noDecision: counts[stage].noDecision, openFindings: counts[stage].openFindings, openQuestions: counts[stage].openQuestions, overdueMitigations: counts[stage].overdueMitigations,
       stops, tally: tallyOf(stops.map((s) => s.kind), doneNoEvidence),
       nextOpen: chosen === null ? null : { questionId: chosen.questionId, questionText: all[n - 1].text, position: { n, of: all.length } },
     };

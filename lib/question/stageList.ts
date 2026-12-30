@@ -29,6 +29,8 @@ export interface StageRow {
   resultOpen?: true;
   /** The code of the result that asks what was missing, where the question asks it: "Save all" leaves that text out after any other. */
   missingAfter?: string;
+  /** One more word for the row's line of state, worded by the server: an exception that stands with no letter linked. */
+  note?: string;
 }
 
 /** The status words of a version: a status label, or the gate's scope answer (FR-CNT-04). Words, never colour alone (UX-06). */
@@ -75,6 +77,8 @@ export function buildStageRows(i: {
   answered?: ReadonlyMap<string, Pick<LoadedQuestion, 'options'>>;
   /** The questions that ask something else since their decision. */
   askedOtherwise?: readonly string[];
+  /** A further word for the row of a question, by its id. */
+  notes?: ReadonlyMap<string, string>;
 }): StageRow[] {
   return i.questions.map((q) => {
     const after = missingAfter(q);
@@ -99,6 +103,7 @@ export function buildStageRows(i: {
       ...(applies && i.askedOtherwise?.includes(q.id) === true && { questionChanged: true as const }),
       inPlace: q.type === 'checklist' && decided !== null ? { n: decided.optionsInPlace.length, of: (i.answered?.get(q.id) ?? q).options?.length ?? 0 } : null,
       evidenceCount: decided?.evidence.length ?? 0, ...(resultOpen && { resultOpen: true as const }), ...(after !== null && { missingAfter: after }),
+      ...(applies && i.notes?.has(q.id) === true && { note: i.notes.get(q.id) }),
     };
   });
 }

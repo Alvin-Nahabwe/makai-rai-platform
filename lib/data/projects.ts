@@ -1,3 +1,4 @@
+import type { ProjectMetadata } from '@prisma/client';
 import type { OrgContext, TenantTx } from '@/lib/data/tenant';
 import { STAGES, type Actor, type CalendarDate, type DecisionStatus, type ScopeAnswer, type Stage, type StoredDecisionStatus } from '@/types/record';
 import type { FollowUpItem, StageCounts, StageReviewView } from '@/types/api';
@@ -8,6 +9,8 @@ import { ConflictError } from '@/lib/http/errors';
 import { NotFoundError, setActor, withOrg } from '@/lib/data/tenant';
 import { questionApplies, questionsInStage, runningContent } from '@/lib/content/loader';
 import { gateQuestionId, stagesThatApply } from '@/lib/project/applicability';
+import { unansweredDue } from '@/lib/question/unansweredMustHaves';
+import { usesTypedFindings } from '@/lib/content/typedFindings';
 import { personalDataMismatch } from '@/lib/project/personalDataMismatch';
 import type { LoadedContent } from '@/types/content';
 import { currentDecisionRows } from '@/lib/data/decisions';
@@ -120,7 +123,7 @@ export async function stageView(
     out[stage] = {
       questions: questions.length, noDecision, byStatus,
       doneWithoutEvidence: counted.filter((r) => r.status === 'done' && r.evidenceIds.length === 0).length,
-      openFindings: counts.openFindings,
+      openFindings: counts.openFindings, ...(counts.openQuestions !== undefined && { openQuestions: counts.openQuestions }),
       openFindingsWithoutMitigation: findings.filter((f) => f.state === 'open' && f.hasNoMitigation).length,
       openMitigations: open[stage].length, overdueMitigations: counts.overdueMitigations,
       acceptedRisks: findings.filter((f) => f.state === 'closed_accepted_risk' || f.state === 'accepted').length,
@@ -207,6 +210,10 @@ export type ProjectOverviewData = {
   can: ProjectActions;
   /** Whether the project form and the personal data question's current answer contradict each other (step 0, R7). */
   personalDataDiffers: boolean;
+  /** For each stage that the project has not reached, its unanswered questions that are due already; absent before questions have due points. */
+  dueAhead?: Record<Stage, string[]>;
+  /** The form gives no development stage, so that every due point counts as passed; absent before questions have due points. */
+  noStage?: true;
 };
 /** Active and archived projects of the organisation, most recently updated first (row-level security scopes them). */
 export async function listProjectRows(ctx: OrgContext): Promise<{ active: ProjectRow[]; archived: ProjectRow[] }> {
@@ -215,6 +222,23 @@ export async function listProjectRows(ctx: OrgContext): Promise<{ active: Projec
   const archived: ProjectRow[] = [];
   for (const p of rows) (p.archivedAt === null ? active : archived).push({ id: p.id, name: p.name, descriptiveLine: descriptiveLine(p.metadata) });
   return { active, archived };
+}
+
+/** The unanswered questions that are due although the project has not reached their stage; null before questions have due points. */
+async function dueAhead(
+  ctx: OrgContext, content: LoadedContent, projectId: string, reach: ReadonlySet<Stage>,
+  form: Pick<ProjectMetadata, 'developmentStage' | 'dataCollectionStarted'> | null, gate: ScopeAnswer | null,
+): Promise<Record<Stage, string[]> | null> {
+  if (!usesTypedFindings(content)) return null;
+  const facts = { applies: false, developmentStage: form?.developmentStage ?? null, dataCollectionStarted: form?.dataCollectionStarted ?? null };
+  const dueIn = async (stage: Stage): Promise<string[]> => {
+    const read = (current: Parameters<typeof unansweredDue>[2]) => { const d = unansweredDue(content, stage, current, gate, facts); return [...d.mustHaves, ...(d.others ?? [])].map((q) => q.questionId); };
+    // The answers are read only where a question of the stage could be due.
+    if (reach.has(stage) || read(new Map()).length === 0) return [];
+    const rows = await withOrg(ctx, (tx) => currentDecisionRows(tx, projectId, stage));
+    return read(new Map(rows.map((r) => [r.questionId, r])));
+  };
+  return Object.fromEntries(await Promise.all(STAGES.map(async (s) => [s, await dueIn(s)] as const))) as Record<Stage, string[]>;
 }
 
 /**
@@ -257,8 +281,9 @@ export async function loadProjectOverview(
   // status and scope answer, never both).
   const personalDataDiffers = personalDataMismatch(found.project.metadata?.processesPersonalData ?? null,
     (found.gate?.scopeAnswer ?? null) as ScopeAnswer | null);
+  const early = await dueAhead(ctx, content, opts.projectId, reach, found.project.metadata, (found.gate?.scopeAnswer ?? null) as ScopeAnswer | null);
   return {
-    personalDataDiffers,
+    personalDataDiffers, ...(early !== null && { dueAhead: early, ...((found.project.metadata?.developmentStage ?? null) === null && { noStage: true as const }) }),
     orgSlug: opts.orgSlug, orgName: found.org.name, applies, canRecord: projectCanRecord(ctx.role, archived),
     project: { id: found.project.id, name: found.project.name, descriptiveLine: descriptiveLine(found.project.metadata), archived },
     counts, followUp, reviews: reviewsByStage, can: projectActions(ctx.role, archived),

@@ -493,6 +493,8 @@ export interface DraftRecord {
   today: CalendarDate;
   erasures: DocumentSnapshot['erasures'];
   developmentStage: string | null;
+  /** The project form's answer, as of the read. Null or absent when it has none. */
+  dataCollectionStarted?: boolean | null;
   /** Current answers left out because the running content no longer holds their question; page 1 prints a line for them. */
   omittedAnswers: number;
   /** The same, per stage: a stage's plan and its end screen say how many of their own stage's answers are left out. */
@@ -611,6 +613,7 @@ export async function readDraftRecord(tx: TenantTx, projectId: string, viewer: A
 
   const today = eatDate(at);
   const { stages, contents, erasures } = await hydrateStages(tx, raw, today);
+  const facts = await tx.projectMetadata.findFirst({ where: { projectId }, select: { dataCollectionStarted: true } });
   const every = Object.fromEntries(STAGES.map((st) => {
     const s = stages[st];
     if (s === null) throw new Error(`documents: the draft record has no ${st} stage`);
@@ -619,7 +622,7 @@ export async function readDraftRecord(tx: TenantTx, projectId: string, viewer: A
   return {
     takenAt: at.toISOString(), stages: every,
     stagesWithAnswers: STAGES.filter((st) => every[st].manifest.decisions.some((d) => 'id' in d)),
-    contents, project, organisationName, today, erasures, developmentStage: project.metadata.developmentStage ?? null, omittedAnswers, omittedByStage,
+    contents, project, organisationName, today, erasures, developmentStage: project.metadata.developmentStage ?? null, dataCollectionStarted: facts?.dataCollectionStarted ?? null, omittedAnswers, omittedByStage,
     recordedQuestionWords: await recordedQuestionWordsOf(tx, Object.values(every), content),
   };
 }

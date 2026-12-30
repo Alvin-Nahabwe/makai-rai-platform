@@ -159,6 +159,8 @@ export const PROJECT_COPY = Object.freeze({
     noDecisionQuestions: (n: number) => (n === 1 ? '1 question with no decision' : `${n} questions with no decision`),
     /** Plain text after the linked open-findings count. */
     withoutMitigation: (k: number) => ` (${k} of them with no open mitigation)`,
+    /** Plain text after a linked count of open findings: how many questions they are about. */
+    aboutQuestions: (n: number) => (n === 1 ? ', about 1 question' : `, about ${n} questions`),
     stillOpen: 'Still open in this stage',
     nothingOpen: 'Nothing is open in this stage.',
     /** The tally's heading; the tally's own words are the kit's (tallyWords, lib/ui/copy.ts). */
@@ -187,6 +189,10 @@ export const PROJECT_COPY = Object.freeze({
     due: (day: string) => `Due ${day}`,
     cannotAct: (name: string) => `${name} can no longer work on this.`,
     reassign: 'It needs to be assigned to someone else.',
+    /** Work that goes on although its finding is over. */
+    nothingOpen: 'Nothing is open in its finding any more. Mark the mitigation as done, or cancel it.',
+    moved: 'What this was planned for has moved to a newer finding.',
+    movedLink: 'Open the newer finding',
     /** The link to the mitigation's finding. */
     view: 'View the finding',
   }),

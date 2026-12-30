@@ -22,3 +22,19 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+
+/* The other questions that are due, folded: a stage can have many. */
+.must-haves__others {
+  margin-block-start: var(--space-3);
+}
+
+.must-haves__others > summary {
+  display: list-item;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  min-block-size: var(--target-min);
+  padding-block: var(--space-1);
+  cursor: pointer;
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-link);
+}

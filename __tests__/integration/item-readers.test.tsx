@@ -7,7 +7,9 @@ import { addMitigation, listFindings, reopenFinding, updateMitigation, withdrawF
 import { myMitigations, projectFollowUp } from '@/lib/data/followup';
 import { readWorkingReport } from '@/lib/data/workingReport';
 import { workingReportPages } from '@/lib/documents/workingReport';
-import { stageView } from '@/lib/data/projects';
+import { loadProjectOverview, stageView } from '@/lib/data/projects';
+import { loadProjectRoutes } from '@/lib/project/routes';
+import { FINDING_ITEMS_COPY } from '@/lib/findings/items/copy';
 import { selectOpenMitigations } from '@/lib/followup/rules';
 import { systemContext } from '@/lib/data/tenant';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
@@ -29,6 +31,7 @@ vi.mock('next/navigation', async (original) => ({
 const { FindingsPageView } = await import('@/components/findings/FindingsPageView');
 const { FindingPageView } = await import('@/components/findings/FindingPageView');
 const { HomeView } = await import('@/components/home/HomeView');
+const { ProjectPage } = await import('@/components/project/ProjectPage');
 const { StageWorkspace } = await import('@/app/(authenticated)/orgs/[slug]/projects/[id]/stages/[stage]/page');
 
 /**
@@ -107,11 +110,29 @@ describe('lists and pages', () => {
 
   it('counts each finding once on every surface', async () => {
     const ctx = ctxFor(fx, 'viewer');
-    expect((await projectFollowUp(ctx, p.id, TODAY)).counts[stage]).toEqual({ openFindings: 7, overdueMitigations: 0 });
+    expect((await projectFollowUp(ctx, p.id, TODAY)).counts[stage]).toEqual({ openFindings: 7, openQuestions: 7, overdueMitigations: 0 });
     expect((await stageView(ctx, p.id, TODAY))[stage]).toMatchObject({ openFindings: 7, openFindingsWithoutMitigation: 7, acceptedRisks: 0 });
     // Raised by hand only: the others came with answers, which have a line of their own.
     const { groups } = await changesSince(ctx, { since: new Date('2026-01-01T00:00:00Z'), excludeUserId: null, limitGroups: 50 });
     expect(groups.filter((g) => g.kind === 'finding').map((g) => g.count)).toEqual([1, 1]);
+  });
+
+  it('says the same number of open findings and of the questions in them on every page', async () => {
+    const [ctx, who] = [ctxFor(fx, 'owner'), identity('owner')];
+    // Two questions in one finding, one of them settled since: one question less, and the same number of findings.
+    await answer(fx, p.id, 'Q-PP-11', { status: 'done', result: 'none' });
+    const list = await loadFindingsPage(ctx, who, { projectId: p.id, stage: null, raise: null });
+    expect(list.openCount).toEqual({ findings: 7, questions: 6 });
+    expect((await stageView(ctx, p.id, TODAY))[stage]).toMatchObject({ openFindings: 7, openQuestions: 6 });
+    expect((await loadStagePage(ctx, who.userId, p.id, stage))!.followUp).toEqual({ openFindings: 7, openQuestions: 6, overdueMitigations: 0 });
+    const stagePage = text(renderToStaticMarkup(<StageWorkspace data={(await loadStagePage(ctx, who.userId, p.id, stage))!} show="all" shown={null} />));
+    const home = await loadHome(ctx, { userId: who.userId, name: 'Owner' }, { orgSlug: fx.org.slug, welcome: false, today: TODAY, now: new Date() });
+    const project = (await loadProjectOverview(ctx, { orgSlug: fx.org.slug, projectId: p.id, today: TODAY }))!;
+    const projectPage = text(renderToStaticMarkup(<ProjectPage data={project} routes={await loadProjectRoutes(ctx, { orgSlug: fx.org.slug, projectId: p.id })} />));
+    for (const page of [stagePage, text(renderToStaticMarkup(<HomeView data={home} />)), projectPage]) {
+      expect(page).toMatch(/7 open findings\s?(\(7 of them with no open mitigation\))?\s?, about 6 questions/);
+      expect(page).toContain(FINDING_ITEMS_COPY.list.counting);
+    }
   });
 
   it('lists a question\'s open work while its item is open and not after', async () => {
@@ -134,6 +155,9 @@ describe('actions and the follow-up of them', () => {
     await answer(fx, p.id, 'Q-PP-21', { status: 'done' });
     expect((await listFindings(ctxFor(fx, 'viewer'), p.id)).find((x) => x.id === f.id)!.state).toBe('settled');
     expect([await lane(), await mine()]).toEqual([[[m.mitigationId, true]], [m.mitigationId]]);
+    const [item] = await myMitigations(ctxFor(fx, 'assessor'), fx.members.assessor.userId, TODAY);
+    expect(item).toMatchObject({ stands: 'nothing_open' });
+    expect(item.movedTo).toBeUndefined();
 
     const settledBy = await testDb.decisionVersion.findFirstOrThrow({ where: { projectId: p.id, questionId: 'Q-PP-21', versionNumber: 2 } });
     await expect(act(f.id)).rejects.toMatchObject({ status: 409, code: 'finding_not_open', extra: { current: { state: 'settled', by: { userId: fx.members.owner.userId }, at: settledBy.receivedAt.toISOString() } } });

@@ -5153,7 +5153,7 @@
               "kind": "duty",
               "source": "Fixture source of a duty.",
               "ruleBehind": "no_exception",
-              "due": "in_use",
+              "due": "before_data",
               "findingSentences": {
                 "required": "Not settled yet: what Q-PO-22 asks for."
               }

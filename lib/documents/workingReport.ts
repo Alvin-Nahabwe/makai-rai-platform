@@ -1,9 +1,10 @@
 import type { AnswerKey, FindingTier, LoadedContent, LoadedQuestion } from '@/types/content';
+import type { DevelopmentStage } from '@prisma/client';
 import type { DocumentType, Stage, UtcInstant } from '@/types/record';
 import { STAGES } from '@/types/record';
 import type { DraftRecord } from '@/lib/data/documents';
 import { answerLabel } from '@/lib/question/answerWords';
-import { unansweredMustHaves, type UnansweredMustHave } from '@/lib/question/unansweredMustHaves';
+import { unansweredDue, type UnansweredMustHave } from '@/lib/question/unansweredMustHaves';
 import { gateQuestionId, stagesThatApply } from '@/lib/project/applicability';
 import { loadResources } from '@/lib/content/resources';
 import {
@@ -80,9 +81,9 @@ export type WorkingReportSummary = {
   doesNotApply: Array<{ stage: Stage; questionId: string; questionText: string; questionWhenAnswered: boolean; answer: string | null; why: string }>;
 };
 
-/** A stage's must-have questions with no answer. */
-export type StageMustHaves = { stage: Stage; questions: UnansweredMustHave[] };
-/** Page 1's whole data. `mustHaves` holds a stage only when it applies to the project and has such a question, in stage order. */
+/** A stage's must-have questions with no answer, and the others that should have one by now (absent before questions have due points). */
+export type StageMustHaves = { stage: Stage; questions: UnansweredMustHave[]; others?: UnansweredMustHave[] };
+/** Page 1's whole data. `mustHaves` holds a stage only when it has such a question, in stage order. */
 export type WorkingReportPageOne = WorkingReportSummary & { mustHaves: StageMustHaves[] };
 
 const unique = (xs: readonly string[]): string[] => [...new Set(xs)];
@@ -346,9 +347,11 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
   const gate = gateId === null ? undefined : r.stages['pre-processing'].decisions.get(gateId)?.row;
   const gateAnswer = gate === undefined || gate.status === 'withdrawn' ? null : gate.scopeAnswer;
   const applies = stagesThatApply(content, r.developmentStage);
-  const mustHaves = STAGES.filter((st) => applies.has(st))
-    .map((stage) => ({ stage, questions: unansweredMustHaves(content, stage, new Map([...r.stages[stage].decisions].map(([id, d]) => [id, d.row])), gateAnswer) }))
-    .filter((s) => s.questions.length > 0);
+  const mustHaves = STAGES.map((stage) => {
+    const { mustHaves: questions, others } = unansweredDue(content, stage, new Map([...r.stages[stage].decisions].map(([id, d]) => [id, d.row])), gateAnswer,
+      { applies: applies.has(stage), developmentStage: r.developmentStage as DevelopmentStage | null, dataCollectionStarted: r.dataCollectionStarted ?? null });
+    return { stage, questions, ...(others !== undefined && { others }) };
+  }).filter((s) => s.questions.length + (s.others?.length ?? 0) > 0);
 
   return { takenAt: r.takenAt, controlsShown, omittedAnswers: r.omittedAnswers, omittedByStage: r.omittedByStage, nextSteps, riskAccepted: accepted.map((a) => a.row), inPlace, doesNotApply, mustHaves };
 }

@@ -253,10 +253,14 @@ export interface FollowUpItem {
   mitigationId: string; versionId: string; findingId: string; projectId: string; stage: Stage;
   what: string | null; owner: UserRef; dueDate: CalendarDate; status: 'planned' | 'in_progress';
   overdue: boolean; ownerCanAct: boolean;
+  /** Where the work goes on although its finding does not: nothing is open there any more, or every question moved, to `movedTo` where they stand on one finding. */
+  stands?: 'nothing_open' | 'moved'; movedTo?: string;
 }
 export interface StageCounts {
   questions: number; noDecision: number; byStatus: Record<DecisionStatus, number>;
   doneWithoutEvidence: number; openFindings: number; openFindingsWithoutMitigation: number;
+  /** The questions that the open findings are about; absent before findings have types. */
+  openQuestions?: number;
   openMitigations: number; overdueMitigations: number; acceptedRisks: number;
   documentsIssued: number; notApplicableByGate: number;
 }

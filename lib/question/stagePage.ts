@@ -9,7 +9,9 @@ import { questionsInStage, runningContent } from '@/lib/content/loader';
 import { stagesThatApply } from '@/lib/project/applicability';
 import { answeredQuestions, questionsAskedOtherwise, rewordedQuestionIds } from '@/lib/question/reworded';
 import { buildStageRows, type StageRow } from '@/lib/question/stageList';
-import { unansweredMustHaves, type UnansweredMustHave } from '@/lib/question/unansweredMustHaves';
+import { unansweredDue, type UnansweredMustHave } from '@/lib/question/unansweredMustHaves';
+import { CONFIRM_COPY } from '@/lib/question/confirm/copy';
+import { toConfirmOf, type ToConfirm } from '@/lib/question/confirm/toConfirm';
 import { markKindOf } from '@/lib/ui/marks';
 import { sealStep, type SealStepState } from '@/lib/review/sealStep';
 import type { StatusMarkKind } from '@/components/ui/types';
@@ -23,15 +25,19 @@ export interface StagePageData {
   rows: StageRow[]; nothingRecorded: boolean; changed: ChangedSinceSeal | null;
   /** The newest stage review of this stage, whose seal `changed` compares against (`listStageReviews`). */
   review: { id: string; name: string } | null;
-  followUp: { openFindings: number; overdueMitigations: number };
+  followUp: { openFindings: number; openQuestions?: number; overdueMitigations: number };
   /** Each row's status mark (the kit's markKindOf), by question id: one per row. */
   marks: Record<string, StatusMarkKind>;
   /** The personal data question's current answer, so its row and its stop say "Answer: Yes"; null with none. */
   scopeAnswer: ScopeAnswer | null;
   /** What the seal step under the heading shows the viewer's role (lib/review/sealStep.ts). */
   sealStep: SealStepState;
-  /** The stage's must-have questions with no answer; none for a stage that does not apply to the project yet. */
+  /** The stage's must-have questions with no answer that should have one by now; none for a stage that does not apply yet, but for those due earlier. */
   mustHaves: readonly UnansweredMustHave[];
+  /** The other questions that should have an answer by now; absent before questions have due points. */
+  alsoDue?: readonly UnansweredMustHave[];
+  /** The answers that the record does not back yet; absent before findings have types. */
+  toConfirm?: readonly ToConfirm[];
 }
 
 /**
@@ -41,7 +47,7 @@ export interface StagePageData {
  * (NFR-SEC-02). `marks` and `scopeAnswer` are shaped from the reads above, no new one.
  */
 export async function loadStagePage(ctx: OrgContext, viewerId: string, projectId: string, stage: Stage): Promise<StagePageData | null> {
-  const project = await withOrg(ctx, (tx) => tx.project.findFirst({ where: { id: projectId }, select: { name: true, archivedAt: true, org: { select: { slug: true } }, metadata: { select: { developmentStage: true } } } }));
+  const project = await withOrg(ctx, (tx) => tx.project.findFirst({ where: { id: projectId }, select: { name: true, archivedAt: true, org: { select: { slug: true } }, metadata: { select: { dataCollectionStarted: true, developmentStage: true } } } }));
   if (project === null) return null;
   const running = runningContent();
   const today = eatDate(new Date());
@@ -71,12 +77,16 @@ export async function loadStagePage(ctx: OrgContext, viewerId: string, projectId
       default: unknownFindingSource(f.source, 'loadStagePage');
     }
   }
+  const letterless = await exceptionsWithoutLetter(ctx, findings);
   const rows = buildStageRows({
     questions: questionsInStage(running, stage), current, gate, openFindingsByQuestion: open,
     changed: changed?.changedQuestions ?? [], reworded: rewordedQuestionIds(current, running), answered: answeredQuestions(current, running),
-    askedOtherwise: questionsAskedOtherwise(current, running),
+    askedOtherwise: questionsAskedOtherwise(current, running), notes: new Map([...letterless].map((q) => [q, CONFIRM_COPY.letterOnRow])),
   });
-  const applies = stagesThatApply(running, project.metadata?.developmentStage ?? null, projectId);
+  const applies = stagesThatApply(running, project.metadata?.developmentStage ?? null, projectId).has(stage);
+  const due = unansweredDue(running, stage, current, gate, {
+    applies, developmentStage: project.metadata?.developmentStage ?? null, dataCollectionStarted: project.metadata?.dataCollectionStarted ?? null,
+  });
   return {
     orgSlug: project.org.slug, orgId: ctx.orgId, projectId, projectName: project.name, projectArchived: project.archivedAt !== null, stage, viewerId,
     contentSemver: running.semver, rows, nothingRecorded: current.size === 0, changed, followUp,
@@ -84,8 +94,23 @@ export async function loadStagePage(ctx: OrgContext, viewerId: string, projectId
     marks: marksOf(rows, current),
     scopeAnswer: gate,
     sealStep: sealStep(ctx.role, reviews, project.archivedAt !== null),
-    mustHaves: applies.has(stage) ? unansweredMustHaves(running, stage, current, gate) : [],
+    mustHaves: due.mustHaves, ...(due.others !== undefined && { alsoDue: due.others, toConfirm: toConfirmOf(running, rows, letterless) }),
   };
+}
+
+/** The questions with an exception that stands, for all or for a part, and has no letter linked. */
+async function exceptionsWithoutLetter(ctx: OrgContext, findings: Awaited<ReturnType<typeof listFindings>>): Promise<Set<string>> {
+  const standing = new Map<string, string>();
+  for (const f of findings) {
+    if (f.source !== 'item') continue;
+    for (const { questionId, state } of itemsOf(f).list) {
+      const id = state.state === 'exception' ? state.by?.decision : state.beside?.decision;
+      if (id !== undefined) standing.set(id, questionId);
+    }
+  }
+  if (standing.size === 0) return new Set();
+  const rows = await withOrg(ctx, (tx) => tx.itemDecision.findMany({ where: { id: { in: [...standing.keys()] }, kind: 'exception', evidenceId: null }, select: { id: true } }));
+  return new Set(rows.map((r) => standing.get(r.id) as string));
 }
 
 /** Each row's mark: a withdrawn current version is no decision, as buildStageRows reads it (FR-DEC-03). */

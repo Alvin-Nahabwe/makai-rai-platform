@@ -51,6 +51,17 @@
   margin: 0 0 var(--space-4);
 }
 
+/* What the two choices above it do to the list, before the save; it takes no room while there is nothing to say. */
+.project-form__preview:not(:empty) {
+  max-inline-size: var(--measure-reading);
+  margin-block-end: var(--space-5);
+}
+
+.project-form__preview ul {
+  margin-block: var(--space-2) 0;
+  padding-inline-start: var(--space-6);
+}
+
 /* The actions keep their order on a narrow screen: the primary button, then Cancel. The shared
    rule in app/globals.css reverses .form-actions into a column at 768 px and narrower, which drew Cancel above the
    primary button; two classes win over that rule whatever the order of the stylesheets. */
