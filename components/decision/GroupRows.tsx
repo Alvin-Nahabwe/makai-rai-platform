@@ -33,8 +33,9 @@ export function GroupRows({ id, label, hint, error, value, disabled, onChange }:
       {error === undefined ? null : <FieldError id={`${id}-error`} message={error} />}
       {rows.map((r, i) => {
         /** The box that a small number stands in: its own, or beside it where it may be the number of cases. */
-        const from = isSmall(r.cases) ? 'cases' : smallBeside(r);
-        const small = from !== null && typing !== `${i} ${from}`;
+        const beside = smallBeside(r);
+        const from = isSmall(r.cases) ? 'cases' : beside?.at;
+        const small = from !== undefined && typing !== `${i} ${from}`;
         const name = r.group.trim() || C.row(i + 1);
         return (
           <div key={i} className="group-rows__row" role="group" aria-label={C.row(i + 1)}>
@@ -65,7 +66,7 @@ export function GroupRows({ id, label, hint, error, value, disabled, onChange }:
                 </div>
               );
             })}
-            <p className="group-rows__small" id={`${id}-${i}-small`} role="status">{!small ? '' : from === 'cases' ? C.small(name) : C.maybeSmall(beforeNumbers(r.group, true) || C.row(i + 1))}</p>
+            <p className="group-rows__small" id={`${id}-${i}-small`} role="status">{!small ? '' : beside === null ? C.small(name) : C.maybeSmall(beforeNumbers(r.group, true) || C.row(i + 1), beside.number)}</p>
             {rows.length === 1 ? null : (
               <button type="button" className="answer-parts__clear" disabled={disabled} aria-label={C.removeOf(name)}
                 onClick={() => set(rows.filter((_, j) => j !== i), boxId(Math.max(i - 1, 0), 'group'))}>{C.remove}</button>

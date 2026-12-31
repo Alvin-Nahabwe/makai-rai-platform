@@ -28,5 +28,5 @@ export const GROUPS_COPY = Object.freeze({
   removeOf: (group: string): string => `Remove this group: ${group}`,
   small: (group: string): string => `${group}: a group of fewer than 10 can point to people. Consider merging it with another group. Documents print "fewer than 10" and leave the figure out. Your team's own screens and export still show both.`,
   /** Where the number does not stand in its own box. */
-  maybeSmall: (group: string): string => `${group}: there may be fewer than 10 cases here, and so small a group can point to people. Type the number of cases in its own box. Until then, documents leave out this number and the figure.`,
+  maybeSmall: (group: string, number: string): string => `"${number}" may be the number of cases of "${group}". A group of fewer than 10 can point to people. Type the number of cases in its own box. Until then, documents leave out "${number}" and the figure.`,
 });

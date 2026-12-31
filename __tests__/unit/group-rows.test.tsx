@@ -102,10 +102,10 @@ describe('the groups that a check compared (FR-DEC-01)', () => {
   });
 
   it('may be small where a number under 10 stands beside them that can be their number of cases, while its own box is empty', () => {
-    const at = (group: string, figure = '', cases = '') => smallBeside({ group, cases, figure });
+    const at = (group: string, figure = '', cases = '') => smallBeside({ group, cases, figure })?.at ?? null;
     for (const [group, name] of [
       ['Under 5s, 3 of 4', 'Under 5s'], ['Under 5s 3 of 4', 'Under 5s'], ['Under 5s: 3 out of 4', 'Under 5s'], ['Under 5s (3/4)', 'Under 5s'], ['Under 5s (n = 4)', 'Under 5s'], ['Under 5s - 3 of 4', 'Under 5s'],
-      ['Under 5s, 3 of 4 (75%)', 'Under 5s'], ['Under 5s, 75% (3/4)', 'Under 5s'], ['Under 5s, 75%, n=4', 'Under 5s'], ['Under 5s 0.75 (3 of 4)', 'Under 5s'], ['Under 5s, 3 of 4 correct', 'Under 5s'], ['Watoto 3 kwa 4', 'Watoto'],
+      ['Under 5s, 3 of 4 (75%)', 'Under 5s'], ['Under 5s, 75% (3/4)', 'Under 5s'], ['Under 5s, 75%, n=4', 'Under 5s'], ['Under 5s 0.75 (3 of 4)', 'Under 5s'], ['Under 5s, 3 of 4 correct', 'Under 5s'], ['Under 5s,3 of 4', 'Under 5s'], ['Under 5s, 3 of 4.', 'Under 5s'], ['Under 5s, 4 girls', 'Under 5s'], ['Women (n = 4) rural', 'Women'], ['Watoto 3 kwa 4', 'Watoto'],
       ['Twins, fewer than 10', 'Twins'], ['Twins (less than 4)', 'Twins'], ['Women (rural, n=4)', 'Women (rural)'], ['Under 5s, 4', 'Under 5s'], ['Under 5s,4', 'Under 5s'], ['Under 5s;4;0.75', 'Under 5s'], ['Under 5s,4,0.75', 'Under 5s'],
       ['Under 5s: 4', 'Under 5s'], ['Under 5s (4)', 'Under 5s'], ['Under 5s, 4 children', 'Under 5s'], ['Women, rural, 7, 0.42', 'Women, rural'], ['Kampala, 2025, 3 of 4', 'Kampala, 2025'], ['3 of 4', ''],
       // Such a number can be a part of the name too: whoever uses the answer says "may".
@@ -116,6 +116,7 @@ describe('the groups that a check compared (FR-DEC-01)', () => {
     }
     for (const figure of ['3 of 4', '3 of 4, 75%', '75% (3/4)', '0.75 (n=4)', '3/4, 75%', '0.75, 4 children', 'fewer than 10', '0.8 on 3 runs']) { expect(at('Women', figure), figure).toBe('figure'); expect(at('Kampala, 2025', figure), figure).toBe('figure'); }
     for (const figure of ['', '0.81', '0,42', '4', '5%', '5 %', '71 of 100', '3 of 40 (8%)', '12.5% (5/1 200)', 'F1 0.81', '0.81 (0.75 to 0.87)', 'AUC 0.9, n = 40', 'p<0.05']) expect(at('Women', figure), figure).toBeNull();
+    expect([['Under 5s, 3 of 4', ''], ['Twins (n = 4)', ''], ['Grade 3, 4', ''], ['Boys, 4 children', ''], ['Men', '75% (3/4)'], ['Men', '0.8 on 3 runs']].map(([group, figure]) => smallBeside({ group, cases: '', figure })?.number)).toEqual(['3 of 4', 'n = 4', '4', '4', '3/4', '3']);
     // A number in its own box is the team's word, and the only one that counts.
     expect(at('Under 5s, 3 of 4', '3 of 4', '40')).toBeNull();
     for (const long of [`${'Women, '.repeat(6_000)}3 of 4`, '1 '.repeat(20_000), '1 200 '.repeat(7_000), '('.repeat(40_000)]) {
@@ -150,9 +151,13 @@ describe('the groups that a check compared (FR-DEC-01)', () => {
     // As a file of values has them, without spaces: only where a point shows that no comma is a decimal one.
     expect(pasteRows(none, 0, 'group', 'Women,100,0.8\nUnder 5s,4,0.75')).toEqual({ rows: readGroups('Women\t100\t0.8\nUnder 5s\t4\t0.75'), last: 1 });
     expect(pasteRows(none, 0, 'group', 'Over 60, 40, 0.8\nAges 5-9, 120, 0.9')).toEqual({ rows: readGroups('Over 60\t40\t0.8\nAges 5-9\t120\t0.9'), last: 1 });
+    // A line of headings above them keeps its words, in a row of its own.
+    expect(pasteRows(none, 0, 'group', 'Group,n,accuracy\nWomen,100,0.8\nUnder 5s,4,0.75')).toEqual({ rows: readGroups('Group,n,accuracy\t\t\nWomen\t100\t0.8\nUnder 5s\t4\t0.75'), last: 2 });
+    const names = Array.from({ length: 20_000 }, () => 'Women').join('\n');
+    const start = performance.now(); expect(pasteRows(none, 0, 'group', names)?.last).toBe(19_999); expect(performance.now() - start).toBeLessThan(5_000);
     // Lines that can mean something else stay whole, in the box of the name. The notice under each asks for its number.
-    for (const list of ['Women, 71 of 100\nUnder 5s, 3 of 4', 'Clinic (1 of 3)\nClinic (2 of 3)', 'Women,71,5%\nMen,60,2%', 'Women, 71 of 1 200\nMen, 60 of 1 300', 'Grade 3, 4\nGrade 5, 6', 'Grade 3, 4, 5\nGrade 6, 7, 8', 'Grade 3, 4\nGrade 5, 6, 7']) {
-      expect(pasteRows(none, 0, 'group', list), list).toEqual({ rows: list.split('\n').map((group) => ({ group, cases: '', figure: '' })), last: 1 });
+    for (const list of ['Women, 71 of 100\nUnder 5s, 3 of 4', 'Clinic (1 of 3)\nClinic (2 of 3)', 'Women,71,5%\nMen,60,2%', 'Women, 71 of 1 200\nMen, 60 of 1 300', 'Grade 3, 4\nGrade 5, 6', 'Grade 3, 4, 5\nGrade 6, 7, 8', 'Grade 3, 4\nGrade 5, 6, 7', 'Women 2\nMen, 40, 0.5\nBoys, 50, 0.6']) {
+      expect(pasteRows(none, 0, 'group', list), list).toEqual({ rows: list.split('\n').map((group) => ({ group, cases: '', figure: '' })), last: list.split('\n').length - 1 });
     }
     // A box in the way: new rows, below the one it was pasted in.
     expect(pasteRows(readGroups('Women\t412\t\nMen\t530\t'), 0, 'group', 'Boys\t12\nGirls\t14')).toEqual({ rows: readGroups('Women\t412\t\nBoys\t12\t\nGirls\t14\t\nMen\t530\t'), last: 2 });
@@ -213,14 +218,31 @@ describe('the rows of groups in the form', () => {
     fireEvent.change(box(1, C.group), { target: { value: 'Under 5s, 3 of 4' } });
     expect(said()).toBe('');
     fireEvent.blur(box(1, C.group));
-    expect(said()).toBe(C.maybeSmall('Under 5s'));
-    expect(document.getElementById(box(1, C.group).getAttribute('aria-describedby') ?? '')?.textContent).toBe(C.maybeSmall('Under 5s'));
+    expect(said()).toBe(C.maybeSmall('Under 5s', '3 of 4'));
+    expect(document.getElementById(box(1, C.group).getAttribute('aria-describedby') ?? '')?.textContent).toBe(C.maybeSmall('Under 5s', '3 of 4'));
     expect(last).toBe('Under 5s, 3 of 4\t\t');
     fireEvent.change(box(1, C.cases), { target: { value: '40' } });
     fireEvent.blur(box(1, C.cases));
     expect(said()).toBe('');
   });
 
+  it('say of a small number in the figure that it may be the number of cases, at its box, and once that box is left', () => {
+    render(<Held start={'Twins\t\t'} />);
+    const said = () => row(1).getByRole('status').textContent;
+    fireEvent.change(box(1, C.figure), { target: { value: '3 of 4' } });
+    expect(said()).toBe('');
+    fireEvent.blur(box(1, C.figure));
+    expect(said()).toBe(C.maybeSmall('Twins', '3 of 4'));
+    const described = (label: string) => (box(1, label).getAttribute('aria-describedby') ?? '').split(' ').some((x) => document.getElementById(x)?.textContent === said());
+    expect([C.group, C.cases, C.figure].map(described)).toEqual([false, false, true]);
+    fireEvent.change(box(1, C.cases), { target: { value: '4' } });
+    fireEvent.blur(box(1, C.cases));
+    expect(said()).toBe(C.small('Twins'));
+    expect([C.group, C.cases, C.figure].map(described)).toEqual([false, true, false]);
+    fireEvent.change(box(1, C.cases), { target: { value: '40' } });
+    fireEvent.blur(box(1, C.cases));
+    expect(said()).toBe('');
+  });
   it('keep the notice on a small number while the name beside it is typed', () => {
     render(<Held start={'Women\t4\t0.8'} />);
     fireEvent.change(box(1, C.group), { target: { value: 'Women, rural' } });

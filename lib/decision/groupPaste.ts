@@ -9,7 +9,7 @@ export const EMPTY: GroupRow = { group: '', cases: '', figure: '' };
  * else. "1,200" and "0,42" are numbers, so a comma without a space parts a line only where a point in the figure shows that it is no decimal
  * one; and behind a name that ends in a number, as in "Grade 3, 4, 5", only a figure with a point or a percent sign shows that these are columns.
  */
-function listed(lines: readonly string[]): string[][] | null {
+function columns(lines: readonly string[]): string[][] | null {
   if (lines.length < 2) return null;
   for (const mark of [';', /,\s+/, ',']) {
     const cells = lines.map((l) => l.split(mark).map((c) => c.trim()));
@@ -17,6 +17,12 @@ function listed(lines: readonly string[]): string[][] | null {
     if (cells.every((c) => (c.length === 2 || c.length === 3) && c[0] !== '' && /^\d+$/.test(c[1]) && sure(c))) return cells;
   }
   return null;
+}
+/** The same where one line of headings stands above them: it keeps its words, in a row of its own. */
+function listed(lines: readonly string[]): string[][] | null {
+  const [head, ...below] = lines;
+  const under = /\d/.test(head) ? null : columns(below);
+  return under === null ? columns(lines) : [[head], ...under];
 }
 
 /**

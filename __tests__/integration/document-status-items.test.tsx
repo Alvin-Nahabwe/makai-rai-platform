@@ -85,6 +85,15 @@ describe('a decision taken since', () => {
     expect(await states(id)).toEqual([false]);
   });
 
+  it('still marks it for such a record about a question that applies, while another question does not', async () => {
+    await gate(fx, p, 'no');
+    await answer(fx, p, 'Q-PP-11', { status: 'done' });
+    await decide(fx, p, 'Q-PP-11', 'cannot_establish');
+    const id = await plan();
+    await end(fx, p, (await testDb.itemDecision.findFirstOrThrow({ where: { projectId: p, kind: 'cannot_establish' } })).id);
+    expect(await states(id)).toEqual([true]);
+  });
+
   it('marks it for a whole finding raised by hand, and for one raised since', async () => {
     const f = await addFinding(fx, p, { stage: PRE, source: 'team', riskArea: 'PP-01' });
     const id = await plan();

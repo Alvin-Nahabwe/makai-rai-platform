@@ -83,5 +83,5 @@ describe('the date of an ethics approval', () => {
   it.each([['2026-02-31'], ['2026-13-01'], [' 2026-02-31 '], ['31/02/2027'], ['31.2.2027'], ['32-01-2027'], ['31/02/27'], ['2027/02/31'], ['2027-2-31'], ['31 / 02 / 2027'], ['31. 2. 2027.'], ['31 02 2027'], ['2027.13.01']])('is refused at its box when it is no day of the calendar (%s)', async (date) => {
     await expect(issue('data_card', approved(date))).rejects.toMatchObject({ status: 422, extra: { fields: [{ field: 'typedFields.DC-15:date', message: DOCUMENTS_COPY.fieldMessages.noSuchDay }] } });
   });
-  it.each([['2026-02-28'], ['in March 2026'], ['03/04/2026'], ['28/02/2027'], ['REC/31/2027'], ['28/02/27'], ['2027/2/28'], ['12 2026'], ['31 March 2026']])('is taken when it is one, or in words (%s)', async (date) => { await issue('data_card', approved(date)); expect(ids).toHaveLength(1); });
+  it.each([['2026-02-28'], ['in March 2026'], ['03/04/2026'], ['28/02/2027'], ['REC/31/2027'], ['28/02/27'], ['12/31/2026'], ['2027/2/28'], ['12 2026'], ['31 March 2026']])('is taken when it is one, or in words (%s)', async (date) => { await issue('data_card', approved(date)); expect(ids).toHaveLength(1); });
 });
