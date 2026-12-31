@@ -24,6 +24,7 @@ import { nextApplyingId } from '@/lib/question/route';
 import { loadStagePage } from '@/lib/question/stagePage';
 import { notAskedInSeal } from '@/lib/seal/needsUse';
 import { loadShellProject } from '@/lib/shell/project';
+import { stageStateLine } from '@/lib/shell/project/copy';
 import { STATUS_MARK_COPY } from '@/lib/ui/copy';
 import type { SealManifest } from '@/types/seal';
 import { sessionFor } from '../helpers/authSession';
@@ -114,6 +115,15 @@ beforeEach(async () => {
 });
 
 describe('nobody has used the system and nobody will', () => {
+  it('does not make a stage without an answer look started in the menu', async () => {
+    const inMenu = async () => { const s = (await loadShellProject(who(), { slug: fx.org.slug, id: p }))!.stages.find((x) => x.stage === POST)!; return stageStateLine(s, false); };
+    expect(await inMenu()).toBe('No decisions');
+    await statesUse(fx, p, 'nobody');
+    expect(await inMenu()).toBe('No decisions');
+    await answer(fx, p, 'Q-PO-03', { status: 'not_yet' });
+    expect(await inMenu()).toMatch(/^\d+ questions · \d+ with no decision$/);
+  });
+
   it('leaves a question that needs a user unasked on every surface, with that reason, also in a project that uses personal data', async () => {
     await gate(fx, p, 'yes');
     const asked = await saidOf(Q);

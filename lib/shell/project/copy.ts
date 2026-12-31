@@ -30,14 +30,17 @@ export function noDecisionYet(n: number): string {
   return `${n} with no decision`;
 }
 
+/** Whether anything was decided in the stage. The questions that nobody has to answer hold no decision either. */
+export const stageStarted = (s: ShellProjectStage): boolean => s.noDecision + (s.noUse ?? 0) < s.questions;
+
 /**
  * The one line of state under a stage's name: "You are here · 22 questions" for the stage in the address; otherwise
- * "No decisions" while every question has no decision, else "22 questions · 3 with no decision", or "22 questions" when
+ * "No decisions" while the stage is not started, else "22 questions · 3 with no decision", or "22 questions" when
  * none is left without one.
  */
 export function stageStateLine(s: ShellProjectStage, current: boolean): string {
   const { separator } = SHELL_PROJECT_COPY;
   if (current) return `${SHELL_PROJECT_COPY.youAreHere}${separator}${questionCount(s.questions)}`;
-  if (s.noDecision >= s.questions) return SHELL_PROJECT_COPY.notStarted;
+  if (!stageStarted(s)) return SHELL_PROJECT_COPY.notStarted;
   return s.noDecision > 0 ? `${questionCount(s.questions)}${separator}${noDecisionYet(s.noDecision)}` : questionCount(s.questions);
 }

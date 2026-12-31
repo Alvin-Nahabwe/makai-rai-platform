@@ -92,7 +92,8 @@ export const PROJECT_FORM_COPY = Object.freeze({
     askedAgain: 'Questions that need a user will be asked again.',
     /** Beside the development status "Deployed", which no later status undoes. */
     forGood: 'This stays so, also if you change the development status back.',
-    inUse: 'The development status is or was "Deployed", so every question is asked.',
+    /** True of "Deployed" and of a system that was already "Retired" when the platform began to keep the status. */
+    inUse: 'The development status shows, or showed before, that the system was used. So the questions that need a user are asked.',
     endNoStage: (n: number): string => `${decisions(n)} will not count while the form gives no development status. ${listed(n)}`,
   }),
   /** The form's own check before it sends anything. */

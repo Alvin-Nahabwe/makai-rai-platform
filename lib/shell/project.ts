@@ -58,7 +58,8 @@ async function readShellProject(ctx: OrgContext, projectId: string): Promise<She
     const noDecision = openQuestionIds({
       questions, current, applies: (id: string, gate: ScopeAnswer | null) => questionApplies(content, id, scopeThatCounts(content, gate, found.form)), noUse: found.noUse,
     }).size;
-    return { stage, questions: questions.length, noDecision };
+    const noUse = questions.filter((q) => found.noUse.has(q.id)).length;
+    return { stage, questions: questions.length, noDecision, ...(noUse > 0 ? { noUse } : {}) };
   });
   return { id: found.project.id, name: found.project.name, stages };
 }

@@ -45,12 +45,22 @@ const slot = (stage: ShellProject['stages'][number]['stage'] | null) =>
 beforeEach(() => pathnameMock.mockReset());
 
 describe('the stage state lines (R4; spec 5 principle 7)', () => {
+  it('a stage is not drawn as started because nobody has to answer some of its questions', () => {
+    const drawn = (noDecision: number) => renderToStaticMarkup(<RailProjectBlock orgSlug="a" currentStage={null}
+      project={{ ...project, stages: [{ stage: 'post-processing', questions: 28, noDecision, noUse: 8 }] }} />);
+    expect(drawn(20)).not.toContain('shell-project__stage--started');
+    expect(drawn(19)).toContain('shell-project__stage--started');
+  });
+
   it('R4: the stage in the address says "You are here" with its question count', () => {
     expect(stageStateLine({ stage: 'pre-processing', questions: 22, noDecision: 3 }, true)).toBe('You are here · 22 questions');
   });
 
   it('R4: another stage with no saved decision is "No decisions"', () => {
     expect(stageStateLine({ stage: 'in-processing', questions: 19, noDecision: 19 }, false)).toBe('No decisions');
+    // Questions that nobody has to answer have no decision either: the stage is not started.
+    expect(stageStateLine({ stage: 'post-processing', questions: 28, noDecision: 20, noUse: 8 }, false)).toBe('No decisions');
+    expect(stageStateLine({ stage: 'post-processing', questions: 28, noDecision: 19, noUse: 8 }, false)).toBe('28 questions · 19 with no decision');
   });
 
   it('R4: a started stage gives its questions and those with no decision, or only its questions when none is open', () => {

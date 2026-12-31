@@ -84,7 +84,7 @@ describe('the project form', () => {
     const CHOICES = ['Not chosen', 'Yes', 'No, nobody has and nobody will', 'Not decided yet'];
     const ask = (initial: Record<string, string>, everInUse = false) => render(<ProjectForm mode="edit" projectId="p1" initial={{ name: 'P', description: '', ...initial }} preview={{}} use={{ everInUse }} />);
     const [MARKED, AGAIN, STAYS, IN_USE] = ['Questions that need a user and have no answer yet will be marked "Does not apply".', 'Questions that need a user will be asked again.',
-      'This stays so, also if you change the development status back.', 'The development status is or was "Deployed", so every question is asked.'];
+      'This stays so, also if you change the development status back.', 'The development status shows, or showed before, that the system was used. So the questions that need a user are asked.'];
 
     it('only where the questions in use depend on it', () => {
       show(preview);
