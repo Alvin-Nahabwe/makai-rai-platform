@@ -38,3 +38,13 @@ export function riskAreasOf(q: Parameters<typeof riskAreaIdsOf>[0] & Pick<Loaded
     return { id, name: area.name, href: riskAreaHref(id) };
   });
 }
+
+/**
+ * The same for the question of that id in `c`. For a caller that holds the question as a page is given it: the page's copy leaves out the
+ * fields that name the risk areas (lib/question/panelQuestion.ts), and would seem to have none.
+ */
+export function riskAreasOfQuestion(questionId: string, c: LoadedContent): Array<{ id: string; name: string; href: string }> {
+  const q = c.questions.get(questionId);
+  if (q === undefined) throw new Error(`riskAreasOfQuestion: content ${c.semver} has no question ${questionId}`);
+  return riskAreasOf(q, c);
+}

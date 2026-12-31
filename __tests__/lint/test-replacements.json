@@ -4798,5 +4798,13 @@
     "replacedBy": "__tests__/integration/documents-items.test.ts::an answer that a body waived the consent > prints in its own words, in a draft and in a sealed document",
     "property": "A document names every answer in the words it was given in. The rows that the file builds now say of each answer that no body waived it, which the row's type asks for since a reader that left the field out printed an error in its place.",
     "proof": "The file's cases are unchanged and pass. Without the field in the reader, the replacing test fails with \"reason code null ... is not in content\"."
+  },
+  {
+    "task": "step 2, findings by type",
+    "kind": "structure",
+    "changed": "__tests__/unit/s12-shell.test.tsx::FR-DEC-01 (helper): each region's component gets the props its contract row names, from the panel data",
+    "replacedBy": "__tests__/unit/question-frame.test.tsx::the question as the page is given it, without the texts that no part of the page shows > still names its risk areas, each with a link to its card",
+    "property": "The guidance is given the question's risk areas. The page reads them from the running content by the question's id, because its own copy of the question no longer holds the fields that name them.",
+    "proof": "The case expected none for a made-up Q-PP-01 that names none; it now expects the one area that Q-PP-01 has in 0.0.1-fixture, with its link. Before the mend the replacing test fails: the page of a question as the loader gives it shows no risk area."
   }
 ]

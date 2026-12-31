@@ -351,6 +351,8 @@ test('an answer from before the parts is marked until it is saved again, and its
   await expect(stage).toContainText(`${RESULT_LABEL}: Not recorded`);
 
   await page.goto(questionPath(project, 'Q-IP-04'));
+  // The boxes of a saved answer are fetched when the person comes near them.
+  await page.locator('.answer-parts__waiting').scrollIntoViewIfNeeded();
   await pick(page, CONCERN).check();
   await box(page, THRESHOLD).fill('A gap of 5 percentage points');
   await saveButton(page).click();

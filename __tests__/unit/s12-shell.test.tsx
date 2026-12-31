@@ -124,7 +124,7 @@ describe('S-12 shell', () => {
     renderToStaticMarkup(await QuestionPanelRegions({ stage: stageFixture(), data: PANEL }));
     // The aside gets the count, the question's risk areas, and the list as its children, which it shows folded.
     const content = propsSeen.QuestionContent as { question: unknown; suggestionCount: number; riskAreas: unknown[]; children: { props: unknown } };
-    expect(content).toMatchObject({ question: QUESTION, suggestionCount: 3, riskAreas: [] });
+    expect(content).toMatchObject({ question: QUESTION, suggestionCount: 3, riskAreas: [{ id: 'PP-01', name: 'Techno-solutionist Bias', href: '/explore/framework#area-card-PP-01' }] });
     expect(content.children.props).toEqual({ contentSemver: '0.0.1-fixture', questionId: 'Q-PP-01', tickedOptions: ['Alternatives analysis'] });
     // The current decision is the card's own, from the panel data: the saved version, the count of versions and the history
     // address (the CurrentDecision slot is no longer rendered for a writer).

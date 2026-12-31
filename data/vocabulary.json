@@ -584,7 +584,7 @@
       "group": "Projects, stages and questions",
       "concept": "Personal data question (scope question)",
       "term": "the personal data question",
-      "definition": "If you answer No, the questions about consent and anonymisation do not apply.",
+      "definition": "If you answer No, the questions about consent and anonymisation do not apply, unless the project form says Yes.",
       "ownerDecision": false,
       "defineOnFirstUse": true,
       "retired": [

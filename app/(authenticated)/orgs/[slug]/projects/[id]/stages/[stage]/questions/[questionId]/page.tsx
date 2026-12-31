@@ -14,7 +14,7 @@ import { ReadingDecision } from '@/components/question/ReadingDecision';
 import { ReadingAside, type NextQuestion } from '@/components/question/ReadingAside';
 import { STAGES, type Stage } from '@/types/record';
 import { loadContent, runningContent } from '@/lib/content/loader';
-import { riskAreasOf } from '@/lib/content/riskAreas';
+import { riskAreasOfQuestion } from '@/lib/content/riskAreas';
 import { ArchivedBanner } from '@/components/project/ArchivedBanner';
 import { QuestionContent } from '@/components/question/QuestionContent';
 import { MarkShape } from '@/components/ui/StatusMark';
@@ -246,7 +246,7 @@ export function QuestionPanelRegions({ data, openWork, route, stage, arrival, di
           {reading === null ? null : reading.aside}
           {/* The guidance of the running wording (FR-CNT-08), as an aside; the list opens inside it. */}
           <QuestionContent question={data.runningQuestion} suggestionCount={count} showNoControlSentence={showNoControlSentence}
-            riskAreas={riskAreasOf(data.runningQuestion, runningContent())}>
+            riskAreas={riskAreasOfQuestion(data.runningQuestion.id, runningContent())}>
             {count > 0 ? (
               <SuggestedControls contentSemver={data.contentSemver} questionId={question.id} tickedOptions={data.current?.optionsInPlace ?? []} />
             ) : null}

@@ -17,6 +17,7 @@ import { resetDb, testDb } from '../helpers/db';
 import { useFixtureContent as publishFixtureContent } from '../helpers/content';
 import { answer, decide, stageIs } from '../helpers/itemSave';
 import { addProject, addStageReview, buildOrg, ctxFor, type OrgFixture } from '../helpers/recordFixture';
+import { withTriggersDisabled } from '../helpers/triggers';
 
 /**
  * FR-DOC-01, FR-DOC-09, FR-FND-05: the team said that a question no longer applies, or that it was listed by mistake. Wherever its answer is
@@ -95,7 +96,8 @@ describe('the page of the question', () => {
 
 it('a text of an answer\'s boxes that was erased just after midnight here has that day, and an older kind of text the UTC day that documents printed', async () => {
   const at = '2026-12-30T22:30:00.000Z';
-  await testDb.tombstone.createMany({ data: ['partTexts', 'reason'].map((field) => ({ orgId: fx.org.id, targetTable: 'decision_versions', targetId: 'an-answer', field, at, erasureCode: 'user_request', instructionReference: 'R-1' })) });
+  // The database gives each row its own time.
+  await withTriggersDisabled('tombstones', () => testDb.tombstone.createMany({ data: ['partTexts', 'reason'].map((field) => ({ orgId: fx.org.id, targetTable: 'decision_versions', targetId: 'an-answer', field, at, erasureCode: 'user_request', instructionReference: 'R-1' })) }));
   const dates = await withOrg(ctxFor(fx, 'owner'), (tx) => erasureDates(tx, 'decision_versions', ['an-answer']));
   expect(Object.fromEntries(dates.get('an-answer') ?? [])).toEqual({ partTexts: '2026-12-31', reason: '2026-12-30' });
 });

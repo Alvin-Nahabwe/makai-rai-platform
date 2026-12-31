@@ -7,6 +7,7 @@ import type { LoadedQuestion } from '@/types/content';
 import type { DecisionVersionView } from '@/types/api';
 import { loadContent, questionsInStage, runningContent } from '@/lib/content/loader';
 import { QUESTION_COPY } from '@/lib/question/copy';
+import { panelQuestion } from '@/lib/question/panelQuestion';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { stageFixture } from '../helpers/stageFixture';
 import { setRunningFixture } from '../setup/content';
@@ -224,7 +225,7 @@ describe('the top strip (R4), shown from 1160px', () => {
     const answered = between(html, 'data-mark-kind="scope_answered"', '</li>');
     expect(answered).toContain('<span data-term="personal-data-question-scope-question">personal data question</span> answered');
     expect(answered).toContain(`aria-label="${esc(QUESTION_COPY.frame.whatIsTerm('the personal data question'))}"`);
-    expect(answered).toMatch(/<span class="ui-definition" id="term-tip-personal-data-question-scope-question-def" data-definition="personal-data-question-scope-question">If you answer No, the questions about consent and anonymisation do not apply\.<\/span>/);
+    expect(answered).toMatch(/<span class="ui-definition" id="term-tip-personal-data-question-scope-question-def" data-definition="personal-data-question-scope-question">If you answer No, the questions about consent and anonymisation do not apply, unless the project form says Yes\.<\/span>/);
     expect(html).not.toMatch(/scope question/i);
     expect(between(html, 'data-mark-kind="no_decision"', '</li>')).not.toContain('ui-term-tip');
   });
@@ -459,6 +460,16 @@ describe('the frame states', () => {
     const levels = [...html.matchAll(/<h([1-6])\b/g)].map((m) => Number(m[1]));
     expect(levels[0]).toBe(1);
     expect(levels.every((l, i) => i === 0 || l <= levels[i - 1] + 1), levels.join(',')).toBe(true);
+  });
+});
+
+describe('the question as the page is given it, without the texts that no part of the page shows', () => {
+  it('still names its risk areas, each with a link to its card', async () => {
+    const loaded = runningContent().questions.get('Q-PP-01')!;
+    const q = panelQuestion(loaded);
+    const html = await render({ ...PANEL, question: q, runningQuestion: q, current: null, historyCount: 0, seals: [], openFinding: null });
+    expect(loaded.gaps).toEqual(['PP-01']);
+    expect(html).toContain('href="/explore/framework#area-card-PP-01"');
   });
 });
 
