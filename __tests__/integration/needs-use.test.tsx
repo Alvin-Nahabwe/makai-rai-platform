@@ -35,8 +35,8 @@ import { addFinding, addProject, addStageReview, buildOrg, ctxFor, type OrgFixtu
 import { callRoute, sessionAs } from '../helpers/routeDriver';
 import { sealFixture } from '../helpers/sealFixture';
 
-vi.mock('next/navigation', async (orig) => ({ ...(await orig<typeof import('next/navigation')>()), useRouter: () => ({ refresh() {} }) }));
-vi.mock('next/headers', () => ({ headers: async () => new Headers({ 'x-pathname': '/orgs/x/dashboard' }) }));
+vi.mock('next/navigation', async (orig) => ({ ...(await orig<typeof import('next/navigation')>()), useRouter: () => ({ push() {}, refresh() {}, prefetch() {} }), usePathname: () => '/', useSearchParams: () => new URLSearchParams() }));
+vi.mock('next/headers', () => ({ headers: async () => new Headers({ 'x-pathname': '/orgs/x/dashboard' }), cookies: async () => ({ get: () => undefined, getAll: () => [] }) }));
 vi.setConfig({ testTimeout: 90_000 });
 
 /**
@@ -209,6 +209,16 @@ describe('nobody has used the system and nobody will', () => {
     expect(await asked(p)).toEqual({ everInUse: true });
     await publishFixtureContent('0.0.7-fixture');
     expect([await asked(null), await asked(p)]).toEqual([undefined, undefined]);
+  });
+
+  it('is asked on the page for changing a project, and named on the page of each question it sets aside', async () => {
+    sessionFor(fx.members.owner.userId);
+    const { default: Edit } = await import('@/app/(authenticated)/orgs/[slug]/projects/[id]/edit/page');
+    expect(renderToStaticMarkup(await Edit({ params: Promise.resolve({ slug: fx.org.slug, id: p }) }))).toContain('id="useOfSystem"');
+    await statesUse(fx, p, 'nobody');
+    const { default: Question } = await import('@/app/(authenticated)/orgs/[slug]/projects/[id]/stages/[stage]/questions/[questionId]/page');
+    const says = async (questionId: string) => renderToStaticMarkup(await Question({ params: Promise.resolve({ slug: fx.org.slug, id: p, stage: POST, questionId }), searchParams: Promise.resolve({}) })).includes('data-not-needed');
+    expect([await says(Q), await says('Q-PO-03')]).toEqual([true, false]);
   });
 
   it('comes and goes with the statement, and an update of it alone is kept as a fact', async () => {
