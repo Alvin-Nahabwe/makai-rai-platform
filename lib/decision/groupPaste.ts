@@ -6,48 +6,55 @@ export const EMPTY: GroupRow = { group: '', cases: '', figure: '' };
 
 /**
  * "Refugees, 7, 0.42" on each of several lines, as from a text or a file of values: the columns, or null where the lines say something else.
- * A comma counts only before a space: "1,200" and "0,42" are numbers.
+ * A comma without a space counts only where a figure with a point can follow: "1,200" and "0,42" are numbers. "Grade 3, 4" may be a name.
  */
 function listed(lines: readonly string[]): string[][] | null {
   if (lines.length < 2) return null;
-  for (const mark of [';', /,\s+/]) {
+  for (const mark of [';', /,\s+/, ',']) {
     const cells = lines.map((l) => l.split(mark).map((c) => c.trim()));
-    if (cells.every((c) => (c.length === 2 || c.length === 3) && c[0] !== '' && /^\d+$/.test(c[1]))) return cells;
+    const last = (c: string | undefined): boolean => mark !== ',' || c === undefined || /[.%]/.test(c);
+    if (cells.every((c) => (c.length === 2 || c.length === 3) && c[0] !== '' && (c.length === 3 || !/\d$/.test(c[0])) && /^\d+$/.test(c[1]) && last(c[2]))) return cells;
   }
   return null;
 }
 
-/** A number of cases as people write it behind a name: "71 of 100", "n = 4", "fewer than 10"; `plain`: also "4" alone. Null for anything else. */
-function numbers(s: string, plain: boolean): { cases: string; figure: string } | null {
-  const of = /^\d{1,9} ?(?:of|out of|\/) ?(\d{1,9})$/i.exec(s);
+/** A number of cases as people write it beside a group: "71 of 100", "n = 4", "fewer than 10"; `alone`: also "4" or "4 children". Null for anything else. */
+function numbers(s: string, alone: boolean): { cases: string; figure: string } | null {
+  const of = /^\d{1,9} ?(?:of|out of|\/) ?(\d{1,9})(?: .*)?$/i.exec(s);
   if (of !== null) return { cases: of[1], figure: s };
-  const n = /^n ?= ?(\d{1,9})$/i.exec(s);
-  if (n !== null) return { cases: n[1], figure: '' };
-  return /^(?:fewer|less) than (?:10|[1-9])$/i.test(s) || (plain && /^\d{1,9}$/.test(s)) ? { cases: s, figure: '' } : null;
+  if (/^(?:fewer|less) than (?:10|[1-9])$/i.test(s)) return { cases: s, figure: '' };
+  const n = /^n ?= ?(\d{1,9})$/i.exec(s) ?? (alone ? /^(\d{1,9})(?: (?:cases?|people|persons|patients|participants|children|women|men|records))?$/i.exec(s) : null);
+  return n === null ? null : { cases: n[1], figure: '' };
 }
 
 /**
- * A row whose numbers all stand in the box of its name ("Under 5s, 3 of 4"), with each in its own box; any other row as it is. A number alone
- * counts behind a comma or a semicolon only, because "Grade: 4" and "Grade (4)" are names.
+ * A row as it reads where its box for the number of cases is empty and the number stands behind the name ("Under 5s, 3 of 4") or in the figure
+ * ("3 of 4"), with the box that it came `from`; any other row as it is. A number alone counts only behind a comma or a semicolon: "Grade: 4" and
+ * "Grade (4)" are names. In "Grade 3, 4" it may be part of the name too, so whoever uses it says "may"; with `sure` it counts for that.
  */
-export function withOwnNumbers(row: GroupRow): GroupRow {
-  if (row.cases.trim() !== '') return row;
-  const text = row.group.replace(/\s+/g, ' ').trim().replace(/ ?\(([^()]*)\)$/, ': $1');
-  for (const mark of text.matchAll(/([,;:]) /g)) {
-    const [piece, ...rest] = text.slice(mark.index + 2).split(/[,;] /);
-    const [group, found] = [text.slice(0, mark.index).trim(), numbers(piece, mark[1] !== ':')];
-    if (group !== '' && found !== null) return { group, cases: found.cases, figure: [found.figure, ...rest, row.figure].filter((x) => x !== '').join(', ') };
+export function ownNumbers(row: GroupRow, sure = false): { row: GroupRow; from: (typeof BOXES)[number] } {
+  if (row.cases.trim() !== '') return { row, from: 'cases' };
+  const text = row.group.replace(/\s+/g, ' ').trim();
+  for (const mark of text.matchAll(/[,;:] |;|,(?=\d{1,9}$)| [–-] | ?\(/g)) {
+    const name = text.slice(0, mark.index);
+    const behind = text.slice(mark.index + mark[0].length);
+    const [first] = /^(?:[^,;]|,(?! ))*/.exec(behind) as RegExpExecArray;
+    const found = numbers(first.includes('(') ? first : first.replace(/\)$/, ''), /^[,;]/.test(mark[0]) && !(/\d$/.test(name) && (sure || mark[0] === ',')));
+    if (name === '' || found === null) continue;
+    const group = name.lastIndexOf('(') > name.lastIndexOf(')') ? `${name})` : name;
+    return { row: { group, cases: found.cases, figure: [found.figure, ...behind.split(/[,;] |;/).slice(1), row.figure].filter((x) => x !== '').join(', ') }, from: 'group' };
   }
-  return row;
+  const found = numbers(row.figure.trim(), false);
+  return found === null ? { row, from: 'cases' } : { row: { ...row, cases: found.cases }, from: 'figure' };
 }
-const parted = (line: string): string[] => { const { group, cases, figure } = withOwnNumbers({ group: line, cases: '', figure: '' }); return cases === '' ? [line] : [group, cases, figure]; };
+const parted = (line: string): string[] => { const { group, cases, figure } = ownNumbers({ group: line, cases: '', figure: '' }, true).row; return cases === '' ? [line] : [group, cases, figure]; };
 
 /**
  * Lines or columns pasted into the box `box` of row `at`, as from a spreadsheet: a line for each row, from that box to the right. They
  * fill the boxes there when all of these are empty, and are new rows below when one is not, so that nothing typed is replaced. What has
  * no box stays in the last one. Null for a single value, which the browser pastes. `last` is the last row that was filled. Lines without
  * a tab are columns too where a semicolon, or a comma and a space, stands before a number in each of them (`listed`); otherwise each line
- * that says its own numbers is parted (`withOwnNumbers`).
+ * that says its own numbers is parted (`ownNumbers`).
  */
 export function pasteRows(rows: readonly GroupRow[], at: number, box: (typeof BOXES)[number], text: string): { rows: GroupRow[]; last: number } | null {
   const raw = text.replace(/\r\n?/g, '\n').replace(/\n+$/, '').split('\n');

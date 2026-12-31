@@ -5,7 +5,7 @@ import { describedBy, FieldError, FieldHint, FieldLabel } from '@/components/ui/
 import { reasonCount } from '@/lib/decision/copy';
 import { GROUPS_COPY } from '@/lib/decision/form/parts/copy';
 import { groupBoxId } from '@/lib/decision/form/partTarget';
-import { BOXES, EMPTY, pasteRows, withOwnNumbers } from '@/lib/decision/groupPaste';
+import { BOXES, EMPTY, ownNumbers, pasteRows } from '@/lib/decision/groupPaste';
 import { type GroupRow, isSmall, isWrong, oneLine, readGroups, tidyGroups, writeGroups } from '@/lib/decision/groupRows';
 import { REASON_MAX, reasonLength } from '@/lib/decision/rules';
 import '@/components/question/workspaceStyles';
@@ -20,8 +20,8 @@ export function GroupRows({ id, label, hint, error, value, disabled, onChange }:
   /** Where the focus goes once the rows have changed: the button that was pressed may be gone. */
   const goTo = useRef<string | null>(null);
   useEffect(() => { if (goTo.current !== null) document.getElementById(goTo.current)?.focus(); goTo.current = null; });
-  /** The row whose name or number is being typed. The notice waits until the box is left: every number starts with a small one. */
-  const [typing, setTyping] = useState<number | null>(null);
+  /** The box that is being typed in, with its row. The notice on a number there waits until the box is left: every number starts with a small one. */
+  const [typing, setTyping] = useState('');
   const boxId = (i: number, box: string): string => groupBoxId(id, i, box);
   const set = (next: readonly GroupRow[], focus: string | null = null): void => { goTo.current = focus; onChange(writeGroups(next)); };
   const length = reasonLength(tidyGroups(value));
@@ -31,10 +31,8 @@ export function GroupRows({ id, label, hint, error, value, disabled, onChange }:
       {hint === undefined ? null : <FieldHint id={`${id}-hint`}>{hint}</FieldHint>}
       {error === undefined ? null : <FieldError id={`${id}-error`} message={error} />}
       {rows.map((r, i) => {
-        const read = withOwnNumbers(r);
-        const small = typing !== i && isSmall(read.cases);
-        /** The box that the notice is about: where the number stands. */
-        const at = read === r ? 'cases' : 'group';
+        const { row: read, from } = ownNumbers(r);
+        const small = typing !== `${i} ${from}` && isSmall(read.cases);
         const name = r.group.trim() || C.row(i + 1);
         return (
           <div key={i} className="group-rows__row" role="group" aria-label={C.row(i + 1)}>
@@ -45,9 +43,9 @@ export function GroupRows({ id, label, hint, error, value, disabled, onChange }:
                   <FieldLabel htmlFor={boxId(i, box)} label={C[box]} />
                   <input
                     className={wrong ? 'ui-input ui-input--invalid' : 'ui-input'} id={boxId(i, box)} type="text" value={r[box]} disabled={disabled} autoComplete="off" enterKeyHint="next"
-                    aria-invalid={wrong || undefined} aria-describedby={describedBy(box === at && small && `${id}-${i}-small`, wrong && `${id}-error`)}
-                    onChange={(e) => { if (box !== 'figure') setTyping(i); set(rows.map((x, j) => (j === i ? { ...x, [box]: oneLine(e.target.value) } : x))); }}
-                    onBlur={() => setTyping(null)}
+                    aria-invalid={wrong || undefined} aria-describedby={describedBy(box === from && small && `${id}-${i}-small`, wrong && `${id}-error`)}
+                    onChange={(e) => { setTyping(`${i} ${box}`); set(rows.map((x, j) => (j === i ? { ...x, [box]: oneLine(e.target.value) } : x))); }}
+                    onBlur={() => setTyping('')}
                     // Enter goes on to the next box, as in a table. In a form's text box it would save the answer.
                     onKeyDown={(e) => {
                       if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
@@ -65,7 +63,7 @@ export function GroupRows({ id, label, hint, error, value, disabled, onChange }:
                 </div>
               );
             })}
-            <p className="group-rows__small" id={`${id}-${i}-small`} role="status">{small ? C.small(read.group.trim() || name) : ''}</p>
+            <p className="group-rows__small" id={`${id}-${i}-small`} role="status">{!small ? '' : from === 'cases' ? C.small(name) : C.maybeSmall(read.group.trim() || name)}</p>
             {rows.length === 1 ? null : (
               <button type="button" className="answer-parts__clear" disabled={disabled} aria-label={C.removeOf(name)}
                 onClick={() => set(rows.filter((_, j) => j !== i), boxId(Math.max(i - 1, 0), 'group'))}>{C.remove}</button>
