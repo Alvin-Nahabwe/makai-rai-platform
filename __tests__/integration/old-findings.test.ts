@@ -677,10 +677,10 @@ describe('accepting an old finding or one raised by hand', () => {
     const { p, f, m } = await opened();
     const { value: [d] } = await decideOnFinding(fx, p.id, f.id);
     await finish(p.id, f.id, m.mitigationId);
-    const past = new Date(Date.now() + 50);
-    await withTriggersDisabled('item_decisions', () => testDb.itemDecision.update({ where: { id: d.id }, data: { endsAt: past } }));
+    const endsAt = (at: number) => withTriggersDisabled('item_decisions', () => testDb.itemDecision.update({ where: { id: d.id }, data: { endsAt: new Date(at) } }));
+    await endsAt(Date.now() + 3_600_000);
     expect(await stateOf(p.id, f.id)).toBe('accepted');
-    await new Promise((r) => { setTimeout(r, 80); });
+    await endsAt(Date.now() - 1);
     expect(await stateOf(p.id, f.id)).toBe('open');
     await act(p.id, f.id, 'done');
     expect(await stateOf(p.id, f.id)).toBe('closed_mitigation');
