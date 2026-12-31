@@ -54,7 +54,7 @@ const CHANGED: string[] = [
   'DC-36: new, What is open about this dataset, and what the team decided: open questions and decisions (pre-processing, card)',
   'DC-37: new, Risks accepted on findings of the pre-processing stage: open questions and decisions (pre-processing, accepted)',
   'model_card templateVersion: 5.1.0 -> 5.4.0',
-  'MC-10 sources: Q-PP-03 status, reason; project: deploymentSector -> Q-PP-03 status, reason; project: targetPopulation; project: deploymentSector',
+  'MC-10 sources: Q-PP-03 status, reason; project: deploymentSector -> Q-PP-03 status, reason; project: targetPopulation, called "Who the system is for"; project: deploymentSector, called "Sector"',
   'MC-23 sources: findings (in-processing, open_and_closed, IP-01, IP-02, IP-04) -> results of Q-IP-04, Q-IP-06, Q-IP-15',
   'MC-25 sources: accepted risks (in-processing) -> open questions and decisions (in-processing, accepted)',
   'MC-30 label: Decisions above were made by -> Answers above were given by',

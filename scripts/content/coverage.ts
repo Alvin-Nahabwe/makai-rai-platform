@@ -77,6 +77,8 @@ export interface CoverageFieldSource {
   filter?: string;
   areas?: string[];
   item?: string;
+  /** Of a project source: the words before its text. */
+  label?: string;
 }
 export interface CoverageFieldMap {
   documentType: string;

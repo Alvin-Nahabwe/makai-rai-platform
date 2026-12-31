@@ -1481,9 +1481,14 @@ export const SOURCE_RESOLVERS: { [K in FieldSource['kind']]: SourceResolver<K> }
   record: (s, snap, _typed, entry, seen, map) => recordPart(s.questionId, new Set(s.parts), undefined, snap, entry, seen, map),
   record_option: (s, snap, _typed, entry, seen, map) => recordPart(s.questionId, new Set<PartName>(s.status === true ? ['status', 'reason', 'options'] : ['reason', 'options']), s.option, snap, entry, seen, map),
   record_part: (s, snap) => answerPart(s.questionId, s.part, snap),
-  project: (s, snap) => {
-    const v = projectValue(snap, s.field);
-    if (v === null || v.trim() === '') return part();
+  project: (s, snap, _typed, entry) => {
+    const held = (x: Extract<FieldSource, { kind: 'project' }>): string | null => { const v = projectValue(snap, x.field); return v === null || v.trim() === '' ? null : v; };
+    const v = held(s);
+    if (v === null) return part();
+    if (s.label !== undefined) {
+      const last = entry.sources.filter((x): x is Extract<FieldSource, { kind: 'project' }> => x.kind === 'project' && x.label !== undefined && held(x) !== null).at(-1);
+      return part({ text: [`${s.label}: ${v}`, ...(last === s ? [projectMark(snap)] : [])].join('\n') });
+    }
     const differ = s.field === 'processesPersonalData' ? personalDataMismatchLine(snap) : null;
     return part({ text: [v, projectMark(snap), ...(differ === null ? [] : [differ])].join('\n') });
   },

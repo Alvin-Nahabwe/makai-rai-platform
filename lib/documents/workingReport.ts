@@ -23,7 +23,7 @@ import type { ToConfirm } from '@/lib/question/confirm/toConfirm';
 import { unknownFindingSource } from '@/lib/findings/source';
 import { acceptanceLines, briefDecision, closedLines, questionLines, wordsOf, type Lines } from '@/lib/documents/open/block';
 import { CARD_COPY, OPEN_COPY, OPEN_HEADINGS, PLAN_COPY } from '@/lib/documents/open/copy';
-import { goneNow, type OpenQuestion, type StageView } from '@/lib/documents/stageView';
+import { goneNow, leftOut, type OpenQuestion, type StageView } from '@/lib/documents/stageView';
 import {
   earlierFindingArea, findingTitle, notApplicableReasonLine, paperWithoutFields, textOf, viewOf, type DocumentSnapshot, type SealedDecision, type SealedFinding,
 } from '@/lib/documents/resolve';
@@ -88,7 +88,7 @@ export type WorkingReportSummary = {
   /** `answer` is the label of the version the answer was saved under, as an open item's. */
   /** `questionWhenAnswered` as an open item's: the saved-under stem differs from today's. `result`: what was found, for a question that asks it. */
   /** `toConfirm`: why the record does not back the answer yet. */
-  inPlace: Array<{ stage: Stage; questionId: string; questionText: string; questionWhenAnswered: boolean; answer: string; result?: string; toConfirm?: string }>;
+  inPlace: Array<{ stage: Stage; questionId: string; questionText: string; questionWhenAnswered: boolean; answer: string; result?: string; toConfirm?: string; notes?: string[] }>;
   /**
    * `answer` and `questionWhenAnswered` as a "Recorded as done" item's; `why` is the
    * reason line without the label, which `answer` already prints. A gate-derived item has no saved answer of its own, so `answer`
@@ -379,7 +379,8 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
       if (d.row.status === 'done') {
         if (held.has(d.row.questionId)) continue;
         const why = view?.toConfirm.find((c) => c.questionId === d.row.questionId)?.why;
-        inPlace.push({ ...row, ...(why !== 'result' && resultOf(d, q)), ...(why !== undefined && { toConfirm: CONFIRM_COPY.why[why] }) });
+        const notes = (view?.questions ?? []).filter((x) => x.questionId === d.row.questionId && leftOut(x)).flatMap((x) => closedLines(x, paperWithoutFields(snapOf(st))).lines);
+        inPlace.push({ ...row, ...(why !== 'result' && resultOf(d, q)), ...(why !== undefined && { toConfirm: CONFIRM_COPY.why[why] }), ...(notes.length > 0 && { notes }) });
       }
       else doesNotApply.push({ ...row, why: notApplicableReasonLine(d, own, stage) });
     }

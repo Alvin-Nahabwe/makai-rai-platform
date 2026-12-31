@@ -165,7 +165,7 @@ export function describeSource(s: CoverageFieldSource): string {
     case 'typed':
       return s.structured === undefined ? 'typed' : `typed (${s.structured})`;
     case 'project':
-      return `project: ${s.field}`;
+      return `project: ${s.field}${s.label === undefined ? '' : `, called "${s.label}"`}`;
     case 'findings':
       return `findings (${s.stage}, ${s.filter}${s.areas === undefined ? '' : `, ${s.areas.join(', ')}`})`;
     case 'mitigations':
@@ -437,7 +437,7 @@ export function sourceWords(s: FieldSource, entry: FieldMapEntry, map: Pick<Fiel
     case 'accepted_risks': return `the risks accepted on findings of ${stageOf(s.stage)}, with who accepted them and why`;
     case 'project': {
       const label = (PROJECT_FORM_COPY.labels as Readonly<Record<string, string>>)[s.field];
-      return label === undefined ? 'the description of the dataset kept with the project, which the project form does not ask for' : `"${label}" from the project form`;
+      return label === undefined ? 'the description of the dataset kept with the project, which the project form does not ask for' : `"${label}" from the project form${s.label === undefined ? '' : `, after the words "${s.label}:"`}`;
     }
     case 'typed': return s.structured === undefined ? 'what the team types when it makes the document' : 'the ethics review as the team types it when it makes the document: its state, the committee, the reference, the date, and why and by whom none was needed';
     case 'meta': return META_WORDS[s.item] ?? s.item;

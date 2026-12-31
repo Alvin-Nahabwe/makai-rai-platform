@@ -1,5 +1,6 @@
 import type { RuleAnswer, RuleDecision } from '@/lib/findings/itemState';
 import { standingLimit } from '@/lib/findings/itemState';
+import { studyOnlyInUse } from '@/lib/question/studyOnly';
 import type { ManifestItemDecision, SealManifestV3 } from '@/types/seal';
 
 /** What stood in a stage by its manifest alone: the states of its open questions and findings, and the records that a question cannot be found out. */
@@ -22,6 +23,11 @@ export function standingLimits(m: SealManifestV3): Map<string, string> {
 
 /** Where the project stands, which decides what should be answered by now: the ids of the latest statements about it. */
 const project = (m: SealManifestV3): string => JSON.stringify((['development_stage', 'data_collection_started'] as const).map((f) => m.facts.filter((x) => x.fact === f).reduce<string | null>((last, x, _i, all) => (all.every((y) => y.number <= x.number) ? x.id : last), null)));
+/** The answers among `prints` that say "not beyond the study" while the form says that the system is in use: a document says so beside them. */
+const inUse = (m: SealManifestV3, prints: ReadonlySet<string>): string => {
+  const stage = m.facts.filter((f) => f.fact === 'development_stage').sort((a, b) => a.number - b.number).at(-1)?.value ?? null;
+  return m.decisions.filter((d) => prints.has(d.question) && 'id' in d && studyOnlyInUse(d, stage)).map((d) => d.question).sort().join(' ');
+};
 /** The number of problems open in a stage. */
 const problems = (m: SealManifestV3): number => new Set(m.items.filter((i) => i.type === 'concern' && i.state.state === 'open').map((i) => i.question)).size;
 
@@ -29,12 +35,13 @@ const problems = (m: SealManifestV3): number => new Set(m.items.filter((i) => i.
  * Whether what `then` holds about open questions and decisions is something else in `now`, a manifest of the same stage: the state of a
  * question or a finding, the decision that it rests on, one that came since, or where the project stands. The work on a finding is not
  * compared, and nor is a question that `asked` does not know: the questions in use have lost it, and nobody changed anything about it.
- * `prints`: of a stage that a document reads for some answers only, the questions of these; it says what stands beside each, and how many
- * problems are open in the stage.
+ * `prints`: of a stage that a document reads for some answers only, the questions of these; it says what stands beside each, that the system
+ * is in use too, and how many problems are open in the stage.
  */
 export function standsOtherwise(then: SealManifestV3, now: SealManifestV3, asked: (question: string) => boolean, prints?: ReadonlySet<string>): boolean {
   if (prints !== undefined) {
     if (problems(then) !== problems(now)) return true;
+    if (inUse(then, prints) !== inUse(now, prints)) return true;
     const only = (m: SealManifestV3): SealManifestV3 => ({ ...m, facts: [], findings: [], items: m.items.filter((i) => prints.has(i.question)), itemDecisions: m.itemDecisions.filter((d) => d.question !== null && prints.has(d.question)) });
     return standsOtherwise(only(then), only(now), asked);
   }

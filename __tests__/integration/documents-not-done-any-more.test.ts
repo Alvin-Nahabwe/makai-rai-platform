@@ -11,6 +11,7 @@ import { erasureDates } from '@/lib/data/views';
 import { loadFieldMapOf } from '@/lib/documents/fieldMaps';
 import { resolveFields } from '@/lib/documents/resolve';
 import { buildWorkingReportSummary } from '@/lib/documents/workingReport';
+import { answerLabel } from '@/lib/question/answerWords';
 import { loadQuestionPanel } from '@/lib/question/panel';
 import type { DocumentType, Stage } from '@/types/record';
 import { resetDb, testDb } from '../helpers/db';
@@ -74,6 +75,26 @@ describe('a question that no longer applied and was answered again', () => {
     expect(plan['MP-05']).toContain(`${Q}: `);
     expect(plan['MP-05']).toContain('result' in again ? 'had reported a problem on ' : STOPPED);
   });
+});
+
+it('page 1 says beside the answer that its question was listed by mistake', async () => {
+  await answer(fx, p, Q, { status: 'done', result: 'concern' });
+  expect((await printed()).page.inPlace.find((r) => r.questionId === Q)?.notes).toBeUndefined();
+  await leave('recorded_by_mistake');
+  const row = (await printed()).page.inPlace.find((r) => r.questionId === Q);
+  expect(row?.notes?.[0]).toContain(MISTAKE);
+  await answer(fx, p, Q, { status: 'done', result: 'none' });
+  expect((await printed()).page.inPlace.find((r) => r.questionId === Q)?.notes).toBeUndefined();
+});
+
+it.each([['not_done_any_more'], ['recorded_by_mistake']] as const)('the closed question of the plan names the answer given since (%s)', async (code) => {
+  await answer(fx, p, Q, { status: 'done', result: 'concern' });
+  await leave(code);
+  const since = `The team answered "${answerLabel(runningContent().questions.get(Q)!, 'not_yet')}" on `;
+  const closed = async () => (await printed()).plan['MP-05'].split('\n');
+  expect((await closed()).some((l) => l.startsWith(since))).toBe(false);
+  await answer(fx, p, Q, { status: 'not_yet' });
+  expect((await closed()).some((l) => l.startsWith(since))).toBe(true);
 });
 
 it('an answer with too little information, on a question that is not due, is not work recorded as done', async () => {

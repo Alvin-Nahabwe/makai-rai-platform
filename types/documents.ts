@@ -14,7 +14,8 @@ export type FieldSource =
   | { kind: 'findings'; stage: SourceStage; filter: 'counts'; areas?: string[] }
   | { kind: 'mitigations'; stage: SourceStage; filter: 'current' | 'done' | 'counts' }
   | { kind: 'accepted_risks'; stage: SourceStage }
-  | { kind: 'project'; field: string }
+  // `label` names the text, in a field that holds more than one: the line where they come from then prints once, after the last.
+  | { kind: 'project'; field: string; label?: string }
   | { kind: 'typed'; structured?: 'ethics_approval' }
   | { kind: 'meta'; item: 'seals' | 'deciders' | 'no_decision' | 'not_applicable' | 'review' }
   | { kind: 'mapping' }

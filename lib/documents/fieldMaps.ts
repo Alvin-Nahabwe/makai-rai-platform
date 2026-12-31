@@ -36,7 +36,7 @@ const SOURCE_KEYS: { readonly [K in Kind]: Readonly<Record<KeysOf<K>, true>> } =
   findings: { kind: true, stage: true, filter: true, areas: true, preface: true, noneText: true },
   mitigations: { kind: true, stage: true, filter: true },
   accepted_risks: { kind: true, stage: true },
-  project: { kind: true, field: true },
+  project: { kind: true, field: true, label: true },
   typed: { kind: true, structured: true },
   meta: { kind: true, item: true },
   mapping: { kind: true },
@@ -67,6 +67,7 @@ function checkSource(entry: FieldMapEntry, s: FieldSource, content: LoadedConten
   checkKeys(entry.fieldId, `${s.kind} source`, s, SOURCE_KEYS[s.kind]);
   checkFindingsText(entry, s);
   if (s.kind === 'project' && !PROJECT_FIELDS.includes(s.field)) return fail(entry.fieldId, `project field "${s.field}" is not a project column`);
+  if (s.kind === 'project' && Object.hasOwn(s, 'label') && (typeof s.label !== 'string' || s.label.trim() === '')) return fail(entry.fieldId, 'label must be a non-empty string');
   if (s.kind === 'typed' && s.structured !== undefined && s.structured !== 'ethics_approval') return fail(entry.fieldId, `typed structure "${String(s.structured)}" is not known`);
   if (s.kind === 'stage') {
     if (!Object.hasOwn(SHOWS, s.show)) fail(entry.fieldId, `a stage source cannot show "${String(s.show)}"`);

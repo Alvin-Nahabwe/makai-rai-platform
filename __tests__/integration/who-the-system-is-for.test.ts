@@ -3,6 +3,10 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { Identity } from '@/lib/auth/identity';
 import { buildLoadedContent } from '@/lib/content/loader';
 import { PROJECT_FORM_COPY } from '@/lib/project/form/copy';
+import { draftSnapshot, readDraftRecord } from '@/lib/data/documents';
+import { withOrg } from '@/lib/data/tenant';
+import { resolveFields } from '@/lib/documents/resolve';
+import type { FieldMap } from '@/types/documents';
 import { loadQuestionPanel } from '@/lib/question/panel';
 import { WHO_FOR_COPY } from '@/lib/question/scope/copy';
 import { resetDb, testDb } from '../helpers/db';
@@ -50,8 +54,24 @@ describe('content 5.4.0', () => {
     const card = JSON.parse(file('fieldmaps/model_card.json').toString()) as { fields: Array<{ fieldId: string; sources: unknown[] }> };
     expect(card.fields.filter((f) => f.sources.some((s) => (s as { field?: string }).field === 'targetPopulation')).map((f) => f.fieldId)).toEqual(['MC-10']);
   });
+  it('names each of the project\'s own texts in the field, and says once where they come from', async () => {
+    const map = JSON.parse(file('fieldmaps/model_card.json').toString()) as FieldMap;
+    const entry = map.fields.find((f) => f.fieldId === 'MC-10')!;
+    const lines = async () => {
+      const record = await withOrg(ctxFor(fx, 'owner'), (tx) => readDraftRecord(tx, p, { userId: fx.members.owner.userId, role: 'owner' }), { isolationLevel: 'RepeatableRead' });
+      return (resolveFields({ ...map, fields: [entry] }, draftSnapshot(record, 'model_card', 'in-processing'), {}).fields[0].text ?? '').split('\n').slice(1);
+    };
+    await form(WHO);
+    await testDb.projectMetadata.updateMany({ where: { projectId: p }, data: { deploymentSector: 'healthcare' } });
+    expect(await lines()).toEqual([`Who the system is for: ${WHO}`, 'Sector: healthcare', expect.stringContaining('From the project details as they were')]);
+    await form(null);
+    expect(await lines()).toEqual(['Sector: healthcare', expect.stringContaining('From the project details as they were')]);
+    await form(WHO);
+    await testDb.projectMetadata.updateMany({ where: { projectId: p }, data: { deploymentSector: null } });
+    expect((await lines()).slice(0, 2)).toEqual([`Who the system is for: ${WHO}`, expect.stringContaining('From the project details as they were')]);
+  });
   it('the form says that the card prints it', () => {
     expect(PROJECT_FORM_COPY.labels.targetPopulation).toBe('Who the system is for');
-    expect(PROJECT_FORM_COPY.help.targetPopulation).toContain('The model card prints this');
+    expect(PROJECT_FORM_COPY.help.targetPopulation).toContain('The model card can print this');
   });
 });

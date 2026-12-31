@@ -26,7 +26,7 @@ function sinceWords(i: ItemOnPage): string | null {
   const day = (at: string) => formatDay(at);
   if (i.state === 'settled') return i.scope || i.settledBy === null ? C.scope : C.settledOn(i.settledBy.word, day(i.settledBy.at));
   if (i.state === 'withdrawn') return i.settledBy === null ? null : C.withdrawnOn(day(i.settledBy.at));
-  if (i.state === 'ended') return null;
+  if (i.state === 'ended') return i.latest === null || i.decision === null || i.latest.at <= i.decision.receivedAt ? null : C.answered(i.latest.word, day(i.latest.at));
   const words: string[] = [];
   if (i.found !== null) {
     const [first, last] = [day(i.found.first), day(i.found.last)];

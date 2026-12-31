@@ -49,7 +49,7 @@ export const PROJECT_FORM_COPY = Object.freeze({
   }),
   /** Under a field whose text other pages and a document show. */
   help: Object.freeze({
-    targetPopulation: 'Name the languages and places too. The model card prints this, so name no group so small that people could be recognised.',
+    targetPopulation: 'Name the languages and places too. The model card can print this, so name no group so small that people could be recognised.',
   }),
   /** The first option of every select, with the empty value. */
   notChosen: 'Not chosen',

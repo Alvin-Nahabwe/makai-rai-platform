@@ -3,7 +3,7 @@ import { standingLimits, standsOtherwise } from '@/lib/seal/standing';
 import type { ManifestItem, ManifestItemDecision, SealManifestV3 } from '@/types/seal';
 
 /** Two manifests of one stage beside each other: what stood when it was sealed, and what stands now (FR-DOC-04). */
-const manifest = (over: Partial<Record<'items' | 'findings' | 'itemDecisions' | 'answers' | 'facts', unknown[]>>) => ({ items: [], findings: [], itemDecisions: [], answers: [], facts: [], ...over }) as unknown as SealManifestV3;
+const manifest = (over: Partial<Record<'items' | 'findings' | 'itemDecisions' | 'answers' | 'facts' | 'decisions', unknown[]>>) => ({ decisions: [], items: [], findings: [], itemDecisions: [], answers: [], facts: [], ...over }) as unknown as SealManifestV3;
 const item = (id: string, state: object): ManifestItem => ({ id, question: 'Q-1', state }) as unknown as ManifestItem;
 const limit = (id: string, over: object = {}): ManifestItemDecision => ({ id, item: null, finding: null, question: 'Q-1', number: 1, kind: 'cannot_establish', answer: { id: 'a1', number: 1 }, ends: null, ...over }) as unknown as ManifestItemDecision;
 const known = () => true;

@@ -282,6 +282,7 @@ export function Summary({ summary: s, base, headingId }: { summary: WorkingRepor
                 <p className="report-item__fact">{W.answer}: {q.answer}</p>
                 {q.result === undefined ? null : <p className="report-item__fact">{q.result}</p>}
                 {q.toConfirm === undefined ? null : <p className="report-item__fact">{W.toConfirm(q.toConfirm)}</p>}
+                {q.notes?.map((line, n) => <p key={n} className="report-item__fact">{line}</p>)}
               </li>
             ))}
           </ul>

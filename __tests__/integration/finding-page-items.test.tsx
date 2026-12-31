@@ -46,6 +46,16 @@ describe('a question on the page of its finding', () => {
     expect(t).toMatch(/What is in this finding .+ Open · Your team answered "[^"]+" on \d+ \w+ \d{4}\. It counts as open since \d+ \w+ \d{4}, when your project form gave the stage "Testing"\. This closes when the answer is "Yes" or "Not applicable"\./);
     expect(t).toContain('Answer again');
   });
+  it.each([['not_done_any_more', 'No longer applies'], ['recorded_by_mistake', 'Listed by mistake']] as const)('one that was decided over (%s) says so, and then what the team answered since', async (code, words) => {
+    await answer(fx, p, 'Q-PP-09', { status: 'done', result: 'concern' });
+    const { areaFindingId: id } = await testDb.findingLine.findFirstOrThrow({ where: { projectId: p, type: 'concern' } });
+    await decide(fx, p, 'Q-PP-09', 'no_longer_applies', { code });
+    const said = async () => text(await load({ id })).split('What is in this finding')[1].slice(0, 400);
+    expect(await said()).toContain(words);
+    expect(await said()).not.toContain('Your team answered');
+    await answer(fx, p, 'Q-PP-09', { status: 'not_yet' });
+    expect(await said()).toMatch(new RegExp(`${words} · Your team answered "[^"]+" on `));
+  });
   it('a problem: names it once, says when it was found, and that a later answer did not check it', async () => {
     await answer(fx, p, 'Q-PP-04', { status: 'done', result: 'concern' });
     await answer(fx, p, 'Q-PP-04', { status: 'not_yet' });

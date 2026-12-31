@@ -2,7 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { beforeEach, expect, it } from 'vitest';
 import type { Identity } from '@/lib/auth/identity';
 import { runningContent } from '@/lib/content/loader';
-import { draftSnapshot, readDocumentSnapshot, readDraftRecord } from '@/lib/data/documents';
+import { documentStatuses } from '@/lib/data/documentStatus';
+import { draftSnapshot, issueDocument, listDocuments, readDocumentSnapshot, readDraftRecord } from '@/lib/data/documents';
 import { requestDigest } from '@/lib/data/idempotency';
 import { sealStageReview } from '@/lib/data/seals';
 import { withOrg } from '@/lib/data/tenant';
@@ -11,7 +12,7 @@ import { loadFieldMapOf } from '@/lib/documents/fieldMaps';
 import { resolveFields } from '@/lib/documents/resolve';
 import { buildWorkingReportSummary } from '@/lib/documents/workingReport';
 import { loadQuestionPanel } from '@/lib/question/panel';
-import type { DocumentType, ReasonCode } from '@/types/record';
+import type { DocumentType, ReasonCode, Stage } from '@/types/record';
 import { resetDb } from '../helpers/db';
 import { useFixtureContent as publishFixtureContent } from '../helpers/content';
 import { answer, stageIs } from '../helpers/itemSave';
@@ -70,6 +71,21 @@ it('a sealed document keeps what the form said on the day of the seal', async ()
   const snap = await withOrg(ctxFor(fx, 'owner'), (tx) => readDocumentSnapshot(tx, { projectId: p, reviewId, sealId: value.id, documentType: 'data_card' }), { isolationLevel: 'RepeatableRead' });
   expect(resolveFields(loadFieldMapOf('data_card', '0.0.8-fixture' as never), snap, {}).fields.map((f) => f.text).join('\n')).toContain(`Reason: '${REASON}' ${SYSTEM_IN_USE}`);
   expect((await panel()).inUseBeside).toBe(false);
+});
+
+it.each([['na_no_deployment', true], ['na_not_this_kind_of_system', false]] as const)('a model card that printed the answer from an earlier seal is out of date once the form says that the system is in use (%s: %s)', async (reasonCode, marked) => {
+  await stageIs(fx, p, 'testing');
+  await says(reasonCode);
+  const seal = async (stage: Stage) => {
+    const { id: reviewId } = await addStageReview(fx, p, { stage });
+    const b = { requestId: randomUUID(), reviewId };
+    return { reviewId, sealId: (await sealStageReview(ctxFor(fx, 'owner'), owner(), { ...b, projectId: p }, requestDigest(b))).value.id };
+  };
+  await seal(PRE);
+  await stageIs(fx, p, 'deployed');
+  const a = { projectId: p, ...(await seal('in-processing')), documentType: 'model_card' as const, typedFields: {}, requestId: randomUUID() };
+  const { value: { id } } = await issueDocument(ctxFor(fx, 'owner'), owner(), a, requestDigest({ path: { id: p, reviewId: a.reviewId }, body: { ...a } }));
+  expect((await documentStatuses(ctxFor(fx, 'owner'), p, await listDocuments(ctxFor(fx, 'owner'), { projectId: p }))).get(id)?.statesChanged).toBe(marked);
 });
 
 it('content without typed findings prints and shows nothing of it', async () => {
