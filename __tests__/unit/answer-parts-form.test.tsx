@@ -16,7 +16,7 @@ import type { AnswerParts, FieldError } from '@/types/record';
 /** The parts of an answer on the question page (FR-DEC-01): what the page is given, what shows, what is kept and what a save sends. */
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh() {} }), usePathname: () => '/x', useParams: () => ({ slug: 'acme' }) }));
 const { DecisionFields, fieldTarget } = await import('@/components/decision/DecisionFields');
-const { AnswerPartFields } = await import('@/components/decision/AnswerPartFields');
+const { AnswerBoxes: AnswerPartFields } = await import('@/components/decision/AnswerPartsWithGroups');
 // The form fetches the boxes when they are asked for; here they are on the page from the start.
 await (await import('@/components/decision/AnswerPartsOnDemand')).loadAnswerParts();
 const { answerDiffers } = await import('@/components/decision/DecisionForm');

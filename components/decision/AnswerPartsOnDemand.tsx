@@ -18,18 +18,18 @@ const C = FORM_COPY.parts;
 /** How far outside the window the boxes are fetched, so that they are there before the person is. */
 const NEAR = '200px 0px';
 const NONE: AnswerBoxesProps['value'] = { codes: {}, texts: {} };
-/** The parts of an answer, or the boxes about a decision: most questions have only the first, so each has its own code. */
-type Which = 'parts' | 'decisions';
+/** The parts of an answer, the same with rows for groups, or the boxes about a decision. Most questions have only the first, so each has its own code. */
+type Which = 'parts' | 'groups' | 'decisions';
 const LOAD: Readonly<Record<Which, Load>> = {
-  parts: async () => ({ AnswerBoxes: (await import('@/components/decision/AnswerPartFields')).AnswerPartFields }),
+  parts: () => import('@/components/decision/AnswerPartFields'),
+  groups: () => import('@/components/decision/AnswerPartsWithGroups'),
   decisions: () => import('@/components/decision/AnswerBoxes'),
 };
 /** Kept for the page once it is here, so that a second "Yes" shows the boxes at once. */
 const loaded: Partial<Record<Which, Boxes>> = {};
 
-const loadBoxes = async (which: Which, load: Load = LOAD[which]): Promise<Boxes> => (loaded[which] ??= await load());
 /** Fetches the code of all the boxes. */
-export const loadAnswerParts = async (): Promise<void> => { await Promise.all([loadBoxes('parts'), loadBoxes('decisions')]); };
+export const loadAnswerParts = async (): Promise<void> => { await Promise.all((['parts', 'groups', 'decisions'] as const).map(async (which) => { loaded[which] ??= await LOAD[which](); })); };
 
 /** What the boxes about a decision still need (`boxErrors` of their own code); nothing while that code is not here, and the server says the same. */
 export const boxErrors = (d: DecisionDraft, data: QuestionPanelData, now: Date): FieldError[] => loaded.decisions?.boxErrors?.(d, data, now) ?? [];
@@ -41,7 +41,7 @@ export const boxErrors = (d: DecisionDraft, data: QuestionPanelData, now: Date):
  * person's hands.
  */
 export function AnswerPartsOnDemand({ load, onState, ...p }: AnswerBoxesProps & { load?: Load; onState?: (state: PartsState) => void }): ReactElement {
-  const which: Which = p.decisions === undefined ? 'parts' : 'decisions';
+  const which: Which = p.decisions !== undefined ? 'decisions' : p.parts.some((x) => x.id === 'groups') ? 'groups' : 'parts';
   const [state, setState] = useState<PartsState>(loaded[which] !== undefined ? 'shown' : typeof IntersectionObserver === 'undefined' || navigator.userActivation?.hasBeenActive ? 'loading' : 'far');
   /** Whether the line that the boxes replace had the focus. */
   const [follow, setFollow] = useState(false);
@@ -58,7 +58,7 @@ export function AnswerPartsOnDemand({ load, onState, ...p }: AnswerBoxesProps & 
     if (state !== 'loading') return;
     let over = false;
     const end = (next: 'not_loaded' | 'shown') => { if (over) return; setFollow(box.current?.contains(document.activeElement) === true); setState(next); };
-    inTime(() => loadBoxes(which, load), 'AnswerPartsLate').then(() => end('shown'), (error) => { if (!over) reportClientError({ kind: 'error', error }); end('not_loaded'); });
+    inTime(async () => (loaded[which] ??= await (load ?? LOAD[which])()), 'AnswerPartsLate').then(() => end('shown'), (error) => { if (!over) reportClientError({ kind: 'error', error }); end('not_loaded'); });
     return () => { over = true; };
     // Once for each try: `load` is the same for the life of the form.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -70,7 +70,8 @@ export function AnswerPartsOnDemand({ load, onState, ...p }: AnswerBoxesProps & 
   useEffect(() => { onState?.(state); }, [state]);
   const Boxes = loaded[which]?.AnswerBoxes;
   if (state === 'shown' && Boxes !== undefined) {
-    return !follow ? <Boxes {...p} /> : <div tabIndex={-1} ref={box}><Boxes {...p} /></div>;
+    const boxes = <Boxes {...p} />;
+    return follow ? <div tabIndex={-1} ref={box}>{boxes}</div> : boxes;
   }
   // A refused save lists the box it refused; its link leads here while the box is not on the page.
   const [first, ...more] = [...p.parts.filter((x) => p.errors.some((e) => e.field === `parts.${x.id}`)).map((x) => partTarget(x, p.value.texts.groups)), ...p.errors.filter((e) => isBoxField(e.field)).map((e) => boxId(e.field))];
@@ -91,11 +92,11 @@ export function AnswerPartsOnDemand({ load, onState, ...p }: AnswerBoxesProps & 
  * then a box that came with a choice. The line is on the page before there is something to say, whatever the answer, so it is heard.
  */
 export function AnswerPartsBlock({ parts: asked, value = NONE, decisions, ...p }: Omit<AnswerBoxesProps, 'value'> & { value: AnswerBoxesProps['value'] | undefined }): ReactElement {
-  const [states, setStates] = useState<Readonly<Record<Which, PartsState>>>({ parts: 'shown', decisions: 'shown' });
+  const [states, setStates] = useState<Readonly<Record<Exclude<Which, 'groups'>, PartsState>>>({ parts: 'shown', decisions: 'shown' });
   const parts = value === NONE ? [] : asked;
   const empty = parts.length === 0 && decisions === undefined;
   const at = (x: PartsState) => (parts.length > 0 && states.parts === x) || (decisions !== undefined && states.decisions === x);
-  const boxes = (of: Which) => (
+  const boxes = (of: keyof typeof states) => (
     <AnswerPartsOnDemand
       {...p} value={value} parts={of === 'parts' ? parts : []} decisions={of === 'parts' ? undefined : decisions}
       errors={p.errors.filter((e) => isBoxField(e.field) === (of === 'decisions'))} onState={(next) => setStates((was) => ({ ...was, [of]: next }))}

@@ -24,7 +24,7 @@ describe('the boxes of an answer, loaded when they are needed', () => {
   beforeEach(async () => {
     vi.resetModules();
     M = await import('@/components/decision/AnswerPartsOnDemand');
-    ({ AnswerPartFields: AnswerBoxes } = await import('@/components/decision/AnswerPartFields'));
+    ({ AnswerBoxes } = await import('@/components/decision/AnswerPartsWithGroups'));
     vi.useFakeTimers(); reported.mockClear();
   });
   afterEach(() => { cleanup(); vi.useRealTimers(); });

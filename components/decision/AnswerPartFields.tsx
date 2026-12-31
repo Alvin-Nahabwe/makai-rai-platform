@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReactElement, ReactNode } from 'react';
-import { GroupRows } from '@/components/decision/GroupRows';
+import type { GroupRows } from '@/components/decision/GroupRows';
 import { RadioCards } from '@/components/ui/RadioCards';
 import { TextArea } from '@/components/ui/TextArea';
 import { reasonCount } from '@/lib/decision/copy';
@@ -26,6 +26,8 @@ export type AnswerPartFieldsProps = {
   /** The day the texts of the answer that the form opened from were erased. */
   erasedOn?: CalendarDate;
   onChange: (next: AnswerParts) => void;
+  /** The rows for groups, given by AnswerPartsWithGroups.tsx where the question compares any. */
+  Groups?: typeof GroupRows;
 };
 
 /**
@@ -33,7 +35,7 @@ export type AnswerPartFieldsProps = {
  * result has the heading; one or two parts alone have only the line. A controlled component: every change goes to `onChange` with
  * all the parts, those that do not show included.
  */
-export function AnswerPartFields({ parts, value, errors, disabled, prints, lost, erasedOn, onChange }: AnswerPartFieldsProps): ReactElement {
+export function AnswerPartFields({ parts, value, errors, disabled, prints, lost, erasedOn, onChange, Groups }: AnswerPartFieldsProps): ReactElement {
   const texts: Readonly<Record<string, string | undefined>> = value.texts;
   const codes: Readonly<Record<string, string | undefined>> = value.codes;
   const heading = parts.some((p) => p.id === 'result');
@@ -55,8 +57,8 @@ export function AnswerPartFields({ parts, value, errors, disabled, prints, lost,
       {erasedOn === undefined ? null : (
         <p className="answer-parts__lead">{Object.values(texts).every((t) => (t ?? '').trim() === '') ? `${C.erased} ${textErasedLine(erasedOn)}` : `${savedTextsErasedLine(erasedOn)} ${C.notSaved}`}</p>
       )}
-      {parts.map((p) => (p.id === 'groups' ? (
-        <GroupRows key={p.id} id={idOf(p.id)} label={p.label} hint={p.hint} error={err(p.id)} value={texts.groups ?? ''} disabled={disabled}
+      {parts.map((p) => (p.id === 'groups' && Groups !== undefined ? (
+        <Groups key={p.id} id={idOf(p.id)} label={p.label} hint={p.hint} error={err(p.id)} value={texts.groups ?? ''} disabled={disabled}
           onChange={(next) => onChange({ ...value, texts: { ...value.texts, groups: next } })} />
       ) : p.type === 'text' ? (
         <TextArea
@@ -84,3 +86,4 @@ export function AnswerPartFields({ parts, value, errors, disabled, prints, lost,
     </div>
   );
 }
+export { AnswerPartFields as AnswerBoxes };

@@ -1,12 +1,9 @@
 'use client';
 
-import { useSyncExternalStore, type ReactElement } from 'react';
+import type { ReactElement } from 'react';
+import { useReaderZone } from '@/lib/client/readerZone';
 import { formatDay, formatTime } from '@/lib/format/dates';
 import type { UtcInstant } from '@/types/record';
-
-const subscribe = () => () => {};
-const deviceZone = (): string | null => Intl.DateTimeFormat().resolvedOptions().timeZone;
-const serverZone = (): string | null => null;
 
 /**
  * An instant as "12 Oct 2026, 10:42 EAT" in the reader's time zone, WITH the zone's name: the decision card writes the
@@ -17,7 +14,7 @@ const serverZone = (): string | null => null;
  * no zone name, and giving it one would be a change to components/ui.
  */
 export function ReaderZoneTime({ at, dateOnly = false }: { at: UtcInstant; dateOnly?: boolean }): ReactElement {
-  const zone = useSyncExternalStore(subscribe, deviceZone, serverZone) ?? 'UTC';
+  const zone = useReaderZone() ?? 'UTC';
   const time = formatTime(at, zone);
   // `dateOnly` (the card's corner): the day and the zone's name alone, "12 Oct 2026 EAT".
   const written = dateOnly ? `${formatDay(at, zone)} ${time.slice(time.indexOf(' ') + 1)}` : `${formatDay(at, zone)}, ${time}`;
