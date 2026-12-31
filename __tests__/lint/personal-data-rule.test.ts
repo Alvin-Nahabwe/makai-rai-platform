@@ -23,6 +23,8 @@ const READ = [
   'app/(authenticated)/orgs/[slug]/projects/[id]/stages/[stage]/questions/[questionId]/page.tsx',
   'lib/content/loader.ts', 'lib/content/signoffs.ts', 'lib/content/typedFindings.ts', 'lib/content/validate.ts',
   'lib/data/areaFindings.ts', 'lib/data/decisions.ts', 'lib/data/findings.ts', 'lib/data/formPreview.ts', 'lib/data/itemWrites.ts', 'lib/data/oldFindings.ts', 'lib/data/projects.ts', 'lib/data/reviews.ts',
+  // The "no" there is the reply to another question of the request.
+  'lib/decision/parse.ts',
   'lib/documents/resolve.ts', 'lib/documents/stageView.ts', 'lib/documents/workingReport.ts', 'lib/findings/closure.ts', 'lib/home/load.ts', 'lib/integrity/sealCheck.mjs',
   'lib/project/applicability.ts', 'lib/project/personalDataMismatch.ts', 'lib/project/routes.ts',
   'lib/question/nextUnanswered.ts', 'lib/question/panel.ts', 'lib/question/scopeThatCounts.ts', 'lib/question/stageList.ts', 'lib/question/stagePage.ts', 'lib/question/switchedOff.ts', 'lib/seal/manifest.ts',
@@ -32,8 +34,8 @@ describe('the personal data answer is read by one rule', () => {
   it('no other file asks questionApplies', () => {
     expect(naming(/\bquestionApplies\(/).sort()).toEqual([...BY_SCOPE, ...HANDED, ...BY_FORMAT, 'lib/content/loader.ts'].sort());
   });
-  it('no other file reads the question that a question depends on, or compares the answer with "no"', () => {
-    expect(naming(/\.condition\b|(scopeAnswer|gate|gateAnswer|answer)\)? *(===|!==) *'no'/).sort()).toEqual(READ);
+  it('no other file reads the question that a question depends on, or compares anything with "no"', () => {
+    expect(naming(/\.condition\b|[{,]\s*condition\s*[,}:]|(===|!==) *'no'|'no' *(===|!==)/).sort()).toEqual(READ);
   });
   it.each(BY_SCOPE)('%s passes the answer that counts', (f) => { expect(code(f)).toMatch(/\bscopeThatCounts\(/); });
   it.each(BY_FORMAT)('%s tests the contradiction', (f) => { expect(code(f)).toMatch(/usesPersonalData !== true|processesPersonalData (===|!==) true|contradicted/); });

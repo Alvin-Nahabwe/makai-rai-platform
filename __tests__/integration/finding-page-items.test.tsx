@@ -98,6 +98,10 @@ describe('a question on the page of its finding', () => {
     await answer(fx, p, 'Q-PO-03', { status: 'not_yet' });
     expect(text(await load({ q: 'Q-PO-03' }))).toContain('Your project form gives no development stage, so no question is kept back as not due yet.');
   });
+  it('has a place under the heading of the mitigations for the line of a save whose button left the page', async () => {
+    await answer(fx, p, 'Q-PO-03', { status: 'not_yet' });
+    expect(markup(await load({ q: 'Q-PO-03' }))).toMatch(/<h2 id="[^"]+" tabindex="-1">Mitigations<\/h2><div aria-live="polite"/i);
+  });
   it('not examined: asks for a result only where the question asks for one', async () => {
     await answer(fx, p, 'Q-PP-09', { status: 'not_yet' });
     await answer(fx, p, 'Q-PP-01', { status: 'not_yet' });

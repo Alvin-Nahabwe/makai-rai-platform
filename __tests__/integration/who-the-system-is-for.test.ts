@@ -5,12 +5,14 @@ import { buildLoadedContent } from '@/lib/content/loader';
 import { PROJECT_FORM_COPY } from '@/lib/project/form/copy';
 import { draftSnapshot, readDraftRecord } from '@/lib/data/documents';
 import { withOrg } from '@/lib/data/tenant';
+import { PERSONAL_DATA_DIFFERS_DRAFT } from '@/lib/documents/copy';
 import { resolveFields } from '@/lib/documents/resolve';
 import type { FieldMap } from '@/types/documents';
 import { loadQuestionPanel } from '@/lib/question/panel';
 import { WHO_FOR_COPY } from '@/lib/question/scope/copy';
 import { resetDb, testDb } from '../helpers/db';
 import { useFixtureContent as publishFixtureContent } from '../helpers/content';
+import { gate } from '../helpers/itemSave';
 import { addProject, buildOrg, ctxFor, type OrgFixture } from '../helpers/recordFixture';
 
 /** FR-PRJ-01, FR-DEC-01: whom the system is for, as the project form names them, stands beside the groups that a team compared. The team compares the two. */
@@ -71,6 +73,18 @@ describe('content 5.4.0', () => {
     await form(WHO);
     await testDb.projectMetadata.updateMany({ where: { projectId: p }, data: { deploymentSector: null } });
     expect((await lines()).slice(0, 3)).toEqual([OPEN, `Who the system is for: ${WHO}`, expect.stringContaining('From the project details as they were')]);
+  });
+  it('counts the field as not recorded while its question has no answer, and says beside a named answer that the two personal data answers differ', async () => {
+    await form(WHO);
+    const record = async () => draftSnapshot(await withOrg(ctxFor(fx, 'owner'), (tx) => readDraftRecord(tx, p, { userId: fx.members.owner.userId, role: 'owner' }), { isolationLevel: 'RepeatableRead' }), 'model_card', 'in-processing');
+    const map = JSON.parse(file('fieldmaps/model_card.json').toString()) as FieldMap;
+    const entry = map.fields.find((f) => f.fieldId === 'MC-10')!;
+    expect(resolveFields({ ...map, fields: [entry] }, await record(), {}).notRecordedFields).toEqual(['MC-10']);
+    await testDb.projectMetadata.updateMany({ where: { projectId: p }, data: { processesPersonalData: true } });
+    await gate(fx, p, 'no');
+    const named = { ...entry, sources: [{ kind: 'project' as const, field: 'processesPersonalData', label: 'Personal data' }] };
+    const text = resolveFields({ ...map, fields: [named] }, await record(), {}).fields[0].text!.split('\n');
+    expect(text).toEqual(['Personal data: Yes', PERSONAL_DATA_DIFFERS_DRAFT, expect.stringContaining('From the project details as they were')]);
   });
   it('the form says that the card prints it', () => {
     expect(PROJECT_FORM_COPY.labels.targetPopulation).toBe('Who the system is for');
