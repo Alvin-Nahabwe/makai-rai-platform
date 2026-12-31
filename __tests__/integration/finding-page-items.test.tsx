@@ -79,6 +79,11 @@ describe('a question on the page of its finding', () => {
     expect(await said()).toMatch(new RegExp(`${words} · Your team answered "[^"]+" after that, on \\d+ \\w+ \\d{4}\\.`));
     await answer(fx, p, 'Q-PP-09', { status: 'withdrawn' });
     expect(await said()).toMatch(new RegExp(`${words} · The answer was withdrawn on `));
+    // The answer that the decision was made about is not one given since, also where both have the same time.
+    const d = await load({ id });
+    const [i] = d.items!.list;
+    const same = { ...d, items: { ...d.items!, list: [{ ...i, latest: { ...i.latest, word: 'Yes', at: i.decision!.receivedAt }, withdrawnAt: null }] } } as FindingPageData;
+    expect(text(same).split('What is in this finding')[1].slice(0, 400)).not.toContain('after that, on');
   });
   it('a problem: names it once, says when it was found, and that a later answer did not check it', async () => {
     await answer(fx, p, 'Q-PP-04', { status: 'done', result: 'concern' });

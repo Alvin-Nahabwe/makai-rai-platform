@@ -1,5 +1,6 @@
+import { Children, type ReactElement } from 'react';
 import { describe, expect, it } from 'vitest';
-import { renderFieldDocument } from '@/lib/documents/render/frame';
+import { fieldDocumentPage, renderFieldDocument } from '@/lib/documents/render/frame';
 import type { RenderInput } from '@/lib/documents/render/index';
 import { pdfPageRuns } from '../helpers/pdfText';
 
@@ -27,5 +28,14 @@ describe('page breaks of a document', () => {
     }
     expect(breaks).toBeGreaterThan(5);
     expect(alone).toEqual([]);
+  });
+  it('a field that follows another one stands apart from it, and the first of a section close under its heading', () => {
+    const fields = [field(1, 'One'), field(2, 'Two'), field(3, 'Three', 'Another section')];
+    const { page } = fieldDocumentPage({ ...input(1), fields } as unknown as RenderInput, 'Data card');
+    const all: ReactElement<{ children?: unknown; style?: unknown }>[] = [];
+    const walk = (node: unknown): void => { Children.forEach(node as ReactElement, (c) => { if (typeof c === 'object' && c !== null) { all.push(c as (typeof all)[number]); walk((c as (typeof all)[number]).props.children); } }); };
+    walk(page);
+    const gap = (n: number) => Object.assign({}, ...[all.find((e) => String(e.key).endsWith(`l-DC-${n}`))!.props.style].flat() as object[]).marginTop ?? 0;
+    expect([gap(1), gap(2) > 0, gap(3)]).toEqual([0, true, 0]);
   });
 });

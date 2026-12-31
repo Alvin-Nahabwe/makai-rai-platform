@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { runningContent } from '@/lib/content/loader';
 import { addMitigation, findingDetail, listFindings, updateMitigation } from '@/lib/data/findings';
 import { requestDigest } from '@/lib/data/idempotency';
 import { raiseAfterForm } from '@/lib/data/itemWrites';
@@ -48,7 +49,8 @@ describe('an item whose raising answer is older than findings with types', () =>
     expect(await sentence()).toEqual(before);
     expect((await findingDetail(ctxFor(fx, 'viewer'), p, (await item()).id)).items?.list).toHaveLength(1);
     await answer(fx, p, 'Q-PP-14', { status: 'done' });
-    expect(await sentence()).toEqual(before);
+    // Once it is over it is called by its question, in the running words.
+    expect(await sentence()).toEqual([runningContent().questions.get('Q-PP-14')!.text]);
   });
   it('stands in the area where the running content has its question', async () => {
     await answer(fx, p, 'Q-PP-20', { status: 'not_yet' });

@@ -78,7 +78,7 @@ describe('who gets it, when and what it says', () => {
     const { name } = await testDb.project.findUniqueOrThrow({ where: { id: p.id } });
     const [m] = sent();
     expect(m.subject).toContain(name);
-    expect(m.text).toContain('is the last day of 2 decisions about findings.');
+    expect(m.text).toContain('is the last day of 2 decisions on your list of findings:');
     expect(m.text).toMatch(new RegExp(`/orgs/${fx.org.slug}/projects/${p.id}/findings$`, 'm'));
     expect(m.from).toBe('reminders@fixture.test');
     // What a person typed about the finding, who decided, and what the question asks stay out.
@@ -118,7 +118,7 @@ describe('who gets it, when and what it says', () => {
     await accepted(40);
     await run(at(11));
     expect(sent()).toHaveLength(6);
-    for (const m of sent()) expect(m.text).toContain('is the last day of 1 decision about a finding.');
+    for (const m of sent()) expect(m.text).toContain('is the last day of 1 decision on your list of findings:');
     expect(new Set(sent().map((m) => `${m.to} ${m.subject}`)).size).toBe(6);
   });
 
@@ -136,7 +136,7 @@ describe('who gets it, when and what it says', () => {
     await answer(fx, p.id, EXAMINATION, { status: 'not_yet' });
     await decide(fx, p.id, EXAMINATION, 'not_examining', { lastDay: day(40) });
     await run(at(10));
-    expect(sent().map((m) => m.text.includes('2 decisions about findings'))).toEqual([true, true]);
+    expect(sent().map((m) => m.text.includes('2 decisions on your list of findings'))).toEqual([true, true]);
   });
 
   it('counts the acceptance of a finding as a whole', async () => {

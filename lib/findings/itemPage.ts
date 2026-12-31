@@ -69,15 +69,20 @@ export function dueSince(due: DuePoint, facts: readonly DueFact[]): DueSince | n
   let stage: string | null = null;
   let dataCollectionStarted: boolean | null = null;
   let since: DueSince | null = null;
+  // Since when the form says that data collection has started.
+  let started: string | null = null;
   // Before the form says anything every point has passed, on no day that could be named.
   let passed = false;
   for (const [i, f] of facts.entries()) {
-    if (f.fact === 'development_stage') stage = f.value; else dataCollectionStarted = f.value === null ? null : f.value === 'true';
+    if (f.fact === 'development_stage') stage = f.value; else {
+      if (f.value !== 'true') started = null; else if (dataCollectionStarted !== true) started = f.at;
+      dataCollectionStarted = f.value === null ? null : f.value === 'true';
+    }
     // One save of the form states several facts at one moment: what they say together counts.
     if (facts[i + 1]?.at === f.at) continue;
     const now = duePassed(due, { stage, dataCollectionStarted });
     const byData = due === 'before_data' && dataCollectionStarted === true && (stage === null || !duePassed(due, { stage, dataCollectionStarted: null }));
-    if (now && (!passed || (since?.because === 'no_stage' && stage !== null))) since = { at: f.at, because: byData ? 'data' : stage === null ? 'no_stage' : 'stage', stage };
+    if (now && (!passed || (since?.because === 'no_stage' && stage !== null))) since = { at: byData && started !== null ? started : f.at, because: byData ? 'data' : stage === null ? 'no_stage' : 'stage', stage };
     if (!now) since = null;
     passed = now;
   }

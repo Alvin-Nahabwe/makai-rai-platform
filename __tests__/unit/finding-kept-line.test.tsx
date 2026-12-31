@@ -41,6 +41,14 @@ it.each([[[1, 0]], [[0, 1]]])('is the line of the last save when both buttons le
   expect(kept()).toBe('Saved 2');
 });
 
+it('is the line of the last of two saves from one button', async () => {
+  await draw(['a']);
+  await save(0);
+  await save(0);
+  await draw([]);
+  expect(kept()).toBe('Saved 2');
+});
+
 it('is not replaced by the line of an older save whose button leaves later', async () => {
   await draw(['a', 'b']);
   await save(1);

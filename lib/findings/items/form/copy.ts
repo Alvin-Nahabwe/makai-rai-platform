@@ -52,7 +52,7 @@ export const DECIDE_COPY = Object.freeze({
     not_examiningUntilLater: (until: string, reopens: string): string => `This will read "Decided not to examine until ${until}". On ${reopens} it reads "Not due yet" again, or it is open if its moment has come. It ends earlier when people start to use the system.`,
     no_longer_applies: 'This takes the question off your list. You cannot undo it, but a new answer can list it again.',
     /** In its place, for a problem whose last check is not finished. */
-    comesBack: 'This takes the problem off your list. You cannot undo it. Until the check gives a clear result, the question is listed under "Not examined, or no clear result" instead.',
+    comesBack: 'This takes the problem off your list. You cannot undo it. The question itself stays on the list as not examined, until the check gives a clear result.',
     end: 'Without this decision the question is open, or not due yet where its moment has not come. The decision stays in the history.',
   }),
   submit: Object.freeze({ accepted: 'Accept as a risk', not_examining: 'Record this decision', no_longer_applies: 'Record this', exception: 'Record the exception', end: 'End this decision' }),

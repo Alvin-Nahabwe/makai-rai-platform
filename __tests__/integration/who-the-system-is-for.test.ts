@@ -80,6 +80,11 @@ describe('content 5.4.0', () => {
     const map = JSON.parse(file('fieldmaps/model_card.json').toString()) as FieldMap;
     const entry = map.fields.find((f) => f.fieldId === 'MC-10')!;
     expect(resolveFields({ ...map, fields: [entry] }, await record(), {}).notRecordedFields).toEqual(['MC-10']);
+    // Beside a project text without a name, as in the maps before 5.4.0, a gap keeps the words that it had.
+    const unnamed = { ...entry, sources: entry.sources.map((s) => (s.kind === 'project' ? { kind: s.kind, field: s.field } : s)) };
+    const gaps = async (e: typeof entry) => resolveFields({ ...map, fields: [e as typeof entry] }, await record(), {}).fields[0].text!.split('\n');
+    expect((await gaps(entry))[0]).toBe('Q-PP-03: not recorded yet');
+    expect((await gaps(unnamed as typeof entry)).some((l) => l.startsWith('Q-'))).toBe(false);
     await testDb.projectMetadata.updateMany({ where: { projectId: p }, data: { processesPersonalData: true } });
     await gate(fx, p, 'no');
     const named = { ...entry, sources: [{ kind: 'project' as const, field: 'processesPersonalData', label: 'Personal data' }] };

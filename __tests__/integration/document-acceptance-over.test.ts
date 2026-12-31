@@ -54,3 +54,10 @@ it('an acceptance given after the finding was opened again says nothing of it', 
   await addAcceptedRisk(fx, id, {});
   expect(await field('mitigation_plan', 'MP-06')).not.toContain('no longer holds');
 });
+it('names what ended an acceptance first, when more happened since', async () => {
+  const { id } = await addFinding(fx, p, { stage: STAGE, source: 'team', riskArea: 'IP-01' });
+  await addAcceptedRisk(fx, id, {});
+  await addFindingEvent(fx, id, { kind: 'reopened' });
+  await addFindingEvent(fx, id, { kind: 'withdrawn' });
+  expect(await field('mitigation_plan', 'MP-06')).toContain('This acceptance no longer holds. The finding was opened again on ');
+});
