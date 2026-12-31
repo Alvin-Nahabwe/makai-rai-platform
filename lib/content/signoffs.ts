@@ -38,7 +38,7 @@ export type SignOffPayload =
   | { batch: QuestionSetBatch; questions: Array<{ id: string; text: string; practiceSameAs?: string[] }> }
   | {
       batch: 'risk-mapping';
-      questions: Array<{ id: string; gaps: string[]; optionAreas: Record<string, string[]> | null; controlsNotSuggested?: string[] }>;
+      questions: Array<{ id: string; gaps: string[]; optionAreas: Record<string, string[]> | null; controlsNotSuggested?: string[]; controlsForProblem?: string[] }>;
       areas: Array<{ id: string; name: string; controls: Array<{ id: string; name: string; type: string; description: string;
         resources: Array<{ title: string; url: string; type: string | null }> }> }>;
     }
@@ -125,6 +125,7 @@ export function signOffPayload(c: LoadedContent, batch: SignOffBatch): SignOffPa
       questions: [...c.questions.values()].map((q) => ({
         id: q.id,
         ...(q.controlsNotSuggested !== undefined && { controlsNotSuggested: strings(q.controlsNotSuggested, `question ${q.id} controlsNotSuggested is not a list of control ids`) }),
+        ...(q.controlsForProblem !== undefined && { controlsForProblem: strings(q.controlsForProblem, `question ${q.id} controlsForProblem is not a list of control ids`) }),
         gaps: [...q.gaps],
         optionAreas: q.optionGapMap === undefined ? null
           : Object.fromEntries(Object.entries(q.optionGapMap).map(([o, es]) => [o, es.map((e) => (typeof e === 'string' ? e : e.area))])),

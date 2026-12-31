@@ -101,6 +101,11 @@ export interface ContentQuestion {
    * The areas' own lists keep them.
    */
   controlsNotSuggested?: readonly string[];
+  /**
+   * From 5.4.0, on a check with a result: controls of its primary area that help once the check has found a problem. They are suggested for
+   * that problem, and not while the check is still to be made.
+   */
+  controlsForProblem?: readonly string[];
   /** Earlier content versions whose `expectedPractice` for this question the owner confirmed is the same practice. */
   practiceSameAs?: readonly string[];
   /**

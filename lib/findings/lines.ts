@@ -1,4 +1,4 @@
-import type { LoadedContent } from '@/types/content';
+import type { LoadedContent, LoadedQuestion } from '@/types/content';
 import type { FindingSource, StoredDecisionStatus } from '@/types/record';
 import { usesAreaFindings } from '@/lib/content/findingFields';
 import { unknownFindingSource } from '@/lib/findings/source';
@@ -128,25 +128,33 @@ export function areaFindingName(
 
 /**
  * What decides the controls of an area finding, per live line. `removed`: `content` no longer holds its question. `notSuggested`:
- * the controls the question's own list leaves out (`controlsNotSuggested`).
+ * the controls the question's own lists leave out here: those that do not fit it (`controlsNotSuggested`), and those for a problem that
+ * its check finds (`controlsForProblem`), which a missing answer does not show.
  */
 export type ShownLine = { status: 'short' | 'in_place' | 'withdrawn' | 'moved'; noControlCovers: boolean; removed: boolean; notSuggested: readonly string[] };
 
 /** A live line with what `content` says of its question's controls. */
 export function shownLine(l: { questionId: string; status: ShownLine['status'] }, content: LoadedContent): ShownLine {
   const q = content.questions.get(l.questionId);
-  return { status: l.status, noControlCovers: q?.noControlCovers === true, removed: q === undefined, notSuggested: q?.controlsNotSuggested ?? [] };
+  return { status: l.status, noControlCovers: q?.noControlCovers === true, removed: q === undefined, notSuggested: untilFound(q) };
 }
 
+/** The controls that a question does not offer while no problem is known. */
+export const untilFound = (q: Pick<LoadedQuestion, 'controlsNotSuggested' | 'controlsForProblem'> | undefined): string[] => [...(q?.controlsNotSuggested ?? []), ...(q?.controlsForProblem ?? [])];
+
 /**
- * Whether a control could fit an open item of this type. The controls say how to make a check, how to put a protection in place or how to
- * do what is asked. None is written for a problem that a check has found.
+ * Whether the controls of its area fit an open item of this type. They say how to make a check, how to put a protection in place or how to
+ * do what is asked. For a problem that a check has found, only those fit that its question names for it.
  */
 export const suggestsControls = (type: ItemType): boolean => type !== 'concern';
-/** An open item as a line: open until it is over. */
+/** An open item as a line: open until it is over. A problem offers what its question names for it, and else no control covers it. */
 export function itemLine(type: ItemType, i: { questionId: string; state: ItemState }, content: LoadedContent): ShownLine {
   const line = shownLine({ questionId: i.questionId, status: isOver(i.state.state) ? 'in_place' : 'short' }, content);
-  return suggestsControls(type) ? line : { ...line, noControlCovers: true };
+  if (suggestsControls(type)) return line;
+  const q = content.questions.get(i.questionId);
+  const fits = q?.controlsForProblem ?? [];
+  const all = q?.primaryArea === undefined ? [] : content.areas.get(q.primaryArea)?.controls ?? [];
+  return { ...line, noControlCovers: fits.length === 0, notSuggested: all.filter((id) => !fits.includes(id)) };
 }
 
 /** The lines that decide the controls of a finding of items: its open ones, and all of them where none is open. One that waits for its moment brings no control into a finding that is open for another. */
@@ -181,7 +189,7 @@ export function areaControlsShown(lines: readonly ShownLine[]): boolean {
  */
 export function earlierFindingLine(questionId: string | null, content: LoadedContent): ShownLine {
   const q = questionId === null ? undefined : content.questions.get(questionId);
-  return { status: 'short', noControlCovers: q?.noControlCovers === true, removed: false, notSuggested: q?.controlsNotSuggested ?? [] };
+  return { status: 'short', noControlCovers: q?.noControlCovers === true, removed: false, notSuggested: untilFound(q) };
 }
 
 /**

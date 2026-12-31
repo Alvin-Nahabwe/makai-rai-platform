@@ -2512,6 +2512,9 @@
                   "sentence": "This version does not ask which groups were compared."
                 }
               ],
+              "controlsForProblem": [
+                "C-15"
+              ],
               "due": "before_use",
               "findingSentences": {
                 "unknown": "Not known yet: the outcome of Q-IP-04.",

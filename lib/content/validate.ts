@@ -907,13 +907,14 @@ export function checkAreaLineCap(questions: readonly LoadedQuestion[], say: (p: 
  * (`usesAreaFindings`): then every non-gate question needs `primaryArea`, `tier` and `gapSentence`, `noControlCovers` stays optional
  * and, when present, is `true`. `primaryArea` is a risk area of the question's own stage that the question also maps to.
  * `controlsNotSuggested` is optional too: controls of the question's areas, of which its primary area keeps at least one.
- * A gate carries none of the five; a version that does not use area findings carries none.
+ * `controlsForProblem` is optional on a question whose check can find a problem: controls of its primary area, which is left another one.
+ * A gate carries none of the six; a version that does not use area findings carries none.
  */
 export function checkFindingFields(q: LoadedQuestion, areas: ReadonlyMap<string, ContentArea>, required: boolean, say: (p: string) => void): void {
   const at = `question ${q.id}`;
-  const present = (['primaryArea', 'tier', 'gapSentence', 'noControlCovers', 'controlsNotSuggested'] as const).filter((f) => q[f] !== undefined);
+  const present = (['primaryArea', 'tier', 'gapSentence', 'noControlCovers', 'controlsNotSuggested', 'controlsForProblem'] as const).filter((f) => q[f] !== undefined);
   if (q.type === 'gate') {
-    if (present.length > 0) say(`${at}: a gate carries no primaryArea, tier, gapSentence, noControlCovers or controlsNotSuggested`);
+    if (present.length > 0) say(`${at}: a gate carries no primaryArea, tier, gapSentence, noControlCovers, controlsNotSuggested or controlsForProblem`);
     return;
   }
   if (!required) {
@@ -940,17 +941,30 @@ export function checkFindingFields(q: LoadedQuestion, areas: ReadonlyMap<string,
     if (sentenceCount(sentence) !== 1) say(`${at}: gapSentence has ${sentenceCount(sentence)} sentences; exactly 1 required`);
   }
   if (q.noControlCovers !== undefined && q.noControlCovers !== true) say(`${at}: noControlCovers is not true (leave it out)`);
+  const own = typeof area === 'string' ? controlsOf(areas.get(area) ?? {}) : [];
+  const forProblem: unknown = q.controlsForProblem;
+  const listed = (x: unknown): x is string[] => Array.isArray(x) && x.length > 0 && x.every(isFilled);
+  if (forProblem !== undefined) {
+    if (q.noControlCovers === true) say(`${at}: controlsForProblem beside noControlCovers, which suggests none`);
+    if (q.answerParts?.find((p) => p.id === 'result')?.choices?.some((x) => x.meaning === 'concern') !== true) say(`${at}: controlsForProblem on a question whose answer can name no problem`);
+    if (!listed(forProblem)) say(`${at}: controlsForProblem is not a list of control ids (leave it out when there is none)`);
+    else forProblem.forEach((id, i) => {
+      if (forProblem.indexOf(id) !== i) say(`${at}: controlsForProblem names ${id} twice`);
+      if (!own.includes(id)) say(`${at}: controlsForProblem names ${id}, which ${String(area)}, its primary area, does not list`);
+      if (listed(q.controlsNotSuggested) && q.controlsNotSuggested.includes(id)) say(`${at}: controlsForProblem names ${id}, which controlsNotSuggested leaves out`);
+    });
+  }
   const leftOut: unknown = q.controlsNotSuggested;
+  const kept = own.filter((id) => ![leftOut, forProblem].some((x) => listed(x) && x.includes(id)));
+  if (own.length > 0 && kept.length === 0 && (leftOut !== undefined || forProblem !== undefined)) say(`${at}: controlsNotSuggested ${forProblem === undefined ? 'leaves' : 'and controlsForProblem leave'} no control of ${String(area)}, its primary area`);
   if (leftOut === undefined) return;
   if (q.noControlCovers === true) say(`${at}: controlsNotSuggested beside noControlCovers, which suggests none`);
-  if (!Array.isArray(leftOut) || leftOut.length === 0 || !leftOut.every(isFilled)) return say(`${at}: controlsNotSuggested is not a list of control ids (leave it out when there is none)`);
+  if (!listed(leftOut)) return say(`${at}: controlsNotSuggested is not a list of control ids (leave it out when there is none)`);
   const reached = new Set([...areasOf(q)].flatMap((a) => controlsOf(areas.get(a) ?? {})));
   leftOut.forEach((id: string, i) => {
     if (leftOut.indexOf(id) !== i) say(`${at}: controlsNotSuggested names ${id} twice`);
     if (!reached.has(id)) say(`${at}: controlsNotSuggested names ${id}, which none of its risk areas lists`);
   });
-  const own = typeof area === 'string' ? controlsOf(areas.get(area) ?? {}) : [];
-  if (own.length > 0 && own.every((id) => leftOut.includes(id))) say(`${at}: controlsNotSuggested leaves no control of ${String(area)}, its primary area`);
 }
 
 /** Every batch a record may name: the seven required ones and the two conditional ones. */

@@ -233,6 +233,7 @@
 | Part basis (choice), choice `record`, a document prints | The team says there is a record that someone else can check. |
 | Part basis (choice), choice `independent` | A check by someone who did not do the work |
 | Part basis (choice), choice `independent`, a document prints | The team says that someone who did not do the work checked it. |
+| Controls for a problem found | C-15 Bias Mitigation Techniques |
 | Evidence example 1 | the summary file from the disaggregated performance notebook (C-14) |
 | Evidence example 2 | a summary of the evaluation by group, with confidence intervals where you have them, small counts grouped or left out |
 
@@ -307,6 +308,7 @@
 | Part basis (choice), choice `record`, a document prints | The team says there is a record that someone else can check. |
 | Part basis (choice), choice `independent` | A check by someone who did not do the work |
 | Part basis (choice), choice `independent`, a document prints | The team says that someone who did not do the work checked it. |
+| Controls for a problem found | C-15 Bias Mitigation Techniques |
 | Evidence example 1 | the summary file from the subgroup fairness notebook (C-13) |
 | Evidence example 2 | a summary of the fairness measures by group, small counts grouped or left out |
 | Evidence example 3 | the decision note on which measures fit |
@@ -859,6 +861,7 @@
 | Part basis (choice), choice `record`, a document prints | The team says there is a record that someone else can check. |
 | Part basis (choice), choice `independent` | A check by someone who did not do the work |
 | Part basis (choice), choice `independent`, a document prints | The team says that someone who did not do the work checked it. |
+| Controls for a problem found | C-15 Bias Mitigation Techniques |
 | Evidence example 1 | a summary of the results by group before and after tuning, small counts grouped or left out |
 | Evidence example 2 | the summary files from the disaggregated performance notebook (C-14), one saved for each setting |
 | Evidence example 3 | the tuning configuration with notes |
@@ -924,6 +927,7 @@
 | Part basis (choice), choice `record`, a document prints | The team says there is a record that someone else can check. |
 | Part basis (choice), choice `independent` | A check by someone who did not do the work |
 | Part basis (choice), choice `independent`, a document prints | The team says that someone who did not do the work checked it. |
+| Controls for a problem found | C-15 Bias Mitigation Techniques |
 | Evidence example 1 | a summary of the error rates by group, small counts grouped or left out |
 | Evidence example 2 | a written note on the consequences of each kind of error |
 | Evidence example 3 | the summary file from the disaggregated performance notebook (C-14) |

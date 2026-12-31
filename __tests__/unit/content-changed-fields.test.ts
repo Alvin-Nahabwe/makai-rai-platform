@@ -183,7 +183,7 @@ describe('controlsNotSuggested in the content check', () => {
   });
 
   it('refuses the field on the gate and beside noControlCovers', () => {
-    expect(problems(GATE, primary)).toContain(`question ${GATE}: a gate carries no primaryArea, tier, gapSentence, noControlCovers or controlsNotSuggested`);
+    expect(problems(GATE, primary)).toContain(`question ${GATE}: a gate carries no primaryArea, tier, gapSentence, noControlCovers, controlsNotSuggested or controlsForProblem`);
     expect(problems(flagged.id, primary)).toContain(`question ${flagged.id}: controlsNotSuggested beside noControlCovers, which suggests none`);
   });
 });

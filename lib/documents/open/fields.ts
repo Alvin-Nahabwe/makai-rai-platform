@@ -131,7 +131,7 @@ const apart = (parts: readonly Lines[]): Lines => joined(parts.map((x, i) => (i 
 const closedHead = (q: OpenQuestion): string => P.question(q.questionId, wordsOf(q));
 function openFinding(f: PaperFinding, v: StageView, t: StageTools): Lines {
   const work = t.mitigations(f.sealed);
-  const controls = f.type === 'concern' ? null : t.controls(f.sealed);
+  const controls = t.controls(f.sealed);
   const mitigations = joined([
     ...(work.length === 0 ? [said('Mitigations: None')] : work.map(({ m, whole }) => joined([whole, mitigationNotes(m, t), m.status === 'done' ? said(...f.questions.map((q) => workLine(q, m.receivedAt))) : said()]))),
     controls === null ? said() : said(controls),

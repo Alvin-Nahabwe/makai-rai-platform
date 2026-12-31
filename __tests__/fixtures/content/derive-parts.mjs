@@ -115,7 +115,7 @@ const PARTS_8 = {
   ...PARTS_7,
   'Q-PP-18': examination([result(NONE, CONCERN, TOO_LITTLE), MISSING, { ...GROUPS, besideForm: 'targetPopulation' }, BASIS], 'threshold'),
   // Where findings have types a result's code is its meaning (`checkTypedFindings`).
-  'Q-IP-04': PARTS_6['Q-IP-04'],
+  'Q-IP-04': { ...PARTS_6['Q-IP-04'], controlsForProblem: ['C-15'] },
   'Q-PP-13': { ...only('duty'), ruleBehind: 'exception', waived: { label: 'No, a body waived it', prompt: 'Say for which data the body waived it.' } },
   'Q-PP-14': { ...safeguard([IN_PLACE, BASIS]), ruleBehind: 'exception' },
   'Q-PP-21': { ...safeguard([IN_PLACE, BASIS]), ruleBehind: 'exception' },

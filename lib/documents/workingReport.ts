@@ -435,7 +435,9 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
       open.push({
         section: q.type, areaId, order: [problem && q.tier !== 'must-have' ? si + STAGES.length : si, questionOrderOf(q.questionId), q.raised.at, q.id],
         item: {
-          itemId: q.id, findingId: q.findingId, stage: st, questionId: q.questionId, questionText: null, questionWhenAnswered: false, answer: null, title, facts: facts(), alsoAreas: [], controls: [],
+          itemId: q.id, findingId: q.findingId, stage: st, questionId: q.questionId, questionText: null, questionWhenAnswered: false, answer: null, title, facts: facts(), alsoAreas: [],
+          // The problems stand in one group without an area, so each has its controls itself.
+          controls: problem && coverage === 'covered' ? controlsOf(areaOf.get(q.findingId) ?? null, leftOut) : [],
           noControlCovers: suggests && coverage === 'none_covered', covers: coverage === 'covered', ...(leftOut.size > 0 && { leftOut: [...leftOut] }),
         },
       });

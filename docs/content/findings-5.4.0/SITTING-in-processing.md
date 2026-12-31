@@ -710,5 +710,5 @@ You sign content 5.4.0 in nine groups. Nothing is signed yet. Each group below h
 |---|---|
 | `question-set:in-processing` | `6ac1091435ffeac964d7b68dae32ba0b02d19ec5bc2f1ea492c3b1670af0f756` |
 | `in-processing` | `faf07b02efc895f721292f17677493e8f0a0e0a1ffd5cc25061ac59ad2de0d07` |
-| `risk-mapping` | `3434558bdc4eba3d299239138e65c5883d82f7f699c1a4f984ddeb22704477bd` |
+| `risk-mapping` | `79fdd0284601cc4fc088a549c48cf249d995d7ce105b25b299adc9aefdb4effd` |
 | `other-content` | `3570c1241b283691f64bb139aabd843f93d4aefde3828cb97d04f83150ad83b5` |

@@ -336,6 +336,7 @@ export function renderTextTables(c: LoadedContent, version: string): TextTables 
   const out = {} as TextTables;
   const mapping = signOffPayload(c, 'risk-mapping') as Extract<SignOffPayload, { batch: 'risk-mapping' }>;
   const notSuggested = new Map(mapping.questions.map((x) => [x.id, x.controlsNotSuggested]));
+  const forProblem = new Map(mapping.questions.map((x) => [x.id, x.controlsForProblem]));
   for (const stage of STAGES) {
     const p = signOffPayload(c, stage) as Extract<SignOffPayload, { batch: Stage }>;
     const lines = [`# The ${stage} texts of content ${version}`, '', `${p.questions.length} questions, in the order S-12 shows them.`, ''];
@@ -370,6 +371,8 @@ export function renderTextTables(c: LoadedContent, version: string): TextTables 
       // Signed in the risk-mapping batch, and shown here beside the question it is about.
       const left = notSuggested.get(q.id);
       if (left !== undefined) lines.push(`| Controls not suggested | ${cell(left.map((id) => `${id} ${c.controls.get(id)?.name ?? '(not a control)'}`).join('; '))} |`);
+      const found = forProblem.get(q.id);
+      if (found !== undefined) lines.push(`| Controls for a problem found | ${cell(found.map((id) => `${id} ${c.controls.get(id)?.name ?? '(not a control)'}`).join('; '))} |`);
       q.evidenceExamples.forEach((e, i) => lines.push(`| Evidence example ${i + 1} | ${cell(e)} |`));
       if (q.helpText !== null) lines.push(`| Help text | ${cell(q.helpText)} |`);
       if (q.example !== null) lines.push(`| Example | ${cell(q.example)} |`);

@@ -1457,6 +1457,8 @@ function stageTools(s: SnapshotStage, view: StageView, snap: DocumentSnapshot, m
     olderBody: (sf) => { const sources: RowRef[] = []; return { lines: findingBody(sf, s, layout, snap, { raisedOn: true, allLines: true }, sources), sources }; },
     controls: ({ finding }) => {
       if (controls === null) return null;
+      // A problem that no control is for has no line on controls: the heading over all of them says so once.
+      if (view.findings.some((f) => f.id === finding.id && f.type === 'concern') && controls.coverageOf(finding) !== 'covered') return null;
       if (finding.source === 'area' || finding.source === 'item' ? controls.coverageOf(finding) === 'no_open_line' : finding.riskArea === null && finding.questionId === null) return null;
       return controls.controlsOf(finding)[1];
     },

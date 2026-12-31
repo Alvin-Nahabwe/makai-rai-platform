@@ -3191,6 +3191,9 @@
                 "a summary of the evaluation by group, with confidence intervals where you have them, small counts grouped or left out"
               ],
               "kind": "examination",
+              "controlsForProblem": [
+                "C-15"
+              ],
               "source": "Area IP-01. Asiedu et al. (2024), The Case for Globalizing Fairness, arXiv:2403.03357, Table 1; Mitchell et al. (2019), Model Cards for Model Reporting, arXiv:1810.03993, sections 4.3.1 (choose groups from the intended use) and 4.7 (report results by group).",
               "due": "before_use",
               "answerParts": [
@@ -3444,6 +3447,9 @@
                 "the decision note on which measures fit"
               ],
               "kind": "examination",
+              "controlsForProblem": [
+                "C-15"
+              ],
               "source": "Area IP-01. Verma and Rubin (2018), Fairness Definitions Explained, DOI 10.1145/3194770.3194776, Table 1, which lists such measures by name; Mitchell et al. (2019), Model Cards for Model Reporting, arXiv:1810.03993, section 4.4.2, on word error rate and BLEU compared across groups.",
               "due": "before_use",
               "answerParts": [
@@ -4803,6 +4809,9 @@
                 "the tuning configuration with notes"
               ],
               "kind": "examination",
+              "controlsForProblem": [
+                "C-15"
+              ],
               "source": "Area IP-01. Hardt, Price and Srebro (2016), arXiv:1610.02413, sections 4 and 7; Mitchell et al. (2019), Model Cards for Model Reporting, arXiv:1810.03993, section 4.4.",
               "due": "before_use",
               "answerParts": [
@@ -4951,6 +4960,9 @@
                 "the summary file from the disaggregated performance notebook (C-14)"
               ],
               "kind": "examination",
+              "controlsForProblem": [
+                "C-15"
+              ],
               "source": "Area IP-01. Mitchell et al. (2019), Model Cards for Model Reporting, arXiv:1810.03993, section 4.4.1.",
               "due": "before_use",
               "answerParts": [

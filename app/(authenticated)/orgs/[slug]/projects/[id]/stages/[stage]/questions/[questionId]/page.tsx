@@ -31,7 +31,7 @@ import { SealNote } from '@/components/review/SealNote';
 import { FocusOnArrival } from '@/components/decision/FocusOnArrival';
 import { QuestionFindingLink } from '@/components/findings/QuestionFindingLink';
 import { TierWord } from '@/components/findings/TierWord';
-import { noControlCovers, SuggestedControls, suggestionCount } from '@/components/suggestions/SuggestedControls';
+import { noControlCovers, SuggestedControls, suggestionCount, type SuggestedControlsProps } from '@/components/suggestions/SuggestedControls';
 import { isReworded } from '@/lib/question/reworded';
 import { askedOtherwise, optionChanges, newPartsSince } from '@/lib/question/changedSince';
 import { changeWords } from '@/lib/question/changeWords';
@@ -63,9 +63,16 @@ function openFindingsOf(stage: StagePageData, questionId: string): number {
   return row.openFindings;
 }
 
+/** What the controls suggested for the question go by: the answer on record, and whether it names a problem. */
+function suggestionsFor(data: QuestionPanelData): SuggestedControlsProps {
+  const { contentSemver, current, question } = data;
+  const named = question.answerParts?.find((p) => p.id === 'result')?.choices?.find((c) => c.code === current?.parts?.codes.result);
+  return { contentSemver, questionId: question.id, tickedOptions: current?.optionsInPlace ?? [], problem: named?.meaning === 'concern' };
+}
+
 /** n in "Suggested controls (n)": `suggestionCount`. At 0 (the personal data question, or one no control covers) there is no list. */
 function countFor(data: QuestionPanelData): number {
-  return suggestionCount({ contentSemver: data.contentSemver, questionId: data.question.id, tickedOptions: data.current?.optionsInPlace ?? [] });
+  return suggestionCount(suggestionsFor(data));
 }
 
 /**
@@ -248,7 +255,7 @@ export function QuestionPanelRegions({ data, openWork, route, stage, arrival, di
           <QuestionContent question={data.runningQuestion} suggestionCount={count} showNoControlSentence={showNoControlSentence}
             riskAreas={riskAreasOfQuestion(data.runningQuestion.id, runningContent())}>
             {count > 0 ? (
-              <SuggestedControls contentSemver={data.contentSemver} questionId={question.id} tickedOptions={data.current?.optionsInPlace ?? []} />
+              <SuggestedControls {...suggestionsFor(data)} />
             ) : null}
           </QuestionContent>
         </div>

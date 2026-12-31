@@ -66,7 +66,7 @@ describe('what the page is given', () => {
 
   it('a question without parts is given whole, without what nothing on the page reads', () => {
     const q = loaded('Q-IP-05');
-    const gone = ['gapSentence', 'optionGapMap', 'principle', 'gaps', 'controlsNotSuggested', 'primaryArea', 'moduleId'];
+    const gone = ['gapSentence', 'optionGapMap', 'principle', 'gaps', 'controlsNotSuggested', 'controlsForProblem', 'primaryArea', 'moduleId'];
     expect(panelQuestion(q)).toEqual(Object.fromEntries(Object.entries(q).filter(([k]) => !gone.includes(k))));
   });
 });
