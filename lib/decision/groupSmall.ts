@@ -12,12 +12,16 @@ const END = String.raw`(?!\d|\.\d|,\d{3}(?!\d|\.\d| ?%))`;
 /** The ways in which a text says a number of cases: "3 of 4", "3/4", "n = 4", "fewer than 10". The last number is the one that counts. */
 const SAID = new RegExp(String.raw`(?<!\d|\d\.)(?:${N}) ?(?:out of|of|kwa|/) ?(${N})${END}|\bn ?= ?(${N})${END}|\b((?:fewer|less) than (?:10|[1-9]))${END}`, 'gi');
 const isSmallSaid = (m: RegExpMatchArray): boolean => isSmall(m[1] ?? m[2] ?? m[3]);
-/** A number under 10 that stands alone between two marks, with or without a word for people or cases behind it. Behind a comma three digits are thousands, but not where a comma without a space stands on both sides. */
-const ALONE = /(?:[,;:([] ?|(?<!\d) [-–—] )([1-9])(?: (?:cases?|people|persons|patients|participants|adults|children|girls|boys|babies|women|men|users|farmers|speakers|students|records|images|recordings))?(?= ?(?:[;:)\]]|,(?!\d{3}(?!\d|\.\d| ?%))|$)|(?<=,[1-9]),\d)/i;
+/** A number under 10 that stands alone between two marks, with or without a word for people or cases behind it. Behind a comma three digits are thousands, but not where a comma without a space stands on both sides. A dash behind one digit makes a range, "5 - 9". */
+const ALONE = /(?:[,;:([] ?|(?<!(?<!\d)\d) [-–—] )([1-9])(?: (?:cases?|people|persons|patients|participants|adults|children|girls|boys|babies|women|men|users|farmers|speakers|students|records|images|recordings))?(?= ?(?:[;:)\]]|,(?!(?<=\d,)(?!100(?:\.0| ?%))\d{3}(?!\d))|$)|(?<=,[1-9]),\d)/i;
 /** In a figure any number under 10 can be one of cases, but for a percentage, a part of a longer number and a part of a word. */
 const DIGIT = /(?<![\p{L}\d./])(?<!(?<!\.\d{0,19})\d,)[1-9](?![\p{L}\d/]|\.\d|,\d{1,9}(?![\d.])| ?%)/u;
-/** A result behind a mark: a percentage, or a number with a decimal point or comma and no unit. "1,200" is neither. */
-const RESULT = /(?:[,;:([] ?|(?<!\d) [-–—] )\d+(?:(?:[.,]\d+)? ?%|(?:\.|,(?!\d{3}(?!\d)))\d+(?!\d| ?(?:mg|mcg|g|kg|ml|l|cm|mm|m|km|years?|months?|weeks?|days?|hours?)\b))/i;
+/** Behind such a word a decimal number is a dose, a size or an age, and no result. */
+const UNIT = String.raw`(?!\d| ?(?:mg|mcg|g|kg|ml|l|cm|mm|m|km|years?|months?|weeks?|days?|hours?)\b)`;
+/** A result behind a mark: a percentage, or a number with a decimal point or comma. "1,200", "2024,2025" and "18.5 - 25.5" are none. */
+const RESULT = new RegExp(String.raw`(?:[,;:([] ?| [-–—] )\d+(?:[.,]\d+)? ?%|(?:[,;:([] ?|(?<!\d\.\d{1,9}) [-–—] )\d+(?:\.|(?<!\d{4}),(?!\d{3}(?!\d)))\d+${UNIT}`, 'i');
+/** The first figure anywhere, a percentage or a decimal number. */
+const FIGURE = new RegExp(String.raw`(?<![\p{L}\d.,])\d+(?:[.,]\d+)? ?%|(?<![\p{L}\d.,])\d+[.,]\d+${UNIT}`, 'iu');
 const tidy = (s: string): string => s.replace(/\s+/g, ' ').trim();
 
 /** Such a number as it is written, and the box that it stands in; null where there is none. */
@@ -44,7 +48,6 @@ export function beforeNumbers(name: string, cases: string): string {
   const result = RESULT.exec(text)?.index;
   const cuts = [said, alone, typed === '' ? undefined : result].filter((x) => x !== undefined);
   if (cuts.length === 0) return text;
-  const figure = /(?<![\p{L}\d.,])\d+(?:[.,]\d+)? ?%|(?<![\p{L}\d.,])\d+[.,]\d+(?!\d)/u.exec(text)?.index;
-  const kept = text.slice(0, Math.min(...cuts, figure ?? Infinity, result ?? Infinity)).replace(/(?<![\s,;:([–—-])[\s,;:([–—-]+$/, '');
+  const kept = text.slice(0, Math.min(...cuts, FIGURE.exec(text)?.index ?? Infinity, result ?? Infinity)).replace(/(?<![\s,;:([–—-])[\s,;:([–—-]+$/, '');
   return kept.lastIndexOf('(') > kept.lastIndexOf(')') ? `${kept})` : kept;
 }

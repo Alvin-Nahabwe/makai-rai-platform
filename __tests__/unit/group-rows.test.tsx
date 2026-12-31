@@ -110,11 +110,11 @@ describe('the groups that a check compared (FR-DEC-01)', () => {
       ['Under 5s: 4', 'Under 5s'], ['Under 5s (4)', 'Under 5s'], ['Under 5s, 4 children', 'Under 5s'], ['Women, rural, 7, 0.42', 'Women, rural'], ['Kampala, 2025, 3 of 4', 'Kampala, 2025'], ['3 of 4', ''],
       // As a file of values joins its columns, and in other brackets.
       ['Under 5s,3 of 4,0.75', 'Under 5s'], ['Under 5s,3/4,75%', 'Under 5s'], ['Under 5s,n=4,0.75', 'Under 5s'], ['Under 5s,4,75%', 'Under 5s'], ['Under 5s,4,100', 'Under 5s'], ['Refugees,1,200', 'Refugees'], ['Under 5s [4]', 'Under 5s'], ['Under 5s [n=4]', 'Under 5s'], ['Under 5s — 3 of 4', 'Under 5s'],
-      ['Under 5s,0.75,4', 'Under 5s'], ['Twins,75%,3 of 4', 'Twins'], ['Babies,4/4,100%', 'Babies'], ['Babies,4 of 4,100%', 'Babies'], ['Babies,n=4,100%', 'Babies'], ['Babies,4 children,100%', 'Babies'], ['Under 5s,0.75,3/4', 'Under 5s'], ['Under 5s,0.75,3 of 4', 'Under 5s'], ['Under 5s - 4', 'Under 5s'],
+      ['Under 5s,0.75,4', 'Under 5s'], ['Twins,75%,3 of 4', 'Twins'], ['Babies,4/4,100%', 'Babies'], ['Babies,4 of 4,100%', 'Babies'], ['Babies,n=4,100%', 'Babies'], ['Babies,4 children,100%', 'Babies'], ['Under 5s,0.75,3/4', 'Under 5s'], ['Under 5s,0.75,3 of 4', 'Under 5s'], ['Under 5s - 4', 'Under 5s'], ['Babies,4 children,100', 'Babies'], ['Women over 60 - 4', 'Women over 60'], ['Women over 60 - 75% - 4', 'Women over 60'], ['Dose: 2.5 mg, 4', 'Dose: 2.5 mg'],
       // Such a number can be a part of the name too: whoever uses the answer says "may".
       ['Grade 3, 4', 'Grade 3'], ['Site: 2 of 3', 'Site'], ['Grade: 4', 'Grade'],
     ] as const) { expect(at(group), group).toBe('group'); expect(beforeNumbers(group, ''), group).toBe(name); }
-    for (const group of ['Women, rural', 'Children, under 5', 'Children, <5', 'Site 2', 'Refugees, 1,200', 'Women, 0,42', 'Women, 5%', 'Women, 71 of 100', 'Women, 71 of 1 200', 'Women, 7 of 1,200', 'Women, 3 of 4,500', 'Women, 3 of 4.5', 'Refugees, 1,204,500', 'Ages 5 - 9', 'Women (12/40)', 'Ages 5-9', 'People over 60', 'n = 40', '']) {
+    for (const group of ['Women, rural', 'Children, under 5', 'Children, <5', 'Site 2', 'Refugees, 1,200', 'Women, 0,42', 'Women, 5%', 'Women, 71 of 100', 'Women, 71 of 1 200', 'Women, 7 of 1,200', 'Women, 3 of 4,500', 'Women, 3 of 4.5', 'Refugees, 1,204,500', 'Ages 5 - 9', 'Grade 3 - 4', 'Income, 1,200.5', 'Women (12/40)', 'Ages 5-9', 'People over 60', 'n = 40', '']) {
       expect(at(group), group).toBeNull();
     }
     for (const figure of ['3 of 4', '3 of 4, 75%', '75% (3/4)', '0.75 (n=4)', '3/4, 75%', '0.75, 4 children', 'fewer than 10', '0.8 on 3 runs', '3/4,75%', 'n=4,0.75', '75%,4', '0.75,4', '4,0.75', '4/4,100%', '0.75,3/4', '0.8333333333333334,6']) { expect(at('Women', figure), figure).toBe('figure'); expect(at('Kampala, 2025', figure), figure).toBe('figure'); }
@@ -132,7 +132,7 @@ describe('the groups that a check compared (FR-DEC-01)', () => {
       ['Under 5s, 75%', '4', 'Under 5s'], ['Under 5s (0.75)', '4', 'Under 5s'], ['Grade 3, 4', '4', 'Grade 3'], ['Grade: 3, 4', '4', 'Grade: 3'],
       ['Under 5s, 0,75', '4', 'Under 5s'], ['Under 5s - 75%', '4', 'Under 5s'], ['Under 5s — 0.75', '4', 'Under 5s'], ['Under 5s – 0,75', '4', 'Under 5s'], ['Under 5s - 4', '4', 'Under 5s'],
       // Another number is a part of the name, and so is one that no mark parts from it.
-      ['Grade 3, 4', '7', 'Grade 3, 4'], ['BMI over 18.5', '4', 'BMI over 18.5'], ['Dose: 2.5 mg', '4', 'Dose: 2.5 mg'], ['Income over 1,200', '4', 'Income over 1,200'], ['Income, 1,200 and more', '4', 'Income, 1,200 and more'], ['Ages 5-9', '9', 'Ages 5-9'], ['Children, under 5', '5', 'Children, under 5'], ['Women, rural', '4', 'Women, rural'],
+      ['Grade 3, 4', '7', 'Grade 3, 4'], ['BMI over 18.5', '4', 'BMI over 18.5'], ['Dose: 2.5 mg', '4', 'Dose: 2.5 mg'], ['Dose: 2.5 mg, 4', '4', 'Dose: 2.5 mg'], ['Kampala, 2024,2025', '4', 'Kampala, 2024,2025'], ['Women over 60 - 75%', '4', 'Women over 60'], ['Ages 5-9 - 0.75', '4', 'Ages 5-9'], ['Babies,4 children,100', '4', 'Babies'], ['BMI 18.5 - 25.5', '4', 'BMI 18.5 - 25.5'], ['Income over 1,200', '4', 'Income over 1,200'], ['Income, 1,200 and more', '4', 'Income, 1,200 and more'], ['Ages 5-9', '9', 'Ages 5-9'], ['Children, under 5', '5', 'Children, under 5'], ['Women, rural', '4', 'Women, rural'],
     ] as const) expect(beforeNumbers(group, cases), `${group} with ${cases}`).toBe(name);
   });
   it('print in a document without a small number that was typed beside them, and without calling it a number of cases', () => {
