@@ -80,7 +80,7 @@
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Marked as changed since 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 | for every answer: the question |
 | Kind (not on a page) | record |
-| Source (not on a page) | Friedman, Kahn and Borning, Value Sensitive Design and Information Systems (author copy at vsd.ccs.neu.edu), section 6.2 (identify direct and indirect stakeholders) and section 6.3 (benefits and harms for each group). |
+| Source (not on a page) | Friedman, Kahn and Borning, Value Sensitive Design and Information Systems (undated author copy at vsd.ccs.neu.edu, forthcoming in Zhang and Galletta (Eds.)), section 6.2 (identify direct and indirect stakeholders) and section 6.3 (benefits and harms for each group). |
 | Part basis (choice), on the form | What does this answer rest on? |
 | Part basis (choice), hint | If more than one is true, choose the last one that is. |
 | Part basis (choice), where it is read | What this answer rests on |
@@ -1121,4 +1121,4 @@
 | Evidence example 2 | a list of corrections made after the review |
 | Evidence example 3 | terms of reference for the reviewers, saying what data they may see |
 
-Batch `pre-processing` sha256: `0a86d7d89c90d8b1553b83d509598f7cd681b8b5259c86dfa71c60783a0830d2`
+Batch `pre-processing` sha256: `9a57c6450d83a2f43c4737af0a323d1aa772ae61030b0a3aa45ccfe7ba61e462`
