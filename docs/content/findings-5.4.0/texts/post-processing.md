@@ -27,14 +27,15 @@
 | Part in_place (text), hint | Say what is checked, how often, the threshold for each check, which role runs it, and which role acts when a threshold is crossed. Name a general job function (for example, "a designated triage nurse" or "the clinical lead on duty"), not a person's name. If only one person at a single named site holds that role, leave out the site name or broaden the role so it does not point to one individual. |
 | Part in_place (text), where it is read | Checks in place, and who runs them |
 | Part basis (choice), on the form | What does this answer rest on? |
+| Part basis (choice), hint | If more than one is true, choose the one lowest in the list. |
 | Part basis (choice), where it is read | What this answer rests on |
 | Part basis (choice), choice `statement` | Our own statement |
 | Part basis (choice), choice `statement`, a document prints | The team's own statement. |
 | Part basis (choice), choice `record` | A record someone else can check |
 | Part basis (choice), choice `record`, help | Add it, or a link to it, under Evidence below. |
-| Part basis (choice), choice `record`, a document prints | A record that someone else can check. |
+| Part basis (choice), choice `record`, a document prints | The team says there is a record that someone else can check. |
 | Part basis (choice), choice `independent` | A check by someone who did not do the work |
-| Part basis (choice), choice `independent`, a document prints | A check by someone who did not do the work. |
+| Part basis (choice), choice `independent`, a document prints | The team says that someone who did not do the work checked it. |
 | Controls not suggested | C-23 A/B Testing & Canary Deployment |
 | Evidence example 1 | the monitoring plan |
 | Evidence example 2 | a link to the log of past checks, or to the dashboard if only those who need it can open it |
@@ -65,14 +66,15 @@
 | Part in_place (text), hint | Name the written steps, and how the new model is checked before it is used. If no such check is planned, say so. Name a general job function (for example, "a designated triage nurse" or "the clinical lead on duty"), not a person's name. If only one person at a single named site holds that role, leave out the site name or broaden the role so it does not point to one individual. |
 | Part in_place (text), where it is read | Steps for retraining, and who decides |
 | Part basis (choice), on the form | What does this answer rest on? |
+| Part basis (choice), hint | If more than one is true, choose the one lowest in the list. |
 | Part basis (choice), where it is read | What this answer rests on |
 | Part basis (choice), choice `statement` | Our own statement |
 | Part basis (choice), choice `statement`, a document prints | The team's own statement. |
 | Part basis (choice), choice `record` | A record someone else can check |
 | Part basis (choice), choice `record`, help | Add it, or a link to it, under Evidence below. |
-| Part basis (choice), choice `record`, a document prints | A record that someone else can check. |
+| Part basis (choice), choice `record`, a document prints | The team says there is a record that someone else can check. |
 | Part basis (choice), choice `independent` | A check by someone who did not do the work |
-| Part basis (choice), choice `independent`, a document prints | A check by someone who did not do the work. |
+| Part basis (choice), choice `independent`, a document prints | The team says that someone who did not do the work checked it. |
 | Evidence example 1 | the retraining procedure |
 | Evidence example 2 | the monitoring plan with its thresholds |
 | Evidence example 3 | the record of a past retraining |
@@ -98,7 +100,7 @@
 | Kind (not on a page) | safeguard |
 | Source (not on a page) | NIST AI 100-1, AI Risk Management Framework 1.0, MAP 3.5 (oversight processes defined, assessed and documented) and Appendix C (some systems may need no oversight). |
 | An open item can wait | until testing begins |
-| Open item, not in place | No complete, written way to review and overrule outputs before anyone acts. |
+| Open item, not in place | No complete, written and followed way to review and overrule outputs before anyone acts. |
 | Evidence example 1 | the workflow showing the review step |
 | Evidence example 2 | a summary of overrides, with names and case details taken out |
 | Evidence example 3 | the user guide section on overriding |
@@ -215,7 +217,7 @@
 | Kind (not on a page) | safeguard |
 | Source (not on a page) | Google, Site Reliability Workbook, Canarying Releases (sre.google/workbook/canarying-releases), on choosing metrics and defining acceptable behaviour for each. The guide does not say that the level must be set before the start; that part is the platform's own standard; NIST AI 100-1, AI Risk Management Framework 1.0, Core, MANAGE 1.1. |
 | An open item can wait | until the system is in use |
-| Open item, not in place | No complete introduction in stages, with outcomes compared before the system is used more widely. |
+| Open item, not in place | No complete introduction in stages, with outcomes compared and a written result to reach. |
 | Evidence example 1 | the rollout plan |
 | Evidence example 2 | results from the first site, small counts grouped or left out |
 | Evidence example 3 | the decision note to expand or to stop |
@@ -239,7 +241,7 @@
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Marked as changed since 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 | for an answer not_yet: the help for not_applicable |
 | Kind (not on a page) | safeguard |
-| Source (not on a page) | NIST AI 100-1, AI Risk Management Framework 1.0, Core, MANAGE 4.1 and MEASURE 2.11. |
+| Source (not on a page) | NIST AI 100-1, AI Risk Management Framework 1.0, Core, MANAGE 4.1 and MEASURE 2.11; arXiv:2402.07586, on drift that hits one group while overall accuracy looks steady; arXiv:2509.01060, on bias that grows when groups drift differently. |
 | An open item can wait | until the system is in use |
 | Open item, not in place | No complete, written set of scheduled checks of results for each group. |
 | Controls not suggested | C-15 Bias Mitigation Techniques; C-23 A/B Testing & Canary Deployment |
@@ -266,7 +268,7 @@
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Marked as changed since 5.0.0, 5.1.0 | for every answer: the question |
 | Kind (not on a page) | safeguard |
-| Source (not on a page) | NIST AI 100-1, AI Risk Management Framework 1.0, MANAGE 2.4 and 4.1; Davis et al. 2022, https://doi.org/10.3389/fdgth.2022.958284, on acceptable ranges and on deciding when to pause; Davis et al. 2024, https://doi.org/10.1093/jamia/ocae036. |
+| Source (not on a page) | NIST AI 100-1, AI Risk Management Framework 1.0, MANAGE 2.4 and 4.1; Davis et al. 2022, https://doi.org/10.3389/fdgth.2022.958284, which treats acceptable ranges and when to pause as open questions; Davis et al. 2024, https://doi.org/10.1093/jamia/ocae036. |
 | An open item can wait | until testing begins |
 | Open item, not in place | No complete written plan, with thresholds, for when to review or stop the system. |
 | Evidence example 1 | the monitoring plan with the stop thresholds |
@@ -291,7 +293,7 @@
 | Answer prompt, not_applicable | Explain why no one needs a way to report problems with your system. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Kind (not on a page) | safeguard |
-| Source (not on a page) | UN Guiding Principle 31 as restated by IPIECA (web page); Kagwanja et al. 2024, https://doi.org/10.1371/journal.pgph.0002814 (35 interviews and 4 group discussions, Kilifi County, Kenya); NIST AI 100-1, AI Risk Management Framework 1.0, GOVERN 5.1. |
+| Source (not on a page) | UN Guiding Principle 31 as restated by IPIECA (web page); Kagwanja et al. 2024, https://doi.org/10.1371/journal.pgph.0002814 (35 interviews and 4 group discussions in one county); NIST AI 100-1, AI Risk Management Framework 1.0, GOVERN 5.1. |
 | An open item can wait | until testing begins |
 | Open item, not in place | No complete way, with records, for users and people affected to report problems. |
 | Evidence example 1 | a description of the feedback channels |
@@ -342,7 +344,7 @@
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Marked as changed since 5.0.0, 5.1.0, 5.2.0 | for every answer: the question |
 | Kind (not on a page) | record |
-| Source (not on a page) | A review of 12 studies (2022), https://doi.org/10.3389/fdgth.2022.1014375, for power, connectivity and staff loss. |
+| Source (not on a page) | Avelino et al. 2016, arXiv:1604.06766, on the loss of key developers; NIST AI 100-1, AI Risk Management Framework 1.0, section 5.1, on documentation; a review of 12 studies (2022), https://doi.org/10.3389/fdgth.2022.1014375, for power, connectivity and staff loss. |
 | Evidence example 1 | the deployment document (C-28) |
 | Evidence example 2 | a link to the documentation in the repository |
 
@@ -390,20 +392,20 @@
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Marked as changed since 5.0.0, 5.1.0 | for every answer: the question |
 | Kind (not on a page) | examination |
-| Source (not on a page) | Mitchell et al., Model Cards for Model Reporting, arXiv:1810.03993, sections 4.3.2 (devices) and 4.3.3 (place of use). AfriSpeech-200, arXiv:2310.00274, sections 5.7 to 6, for accents. Wilson et al. 2024, npj Digital Medicine 7:173, a systematic review, https://doi.org/10.1038/s41746-024-01177-7, for digital literacy and schooling. |
+| Source (not on a page) | Mitchell et al., Model Cards for Model Reporting, arXiv:1810.03993, sections 4.3.2 (devices) and 4.3.3 (conditions such as light and humidity). AfriSpeech-200, arXiv:2310.00274, sections 5.7 to 6, for accents. Wilson et al. 2024, npj Digital Medicine 7:173, a systematic review, https://doi.org/10.1038/s41746-024-01177-7, for digital literacy and schooling. |
 | An open item can wait | until the system is in use |
 | Open item, not known yet | Not fully known yet: whether results differ across places, languages and kinds of user. |
 | Open item, a check found a problem | A check found that results are worse for some place, language or kind of user. |
 | Part result (choice), on the form | What did the comparison of places, languages and users show? |
-| Part result (choice), hint | If more than one fits, choose the one that names a problem. |
-| Part result (choice), where it is read | What the comparison of places and users showed |
+| Part result (choice), hint | If more than one fits, choose the one that names an open problem. |
+| Part result (choice), where it is read | What the comparison of places, languages and users showed |
 | Part result (choice), choice `none` | No difference that concerns us |
 | Part result (choice), choice `none`, a document prints | The team saw no difference that concerns it between the places, languages or kinds of user it compared. |
 | Part result (choice), choice `none`, means | none |
-| Part result (choice), choice `fixed` | Worse results somewhere, which we have dealt with |
-| Part result (choice), choice `fixed`, a document prints | The team found worse results for at least one place, language or kind of user and says it has dealt with it. |
+| Part result (choice), choice `fixed` | Worse results somewhere, now put right |
+| Part result (choice), choice `fixed`, a document prints | The team found worse results for at least one place, language or kind of user and says that it has put them right. |
 | Part result (choice), choice `fixed`, means | fixed |
-| Part result (choice), choice `concern` | Worse results for some place, language or user, and that concerns us |
+| Part result (choice), choice `concern` | Worse results for a place, language or kind of user, and it concerns us |
 | Part result (choice), choice `concern`, a document prints | The team found worse results that concern it, for at least one place, language or kind of user. |
 | Part result (choice), choice `concern`, means | concern |
 | Part result (choice), choice `too_little` | Too little information to say |
@@ -413,7 +415,7 @@
 | Part missing (text, shown after a result that means too_little), hint | For example, there were too few cases in one language, or nobody recorded which device was used. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
 | Part missing (text, shown after a result that means too_little), where it is read | What was missing |
 | Not asked, threshold: a document prints | The questions used here did not ask what would have concerned the team. |
-| Not asked, groups: a document prints | This document does not list the groups that were compared. |
+| Not asked, groups: a document prints | This document does not list the places, languages and kinds of user that were compared. |
 | Evidence example 1 | results by setting, small counts grouped or left out |
 | Evidence example 2 | notes from field testing at different sites, with names and identifying details taken out |
 | Evidence example 3 | results of testing with users in each language, without names, small counts grouped or left out |
@@ -536,7 +538,7 @@
 | Open item, not known yet | Not fully known yet: how the system changes the work of its users. |
 | Open item, a check found a problem | A check found a change in users' work that concerns the team. |
 | Part result (choice), on the form | What did the check on users' work show? |
-| Part result (choice), hint | If more than one fits, choose the one that names a problem. |
+| Part result (choice), hint | If more than one fits, choose the one that names an open problem. |
 | Part result (choice), where it is read | What the check on users' work showed |
 | Part result (choice), choice `none` | No change in their work that concerns us |
 | Part result (choice), choice `none`, a document prints | Among the users it looked at, the team saw no change in their work that concerns it. |
@@ -581,7 +583,7 @@
 | Source (not on a page) | Uganda National Council for Science and Technology, National Guidelines for Research involving Humans as Research Participants, September 2025, sections 3.2 and 3.5.1; Uganda, Data Protection and Privacy Act, Cap. 97, section 29; UNESCO, Recommendation on the Ethics of Artificial Intelligence, paragraphs 32 to 34 on data protection. |
 | A rule stands behind it (not on a page) | yes, and nobody can grant an exception |
 | An open item can wait | until data collection has started or development begins |
-| Open item, a rule stands behind it and it is not settled | Not settled yet: which data protection and ethics approvals and registrations apply and are held. |
+| Open item, a rule stands behind it and it is not settled | Not settled yet: which data protection, ethics and sector approvals apply and are held. |
 | Evidence example 1 | approval letters, with private contact details taken out |
 | Evidence example 2 | registration documents |
 | Evidence example 3 | a data protection impact assessment |
@@ -628,12 +630,12 @@
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Marked as changed since 5.0.0, 5.1.0 | for every answer: the question |
 | Kind (not on a page) | examination |
-| Source (not on a page) | UNESCO, Recommendation on the Ethics of Artificial Intelligence, paragraph 28 and following, which names people with disabilities. Wilson et al. 2024, npj Digital Medicine 7:173, a systematic review of qualitative studies, https://doi.org/10.1038/s41746-024-01177-7, for devices, connectivity and language (its literacy is digital literacy, not reading). |
-| An open item can wait | until the system is in use |
+| Source (not on a page) | UNESCO, Recommendation on the Ethics of Artificial Intelligence, paragraph 28 and following, which names people with disabilities. Wilson et al. 2024, npj Digital Medicine 7:173, a systematic review of qualitative studies, https://doi.org/10.1038/s41746-024-01177-7, for devices, connectivity and language (its literacy is digital literacy, not reading; all its studies were in high-income countries). |
+| An open item can wait | until testing begins |
 | Open item, not known yet | Not fully known yet: who might be unable to reach or use the system. |
 | Open item, a check found a problem | A check found that some people cannot easily reach or use the system. |
 | Part result (choice), on the form | What did the check on access show? |
-| Part result (choice), hint | If more than one fits, choose the one that names a problem. |
+| Part result (choice), hint | If more than one fits, choose the one that names an open problem. |
 | Part result (choice), where it is read | What the check on access showed |
 | Part result (choice), choice `none` | No gap in access that concerns us |
 | Part result (choice), choice `none`, a document prints | The team saw no gap in access that concerns it among the groups it checked. |
@@ -651,9 +653,9 @@
 | Part missing (text, shown after a result that means too_little), hint | For example, nobody with an older phone or a poor connection took part in the check. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
 | Part missing (text, shown after a result that means too_little), where it is read | What was missing |
 | Not asked, threshold: a document prints | The questions used here did not ask what would have concerned the team. |
-| Not asked, groups: a document prints | This document does not list the groups that were compared. |
+| Not asked, groups: a document prints | This document does not list the groups that were checked. |
 | Evidence example 1 | results of testing on basic phones or offline, without names, small counts grouped or left out |
 | Evidence example 2 | notes from people with limited access, with names and identifying details taken out |
 | Evidence example 3 | a note on the changes made |
 
-Batch `post-processing` sha256: `d9c12130dc29fe67f44dcfc585de83d607a648542e42b4dd2761251276d6ca87`
+Batch `post-processing` sha256: `dc68faab927e7d432b96328dfa868df5882542c00cfe0c36f2ab07f6ad85eac0`

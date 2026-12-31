@@ -49,15 +49,37 @@ function differences(a: (t: DocumentType) => FieldMap, b: (t: DocumentType) => F
 /** What the layouts of 5.4.0 changed. */
 const CHANGED: string[] = [
   'data_card templateVersion: 5.1.0 -> 5.4.0',
-  'DC-23 sources: Q-PP-09 status, reason; Q-PP-19 status, reason; Q-PP-22 status, reason; Q-PP-17 options; findings (pre-processing, all, PP-02, PP-03, PP-04, PP-05, PP-07) -> Q-PP-09 status, reason; Q-PP-19 status, reason; Q-PP-22 status, reason; Q-PP-17 options',
-  'DC-32 label: Decisions above were made by -> Answers above were given by',
-  'DC-36: new, What is open about this dataset, and what the team decided: open questions and decisions (pre-processing, card)',
+  'DC-02 sources: typed; project: institution; project: department -> typed; project: institution, called "The project\'s institution"; project: department, called "The project\'s department"',
+  'DC-04 label: What do the instances represent? -> What does one record in the dataset stand for?',
+  'DC-04 typedAddition: true -> false',
+  'DC-04 sources: project: datasetDescription -> typed',
+  'DC-05 sources: typed; project: datasetSize -> typed; project: datasetSize, called "Size on the project form"',
+  'DC-07 label: Is this a sample or complete collection? How was the sample chosen? -> Who could be left out of the data, and how was the sample chosen?',
+  "DC-09 sources: Q-PP-16 option 'Missing data analysis' -> Q-PP-16 status, option 'Missing data analysis'",
+  'DC-11 sources: Q-PP-08 reason, evidence -> typed; Q-PP-08 reason, evidence',
+  'DC-35 sources: Q-PP-GATE-SENSITIVE scope; project: processesPersonalData; Q-PP-14 status, reason -> Q-PP-GATE-SENSITIVE scope; project: processesPersonalData, called "Does the system use personal data?"; Q-PP-14 status, reason',
+  'DC-17 sources: typed; Q-PP-14 status, reason; Q-PP-16 options -> typed',
+  'DC-19 sources: Q-PP-12 reason -> typed',
+  'DC-20 label: What quality checks were applied to labels? Which bias types does the team report assessing? -> What quality checks were applied to labels?',
+  "DC-20 sources: Q-PP-12 status, evidence; Q-PP-23 status, reason, evidence; Q-PP-17 option 'Labeling bias' -> Q-PP-12 status, reason, evidence; Q-PP-23 status, reason, evidence",
+  'DC-23 sources: Q-PP-09 status, reason; Q-PP-19 status, reason; Q-PP-22 status, reason; Q-PP-17 options; findings (pre-processing, all, PP-02, PP-03, PP-04, PP-05, PP-07) -> Q-PP-09 status, reason; Q-PP-19 status, reason; Q-PP-22 status, reason; Q-PP-17 status, reason, options, evidence',
+  'DC-29 typedAddition: true -> false',
+  "DC-29 sources: Q-PP-21 reason; Q-PP-16 option 'Data lineage/provenance tracking' -> typed; Q-PP-21 reason",
+  'DC-32 label: Decisions above were made by -> Named by the team as deciding the answers above',
+  'DC-36: new, What is open in the pre-processing stage, and what the team decided: open questions and decisions (pre-processing, card)',
   'DC-37: new, Risks accepted on findings of the pre-processing stage: open questions and decisions (pre-processing, accepted)',
+  'DC-38: new, Mitigations marked done on findings of the pre-processing stage: mitigations (pre-processing, done)',
   'model_card templateVersion: 5.1.0 -> 5.4.0',
+  'MC-05 label: Framework -> Software framework',
   'MC-10 sources: Q-PP-03 status, reason; project: deploymentSector -> Q-PP-03 status, reason; project: targetPopulation, called "Who the system is for"; project: deploymentSector, called "Sector"',
-  'MC-23 sources: findings (in-processing, open_and_closed, IP-01, IP-02, IP-04) -> results of Q-IP-04, Q-IP-06, Q-IP-15',
+  'MC-13 sources: typed; project: datasetSize -> typed; project: datasetSize, called "Size on the project form"',
+  'MC-15 sources: Q-PP-09 status, reason; project: country -> typed; Q-PP-09 status, reason; project: country, called "The project\'s country"',
+  "MC-22 label: Potential consequences of model errors -> Do the model's errors harm some groups more than others?",
+  'MC-23 sources: findings (in-processing, open_and_closed, IP-01, IP-02, IP-04) -> results of Q-IP-04, Q-IP-06, Q-IP-15, Q-IP-19',
   'MC-25 sources: accepted risks (in-processing) -> open questions and decisions (in-processing, accepted)',
-  'MC-30 label: Decisions above were made by -> Answers above were given by',
+  'MC-27 label: Deployment recommendations -> What people were told about use and limits, and recommendations for use',
+  'MC-30 label: Decisions above were made by -> Named by the team as deciding the answers above',
+  'MC-35: new, What is written down to train the model again and to run the system: Q-IP-10 status; Q-PO-10 status',
   'MC-34: new, What is open about how this model was built and tested, and what the team decided: open questions and decisions (in-processing, card)',
   'mitigation_plan templateVersion: 5.1.0 -> 5.4.0',
   'MP-01 sources: meta: review -> meta: review; open questions and decisions (review, facts)',
@@ -81,7 +103,7 @@ const CHANGED: string[] = [
   'MP-16: new, Checks that the team decided not to make: open questions and decisions (review, not_examining)',
   'MP-13: new, What cannot be found out any more: open questions and decisions (review, limits)',
   'MP-15: new, To confirm: open questions and decisions (review, to_confirm)',
-  'MP-11: new, Not due yet: open questions and decisions (review, later)',
+  'MP-11: new, Answered, but not due yet: open questions and decisions (review, later)',
 ];
 
 describe('the maps of a version from 5.4.0 on', () => {
@@ -151,7 +173,7 @@ describe('"What each document prints", the sheet that is signed', () => {
   const rows = DOCUMENT_TYPES.flatMap((t) => mapOf(t).fields.map((f) => ({ t, f }))).filter(({ f }) => f.sources.some(answers));
 
   it('says of every field that reads an answer what the document prints for it', () => {
-    expect(rows).toHaveLength(32);
+    expect(rows).toHaveLength(31);
     for (const t of DOCUMENT_TYPES) {
       const map = mapOf(t);
       const printed = resolveFields(withoutLists(map), everything(t), {}).fields;
@@ -197,9 +219,9 @@ describe('"What each document prints", the sheet that is signed', () => {
         }
       }
     }
-    // The one list of results names three of them again, each with the field that holds the rest.
+    // The one list of results names four of them again, each with the field that holds the rest.
     const list = resolveFields(withoutLists(mapOf('model_card')), everything('model_card'), {}).fields.find((f) => f.fieldId === 'MC-23')!.text!;
-    expect(list.match(/See MC-\d\d|is in MC-\d\d/g)).toHaveLength(3);
+    expect(list.match(/See MC-\d\d|is in MC-\d\d/g)).toHaveLength(4);
     // The 13 checks that no document prints ask for a result alone.
     const unread = [...content.questions.values()].filter((q) => q.answerParts?.some((p) => p.id === 'result') && !seen.has(`${q.id} result`));
     expect(unread).toHaveLength(13);

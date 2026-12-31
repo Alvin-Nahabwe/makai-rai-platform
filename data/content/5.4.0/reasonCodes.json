@@ -54,7 +54,7 @@
       "status": "not_yet",
       "label": "Waiting for data or data-access approval",
       "useWhen": "The data, or permission to use it, has not arrived.",
-      "reasonMustSay": "Say whose approval or data you are waiting for."
+      "reasonMustSay": "Say which organisation or office you are waiting for, and for what."
     },
     {
       "code": "ny_awaiting_partner",

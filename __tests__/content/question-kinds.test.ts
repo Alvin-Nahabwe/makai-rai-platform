@@ -8,8 +8,8 @@ import { buildLoadedContent } from '@/lib/content/loader';
  */
 const KINDS: ReadonlyArray<[kind: string, due: string, rule: string, ids: string]> = [
   ['examination', 'before_data', '-', 'Q-PP-01 Q-PP-05 Q-PP-07 Q-PP-18'],
-  ['examination', 'before_use', '-', 'Q-PP-04 Q-PP-09 Q-PP-11 Q-PP-12 Q-PP-16 Q-PP-17 Q-PP-19 Q-PP-20 Q-PP-22 Q-PP-23 Q-IP-02 Q-IP-03 Q-IP-04 Q-IP-06 Q-IP-07 Q-IP-08 Q-IP-11 Q-IP-13 Q-IP-14 Q-IP-15 Q-IP-16 Q-IP-17 Q-IP-18 Q-IP-19 Q-IP-22 Q-IP-24'],
-  ['examination', 'in_use', '-', 'Q-PO-12 Q-PO-21 Q-PO-24'],
+  ['examination', 'before_use', '-', 'Q-PP-04 Q-PP-09 Q-PP-11 Q-PP-12 Q-PP-16 Q-PP-17 Q-PP-19 Q-PP-20 Q-PP-22 Q-PP-23 Q-IP-02 Q-IP-03 Q-IP-04 Q-IP-06 Q-IP-07 Q-IP-08 Q-IP-11 Q-IP-13 Q-IP-14 Q-IP-15 Q-IP-16 Q-IP-17 Q-IP-18 Q-IP-19 Q-IP-22 Q-IP-24 Q-PO-24'],
+  ['examination', 'in_use', '-', 'Q-PO-12 Q-PO-21'],
   ['safeguard', 'before_data', '-', 'Q-IP-21 Q-PO-11'],
   ['safeguard', 'before_data', 'exception', 'Q-PP-14 Q-PP-21'],
   ['safeguard', 'before_use', '-', 'Q-PO-03 Q-PO-05 Q-PO-08 Q-PO-09 Q-PO-14 Q-PO-18'],
@@ -20,7 +20,7 @@ const KINDS: ReadonlyArray<[kind: string, due: string, rule: string, ids: string
   ['-', '-', '-', 'Q-PP-24 Q-IP-09 Q-PO-04 Q-PO-06 Q-PO-07 Q-PO-15 Q-PO-20 Q-PO-23'],
 ];
 /** What the sentence of each result has to say, so that two sentences that changed places are seen. */
-const SAYS = { none: /\b(no|not|none|every|enough|never)\b|justifies/, fixed: /dealt with|no longer concerns/, concern: /\bfound\b|concern/, too_little: /too little information/ } as const;
+const SAYS = { none: /\b(no|not|none|every|enough|never)\b|justifies/, fixed: /dealt with|no longer concerns|put them right/, concern: /\bfound\b|concern/, too_little: /too little information/ } as const;
 const c = buildLoadedContent('5.4.0', (f) => readFileSync(`data/content/5.4.0/${f}`));
 const questions = [...c.questions.values()].filter((q) => q.type !== 'gate');
 
@@ -32,7 +32,7 @@ it('every question has the kind, the moment and the rule that this list gives it
 
 it('the sentence of a result says what the result means', () => {
   const choices = questions.flatMap((q) => (q.answerParts?.find((p) => p.id === 'result')?.choices ?? []).map((x) => ({ id: q.id, meaning: x.meaning as keyof typeof SAYS, sentence: x.sentence })));
-  expect(choices).toHaveLength(32 * 3 + 23);
+  expect(choices).toHaveLength(32 * 3 + 24);
   expect(choices.filter((x) => !SAYS[x.meaning].test(x.sentence))).toEqual([]);
   // Only the three that name something found or lacking say so.
   expect(choices.filter((x) => x.meaning !== 'too_little' && SAYS.too_little.test(x.sentence))).toEqual([]);

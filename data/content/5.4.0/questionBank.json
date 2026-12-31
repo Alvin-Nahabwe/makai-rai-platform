@@ -108,6 +108,7 @@
                   "id": "basis",
                   "type": "choice",
                   "label": "What does this answer rest on?",
+                  "hint": "If more than one is true, choose the one lowest in the list.",
                   "readingLabel": "What this answer rests on",
                   "choices": [
                     {
@@ -118,13 +119,13 @@
                     {
                       "code": "record",
                       "label": "A record someone else can check",
-                      "sentence": "A record that someone else can check.",
+                      "sentence": "The team says there is a record that someone else can check.",
                       "help": "Add it, or a link to it, under Evidence below."
                     },
                     {
                       "code": "independent",
                       "label": "A check by someone who did not do the work",
-                      "sentence": "A check by someone who did not do the work."
+                      "sentence": "The team says that someone who did not do the work checked it."
                     }
                   ]
                 }
@@ -192,6 +193,7 @@
                   "id": "basis",
                   "type": "choice",
                   "label": "What does this answer rest on?",
+                  "hint": "If more than one is true, choose the one lowest in the list.",
                   "readingLabel": "What this answer rests on",
                   "choices": [
                     {
@@ -202,13 +204,13 @@
                     {
                       "code": "record",
                       "label": "A record someone else can check",
-                      "sentence": "A record that someone else can check.",
+                      "sentence": "The team says there is a record that someone else can check.",
                       "help": "Add it, or a link to it, under Evidence below."
                     },
                     {
                       "code": "independent",
                       "label": "A check by someone who did not do the work",
-                      "sentence": "A check by someone who did not do the work."
+                      "sentence": "The team says that someone who did not do the work checked it."
                     }
                   ]
                 }
@@ -277,7 +279,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the assessment of effects on groups show?",
-                  "hint": "If more than one fits, choose the one that names a problem.",
+                  "hint": "If more than one fits, choose the one that names an open problem.",
                   "readingLabel": "What the assessment of effects on groups showed",
                   "choices": [
                     {
@@ -325,7 +327,7 @@
                 },
                 {
                   "part": "groups",
-                  "sentence": "This document does not list the groups that were compared."
+                  "sentence": "This document does not list the groups that were assessed."
                 }
               ],
               "findingSentences": {
@@ -388,14 +390,14 @@
                 }
               ],
               "kind": "examination",
-              "source": "UNESCO, Recommendation on the Ethics of Artificial Intelligence (2021), paragraphs 25, 26, 38 and 50; Government of Canada, Algorithmic Impact Assessment page (canada.ca), section 2.2, for depth in proportion to impact. No source was found for a short note as the lower level. EU AI Act, Article 27, offers no short form and binds only certain deployers of high-risk systems.",
+              "source": "UNESCO, Recommendation on the Ethics of Artificial Intelligence (2021), paragraphs 25, 26, 38 and 50; Government of Canada, Algorithmic Impact Assessment page (canada.ca), section 2.2, for depth in proportion to impact. No source was found for a short note as the lower level. EU AI Act, Article 27, describes one assessment for certain deployers of high-risk systems, with a template to simplify it.",
               "due": "before_data",
               "answerParts": [
                 {
                   "id": "result",
                   "type": "choice",
                   "label": "What did the assessment of rights show?",
-                  "hint": "If more than one fits, choose the one that names a problem.",
+                  "hint": "If more than one fits, choose the one that names an open problem.",
                   "readingLabel": "What the assessment of rights showed",
                   "choices": [
                     {
@@ -565,7 +567,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the energy estimate show?",
-                  "hint": "If more than one fits, choose the one that names a problem.",
+                  "hint": "If more than one fits, choose the one that names an open problem.",
                   "readingLabel": "What the energy estimate showed",
                   "choices": [
                     {
@@ -639,6 +641,7 @@
                   "id": "basis",
                   "type": "choice",
                   "label": "What does this answer rest on?",
+                  "hint": "If more than one is true, choose the one lowest in the list.",
                   "readingLabel": "What this answer rests on",
                   "choices": [
                     {
@@ -649,13 +652,13 @@
                     {
                       "code": "record",
                       "label": "A record someone else can check",
-                      "sentence": "A record that someone else can check.",
+                      "sentence": "The team says there is a record that someone else can check.",
                       "help": "Add it, or a link to it, under Evidence below."
                     },
                     {
                       "code": "independent",
                       "label": "A check by someone who did not do the work",
-                      "sentence": "A check by someone who did not do the work."
+                      "sentence": "The team says that someone who did not do the work checked it."
                     }
                   ]
                 }
@@ -663,7 +666,7 @@
               "heldParts": [
                 {
                   "part": "groups",
-                  "sentence": "This document does not give each part of the work separately."
+                  "sentence": "The questions used here did not ask for a separate figure for training and for use."
                 }
               ],
               "findingSentences": {
@@ -738,6 +741,7 @@
                   "id": "basis",
                   "type": "choice",
                   "label": "What does this answer rest on?",
+                  "hint": "If more than one is true, choose the one lowest in the list.",
                   "readingLabel": "What this answer rests on",
                   "choices": [
                     {
@@ -748,13 +752,13 @@
                     {
                       "code": "record",
                       "label": "A record someone else can check",
-                      "sentence": "A record that someone else can check.",
+                      "sentence": "The team says there is a record that someone else can check.",
                       "help": "Add it, or a link to it, under Evidence below."
                     },
                     {
                       "code": "independent",
                       "label": "A check by someone who did not do the work",
-                      "sentence": "A check by someone who did not do the work."
+                      "sentence": "The team says that someone who did not do the work checked it."
                     }
                   ]
                 }
@@ -810,7 +814,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the comparison of groups show?",
-                  "hint": "If more than one fits, choose the one that names a problem.",
+                  "hint": "If more than one fits, choose the one that names an open problem.",
                   "readingLabel": "What the comparison of groups showed",
                   "choices": [
                     {
@@ -884,7 +888,7 @@
                   "id": "groups",
                   "type": "text",
                   "label": "Which groups did you compare with the people you will serve?",
-                  "hint": "The number is the people in the data from the group. As the figure, write both shares: of the data, and of the people where the model will be used. For a group you could not measure, give no figure. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write \"fewer than 10\" without giving a rate or a total from which the exact number can be worked out. Never write names or case details.",
+                  "hint": "The number is the people in the data from the group. As the figure, write both shares: of the data, and of the people it is for. For a group you could not measure, add a row with no figure. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write \"fewer than 10\" without giving a rate or a total from which the exact number can be worked out. Never write names or case details.",
                   "readingLabel": "Groups compared",
                   "besideForm": "targetPopulation"
                 },
@@ -892,6 +896,7 @@
                   "id": "basis",
                   "type": "choice",
                   "label": "What does this answer rest on?",
+                  "hint": "If more than one is true, choose the one lowest in the list.",
                   "readingLabel": "What this answer rests on",
                   "choices": [
                     {
@@ -902,13 +907,13 @@
                     {
                       "code": "record",
                       "label": "A record someone else can check",
-                      "sentence": "A record that someone else can check.",
+                      "sentence": "The team says there is a record that someone else can check.",
                       "help": "Add it, or a link to it, under Evidence below."
                     },
                     {
                       "code": "independent",
                       "label": "A check by someone who did not do the work",
-                      "sentence": "A check by someone who did not do the work."
+                      "sentence": "The team says that someone who did not do the work checked it."
                     }
                   ]
                 }
@@ -943,7 +948,7 @@
                 "not_applicable": "No check for stand-in inputs applies"
               },
               "answerPrompts": {
-                "done": "Say whether your model uses or predicts a sensitive attribute, then how you tested the inputs and what you decided for each. This prints in the model card; record no one's attributes.",
+                "done": "Say whether your model uses or predicts a sensitive attribute, then which inputs you tested, how, and what you decided for each. This prints in the model card; record no one's attributes.",
                 "partly": "Say whether your model uses or predicts a sensitive attribute, what you decided for each input checked, and what is still to do. This prints in the model card; record no one's attributes.",
                 "not_yet": "Say whether your model uses or predicts a sensitive attribute, and when you will check its inputs. This prints in the model card.",
                 "not_applicable": "Say whether your model uses or predicts a sensitive attribute, and why no input in your setting could stand in for one."
@@ -963,7 +968,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the check of the inputs show?",
-                  "hint": "If more than one fits, choose the one that names a problem.",
+                  "hint": "If more than one fits, choose the one that names an open problem.",
                   "readingLabel": "What the check of the inputs showed",
                   "choices": [
                     {
@@ -1037,6 +1042,7 @@
                   "id": "basis",
                   "type": "choice",
                   "label": "What does this answer rest on?",
+                  "hint": "If more than one is true, choose the one lowest in the list.",
                   "readingLabel": "What this answer rests on",
                   "choices": [
                     {
@@ -1047,13 +1053,13 @@
                     {
                       "code": "record",
                       "label": "A record someone else can check",
-                      "sentence": "A record that someone else can check.",
+                      "sentence": "The team says there is a record that someone else can check.",
                       "help": "Add it, or a link to it, under Evidence below."
                     },
                     {
                       "code": "independent",
                       "label": "A check by someone who did not do the work",
-                      "sentence": "A check by someone who did not do the work."
+                      "sentence": "The team says that someone who did not do the work checked it."
                     }
                   ]
                 }
@@ -1061,7 +1067,7 @@
               "heldParts": [
                 {
                   "part": "groups",
-                  "sentence": "This document does not list each input that was checked."
+                  "sentence": "The questions used here did not ask for a list of the inputs checked."
                 }
               ],
               "findingSentences": {
@@ -1134,7 +1140,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the check of the labels show?",
-                  "hint": "If more than one fits, choose the one that names a problem.",
+                  "hint": "If more than one fits, choose the one that names an open problem.",
                   "readingLabel": "What the check of the labels showed",
                   "choices": [
                     {
@@ -1215,6 +1221,7 @@
                   "id": "basis",
                   "type": "choice",
                   "label": "What does this answer rest on?",
+                  "hint": "If more than one is true, choose the one lowest in the list.",
                   "readingLabel": "What this answer rests on",
                   "choices": [
                     {
@@ -1225,13 +1232,13 @@
                     {
                       "code": "record",
                       "label": "A record someone else can check",
-                      "sentence": "A record that someone else can check.",
+                      "sentence": "The team says there is a record that someone else can check.",
                       "help": "Add it, or a link to it, under Evidence below."
                     },
                     {
                       "code": "independent",
                       "label": "A check by someone who did not do the work",
-                      "sentence": "A check by someone who did not do the work."
+                      "sentence": "The team says that someone who did not do the work checked it."
                     }
                   ]
                 }
@@ -1285,7 +1292,7 @@
                 "the consent clause of a data-access agreement"
               ],
               "answerLabels": {
-                "done": "Yes, everyone gave consent",
+                "done": "Yes, consent covers all data and uses",
                 "partly": "Partly, some of it in place",
                 "not_yet": "Not yet obtained",
                 "not_applicable": "No consent step applies"
@@ -1321,7 +1328,7 @@
                 }
               ],
               "kind": "duty",
-              "source": "Data Protection and Privacy Act, Cap. 97 (Uganda), section 13(1)(a) to (i) and section 2, 'consent'; Uganda National Council for Science and Technology, National Guidelines for Research Involving Humans as Research Participants (September 2025), sections 5.1 and 5.4.1; CIOMS, International Ethical Guidelines for Health-related Research Involving Humans (2016), Guidelines 9, 10 and 12.",
+              "source": "Data Protection and Privacy Act, Cap. 97 (Uganda), sections 7(1), 7(2) and 9 (consent and its exceptions), 13(1)(a) to (i) (what people are told) and 2, 'consent'; Uganda National Council for Science and Technology, National Guidelines for Research Involving Humans (September 2025), sections 4.5.7 and 5.4.1 (waiver) and 5.1; CIOMS, International Ethical Guidelines (2016), Guidelines 9, 10 and 12.",
               "ruleBehind": "exception",
               "due": "before_data",
               "answerParts": [
@@ -1329,6 +1336,7 @@
                   "id": "basis",
                   "type": "choice",
                   "label": "What does this answer rest on?",
+                  "hint": "If more than one is true, choose the one lowest in the list.",
                   "readingLabel": "What this answer rests on",
                   "choices": [
                     {
@@ -1339,13 +1347,13 @@
                     {
                       "code": "record",
                       "label": "A record someone else can check",
-                      "sentence": "A record that someone else can check.",
-                      "help": "Add it, or a link to it, under Evidence below."
+                      "sentence": "The team says there is a record that someone else can check.",
+                      "help": "Add the blank form or the approval, never signed forms, under Evidence below."
                     },
                     {
                       "code": "independent",
                       "label": "A check by someone who did not do the work",
-                      "sentence": "A check by someone who did not do the work."
+                      "sentence": "The team says that someone who did not do the work checked it."
                     }
                   ]
                 }
@@ -1355,7 +1363,7 @@
               },
               "waived": {
                 "label": "No, a body with the authority waived it",
-                "prompt": "Say why people were not asked for consent, and what you tell them about the use of their data. This prints in the data card."
+                "prompt": "Say why people were not asked for consent, and whether and how they are told about the use of their data. This prints in the data card."
               }
             },
             {
@@ -1390,7 +1398,7 @@
                 "not_applicable": "No anonymisation step applies"
               },
               "answerPrompts": {
-                "done": "Say how you checked whether anyone could still be singled out, and what the check showed; this prints in the data card. Never describe a person or give a linking key itself.",
+                "done": "Say how you checked whether anyone could still be singled out, and what it showed. If someone could be, answer Partly instead. This prints in the data card; never describe a person or give a linking key.",
                 "partly": "Say which identifiers remain, and whether you checked for people who could be singled out; this prints in the data card. Never give a linking key itself.",
                 "not_yet": "Say which identifiers the data holds and when you will remove or replace them. This prints in the data card.",
                 "not_applicable": "Explain why no detail in your data, alone or combined with others, could identify a person."
@@ -1420,7 +1428,7 @@
                 }
               ],
               "kind": "safeguard",
-              "source": "Article 29 Working Party, Opinion 05/2014 on Anonymisation Techniques (WP216), sections 3 and 4.2; EDPB Guidelines 02/2026 on anonymisation, version 1.0 for public consultation (7 July 2026), summary; CIOMS, International Ethical Guidelines for Health-related Research Involving Humans (2016), Guideline 12, on the key.",
+              "source": "Uganda National Council for Science and Technology, National Guidelines for Research Involving Humans (September 2025), sections 4.5.7 and 16.2, for the rule; Article 29 Working Party, Opinion 05/2014 (WP216), sections 3 and 4.2, and EDPB Guidelines 02/2026, consultation version (July 2026), summary, for the tests; CIOMS, International Ethical Guidelines (2016), Guideline 12, on the key.",
               "ruleBehind": "exception",
               "due": "before_data",
               "answerParts": [
@@ -1435,6 +1443,7 @@
                   "id": "basis",
                   "type": "choice",
                   "label": "What does this answer rest on?",
+                  "hint": "If more than one is true, choose the one lowest in the list.",
                   "readingLabel": "What this answer rests on",
                   "choices": [
                     {
@@ -1445,13 +1454,13 @@
                     {
                       "code": "record",
                       "label": "A record someone else can check",
-                      "sentence": "A record that someone else can check.",
+                      "sentence": "The team says there is a record that someone else can check.",
                       "help": "Add it, or a link to it, under Evidence below."
                     },
                     {
                       "code": "independent",
                       "label": "A check by someone who did not do the work",
-                      "sentence": "A check by someone who did not do the work."
+                      "sentence": "The team says that someone who did not do the work checked it."
                     }
                   ]
                 }
@@ -1574,7 +1583,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the quality checks show?",
-                  "hint": "If more than one fits, choose the one that names a problem.",
+                  "hint": "If more than one fits, choose the one that names an open problem.",
                   "readingLabel": "What the quality checks showed",
                   "choices": [
                     {
@@ -1592,8 +1601,8 @@
                     {
                       "code": "concern",
                       "meaning": "concern",
-                      "label": "At least one problem that is still open",
-                      "sentence": "The team found at least one problem in the data that is still open."
+                      "label": "At least one open problem that concerns us",
+                      "sentence": "The team found at least one problem in the data that is still open and concerns it."
                     },
                     {
                       "code": "too_little",
@@ -1655,6 +1664,7 @@
                   "id": "basis",
                   "type": "choice",
                   "label": "What does this answer rest on?",
+                  "hint": "If more than one is true, choose the one lowest in the list.",
                   "readingLabel": "What this answer rests on",
                   "choices": [
                     {
@@ -1665,13 +1675,13 @@
                     {
                       "code": "record",
                       "label": "A record someone else can check",
-                      "sentence": "A record that someone else can check.",
+                      "sentence": "The team says there is a record that someone else can check.",
                       "help": "Add it, or a link to it, under Evidence below."
                     },
                     {
                       "code": "independent",
                       "label": "A check by someone who did not do the work",
-                      "sentence": "A check by someone who did not do the work."
+                      "sentence": "The team says that someone who did not do the work checked it."
                     }
                   ]
                 }
@@ -1784,7 +1794,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the bias checks show?",
-                  "hint": "If more than one fits, choose the one that names a problem.",
+                  "hint": "If more than one fits, choose the one that names an open problem.",
                   "readingLabel": "What the bias checks showed",
                   "choices": [
                     {
@@ -1802,8 +1812,8 @@
                     {
                       "code": "concern",
                       "meaning": "concern",
-                      "label": "At least one bias that is still open",
-                      "sentence": "The team found at least one bias in the data that is still open."
+                      "label": "At least one open bias that concerns us",
+                      "sentence": "The team found at least one bias in the data that is still open and concerns it."
                     },
                     {
                       "code": "too_little",
@@ -1865,6 +1875,7 @@
                   "id": "basis",
                   "type": "choice",
                   "label": "What does this answer rest on?",
+                  "hint": "If more than one is true, choose the one lowest in the list.",
                   "readingLabel": "What this answer rests on",
                   "choices": [
                     {
@@ -1875,13 +1886,13 @@
                     {
                       "code": "record",
                       "label": "A record someone else can check",
-                      "sentence": "A record that someone else can check.",
+                      "sentence": "The team says there is a record that someone else can check.",
                       "help": "Add it, or a link to it, under Evidence below."
                     },
                     {
                       "code": "independent",
                       "label": "A check by someone who did not do the work",
-                      "sentence": "A check by someone who did not do the work."
+                      "sentence": "The team says that someone who did not do the work checked it."
                     }
                   ]
                 }
@@ -1937,7 +1948,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the check of who is left out show?",
-                  "hint": "If more than one fits, choose the one that names a problem.",
+                  "hint": "If more than one fits, choose the one that names an open problem.",
                   "readingLabel": "What the check of who is left out showed",
                   "choices": [
                     {
@@ -2018,6 +2029,7 @@
                   "id": "basis",
                   "type": "choice",
                   "label": "What does this answer rest on?",
+                  "hint": "If more than one is true, choose the one lowest in the list.",
                   "readingLabel": "What this answer rests on",
                   "choices": [
                     {
@@ -2028,13 +2040,13 @@
                     {
                       "code": "record",
                       "label": "A record someone else can check",
-                      "sentence": "A record that someone else can check.",
+                      "sentence": "The team says there is a record that someone else can check.",
                       "help": "Add it, or a link to it, under Evidence below."
                     },
                     {
                       "code": "independent",
                       "label": "A check by someone who did not do the work",
-                      "sentence": "A check by someone who did not do the work."
+                      "sentence": "The team says that someone who did not do the work checked it."
                     }
                   ]
                 }
@@ -2069,8 +2081,8 @@
                 "not_applicable": "No check of past decisions applies"
               },
               "answerPrompts": {
-                "done": "Say which past decisions you examined, any unfair pattern you found and what you changed. This prints in the data card.",
-                "partly": "Say which past decisions you have examined so far, any unfair pattern you found and what is still to do. This prints in the data card.",
+                "done": "Say which past decisions you examined, any pattern between groups and what you changed. This prints in the data card.",
+                "partly": "Say which past decisions you have examined so far, any pattern between groups and what is still to do. This prints in the data card.",
                 "not_yet": "Say which past decisions in your data you will examine, and when. This prints in the data card.",
                 "not_applicable": "Explain why your data records no past decisions about people."
               },
@@ -2089,7 +2101,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the check of past decisions show?",
-                  "hint": "If more than one fits, choose the one that names a problem.",
+                  "hint": "If more than one fits, choose the one that names an open problem.",
                   "readingLabel": "What the check of past decisions showed",
                   "choices": [
                     {
@@ -2114,7 +2126,7 @@
                       "code": "too_little",
                       "meaning": "too_little",
                       "label": "Too little information to say",
-                      "sentence": "The team had too little information to say whether past decisions were unfair."
+                      "sentence": "The team had too little information to say whether past decisions may have been unfair."
                     }
                   ]
                 },
@@ -2170,6 +2182,7 @@
                   "id": "basis",
                   "type": "choice",
                   "label": "What does this answer rest on?",
+                  "hint": "If more than one is true, choose the one lowest in the list.",
                   "readingLabel": "What this answer rests on",
                   "choices": [
                     {
@@ -2180,19 +2193,19 @@
                     {
                       "code": "record",
                       "label": "A record someone else can check",
-                      "sentence": "A record that someone else can check.",
+                      "sentence": "The team says there is a record that someone else can check.",
                       "help": "Add it, or a link to it, under Evidence below."
                     },
                     {
                       "code": "independent",
                       "label": "A check by someone who did not do the work",
-                      "sentence": "A check by someone who did not do the work."
+                      "sentence": "The team says that someone who did not do the work checked it."
                     }
                   ]
                 }
               ],
               "findingSentences": {
-                "unknown": "Not fully known yet: whether past decisions in the data were unfair to some groups.",
+                "unknown": "Not fully known yet: whether past decisions may be unfair to some groups.",
                 "concern": "A check found past decisions in the data that may be unfair to some group."
               }
             },
@@ -2243,13 +2256,13 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the check of the data's age show?",
-                  "hint": "If more than one fits, choose the one that names a problem.",
+                  "hint": "If more than one fits, choose the one that names an open problem.",
                   "readingLabel": "What the check of the data's age showed",
                   "choices": [
                     {
                       "code": "none",
                       "meaning": "none",
-                      "label": "No change since then that concerns us",
+                      "label": "Nothing that makes the data too old for us",
                       "sentence": "Among the changes it checked for, the team saw none that concerns it."
                     },
                     {
@@ -2317,6 +2330,7 @@
                   "id": "basis",
                   "type": "choice",
                   "label": "What does this answer rest on?",
+                  "hint": "If more than one is true, choose the one lowest in the list.",
                   "readingLabel": "What this answer rests on",
                   "choices": [
                     {
@@ -2327,13 +2341,13 @@
                     {
                       "code": "record",
                       "label": "A record someone else can check",
-                      "sentence": "A record that someone else can check.",
+                      "sentence": "The team says there is a record that someone else can check.",
                       "help": "Add it, or a link to it, under Evidence below."
                     },
                     {
                       "code": "independent",
                       "label": "A check by someone who did not do the work",
-                      "sentence": "A check by someone who did not do the work."
+                      "sentence": "The team says that someone who did not do the work checked it."
                     }
                   ]
                 }
@@ -2341,7 +2355,7 @@
               "heldParts": [
                 {
                   "part": "groups",
-                  "sentence": "This document does not list each period that was compared."
+                  "sentence": "The questions used here did not ask for a list of the periods compared."
                 }
               ],
               "findingSentences": {
@@ -2399,13 +2413,14 @@
                   "id": "in_place",
                   "type": "text",
                   "label": "What rules are in place for the data, and which role runs them?",
-                  "hint": "Name the rules on who can use the data, how it is shared, how long it is kept and how it is deleted. For storage, give the country or the type of storage, never an address or a link. Name a general job function (for example, \"a designated triage nurse\" or \"the clinical lead on duty\"), not a person's name. If only one person at a single named site holds that role, leave out the site name or broaden the role so it does not point to one individual.",
+                  "hint": "Name the rules on use, sharing, keeping and deleting, and who decides. Say which has no rule yet. For storage, give the country or the type of storage, never an address or a link. Name a general job function (for example, \"a designated triage nurse\" or \"the clinical lead on duty\"), not a person's name. If only one person at a single named site holds that role, leave out the site name or broaden the role so it does not point to one individual.",
                   "readingLabel": "Rules in place for the data"
                 },
                 {
                   "id": "basis",
                   "type": "choice",
                   "label": "What does this answer rest on?",
+                  "hint": "If more than one is true, choose the one lowest in the list.",
                   "readingLabel": "What this answer rests on",
                   "choices": [
                     {
@@ -2416,13 +2431,13 @@
                     {
                       "code": "record",
                       "label": "A record someone else can check",
-                      "sentence": "A record that someone else can check.",
+                      "sentence": "The team says there is a record that someone else can check.",
                       "help": "Add it, or a link to it, under Evidence below."
                     },
                     {
                       "code": "independent",
                       "label": "A check by someone who did not do the work",
-                      "sentence": "A check by someone who did not do the work."
+                      "sentence": "The team says that someone who did not do the work checked it."
                     }
                   ]
                 }
@@ -2478,7 +2493,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the count of rare cases show?",
-                  "hint": "If more than one fits, choose the one that names a problem.",
+                  "hint": "If more than one fits, choose the one that names an open problem.",
                   "readingLabel": "What the count of rare cases showed",
                   "choices": [
                     {
@@ -2559,6 +2574,7 @@
                   "id": "basis",
                   "type": "choice",
                   "label": "What does this answer rest on?",
+                  "hint": "If more than one is true, choose the one lowest in the list.",
                   "readingLabel": "What this answer rests on",
                   "choices": [
                     {
@@ -2569,13 +2585,13 @@
                     {
                       "code": "record",
                       "label": "A record someone else can check",
-                      "sentence": "A record that someone else can check.",
+                      "sentence": "The team says there is a record that someone else can check.",
                       "help": "Add it, or a link to it, under Evidence below."
                     },
                     {
                       "code": "independent",
                       "label": "A check by someone who did not do the work",
-                      "sentence": "A check by someone who did not do the work."
+                      "sentence": "The team says that someone who did not do the work checked it."
                     }
                   ]
                 }
@@ -2632,7 +2648,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the expert review show?",
-                  "hint": "If more than one fits, choose the one that names a problem.",
+                  "hint": "If more than one fits, choose the one that names an open problem.",
                   "readingLabel": "What the expert review showed",
                   "choices": [
                     {
@@ -2683,6 +2699,7 @@
                   "id": "basis",
                   "type": "choice",
                   "label": "What does this answer rest on?",
+                  "hint": "If more than one is true, choose the one lowest in the list.",
                   "readingLabel": "What this answer rests on",
                   "choices": [
                     {
@@ -2693,13 +2710,13 @@
                     {
                       "code": "record",
                       "label": "A record someone else can check",
-                      "sentence": "A record that someone else can check.",
+                      "sentence": "The team says there is a record that someone else can check.",
                       "help": "Add it, or a link to it, under Evidence below."
                     },
                     {
                       "code": "independent",
                       "label": "A check by someone who did not do the work",
-                      "sentence": "A check by someone who did not do the work."
+                      "sentence": "The team says that someone who did not do the work checked it."
                     }
                   ]
                 }
@@ -2777,6 +2794,7 @@
                   "id": "basis",
                   "type": "choice",
                   "label": "What does this answer rest on?",
+                  "hint": "If more than one is true, choose the one lowest in the list.",
                   "readingLabel": "What this answer rests on",
                   "choices": [
                     {
@@ -2787,13 +2805,13 @@
                     {
                       "code": "record",
                       "label": "A record someone else can check",
-                      "sentence": "A record that someone else can check.",
+                      "sentence": "The team says there is a record that someone else can check.",
                       "help": "Add it, or a link to it, under Evidence below."
                     },
                     {
                       "code": "independent",
                       "label": "A check by someone who did not do the work",
-                      "sentence": "A check by someone who did not do the work."
+                      "sentence": "The team says that someone who did not do the work checked it."
                     }
                   ]
                 }
@@ -2849,7 +2867,7 @@
               ],
               "evidenceExamples": [
                 "the data split code or its description",
-                "the output of the split check, small counts grouped or left out",
+                "a summary of the split check, with no list of people, small counts grouped or left out",
                 "the evaluation section of the protocol"
               ],
               "kind": "examination",
@@ -2860,7 +2878,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the check of the data sets show?",
-                  "hint": "If more than one fits, choose the one that names a problem.",
+                  "hint": "If more than one fits, choose the one that names an open problem.",
                   "readingLabel": "What the check of the data sets showed",
                   "choices": [
                     {
@@ -2941,6 +2959,7 @@
                   "id": "basis",
                   "type": "choice",
                   "label": "What does this answer rest on?",
+                  "hint": "If more than one is true, choose the one lowest in the list.",
                   "readingLabel": "What this answer rests on",
                   "choices": [
                     {
@@ -2951,20 +2970,20 @@
                     {
                       "code": "record",
                       "label": "A record someone else can check",
-                      "sentence": "A record that someone else can check.",
+                      "sentence": "The team says there is a record that someone else can check.",
                       "help": "Add it, or a link to it, under Evidence below."
                     },
                     {
                       "code": "independent",
                       "label": "A check by someone who did not do the work",
-                      "sentence": "A check by someone who did not do the work."
+                      "sentence": "The team says that someone who did not do the work checked it."
                     }
                   ]
                 }
               ],
               "findingSentences": {
                 "unknown": "Not fully known yet: whether the data sets overlap or come from different populations.",
-                "concern": "A check found an overlap or a difference between the data sets."
+                "concern": "A check found an overlap or a difference between data sets that concerns the team."
               }
             },
             {
@@ -3023,7 +3042,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the measures of error show?",
-                  "hint": "If more than one fits, choose the one that names a problem.",
+                  "hint": "If more than one fits, choose the one that names an open problem.",
                   "readingLabel": "What the measures of error showed",
                   "choices": [
                     {
@@ -3098,6 +3117,7 @@
                   "id": "basis",
                   "type": "choice",
                   "label": "What does this answer rest on?",
+                  "hint": "If more than one is true, choose the one lowest in the list.",
                   "readingLabel": "What this answer rests on",
                   "choices": [
                     {
@@ -3108,13 +3128,13 @@
                     {
                       "code": "record",
                       "label": "A record someone else can check",
-                      "sentence": "A record that someone else can check.",
+                      "sentence": "The team says there is a record that someone else can check.",
                       "help": "Add it, or a link to it, under Evidence below."
                     },
                     {
                       "code": "independent",
                       "label": "A check by someone who did not do the work",
-                      "sentence": "A check by someone who did not do the work."
+                      "sentence": "The team says that someone who did not do the work checked it."
                     }
                   ]
                 }
@@ -3137,7 +3157,7 @@
               "primaryArea": "IP-01",
               "tier": "must-have",
               "gapSentence": "No complete performance results for each group that matters.",
-              "expectedPractice": "Your team reports the model's main performance measures separately for each group that matters where it will be used, such as sex, age group, district, language, or rural and urban, and any the data under-represents. Each result gives the number of cases (\"fewer than 10\" for a smaller group) and, if possible, its uncertainty. It names any group too small to estimate reliably, or not identified in the data, and does not leave it out.",
+              "expectedPractice": "Your team reports the model's main performance measures separately for each group that matters where it will be used, such as sex, age group, district, language, or rural and urban, and any the data under-represents. Each result gives the number of cases and, if possible, its uncertainty. It names any group too small to estimate reliably, or not identified in the data, and does not leave it out.",
               "whyAsked": "A model can look good on average and still work badly for one group, and the people in that group carry the cost of its errors.",
               "answerLabels": {
                 "done": "Yes, we measured results by group",
@@ -3178,7 +3198,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the comparison by group show?",
-                  "hint": "If more than one fits, choose the one that names a problem.",
+                  "hint": "If more than one fits, choose the one that names an open problem.",
                   "readingLabel": "What the comparison by group showed",
                   "choices": [
                     {
@@ -3254,6 +3274,7 @@
                   "id": "basis",
                   "type": "choice",
                   "label": "What does this answer rest on?",
+                  "hint": "If more than one is true, choose the one lowest in the list.",
                   "readingLabel": "What this answer rests on",
                   "choices": [
                     {
@@ -3264,13 +3285,13 @@
                     {
                       "code": "record",
                       "label": "A record someone else can check",
-                      "sentence": "A record that someone else can check.",
+                      "sentence": "The team says there is a record that someone else can check.",
                       "help": "Add it, or a link to it, under Evidence below."
                     },
                     {
                       "code": "independent",
                       "label": "A check by someone who did not do the work",
-                      "sentence": "A check by someone who did not do the work."
+                      "sentence": "The team says that someone who did not do the work checked it."
                     }
                   ]
                 }
@@ -3419,7 +3440,7 @@
               "practiceSameAs": [],
               "evidenceExamples": [
                 "the summary file from the subgroup fairness notebook (C-13)",
-                "a summary output of the fairness measures, small counts grouped or left out",
+                "a summary of the fairness measures by group, small counts grouped or left out",
                 "the decision note on which measures fit"
               ],
               "kind": "examination",
@@ -3430,7 +3451,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the fairness measures show?",
-                  "hint": "If more than one fits, choose the one that names a problem.",
+                  "hint": "If more than one fits, choose the one that names an open problem.",
                   "readingLabel": "What the fairness measures showed",
                   "choices": [
                     {
@@ -3505,6 +3526,7 @@
                   "id": "basis",
                   "type": "choice",
                   "label": "What does this answer rest on?",
+                  "hint": "If more than one is true, choose the one lowest in the list.",
                   "readingLabel": "What this answer rests on",
                   "choices": [
                     {
@@ -3515,20 +3537,20 @@
                     {
                       "code": "record",
                       "label": "A record someone else can check",
-                      "sentence": "A record that someone else can check.",
+                      "sentence": "The team says there is a record that someone else can check.",
                       "help": "Add it, or a link to it, under Evidence below."
                     },
                     {
                       "code": "independent",
                       "label": "A check by someone who did not do the work",
-                      "sentence": "A check by someone who did not do the work."
+                      "sentence": "The team says that someone who did not do the work checked it."
                     }
                   ]
                 }
               ],
               "findingSentences": {
                 "unknown": "Not fully known yet: how the fairness measures that fit this use compare between groups.",
-                "concern": "A check found a difference between groups on a fairness measure."
+                "concern": "A check found a difference between groups on a fairness measure that concerns the team."
               }
             },
             {
@@ -3576,7 +3598,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the explanations show?",
-                  "hint": "If more than one fits, choose the one that names a problem.",
+                  "hint": "If more than one fits, choose the one that names an open problem.",
                   "readingLabel": "What the explanations showed",
                   "choices": [
                     {
@@ -3672,7 +3694,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the tests on other inputs show?",
-                  "hint": "If more than one fits, choose the one that names a problem.",
+                  "hint": "If more than one fits, choose the one that names an open problem.",
                   "readingLabel": "What the tests on other inputs showed",
                   "choices": [
                     {
@@ -3746,13 +3768,14 @@
                   "id": "groups",
                   "type": "text",
                   "label": "Which kinds of input did you compare?",
-                  "hint": "Give the usual test data one row, and each kind of input one row, such as noisy recordings. Write the measure with the figure. For a kind you could not measure, add a row with no figure. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write \"fewer than 10\" without giving a rate or a total from which the exact number can be worked out. Never write names or case details.",
+                  "hint": "Give the usual test data one row, and each kind of input one row, such as noisy recordings. Write the measure with the figure. For a kind you could not measure, give no figure. For rows about people: Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write \"fewer than 10\" without giving a rate or a total from which the exact number can be worked out. Never write names or case details.",
                   "readingLabel": "Kinds of input compared"
                 },
                 {
                   "id": "basis",
                   "type": "choice",
                   "label": "What does this answer rest on?",
+                  "hint": "If more than one is true, choose the one lowest in the list.",
                   "readingLabel": "What this answer rests on",
                   "choices": [
                     {
@@ -3763,20 +3786,20 @@
                     {
                       "code": "record",
                       "label": "A record someone else can check",
-                      "sentence": "A record that someone else can check.",
+                      "sentence": "The team says there is a record that someone else can check.",
                       "help": "Add it, or a link to it, under Evidence below."
                     },
                     {
                       "code": "independent",
                       "label": "A check by someone who did not do the work",
-                      "sentence": "A check by someone who did not do the work."
+                      "sentence": "The team says that someone who did not do the work checked it."
                     }
                   ]
                 }
               ],
               "findingSentences": {
                 "unknown": "Not fully known yet: how well the model works on inputs unlike its training data.",
-                "concern": "A test found that results drop on some kind of changed input."
+                "concern": "A test found that results drop on some kind of input unlike the training data."
               }
             },
             {
@@ -3825,7 +3848,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the comparison with the baseline show?",
-                  "hint": "If more than one fits, choose the one that names a problem.",
+                  "hint": "If more than one fits, choose the one that names an open problem.",
                   "readingLabel": "What the comparison with the baseline showed",
                   "choices": [
                     {
@@ -3872,7 +3895,7 @@
               ],
               "findingSentences": {
                 "unknown": "Not fully known yet: whether any gain over a simple baseline justifies the model's complexity.",
-                "concern": "A comparison found no gain, or too small a gain, over a simple baseline."
+                "concern": "Against a simple baseline the model showed no gain, too little, or a worse result."
               }
             },
             {
@@ -3914,14 +3937,14 @@
                 "a note on the features removed and why"
               ],
               "kind": "examination",
-              "source": "Area IP-03. Zech et al. (2018), PLoS Medicine, https://doi.org/10.1371/journal.pmed.1002683, Results and Discussion; DeGrave et al. (2020), medRxiv, https://doi.org/10.1101/2020.09.13.20193565 (abstract); Adebayo et al. (2022), arXiv:2212.04629, abstract; Kapoor et al. (2024), REFORMS, arXiv:2308.07832, Table 2, item 6c.",
+              "source": "Area IP-03. Zech et al. (2018), PLoS Medicine, https://doi.org/10.1371/journal.pmed.1002683, Results and Discussion; DeGrave et al. (2021), Nature Machine Intelligence, https://doi.org/10.1038/s42256-021-00338-7 (abstract); Adebayo et al. (2022), arXiv:2212.04629, abstract; Kapoor et al. (2024), REFORMS, arXiv:2308.07832, Table 2, item 6c.",
               "due": "before_use",
               "answerParts": [
                 {
                   "id": "result",
                   "type": "choice",
                   "label": "What did the check for shortcuts show?",
-                  "hint": "If more than one fits, choose the one that names a problem.",
+                  "hint": "If more than one fits, choose the one that names an open problem.",
                   "readingLabel": "What the check for shortcuts showed",
                   "choices": [
                     {
@@ -3998,8 +4021,8 @@
                 "not_applicable": "No check of confidence applies"
               },
               "answerPrompts": {
-                "done": "Say how you checked calibration, any gap you found, how you handle low-confidence outputs and where this is kept.",
-                "partly": "Say which calibration checks you ran, any gap found and what is missing, such as rules for low-confidence outputs.",
+                "done": "Say how you checked calibration, any mismatch you found, how you handle low-confidence outputs and where this is kept.",
+                "partly": "Say which calibration checks you ran, any mismatch found and what is missing, such as rules for low-confidence outputs.",
                 "not_yet": "Say how and when you will check calibration, and how you handle low-confidence outputs until then.",
                 "not_applicable": "Explain why your model gives no confidence or probability that users act on."
               },
@@ -4033,7 +4056,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the check of the model's confidence show?",
-                  "hint": "If more than one fits, choose the one that names a problem.",
+                  "hint": "If more than one fits, choose the one that names an open problem.",
                   "readingLabel": "What the check of confidence showed",
                   "choices": [
                     {
@@ -4081,7 +4104,7 @@
                 },
                 {
                   "part": "groups",
-                  "sentence": "This document does not list the groups that were compared."
+                  "none": true
                 }
               ],
               "findingSentences": {
@@ -4239,7 +4262,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the checks of the data steps show?",
-                  "hint": "If more than one fits, choose the one that names a problem.",
+                  "hint": "If more than one fits, choose the one that names an open problem.",
                   "readingLabel": "What the checks of the data steps showed",
                   "choices": [
                     {
@@ -4340,6 +4363,7 @@
                   "id": "basis",
                   "type": "choice",
                   "label": "What does this answer rest on?",
+                  "hint": "If more than one is true, choose the one lowest in the list.",
                   "readingLabel": "What this answer rests on",
                   "choices": [
                     {
@@ -4350,13 +4374,13 @@
                     {
                       "code": "record",
                       "label": "A record someone else can check",
-                      "sentence": "A record that someone else can check.",
+                      "sentence": "The team says there is a record that someone else can check.",
                       "help": "Add it, or a link to it, under Evidence below."
                     },
                     {
                       "code": "independent",
                       "label": "A check by someone who did not do the work",
-                      "sentence": "A check by someone who did not do the work."
+                      "sentence": "The team says that someone who did not do the work checked it."
                     }
                   ]
                 }
@@ -4513,7 +4537,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did these evaluation methods show?",
-                  "hint": "If more than one fits, choose the one that names a problem.",
+                  "hint": "If more than one fits, choose the one that names an open problem.",
                   "readingLabel": "What the evaluation methods showed",
                   "choices": [
                     {
@@ -4532,7 +4556,7 @@
                       "code": "too_little",
                       "meaning": "too_little",
                       "label": "Too little information to say",
-                      "sentence": "The team had too little information to say whether the model's results are stable."
+                      "sentence": "The team had too little information to say whether the model's results are weak or unstable."
                     }
                   ]
                 },
@@ -4581,13 +4605,14 @@
                   "id": "groups",
                   "type": "text",
                   "label": "Which groups did you compare in the error analysis?",
-                  "hint": "The figure is the error rate for that group. For a group you could not measure, add a row with no figure. If you compared no groups, leave these boxes empty. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write \"fewer than 10\" without giving a rate or a total from which the exact number can be worked out. Never write names or case details.",
+                  "hint": "The figure is the error rate for that group. For a group you could not measure, add a row with no figure. If you compared no groups, leave these boxes empty; a document then says \"Not recorded\". Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write \"fewer than 10\" without giving a rate or a total from which the exact number can be worked out. Never write names or case details.",
                   "readingLabel": "Groups compared in the error analysis"
                 },
                 {
                   "id": "basis",
                   "type": "choice",
                   "label": "What does this answer rest on?",
+                  "hint": "If more than one is true, choose the one lowest in the list.",
                   "readingLabel": "What this answer rests on",
                   "choices": [
                     {
@@ -4598,13 +4623,13 @@
                     {
                       "code": "record",
                       "label": "A record someone else can check",
-                      "sentence": "A record that someone else can check.",
+                      "sentence": "The team says there is a record that someone else can check.",
                       "help": "Add it, or a link to it, under Evidence below."
                     },
                     {
                       "code": "independent",
                       "label": "A check by someone who did not do the work",
-                      "sentence": "A check by someone who did not do the work."
+                      "sentence": "The team says that someone who did not do the work checked it."
                     }
                   ]
                 }
@@ -4634,8 +4659,8 @@
                 "not_applicable": "No check of pooled data applies"
               },
               "answerPrompts": {
-                "done": "Name the subpopulations compared, any difference found, what you decided, and where this is recorded.",
-                "partly": "Name the subpopulations compared so far, any difference found, and what is still to do.",
+                "done": "Name the populations compared, any difference found, what you decided, and where this is recorded.",
+                "partly": "Name the populations compared so far, any difference found, and what is still to do.",
                 "not_yet": "Name the subpopulations you pooled, and when you will compare them or what stops you.",
                 "not_applicable": "Explain why your data comes from one population, with nothing pooled."
               },
@@ -4662,14 +4687,14 @@
                 "a note on the decision to pool or to separate"
               ],
               "kind": "examination",
-              "source": "Area IP-02. Mitchell et al. (2019), Model Cards for Model Reporting, arXiv:1810.03993, sections 1 and 4.7 (report results by group); Suresh and Guttag (2021), A Framework for Understanding Sources of Harm throughout the Machine Learning Life Cycle, arXiv:1901.10002, sections 3.6 and 4.2.",
+              "source": "Area IP-02. Mitchell et al. (2019), Model Cards for Model Reporting, arXiv:1810.03993, sections 1 and 4.7 (report results by group); Suresh and Guttag (2021), A Framework for Understanding Sources of Harm throughout the Machine Learning Life Cycle, arXiv:1901.10002, sections 3.4, 3.6 and 4.2.",
               "due": "before_use",
               "answerParts": [
                 {
                   "id": "result",
                   "type": "choice",
                   "label": "What did the comparison of the pooled populations show?",
-                  "hint": "If more than one fits, choose the one that names a problem.",
+                  "hint": "If more than one fits, choose the one that names an open problem.",
                   "readingLabel": "What the comparison of populations showed",
                   "choices": [
                     {
@@ -4677,6 +4702,12 @@
                       "meaning": "none",
                       "label": "No difference that concerns us",
                       "sentence": "Among the populations it compared, the team saw no difference that concerns it."
+                    },
+                    {
+                      "code": "fixed",
+                      "meaning": "fixed",
+                      "label": "A difference that we have dealt with",
+                      "sentence": "The team found a difference for at least one of the pooled populations and says it has dealt with it."
                     },
                     {
                       "code": "concern",
@@ -4716,7 +4747,7 @@
               ],
               "findingSentences": {
                 "unknown": "Not fully known yet: whether pooling the data hides differences between populations.",
-                "concern": "A comparison found a difference between the pooled populations."
+                "concern": "A comparison found a difference between the pooled populations that concerns the team."
               }
             },
             {
@@ -4767,19 +4798,19 @@
                 }
               ],
               "evidenceExamples": [
-                "a summary output of the results before and after tuning, small counts grouped or left out",
+                "a summary of the results by group before and after tuning, small counts grouped or left out",
                 "the summary files from the disaggregated performance notebook (C-14), one saved for each setting",
                 "the tuning configuration with notes"
               ],
               "kind": "examination",
-              "source": "Area IP-01. The ledger names no outside source: the question was read against the practice, its four answers and the gap sentence in 5.3.0.",
+              "source": "Area IP-01. Hardt, Price and Srebro (2016), arXiv:1610.02413, sections 4 and 7; Mitchell et al. (2019), Model Cards for Model Reporting, arXiv:1810.03993, section 4.4.",
               "due": "before_use",
               "answerParts": [
                 {
                   "id": "result",
                   "type": "choice",
                   "label": "What did the check of tuning by group show?",
-                  "hint": "If more than one fits, choose the one that names a problem.",
+                  "hint": "If more than one fits, choose the one that names an open problem.",
                   "readingLabel": "What the check of tuning by group showed",
                   "choices": [
                     {
@@ -4860,6 +4891,7 @@
                   "id": "basis",
                   "type": "choice",
                   "label": "What does this answer rest on?",
+                  "hint": "If more than one is true, choose the one lowest in the list.",
                   "readingLabel": "What this answer rests on",
                   "choices": [
                     {
@@ -4870,13 +4902,13 @@
                     {
                       "code": "record",
                       "label": "A record someone else can check",
-                      "sentence": "A record that someone else can check.",
+                      "sentence": "The team says there is a record that someone else can check.",
                       "help": "Add it, or a link to it, under Evidence below."
                     },
                     {
                       "code": "independent",
                       "label": "A check by someone who did not do the work",
-                      "sentence": "A check by someone who did not do the work."
+                      "sentence": "The team says that someone who did not do the work checked it."
                     }
                   ]
                 }
@@ -4926,20 +4958,20 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the assessment of harm show?",
-                  "hint": "If more than one fits, choose the one that names a problem.",
+                  "hint": "If more than one fits, choose the one that names an open problem.",
                   "readingLabel": "What the assessment of harm showed",
                   "choices": [
                     {
                       "code": "none",
                       "meaning": "none",
-                      "label": "No group is harmed more in a way that concerns us",
-                      "sentence": "Among the groups it compared, the team saw none that is harmed more in a way that concerns it."
+                      "label": "No group would be harmed more in a way that concerns us",
+                      "sentence": "Among the groups it compared, the team saw none that would be harmed more in a way that concerns it."
                     },
                     {
                       "code": "concern",
                       "meaning": "concern",
-                      "label": "At least one group is harmed more, and that concerns us",
-                      "sentence": "The team found that at least one group is harmed more, in a way that concerns it."
+                      "label": "At least one group would be harmed more, and that concerns us",
+                      "sentence": "The team found that at least one group would be harmed more, in a way that concerns it."
                     },
                     {
                       "code": "too_little",
@@ -5001,6 +5033,7 @@
                   "id": "basis",
                   "type": "choice",
                   "label": "What does this answer rest on?",
+                  "hint": "If more than one is true, choose the one lowest in the list.",
                   "readingLabel": "What this answer rests on",
                   "choices": [
                     {
@@ -5011,13 +5044,13 @@
                     {
                       "code": "record",
                       "label": "A record someone else can check",
-                      "sentence": "A record that someone else can check.",
+                      "sentence": "The team says there is a record that someone else can check.",
                       "help": "Add it, or a link to it, under Evidence below."
                     },
                     {
                       "code": "independent",
                       "label": "A check by someone who did not do the work",
-                      "sentence": "A check by someone who did not do the work."
+                      "sentence": "The team says that someone who did not do the work checked it."
                     }
                   ]
                 }
@@ -5071,6 +5104,7 @@
                   "id": "basis",
                   "type": "choice",
                   "label": "What does this answer rest on?",
+                  "hint": "If more than one is true, choose the one lowest in the list.",
                   "readingLabel": "What this answer rests on",
                   "choices": [
                     {
@@ -5081,13 +5115,13 @@
                     {
                       "code": "record",
                       "label": "A record someone else can check",
-                      "sentence": "A record that someone else can check.",
+                      "sentence": "The team says there is a record that someone else can check.",
                       "help": "Add it, or a link to it, under Evidence below."
                     },
                     {
                       "code": "independent",
                       "label": "A check by someone who did not do the work",
-                      "sentence": "A check by someone who did not do the work."
+                      "sentence": "The team says that someone who did not do the work checked it."
                     }
                   ]
                 }
@@ -5200,7 +5234,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the attempts to trick the model show?",
-                  "hint": "If more than one fits, choose the one that names a problem.",
+                  "hint": "If more than one fits, choose the one that names an open problem.",
                   "readingLabel": "What the attempts to trick the model showed",
                   "choices": [
                     {
@@ -5312,7 +5346,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the test on later data show?",
-                  "hint": "If more than one fits, choose the one that names a problem.",
+                  "hint": "If more than one fits, choose the one that names an open problem.",
                   "readingLabel": "What the test on later data showed",
                   "choices": [
                     {
@@ -5354,7 +5388,7 @@
                 },
                 {
                   "part": "groups",
-                  "sentence": "This document does not list the groups that were compared."
+                  "none": true
                 }
               ],
               "findingSentences": {
@@ -5433,6 +5467,7 @@
                   "id": "basis",
                   "type": "choice",
                   "label": "What does this answer rest on?",
+                  "hint": "If more than one is true, choose the one lowest in the list.",
                   "readingLabel": "What this answer rests on",
                   "choices": [
                     {
@@ -5443,13 +5478,13 @@
                     {
                       "code": "record",
                       "label": "A record someone else can check",
-                      "sentence": "A record that someone else can check.",
+                      "sentence": "The team says there is a record that someone else can check.",
                       "help": "Add it, or a link to it, under Evidence below."
                     },
                     {
                       "code": "independent",
                       "label": "A check by someone who did not do the work",
-                      "sentence": "A check by someone who did not do the work."
+                      "sentence": "The team says that someone who did not do the work checked it."
                     }
                   ]
                 }
@@ -5510,6 +5545,7 @@
                   "id": "basis",
                   "type": "choice",
                   "label": "What does this answer rest on?",
+                  "hint": "If more than one is true, choose the one lowest in the list.",
                   "readingLabel": "What this answer rests on",
                   "choices": [
                     {
@@ -5520,13 +5556,13 @@
                     {
                       "code": "record",
                       "label": "A record someone else can check",
-                      "sentence": "A record that someone else can check.",
+                      "sentence": "The team says there is a record that someone else can check.",
                       "help": "Add it, or a link to it, under Evidence below."
                     },
                     {
                       "code": "independent",
                       "label": "A check by someone who did not do the work",
-                      "sentence": "A check by someone who did not do the work."
+                      "sentence": "The team says that someone who did not do the work checked it."
                     }
                   ]
                 }
@@ -5586,7 +5622,7 @@
               "source": "NIST AI 100-1, AI Risk Management Framework 1.0, MAP 3.5 (oversight processes defined, assessed and documented) and Appendix C (some systems may need no oversight).",
               "due": "before_use",
               "findingSentences": {
-                "not_in_place": "No complete, written way to review and overrule outputs before anyone acts."
+                "not_in_place": "No complete, written and followed way to review and overrule outputs before anyone acts."
               }
             },
             {
@@ -5809,7 +5845,7 @@
               "source": "Google, Site Reliability Workbook, Canarying Releases (sre.google/workbook/canarying-releases), on choosing metrics and defining acceptable behaviour for each. The guide does not say that the level must be set before the start; that part is the platform's own standard; NIST AI 100-1, AI Risk Management Framework 1.0, Core, MANAGE 1.1.",
               "due": "in_use",
               "findingSentences": {
-                "not_in_place": "No complete introduction in stages, with outcomes compared before the system is used more widely."
+                "not_in_place": "No complete introduction in stages, with outcomes compared and a written result to reach."
               }
             },
             {
@@ -5872,7 +5908,7 @@
                 "a monitoring report by group, small counts grouped or left out"
               ],
               "kind": "safeguard",
-              "source": "NIST AI 100-1, AI Risk Management Framework 1.0, Core, MANAGE 4.1 and MEASURE 2.11.",
+              "source": "NIST AI 100-1, AI Risk Management Framework 1.0, Core, MANAGE 4.1 and MEASURE 2.11; arXiv:2402.07586, on drift that hits one group while overall accuracy looks steady; arXiv:2509.01060, on bias that grows when groups drift differently.",
               "due": "in_use",
               "findingSentences": {
                 "not_in_place": "No complete, written set of scheduled checks of results for each group."
@@ -5929,7 +5965,7 @@
                 "the alert settings, described or linked"
               ],
               "kind": "safeguard",
-              "source": "NIST AI 100-1, AI Risk Management Framework 1.0, MANAGE 2.4 and 4.1; Davis et al. 2022, https://doi.org/10.3389/fdgth.2022.958284, on acceptable ranges and on deciding when to pause; Davis et al. 2024, https://doi.org/10.1093/jamia/ocae036.",
+              "source": "NIST AI 100-1, AI Risk Management Framework 1.0, MANAGE 2.4 and 4.1; Davis et al. 2022, https://doi.org/10.3389/fdgth.2022.958284, which treats acceptable ranges and when to pause as open questions; Davis et al. 2024, https://doi.org/10.1093/jamia/ocae036.",
               "due": "before_use",
               "findingSentences": {
                 "not_in_place": "No complete written plan, with thresholds, for when to review or stop the system."
@@ -5985,7 +6021,7 @@
                 "the notice telling people how to give feedback"
               ],
               "kind": "safeguard",
-              "source": "UN Guiding Principle 31 as restated by IPIECA (web page); Kagwanja et al. 2024, https://doi.org/10.1371/journal.pgph.0002814 (35 interviews and 4 group discussions, Kilifi County, Kenya); NIST AI 100-1, AI Risk Management Framework 1.0, GOVERN 5.1.",
+              "source": "UN Guiding Principle 31 as restated by IPIECA (web page); Kagwanja et al. 2024, https://doi.org/10.1371/journal.pgph.0002814 (35 interviews and 4 group discussions in one county); NIST AI 100-1, AI Risk Management Framework 1.0, GOVERN 5.1.",
               "due": "before_use",
               "findingSentences": {
                 "not_in_place": "No complete way, with records, for users and people affected to report problems."
@@ -6084,7 +6120,7 @@
                 "a link to the documentation in the repository"
               ],
               "kind": "record",
-              "source": "A review of 12 studies (2022), https://doi.org/10.3389/fdgth.2022.1014375, for power, connectivity and staff loss."
+              "source": "Avelino et al. 2016, arXiv:1604.06766, on the loss of key developers; NIST AI 100-1, AI Risk Management Framework 1.0, section 5.1, on documentation; a review of 12 studies (2022), https://doi.org/10.3389/fdgth.2022.1014375, for power, connectivity and staff loss."
             },
             {
               "id": "Q-PO-11",
@@ -6251,15 +6287,15 @@
                 "results of testing with users in each language, without names, small counts grouped or left out"
               ],
               "kind": "examination",
-              "source": "Mitchell et al., Model Cards for Model Reporting, arXiv:1810.03993, sections 4.3.2 (devices) and 4.3.3 (place of use). AfriSpeech-200, arXiv:2310.00274, sections 5.7 to 6, for accents. Wilson et al. 2024, npj Digital Medicine 7:173, a systematic review, https://doi.org/10.1038/s41746-024-01177-7, for digital literacy and schooling.",
+              "source": "Mitchell et al., Model Cards for Model Reporting, arXiv:1810.03993, sections 4.3.2 (devices) and 4.3.3 (conditions such as light and humidity). AfriSpeech-200, arXiv:2310.00274, sections 5.7 to 6, for accents. Wilson et al. 2024, npj Digital Medicine 7:173, a systematic review, https://doi.org/10.1038/s41746-024-01177-7, for digital literacy and schooling.",
               "due": "in_use",
               "answerParts": [
                 {
                   "id": "result",
                   "type": "choice",
                   "label": "What did the comparison of places, languages and users show?",
-                  "hint": "If more than one fits, choose the one that names a problem.",
-                  "readingLabel": "What the comparison of places and users showed",
+                  "hint": "If more than one fits, choose the one that names an open problem.",
+                  "readingLabel": "What the comparison of places, languages and users showed",
                   "choices": [
                     {
                       "code": "none",
@@ -6270,13 +6306,13 @@
                     {
                       "code": "fixed",
                       "meaning": "fixed",
-                      "label": "Worse results somewhere, which we have dealt with",
-                      "sentence": "The team found worse results for at least one place, language or kind of user and says it has dealt with it."
+                      "label": "Worse results somewhere, now put right",
+                      "sentence": "The team found worse results for at least one place, language or kind of user and says that it has put them right."
                     },
                     {
                       "code": "concern",
                       "meaning": "concern",
-                      "label": "Worse results for some place, language or user, and that concerns us",
+                      "label": "Worse results for a place, language or kind of user, and it concerns us",
                       "sentence": "The team found worse results that concern it, for at least one place, language or kind of user."
                     },
                     {
@@ -6306,7 +6342,7 @@
                 },
                 {
                   "part": "groups",
-                  "sentence": "This document does not list the groups that were compared."
+                  "sentence": "This document does not list the places, languages and kinds of user that were compared."
                 }
               ],
               "findingSentences": {
@@ -6564,7 +6600,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the check on users' work show?",
-                  "hint": "If more than one fits, choose the one that names a problem.",
+                  "hint": "If more than one fits, choose the one that names an open problem.",
                   "readingLabel": "What the check on users' work showed",
                   "choices": [
                     {
@@ -6675,7 +6711,7 @@
               "ruleBehind": "no_exception",
               "due": "before_data",
               "findingSentences": {
-                "required": "Not settled yet: which data protection and ethics approvals and registrations apply and are held."
+                "required": "Not settled yet: which data protection, ethics and sector approvals apply and are held."
               }
             },
             {
@@ -6772,14 +6808,14 @@
                 "a note on the changes made"
               ],
               "kind": "examination",
-              "source": "UNESCO, Recommendation on the Ethics of Artificial Intelligence, paragraph 28 and following, which names people with disabilities. Wilson et al. 2024, npj Digital Medicine 7:173, a systematic review of qualitative studies, https://doi.org/10.1038/s41746-024-01177-7, for devices, connectivity and language (its literacy is digital literacy, not reading).",
-              "due": "in_use",
+              "source": "UNESCO, Recommendation on the Ethics of Artificial Intelligence, paragraph 28 and following, which names people with disabilities. Wilson et al. 2024, npj Digital Medicine 7:173, a systematic review of qualitative studies, https://doi.org/10.1038/s41746-024-01177-7, for devices, connectivity and language (its literacy is digital literacy, not reading; all its studies were in high-income countries).",
+              "due": "before_use",
               "answerParts": [
                 {
                   "id": "result",
                   "type": "choice",
                   "label": "What did the check on access show?",
-                  "hint": "If more than one fits, choose the one that names a problem.",
+                  "hint": "If more than one fits, choose the one that names an open problem.",
                   "readingLabel": "What the check on access showed",
                   "choices": [
                     {
@@ -6827,7 +6863,7 @@
                 },
                 {
                   "part": "groups",
-                  "sentence": "This document does not list the groups that were compared."
+                  "sentence": "This document does not list the groups that were checked."
                 }
               ],
               "findingSentences": {

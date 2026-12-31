@@ -42,7 +42,7 @@
     },
     {
       "fieldId": "MC-05",
-      "label": "Framework",
+      "label": "Software framework",
       "section": "Model details",
       "sources": [
         {"kind": "typed"}
@@ -121,7 +121,7 @@
       "section": "Training and evaluation data",
       "sources": [
         {"kind": "typed"},
-        {"kind": "project", "field": "datasetSize"}
+        {"kind": "project", "field": "datasetSize", "label": "Size on the project form"}
       ],
       "typedAddition": false
     },
@@ -139,8 +139,9 @@
       "label": "Geographic scope and demographic composition",
       "section": "Training and evaluation data",
       "sources": [
+        {"kind": "typed"},
         {"kind": "record", "questionId": "Q-PP-09", "parts": ["status", "reason"]},
-        {"kind": "project", "field": "country"}
+        {"kind": "project", "field": "country", "label": "The project's country"}
       ],
       "typedAddition": false
     },
@@ -208,7 +209,7 @@
     },
     {
       "fieldId": "MC-22",
-      "label": "Potential consequences of model errors",
+      "label": "Do the model's errors harm some groups more than others?",
       "section": "Ethical considerations",
       "sources": [
         {"kind": "record", "questionId": "Q-IP-19", "parts": ["status", "reason"]}
@@ -220,7 +221,7 @@
       "label": "Fairness evaluations: what this record holds",
       "section": "Ethical considerations",
       "sources": [
-        {"kind": "results", "questionIds": ["Q-IP-04", "Q-IP-06", "Q-IP-15"], "preface": "What the team reported from its fairness evaluations, one question at a time."}
+        {"kind": "results", "questionIds": ["Q-IP-04", "Q-IP-06", "Q-IP-15", "Q-IP-19"], "preface": "What the team reported from its fairness evaluations, one question at a time."}
       ],
       "typedAddition": false
     },
@@ -254,7 +255,7 @@
     },
     {
       "fieldId": "MC-27",
-      "label": "Deployment recommendations",
+      "label": "What people were told about use and limits, and recommendations for use",
       "section": "Limitations and recommendations",
       "sources": [
         {"kind": "record", "questionId": "Q-PO-15", "parts": ["status", "reason"]}
@@ -268,6 +269,16 @@
       "sources": [
         {"kind": "record", "questionId": "Q-PO-01", "parts": ["status", "reason"]},
         {"kind": "record", "questionId": "Q-PO-02", "parts": ["status", "reason"]}
+      ],
+      "typedAddition": false
+    },
+    {
+      "fieldId": "MC-35",
+      "label": "What is written down to train the model again and to run the system",
+      "section": "Limitations and recommendations",
+      "sources": [
+        {"kind": "record", "questionId": "Q-IP-10", "parts": ["status"]},
+        {"kind": "record", "questionId": "Q-PO-10", "parts": ["status"]}
       ],
       "typedAddition": false
     },
@@ -301,7 +312,7 @@
     },
     {
       "fieldId": "MC-30",
-      "label": "Answers above were given by",
+      "label": "Named by the team as deciding the answers above",
       "section": "Stage record and seal",
       "sources": [
         {"kind": "meta", "item": "deciders"}

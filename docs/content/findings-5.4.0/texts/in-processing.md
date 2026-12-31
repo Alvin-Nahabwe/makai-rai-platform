@@ -22,14 +22,15 @@
 | Kind (not on a page) | record |
 | Source (not on a page) | Area IP-03. Rudin (2019), Stop Explaining Black Box Machine Learning Models for High Stakes Decisions, arXiv:1811.10154, section 4; Mitchell et al. (2019), Model Cards for Model Reporting, arXiv:1810.03993, section 4.1, Model type. |
 | Part basis (choice), on the form | What does this answer rest on? |
+| Part basis (choice), hint | If more than one is true, choose the one lowest in the list. |
 | Part basis (choice), where it is read | What this answer rests on |
 | Part basis (choice), choice `statement` | Our own statement |
 | Part basis (choice), choice `statement`, a document prints | The team's own statement. |
 | Part basis (choice), choice `record` | A record someone else can check |
 | Part basis (choice), choice `record`, help | Add it, or a link to it, under Evidence below. |
-| Part basis (choice), choice `record`, a document prints | A record that someone else can check. |
+| Part basis (choice), choice `record`, a document prints | The team says there is a record that someone else can check. |
 | Part basis (choice), choice `independent` | A check by someone who did not do the work |
-| Part basis (choice), choice `independent`, a document prints | A check by someone who did not do the work. |
+| Part basis (choice), choice `independent`, a document prints | The team says that someone who did not do the work checked it. |
 | Evidence example 1 | the model choice note |
 | Evidence example 2 | the methods section of the protocol |
 | Evidence example 3 | a comparison table of candidate models |
@@ -56,9 +57,9 @@
 | Source (not on a page) | Area IP-02. Kapoor and Narayanan, Leakage and the Reproducibility Crisis in ML-based Science, arXiv:2207.07048, section 2.4, L1.4, L3.2 and L3.3; scikit-learn user guide, Cross-validation, on grouped data; NIST, AI Risk Management Framework 1.0, Core, MEASURE 2.3. |
 | An open item can wait | until testing begins |
 | Open item, not known yet | Not fully known yet: whether the data sets overlap or come from different populations. |
-| Open item, a check found a problem | A check found an overlap or a difference between the data sets. |
+| Open item, a check found a problem | A check found an overlap or a difference between data sets that concerns the team. |
 | Part result (choice), on the form | What did the check of the data sets show? |
-| Part result (choice), hint | If more than one fits, choose the one that names a problem. |
+| Part result (choice), hint | If more than one fits, choose the one that names an open problem. |
 | Part result (choice), where it is read | What the check of the data sets showed |
 | Part result (choice), choice `none` | No overlap or difference that concerns us |
 | Part result (choice), choice `none`, a document prints | In the checks it made, the team saw no overlap or difference between the sets that concerns it. |
@@ -90,16 +91,17 @@
 | Part groups (text), hint | Give each group one row for each set, such as "Women, test set". Count its cases in that set; the figure is its share of the set. For a group you could not measure, add a row with no figure. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
 | Part groups (text), where it is read | Groups compared across the sets |
 | Part basis (choice), on the form | What does this answer rest on? |
+| Part basis (choice), hint | If more than one is true, choose the one lowest in the list. |
 | Part basis (choice), where it is read | What this answer rests on |
 | Part basis (choice), choice `statement` | Our own statement |
 | Part basis (choice), choice `statement`, a document prints | The team's own statement. |
 | Part basis (choice), choice `record` | A record someone else can check |
 | Part basis (choice), choice `record`, help | Add it, or a link to it, under Evidence below. |
-| Part basis (choice), choice `record`, a document prints | A record that someone else can check. |
+| Part basis (choice), choice `record`, a document prints | The team says there is a record that someone else can check. |
 | Part basis (choice), choice `independent` | A check by someone who did not do the work |
-| Part basis (choice), choice `independent`, a document prints | A check by someone who did not do the work. |
+| Part basis (choice), choice `independent`, a document prints | The team says that someone who did not do the work checked it. |
 | Evidence example 1 | the data split code or its description |
-| Evidence example 2 | the output of the split check, small counts grouped or left out |
+| Evidence example 2 | a summary of the split check, with no list of people, small counts grouped or left out |
 | Evidence example 3 | the evaluation section of the protocol |
 
 ## Q-IP-03
@@ -126,7 +128,7 @@
 | Open item, not known yet | Not fully known yet: how often the model makes each kind of error. |
 | Open item, a check found a problem | A check found a level of error that concerns the team. |
 | Part result (choice), on the form | What did the measures of error show? |
-| Part result (choice), hint | If more than one fits, choose the one that names a problem. |
+| Part result (choice), hint | If more than one fits, choose the one that names an open problem. |
 | Part result (choice), where it is read | What the measures of error showed |
 | Part result (choice), choice `none` | No level of error that concerns us |
 | Part result (choice), choice `none`, a document prints | For the kinds of error it measured, the team saw no level that concerns it. |
@@ -155,14 +157,15 @@
 | Part groups (text), hint | Give each measure its own row, such as "All cases, recall" or "One class, recall". For a group you could not measure, add a row with no figure. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
 | Part groups (text), where it is read | Groups of cases measured |
 | Part basis (choice), on the form | What does this answer rest on? |
+| Part basis (choice), hint | If more than one is true, choose the one lowest in the list. |
 | Part basis (choice), where it is read | What this answer rests on |
 | Part basis (choice), choice `statement` | Our own statement |
 | Part basis (choice), choice `statement`, a document prints | The team's own statement. |
 | Part basis (choice), choice `record` | A record someone else can check |
 | Part basis (choice), choice `record`, help | Add it, or a link to it, under Evidence below. |
-| Part basis (choice), choice `record`, a document prints | A record that someone else can check. |
+| Part basis (choice), choice `record`, a document prints | The team says there is a record that someone else can check. |
 | Part basis (choice), choice `independent` | A check by someone who did not do the work |
-| Part basis (choice), choice `independent`, a document prints | A check by someone who did not do the work. |
+| Part basis (choice), choice `independent`, a document prints | The team says that someone who did not do the work checked it. |
 | Evidence example 1 | the evaluation report with the confusion matrix, small counts grouped or left out |
 | Evidence example 2 | the summary file from the evaluation notebook |
 | Evidence example 3 | a link to the metrics in the repository |
@@ -173,7 +176,7 @@
 
 | Text | Wording |
 |---|---|
-| Expected practice | Your team reports the model's main performance measures separately for each group that matters where it will be used, such as sex, age group, district, language, or rural and urban, and any the data under-represents. Each result gives the number of cases ("fewer than 10" for a smaller group) and, if possible, its uncertainty. It names any group too small to estimate reliably, or not identified in the data, and does not leave it out. |
+| Expected practice | Your team reports the model's main performance measures separately for each group that matters where it will be used, such as sex, age group, district, language, or rural and urban, and any the data under-represents. Each result gives the number of cases and, if possible, its uncertainty. It names any group too small to estimate reliably, or not identified in the data, and does not leave it out. |
 | Why this is asked | A model can look good on average and still work badly for one group, and the people in that group carry the cost of its errors. |
 | Answer label, done | Yes, we measured results by group |
 | Answer label, partly | Partly, results by group not complete |
@@ -191,7 +194,7 @@
 | Open item, not known yet | Not fully known yet: how well the model works for each group. |
 | Open item, a check found a problem | A check found that the model works less well for some group. |
 | Part result (choice), on the form | What did the comparison by group show? |
-| Part result (choice), hint | If more than one fits, choose the one that names a problem. |
+| Part result (choice), hint | If more than one fits, choose the one that names an open problem. |
 | Part result (choice), where it is read | What the comparison by group showed |
 | Part result (choice), choice `none` | No difference that concerns us |
 | Part result (choice), choice `none`, a document prints | Among the groups it compared, the team saw no difference that concerns it. |
@@ -221,14 +224,15 @@
 | Part groups (text), after the hint | The project form says that the system is for: the text under "Who the system is for" in the project form |
 | Part groups (text), where it is read | Groups compared |
 | Part basis (choice), on the form | What does this answer rest on? |
+| Part basis (choice), hint | If more than one is true, choose the one lowest in the list. |
 | Part basis (choice), where it is read | What this answer rests on |
 | Part basis (choice), choice `statement` | Our own statement |
 | Part basis (choice), choice `statement`, a document prints | The team's own statement. |
 | Part basis (choice), choice `record` | A record someone else can check |
 | Part basis (choice), choice `record`, help | Add it, or a link to it, under Evidence below. |
-| Part basis (choice), choice `record`, a document prints | A record that someone else can check. |
+| Part basis (choice), choice `record`, a document prints | The team says there is a record that someone else can check. |
 | Part basis (choice), choice `independent` | A check by someone who did not do the work |
-| Part basis (choice), choice `independent`, a document prints | A check by someone who did not do the work. |
+| Part basis (choice), choice `independent`, a document prints | The team says that someone who did not do the work checked it. |
 | Evidence example 1 | the summary file from the disaggregated performance notebook (C-14) |
 | Evidence example 2 | a summary output of the evaluation by group, with confidence intervals where you have them, small counts grouped or left out |
 
@@ -263,9 +267,9 @@
 | Source (not on a page) | Area IP-01. Verma and Rubin (2018), Fairness Definitions Explained, DOI 10.1145/3194770.3194776, Table 1, which lists such measures by name. |
 | An open item can wait | until testing begins |
 | Open item, not known yet | Not fully known yet: how the fairness measures that fit this use compare between groups. |
-| Open item, a check found a problem | A check found a difference between groups on a fairness measure. |
+| Open item, a check found a problem | A check found a difference between groups on a fairness measure that concerns the team. |
 | Part result (choice), on the form | What did the fairness measures show? |
-| Part result (choice), hint | If more than one fits, choose the one that names a problem. |
+| Part result (choice), hint | If more than one fits, choose the one that names an open problem. |
 | Part result (choice), where it is read | What the fairness measures showed |
 | Part result (choice), choice `none` | No difference that concerns us |
 | Part result (choice), choice `none`, a document prints | On the measures it computed and among the groups it compared, the team saw no difference that concerns it. |
@@ -294,16 +298,17 @@
 | Part groups (text), hint | Give each group one row for each measure, such as "Women, false negative rate". Count the cases the figure is worked out from. For a group you could not measure, add a row with no figure. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
 | Part groups (text), where it is read | Groups compared |
 | Part basis (choice), on the form | What does this answer rest on? |
+| Part basis (choice), hint | If more than one is true, choose the one lowest in the list. |
 | Part basis (choice), where it is read | What this answer rests on |
 | Part basis (choice), choice `statement` | Our own statement |
 | Part basis (choice), choice `statement`, a document prints | The team's own statement. |
 | Part basis (choice), choice `record` | A record someone else can check |
 | Part basis (choice), choice `record`, help | Add it, or a link to it, under Evidence below. |
-| Part basis (choice), choice `record`, a document prints | A record that someone else can check. |
+| Part basis (choice), choice `record`, a document prints | The team says there is a record that someone else can check. |
 | Part basis (choice), choice `independent` | A check by someone who did not do the work |
-| Part basis (choice), choice `independent`, a document prints | A check by someone who did not do the work. |
+| Part basis (choice), choice `independent`, a document prints | The team says that someone who did not do the work checked it. |
 | Evidence example 1 | the summary file from the subgroup fairness notebook (C-13) |
-| Evidence example 2 | a summary output of the fairness measures, small counts grouped or left out |
+| Evidence example 2 | a summary of the fairness measures by group, small counts grouped or left out |
 | Evidence example 3 | the decision note on which measures fit |
 
 ## Q-IP-07
@@ -329,7 +334,7 @@
 | Open item, not known yet | Not fully known yet: whether the main drivers of the model's predictions make sense. |
 | Open item, a check found a problem | A check found a driver of the model's predictions that concerns the team. |
 | Part result (choice), on the form | What did the explanations show? |
-| Part result (choice), hint | If more than one fits, choose the one that names a problem. |
+| Part result (choice), hint | If more than one fits, choose the one that names an open problem. |
 | Part result (choice), where it is read | What the explanations showed |
 | Part result (choice), choice `none` | No driver that concerns us |
 | Part result (choice), choice `none`, a document prints | Among the drivers its method named, the team saw none that concerns it. |
@@ -370,9 +375,9 @@
 | Source (not on a page) | Area IP-05. Koh et al. (2021), WILDS, arXiv:2012.07421, sections 1 and 5; Hendrycks and Dietterich (2019), Benchmarking Neural Network Robustness to Common Corruptions and Perturbations, arXiv:1903.12261, section 3; Adversarial Robustness Toolbox documentation, front page. |
 | An open item can wait | until testing begins |
 | Open item, not known yet | Not fully known yet: how well the model works on inputs unlike its training data. |
-| Open item, a check found a problem | A test found that results drop on some kind of changed input. |
+| Open item, a check found a problem | A test found that results drop on some kind of input unlike the training data. |
 | Part result (choice), on the form | What did the tests on other inputs show? |
-| Part result (choice), hint | If more than one fits, choose the one that names a problem. |
+| Part result (choice), hint | If more than one fits, choose the one that names an open problem. |
 | Part result (choice), where it is read | What the tests on other inputs showed |
 | Part result (choice), choice `none` | No drop in results that concerns us |
 | Part result (choice), choice `none`, a document prints | On the inputs it tested, the team saw no drop in results that concerns it. |
@@ -401,17 +406,18 @@
 | Part before (choice), choice `not_decided` | We had not decided |
 | Part before (choice), choice `not_decided`, a document prints | It had not decided this when it saw the results. |
 | Part groups (text), on the form | Which kinds of input did you compare? |
-| Part groups (text), hint | Give the usual test data one row, and each kind of input one row, such as noisy recordings. Write the measure with the figure. For a kind you could not measure, add a row with no figure. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
+| Part groups (text), hint | Give the usual test data one row, and each kind of input one row, such as noisy recordings. Write the measure with the figure. For a kind you could not measure, give no figure. For rows about people: Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
 | Part groups (text), where it is read | Kinds of input compared |
 | Part basis (choice), on the form | What does this answer rest on? |
+| Part basis (choice), hint | If more than one is true, choose the one lowest in the list. |
 | Part basis (choice), where it is read | What this answer rests on |
 | Part basis (choice), choice `statement` | Our own statement |
 | Part basis (choice), choice `statement`, a document prints | The team's own statement. |
 | Part basis (choice), choice `record` | A record someone else can check |
 | Part basis (choice), choice `record`, help | Add it, or a link to it, under Evidence below. |
-| Part basis (choice), choice `record`, a document prints | A record that someone else can check. |
+| Part basis (choice), choice `record`, a document prints | The team says there is a record that someone else can check. |
 | Part basis (choice), choice `independent` | A check by someone who did not do the work |
-| Part basis (choice), choice `independent`, a document prints | A check by someone who did not do the work. |
+| Part basis (choice), choice `independent`, a document prints | The team says that someone who did not do the work checked it. |
 | Evidence example 1 | the summary file from the perturbation part of the explainability analysis notebook (C-18) |
 | Evidence example 2 | a report of the tests on changed inputs |
 | Evidence example 3 | a summary output for a held-out site or device, small counts grouped or left out |
@@ -437,9 +443,9 @@
 | Source (not on a page) | Area IP-03. scikit-learn user guide, section 3.4.8 (Dummy estimators); Kapoor et al. (2024), REFORMS, arXiv:2308.07832, Table 2, item 5f; Christodoulou et al. (2019), J Clin Epidemiol 110:12-22, https://doi.org/10.1016/j.jclinepi.2019.02.004 (abstract, according to PubMed). |
 | An open item can wait | until testing begins |
 | Open item, not known yet | Not fully known yet: whether any gain over a simple baseline justifies the model's complexity. |
-| Open item, a check found a problem | A comparison found no gain, or too small a gain, over a simple baseline. |
+| Open item, a check found a problem | Against a simple baseline the model showed no gain, too little, or a worse result. |
 | Part result (choice), on the form | What did the comparison with the baseline show? |
-| Part result (choice), hint | If more than one fits, choose the one that names a problem. |
+| Part result (choice), hint | If more than one fits, choose the one that names an open problem. |
 | Part result (choice), where it is read | What the comparison with the baseline showed |
 | Part result (choice), choice `none` | A gain that justifies the extra complexity |
 | Part result (choice), choice `none`, a document prints | The team found a gain over the baseline that, in its view, justifies the extra complexity. |
@@ -476,12 +482,12 @@
 | Answer prompt, not_applicable | Explain why your model does not learn from data, for example because it is a fixed set of rules. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Kind (not on a page) | examination |
-| Source (not on a page) | Area IP-03. Zech et al. (2018), PLoS Medicine, https://doi.org/10.1371/journal.pmed.1002683, Results and Discussion; DeGrave et al. (2020), medRxiv, https://doi.org/10.1101/2020.09.13.20193565 (abstract); Adebayo et al. (2022), arXiv:2212.04629, abstract; Kapoor et al. (2024), REFORMS, arXiv:2308.07832, Table 2, item 6c. |
+| Source (not on a page) | Area IP-03. Zech et al. (2018), PLoS Medicine, https://doi.org/10.1371/journal.pmed.1002683, Results and Discussion; DeGrave et al. (2021), Nature Machine Intelligence, https://doi.org/10.1038/s42256-021-00338-7 (abstract); Adebayo et al. (2022), arXiv:2212.04629, abstract; Kapoor et al. (2024), REFORMS, arXiv:2308.07832, Table 2, item 6c. |
 | An open item can wait | until testing begins |
 | Open item, not known yet | Not fully known yet: whether the model relies on shortcuts that will fail in use. |
 | Open item, a check found a problem | A check found that the model relies on a shortcut in the data. |
 | Part result (choice), on the form | What did the check for shortcuts show? |
-| Part result (choice), hint | If more than one fits, choose the one that names a problem. |
+| Part result (choice), hint | If more than one fits, choose the one that names an open problem. |
 | Part result (choice), where it is read | What the check for shortcuts showed |
 | Part result (choice), choice `none` | We saw no shortcut that concerns us |
 | Part result (choice), choice `none`, a document prints | For the features it checked, the team saw no reliance on a shortcut that concerns it. |
@@ -516,8 +522,8 @@
 | Answer label, partly | Partly, some of it in place |
 | Answer label, not_yet | Not yet checked |
 | Answer label, not_applicable | No check of confidence applies |
-| Answer prompt, done | Say how you checked calibration, any gap you found, how you handle low-confidence outputs and where this is kept. |
-| Answer prompt, partly | Say which calibration checks you ran, any gap found and what is missing, such as rules for low-confidence outputs. |
+| Answer prompt, done | Say how you checked calibration, any mismatch you found, how you handle low-confidence outputs and where this is kept. |
+| Answer prompt, partly | Say which calibration checks you ran, any mismatch found and what is missing, such as rules for low-confidence outputs. |
 | Answer prompt, not_yet | Say how and when you will check calibration, and how you handle low-confidence outputs until then. |
 | Answer prompt, not_applicable | Explain why your model gives no confidence or probability that users act on. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
@@ -528,7 +534,7 @@
 | Open item, not known yet | Not fully known yet: whether the model's confidence matches how often it is right. |
 | Open item, a check found a problem | A check found a mismatch between the model's confidence and how often it is right. |
 | Part result (choice), on the form | What did the check of the model's confidence show? |
-| Part result (choice), hint | If more than one fits, choose the one that names a problem. |
+| Part result (choice), hint | If more than one fits, choose the one that names an open problem. |
 | Part result (choice), where it is read | What the check of confidence showed |
 | Part result (choice), choice `none` | No mismatch that concerns us |
 | Part result (choice), choice `none`, a document prints | On its test data, the team saw no mismatch that concerns it between the model's confidence and how often it is right. |
@@ -546,7 +552,7 @@
 | Part missing (text, shown after a result that means too_little), hint | For example, there were too few test cases where the model was very sure or very unsure. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
 | Part missing (text, shown after a result that means too_little), where it is read | What was missing |
 | Not asked, threshold: a document prints | The questions used here did not ask what would have concerned the team. |
-| Not asked, groups: a document prints | This document does not list the groups that were compared. |
+| Not asked, groups: a document prints | nothing: it does not fit this question |
 | Evidence example 1 | a calibration plot or table |
 | Evidence example 2 | the calibration curves for each group from the subgroup fairness notebook (C-13) |
 | Evidence example 3 | the rule for handling outputs with low confidence |
@@ -619,7 +625,7 @@
 | Open item, not known yet | Not fully known yet: whether records are lost, duplicated or changed while data is processed. |
 | Open item, a check found a problem | A check found records that were lost, duplicated or changed during processing. |
 | Part result (choice), on the form | What did the checks of the data steps show? |
-| Part result (choice), hint | If more than one fits, choose the one that names a problem. |
+| Part result (choice), hint | If more than one fits, choose the one that names an open problem. |
 | Part result (choice), where it is read | What the checks of the data steps showed |
 | Part result (choice), choice `none` | No lost or changed records that concern us |
 | Part result (choice), choice `none`, a document prints | At the steps it checked, the team saw no lost, duplicated or changed records that concern it. |
@@ -662,14 +668,15 @@
 | Kind (not on a page) | record |
 | Source (not on a page) | Area IP-06. Mitchell et al. (2019), Model Cards for Model Reporting, arXiv:1810.03993, sections 4.1 (version), 4.2 (use), 4.4 to 4.7 (performance, data and results by group), 4.9 (limits) and 5.2 (updates). |
 | Part basis (choice), on the form | What does this answer rest on? |
+| Part basis (choice), hint | If more than one is true, choose the one lowest in the list. |
 | Part basis (choice), where it is read | What this answer rests on |
 | Part basis (choice), choice `statement` | Our own statement |
 | Part basis (choice), choice `statement`, a document prints | The team's own statement. |
 | Part basis (choice), choice `record` | A record someone else can check |
 | Part basis (choice), choice `record`, help | Add it, or a link to it, under Evidence below. |
-| Part basis (choice), choice `record`, a document prints | A record that someone else can check. |
+| Part basis (choice), choice `record`, a document prints | The team says there is a record that someone else can check. |
 | Part basis (choice), choice `independent` | A check by someone who did not do the work |
-| Part basis (choice), choice `independent`, a document prints | A check by someone who did not do the work. |
+| Part basis (choice), choice `independent`, a document prints | The team says that someone who did not do the work checked it. |
 | Evidence example 1 | the model card (C-17) |
 | Evidence example 2 | an issued model card from this platform |
 | Evidence example 3 | a link to the model card in the repository |
@@ -700,7 +707,7 @@
 | Open item, not known yet | Not fully known yet: how stable the model's results are and where it is weak. |
 | Open item, a check found a problem | An evaluation method found a weak or unstable result. |
 | Part result (choice), on the form | What did these evaluation methods show? |
-| Part result (choice), hint | If more than one fits, choose the one that names a problem. |
+| Part result (choice), hint | If more than one fits, choose the one that names an open problem. |
 | Part result (choice), where it is read | What the evaluation methods showed |
 | Part result (choice), choice `none` | No weak or unstable result that concerns us |
 | Part result (choice), choice `none`, a document prints | With the methods it used, the team saw no weak or unstable result that concerns it. |
@@ -709,7 +716,7 @@
 | Part result (choice), choice `concern`, a document prints | The team found a weak or unstable result that concerns it, with at least one method. |
 | Part result (choice), choice `concern`, means | concern |
 | Part result (choice), choice `too_little` | Too little information to say |
-| Part result (choice), choice `too_little`, a document prints | The team had too little information to say whether the model's results are stable. |
+| Part result (choice), choice `too_little`, a document prints | The team had too little information to say whether the model's results are weak or unstable. |
 | Part result (choice), choice `too_little`, means | too_little |
 | Part missing (text, shown after a result that means too_little), on the form | What was missing for a firm answer? |
 | Part missing (text, shown after a result that means too_little), hint | For example, the data set was too small for the results of the different splits to agree. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
@@ -726,17 +733,18 @@
 | Part before (choice), choice `not_decided` | We had not decided |
 | Part before (choice), choice `not_decided`, a document prints | It had not decided this when it saw the results. |
 | Part groups (text), on the form | Which groups did you compare in the error analysis? |
-| Part groups (text), hint | The figure is the error rate for that group. For a group you could not measure, add a row with no figure. If you compared no groups, leave these boxes empty. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
+| Part groups (text), hint | The figure is the error rate for that group. For a group you could not measure, add a row with no figure. If you compared no groups, leave these boxes empty; a document then says "Not recorded". Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
 | Part groups (text), where it is read | Groups compared in the error analysis |
 | Part basis (choice), on the form | What does this answer rest on? |
+| Part basis (choice), hint | If more than one is true, choose the one lowest in the list. |
 | Part basis (choice), where it is read | What this answer rests on |
 | Part basis (choice), choice `statement` | Our own statement |
 | Part basis (choice), choice `statement`, a document prints | The team's own statement. |
 | Part basis (choice), choice `record` | A record someone else can check |
 | Part basis (choice), choice `record`, help | Add it, or a link to it, under Evidence below. |
-| Part basis (choice), choice `record`, a document prints | A record that someone else can check. |
+| Part basis (choice), choice `record`, a document prints | The team says there is a record that someone else can check. |
 | Part basis (choice), choice `independent` | A check by someone who did not do the work |
-| Part basis (choice), choice `independent`, a document prints | A check by someone who did not do the work. |
+| Part basis (choice), choice `independent`, a document prints | The team says that someone who did not do the work checked it. |
 | Evidence example 1 | the evaluation report, small counts grouped or left out |
 | Evidence example 2 | the summary file from the stratified model evaluation notebook (C-16) |
 
@@ -752,23 +760,26 @@
 | Answer label, partly | Partly, more to compare or write down |
 | Answer label, not_yet | Not yet compared |
 | Answer label, not_applicable | No check of pooled data applies |
-| Answer prompt, done | Name the subpopulations compared, any difference found, what you decided, and where this is recorded. |
-| Answer prompt, partly | Name the subpopulations compared so far, any difference found, and what is still to do. |
+| Answer prompt, done | Name the populations compared, any difference found, what you decided, and where this is recorded. |
+| Answer prompt, partly | Name the populations compared so far, any difference found, and what is still to do. |
 | Answer prompt, not_yet | Name the subpopulations you pooled, and when you will compare them or what stops you. |
 | Answer prompt, not_applicable | Explain why your data comes from one population, with nothing pooled. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Marked as changed since 5.0.0, 5.1.0 | for every answer: the question |
 | Kind (not on a page) | examination |
-| Source (not on a page) | Area IP-02. Mitchell et al. (2019), Model Cards for Model Reporting, arXiv:1810.03993, sections 1 and 4.7 (report results by group); Suresh and Guttag (2021), A Framework for Understanding Sources of Harm throughout the Machine Learning Life Cycle, arXiv:1901.10002, sections 3.6 and 4.2. |
+| Source (not on a page) | Area IP-02. Mitchell et al. (2019), Model Cards for Model Reporting, arXiv:1810.03993, sections 1 and 4.7 (report results by group); Suresh and Guttag (2021), A Framework for Understanding Sources of Harm throughout the Machine Learning Life Cycle, arXiv:1901.10002, sections 3.4, 3.6 and 4.2. |
 | An open item can wait | until testing begins |
 | Open item, not known yet | Not fully known yet: whether pooling the data hides differences between populations. |
-| Open item, a check found a problem | A comparison found a difference between the pooled populations. |
+| Open item, a check found a problem | A comparison found a difference between the pooled populations that concerns the team. |
 | Part result (choice), on the form | What did the comparison of the pooled populations show? |
-| Part result (choice), hint | If more than one fits, choose the one that names a problem. |
+| Part result (choice), hint | If more than one fits, choose the one that names an open problem. |
 | Part result (choice), where it is read | What the comparison of populations showed |
 | Part result (choice), choice `none` | No difference that concerns us |
 | Part result (choice), choice `none`, a document prints | Among the populations it compared, the team saw no difference that concerns it. |
 | Part result (choice), choice `none`, means | none |
+| Part result (choice), choice `fixed` | A difference that we have dealt with |
+| Part result (choice), choice `fixed`, a document prints | The team found a difference for at least one of the pooled populations and says it has dealt with it. |
+| Part result (choice), choice `fixed`, means | fixed |
 | Part result (choice), choice `concern` | A difference that concerns us, for at least one population |
 | Part result (choice), choice `concern`, a document prints | The team found a difference that concerns it, for at least one of the pooled populations. |
 | Part result (choice), choice `concern`, means | concern |
@@ -802,12 +813,12 @@
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Marked as changed since 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 | for every answer: the question |
 | Kind (not on a page) | examination |
-| Source (not on a page) | Area IP-01. The ledger names no outside source: the question was read against the practice, its four answers and the gap sentence in 5.3.0. |
+| Source (not on a page) | Area IP-01. Hardt, Price and Srebro (2016), arXiv:1610.02413, sections 4 and 7; Mitchell et al. (2019), Model Cards for Model Reporting, arXiv:1810.03993, section 4.4. |
 | An open item can wait | until testing begins |
 | Open item, not known yet | Not fully known yet: whether tuning the model makes results worse for some groups. |
 | Open item, a check found a problem | A check found that tuning made results worse for some group. |
 | Part result (choice), on the form | What did the check of tuning by group show? |
-| Part result (choice), hint | If more than one fits, choose the one that names a problem. |
+| Part result (choice), hint | If more than one fits, choose the one that names an open problem. |
 | Part result (choice), where it is read | What the check of tuning by group showed |
 | Part result (choice), choice `none` | No group's results got worse in a way that concerns us |
 | Part result (choice), choice `none`, a document prints | Among the groups it compared, the team saw none whose results got worse with tuning in a way that concerns it. |
@@ -839,15 +850,16 @@
 | Part groups (text), hint | Give each group two rows, such as "Women, before" and "Women, after". Write the measure with the figure. For a group you could not measure, add a row with no figure. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
 | Part groups (text), where it is read | Groups compared before and after tuning |
 | Part basis (choice), on the form | What does this answer rest on? |
+| Part basis (choice), hint | If more than one is true, choose the one lowest in the list. |
 | Part basis (choice), where it is read | What this answer rests on |
 | Part basis (choice), choice `statement` | Our own statement |
 | Part basis (choice), choice `statement`, a document prints | The team's own statement. |
 | Part basis (choice), choice `record` | A record someone else can check |
 | Part basis (choice), choice `record`, help | Add it, or a link to it, under Evidence below. |
-| Part basis (choice), choice `record`, a document prints | A record that someone else can check. |
+| Part basis (choice), choice `record`, a document prints | The team says there is a record that someone else can check. |
 | Part basis (choice), choice `independent` | A check by someone who did not do the work |
-| Part basis (choice), choice `independent`, a document prints | A check by someone who did not do the work. |
-| Evidence example 1 | a summary output of the results before and after tuning, small counts grouped or left out |
+| Part basis (choice), choice `independent`, a document prints | The team says that someone who did not do the work checked it. |
+| Evidence example 1 | a summary of the results by group before and after tuning, small counts grouped or left out |
 | Evidence example 2 | the summary files from the disaggregated performance notebook (C-14), one saved for each setting |
 | Evidence example 3 | the tuning configuration with notes |
 
@@ -874,13 +886,13 @@
 | Open item, not known yet | Not fully known yet: whether the model's errors harm some groups more than others. |
 | Open item, a check found a problem | An assessment found that the model's errors may harm some group more than others. |
 | Part result (choice), on the form | What did the assessment of harm show? |
-| Part result (choice), hint | If more than one fits, choose the one that names a problem. |
+| Part result (choice), hint | If more than one fits, choose the one that names an open problem. |
 | Part result (choice), where it is read | What the assessment of harm showed |
-| Part result (choice), choice `none` | No group is harmed more in a way that concerns us |
-| Part result (choice), choice `none`, a document prints | Among the groups it compared, the team saw none that is harmed more in a way that concerns it. |
+| Part result (choice), choice `none` | No group would be harmed more in a way that concerns us |
+| Part result (choice), choice `none`, a document prints | Among the groups it compared, the team saw none that would be harmed more in a way that concerns it. |
 | Part result (choice), choice `none`, means | none |
-| Part result (choice), choice `concern` | At least one group is harmed more, and that concerns us |
-| Part result (choice), choice `concern`, a document prints | The team found that at least one group is harmed more, in a way that concerns it. |
+| Part result (choice), choice `concern` | At least one group would be harmed more, and that concerns us |
+| Part result (choice), choice `concern`, a document prints | The team found that at least one group would be harmed more, in a way that concerns it. |
 | Part result (choice), choice `concern`, means | concern |
 | Part result (choice), choice `too_little` | Too little information to say |
 | Part result (choice), choice `too_little`, a document prints | The team had too little information to say whether some group is harmed more than others. |
@@ -903,14 +915,15 @@
 | Part groups (text), hint | Give each group one row for each kind of error, such as "Women, missed cases". Count the cases the rate is worked out from. For a group you could not measure, add a row with no figure. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
 | Part groups (text), where it is read | Groups compared |
 | Part basis (choice), on the form | What does this answer rest on? |
+| Part basis (choice), hint | If more than one is true, choose the one lowest in the list. |
 | Part basis (choice), where it is read | What this answer rests on |
 | Part basis (choice), choice `statement` | Our own statement |
 | Part basis (choice), choice `statement`, a document prints | The team's own statement. |
 | Part basis (choice), choice `record` | A record someone else can check |
 | Part basis (choice), choice `record`, help | Add it, or a link to it, under Evidence below. |
-| Part basis (choice), choice `record`, a document prints | A record that someone else can check. |
+| Part basis (choice), choice `record`, a document prints | The team says there is a record that someone else can check. |
 | Part basis (choice), choice `independent` | A check by someone who did not do the work |
-| Part basis (choice), choice `independent`, a document prints | A check by someone who did not do the work. |
+| Part basis (choice), choice `independent`, a document prints | The team says that someone who did not do the work checked it. |
 | Evidence example 1 | a summary output of the error rates by group, small counts grouped or left out |
 | Evidence example 2 | a written note on the consequences of each kind of error |
 | Evidence example 3 | the summary file from the disaggregated performance notebook (C-14) |
@@ -935,14 +948,15 @@
 | Kind (not on a page) | record |
 | Source (not on a page) | Area IP-03. Mitchell et al. (2019), Model Cards for Model Reporting, arXiv:1810.03993, sections 4.2, 4.3 (groups, devices, surroundings) and 4.9; NIST, AI Risk Management Framework 1.0, Core, MAP 2.2 and MEASURE 2.5. |
 | Part basis (choice), on the form | What does this answer rest on? |
+| Part basis (choice), hint | If more than one is true, choose the one lowest in the list. |
 | Part basis (choice), where it is read | What this answer rests on |
 | Part basis (choice), choice `statement` | Our own statement |
 | Part basis (choice), choice `statement`, a document prints | The team's own statement. |
 | Part basis (choice), choice `record` | A record someone else can check |
 | Part basis (choice), choice `record`, help | Add it, or a link to it, under Evidence below. |
-| Part basis (choice), choice `record`, a document prints | A record that someone else can check. |
+| Part basis (choice), choice `record`, a document prints | The team says there is a record that someone else can check. |
 | Part basis (choice), choice `independent` | A check by someone who did not do the work |
-| Part basis (choice), choice `independent`, a document prints | A check by someone who did not do the work. |
+| Part basis (choice), choice `independent`, a document prints | The team says that someone who did not do the work checked it. |
 | Evidence example 1 | the model card or its limitations section |
 | Evidence example 2 | a test report showing the kinds of case where the model goes wrong, without details of real people |
 
@@ -995,7 +1009,7 @@
 | Open item, not known yet | Not fully known yet: whether someone could trick or manipulate the model. |
 | Open item, a check found a problem | A check found a way to trick or manipulate the model. |
 | Part result (choice), on the form | What did the attempts to trick the model show? |
-| Part result (choice), hint | If more than one fits, choose the one that names a problem. |
+| Part result (choice), hint | If more than one fits, choose the one that names an open problem. |
 | Part result (choice), where it is read | What the attempts to trick the model showed |
 | Part result (choice), choice `none` | None of the ways we tried gave a result that concerns us |
 | Part result (choice), choice `none`, a document prints | With the ways it tried, the team could not trick the model in a way that concerns it. |
@@ -1042,7 +1056,7 @@
 | Open item, not known yet | Not fully known yet: how well the model works on data from a later time. |
 | Open item, a check found a problem | A test found that the model's results drop on later data. |
 | Part result (choice), on the form | What did the test on later data show? |
-| Part result (choice), hint | If more than one fits, choose the one that names a problem. |
+| Part result (choice), hint | If more than one fits, choose the one that names an open problem. |
 | Part result (choice), where it is read | What the test on later data showed |
 | Part result (choice), choice `none` | No drop in results that concerns us |
 | Part result (choice), choice `none`, a document prints | On later data, the team saw no drop in results that concerns it. |
@@ -1057,8 +1071,8 @@
 | Part missing (text, shown after a result that means too_little), hint | For example, the later data covered only a few weeks, or its outcomes were not known yet. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
 | Part missing (text, shown after a result that means too_little), where it is read | What was missing |
 | Not asked, threshold: a document prints | The questions used here did not ask what would have concerned the team. |
-| Not asked, groups: a document prints | This document does not list the groups that were compared. |
+| Not asked, groups: a document prints | nothing: it does not fit this question |
 | Evidence example 1 | results by time period, small counts grouped or left out |
 | Evidence example 2 | the evaluation report with a split by time, small counts grouped or left out |
 
-Batch `in-processing` sha256: `14f73ed09620cab77e37d440b471370f6505500cdce8d7655893d1fb39cd8ee6`
+Batch `in-processing` sha256: `708c271280497eb7a9c80b1885f4e5efb1fe5e3c1f30bda6f12655209cfc2de2`

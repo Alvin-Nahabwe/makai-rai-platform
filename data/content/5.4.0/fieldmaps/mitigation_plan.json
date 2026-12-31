@@ -88,7 +88,7 @@
     },
     {
       "fieldId": "MP-11",
-      "label": "Not due yet",
+      "label": "Answered, but not due yet",
       "section": "Not due yet, closed or not applicable",
       "sources": [
         {"kind": "stage", "stage": "review", "show": "later"}

@@ -345,6 +345,6 @@ You sign content 5.4.0 in nine groups. Nothing is signed yet. Each group below h
 
 | Group | Code (hash) |
 |---|---|
-| `help-and-reason-codes` | `e35f56dad445ff49e9ee1181f3c520b9ce10686ab5f3437029e76c39c7def355` |
+| `help-and-reason-codes` | `ec52348cd39919bd88e0264c94ca5881cebc764939d147f3db6af0b7c2488063` |
 | `risk-mapping` | `3434558bdc4eba3d299239138e65c5883d82f7f699c1a4f984ddeb22704477bd` |
-| `other-content` | `a1b5ded896c330dccc6d548c1e0f27818434a497581b839bc733c608cd0d9855` |
+| `other-content` | `65c07b7711dc38cc3cc7a26bb9fccf9ecc099e5bb32d722a5876e9e272bad2e9` |

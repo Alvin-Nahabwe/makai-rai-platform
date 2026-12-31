@@ -502,7 +502,7 @@
     },
     {
       "fieldId": "DC-36",
-      "label": "What is open about this dataset, and what the team decided",
+      "label": "What is open in the pre-processing stage, and what the team decided",
       "section": "What is open, and what the team decided",
       "sources": [
         {

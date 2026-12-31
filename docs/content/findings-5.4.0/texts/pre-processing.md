@@ -48,14 +48,15 @@
 | Kind (not on a page) | record |
 | Source (not on a page) | NIST AI Risk Management Framework 1.0, Core, MAP 1.1, for purpose; Passi and Barocas (2019), Problem Formulation and Fairness, arXiv:1901.02547, section 5, on turning a broad goal into a problem that can be worked on. Neither source asks for a stated point of failure; that part is the platform's own. |
 | Part basis (choice), on the form | What does this answer rest on? |
+| Part basis (choice), hint | If more than one is true, choose the one lowest in the list. |
 | Part basis (choice), where it is read | What this answer rests on |
 | Part basis (choice), choice `statement` | Our own statement |
 | Part basis (choice), choice `statement`, a document prints | The team's own statement. |
 | Part basis (choice), choice `record` | A record someone else can check |
 | Part basis (choice), choice `record`, help | Add it, or a link to it, under Evidence below. |
-| Part basis (choice), choice `record`, a document prints | A record that someone else can check. |
+| Part basis (choice), choice `record`, a document prints | The team says there is a record that someone else can check. |
 | Part basis (choice), choice `independent` | A check by someone who did not do the work |
-| Part basis (choice), choice `independent`, a document prints | A check by someone who did not do the work. |
+| Part basis (choice), choice `independent`, a document prints | The team says that someone who did not do the work checked it. |
 | Evidence example 1 | the problem statement in the protocol or concept note |
 | Evidence example 2 | a one-page project brief with objectives and success measures |
 | Evidence example 3 | minutes that write out the agreed problem and success measures, with people's names taken out |
@@ -81,14 +82,15 @@
 | Kind (not on a page) | record |
 | Source (not on a page) | Friedman, Kahn and Borning, Value Sensitive Design and Information Systems (author copy at vsd.ccs.neu.edu), section 6.2 (identify direct and indirect stakeholders) and section 6.3 (benefits and harms for each group). |
 | Part basis (choice), on the form | What does this answer rest on? |
+| Part basis (choice), hint | If more than one is true, choose the one lowest in the list. |
 | Part basis (choice), where it is read | What this answer rests on |
 | Part basis (choice), choice `statement` | Our own statement |
 | Part basis (choice), choice `statement`, a document prints | The team's own statement. |
 | Part basis (choice), choice `record` | A record someone else can check |
 | Part basis (choice), choice `record`, help | Add it, or a link to it, under Evidence below. |
-| Part basis (choice), choice `record`, a document prints | A record that someone else can check. |
+| Part basis (choice), choice `record`, a document prints | The team says there is a record that someone else can check. |
 | Part basis (choice), choice `independent` | A check by someone who did not do the work |
-| Part basis (choice), choice `independent`, a document prints | A check by someone who did not do the work. |
+| Part basis (choice), choice `independent`, a document prints | The team says that someone who did not do the work checked it. |
 | Controls not suggested | C-03 Data Quality & Representativeness Audit; C-05 Data Distribution Analysis |
 | Evidence example 1 | a stakeholder list or map in the protocol |
 | Evidence example 2 | a stakeholder impact map (C-07), filled in |
@@ -118,7 +120,7 @@
 | Open item, not known yet | Not fully known yet: how the system could affect groups who could be harmed. |
 | Open item, a check found a problem | An assessment found an effect that concerns the team, for at least one group. |
 | Part result (choice), on the form | What did the assessment of effects on groups show? |
-| Part result (choice), hint | If more than one fits, choose the one that names a problem. |
+| Part result (choice), hint | If more than one fits, choose the one that names an open problem. |
 | Part result (choice), where it is read | What the assessment of effects on groups showed |
 | Part result (choice), choice `none` | No effect that concerns us |
 | Part result (choice), choice `none`, a document prints | On the groups it assessed, the team saw no effect that concerns it. |
@@ -136,7 +138,7 @@
 | Part missing (text, shown after a result that means too_little), hint | For example, no one from one of the groups was asked, or nothing is written about how similar systems affected it. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
 | Part missing (text, shown after a result that means too_little), where it is read | What was missing |
 | Not asked, threshold: a document prints | The questions used here did not ask what would have concerned the team. |
-| Not asked, groups: a document prints | This document does not list the groups that were compared. |
+| Not asked, groups: a document prints | This document does not list the groups that were assessed. |
 | Controls not suggested | C-03 Data Quality & Representativeness Audit |
 | Evidence example 1 | the section on effects by group in the protocol or in a stakeholder impact map (C-07) |
 | Evidence example 2 | notes from a consultation with group representatives, with names and identifying details taken out |
@@ -161,12 +163,12 @@
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Marked as changed since 5.0.0, 5.1.0 | for every answer: the question |
 | Kind (not on a page) | examination |
-| Source (not on a page) | UNESCO, Recommendation on the Ethics of Artificial Intelligence (2021), paragraphs 25, 26, 38 and 50; Government of Canada, Algorithmic Impact Assessment page (canada.ca), section 2.2, for depth in proportion to impact. No source was found for a short note as the lower level. EU AI Act, Article 27, offers no short form and binds only certain deployers of high-risk systems. |
+| Source (not on a page) | UNESCO, Recommendation on the Ethics of Artificial Intelligence (2021), paragraphs 25, 26, 38 and 50; Government of Canada, Algorithmic Impact Assessment page (canada.ca), section 2.2, for depth in proportion to impact. No source was found for a short note as the lower level. EU AI Act, Article 27, describes one assessment for certain deployers of high-risk systems, with a template to simplify it. |
 | An open item can wait | until data collection has started or development begins |
 | Open item, not known yet | Not fully known yet: how the system could affect people's rights. |
 | Open item, a check found a problem | An assessment found an effect on people's rights that concerns the team. |
 | Part result (choice), on the form | What did the assessment of rights show? |
-| Part result (choice), hint | If more than one fits, choose the one that names a problem. |
+| Part result (choice), hint | If more than one fits, choose the one that names an open problem. |
 | Part result (choice), where it is read | What the assessment of rights showed |
 | Part result (choice), choice `none` | No effect that concerns us |
 | Part result (choice), choice `none`, a document prints | On the rights it assessed, the team saw no effect that concerns it. |
@@ -237,7 +239,7 @@
 | Open item, not known yet | Not fully known yet: how much energy it takes to train and use the system. |
 | Open item, a check found a problem | An estimate found an energy need that concerns the team. |
 | Part result (choice), on the form | What did the energy estimate show? |
-| Part result (choice), hint | If more than one fits, choose the one that names a problem. |
+| Part result (choice), hint | If more than one fits, choose the one that names an open problem. |
 | Part result (choice), where it is read | What the energy estimate showed |
 | Part result (choice), choice `none` | An energy need that does not concern us |
 | Part result (choice), choice `none`, a document prints | The team estimated an energy need that does not concern it. |
@@ -266,15 +268,16 @@
 | Part before (choice), choice `not_decided` | We had not decided |
 | Part before (choice), choice `not_decided`, a document prints | It had not decided this when it saw the results. |
 | Part basis (choice), on the form | What does this answer rest on? |
+| Part basis (choice), hint | If more than one is true, choose the one lowest in the list. |
 | Part basis (choice), where it is read | What this answer rests on |
 | Part basis (choice), choice `statement` | Our own statement |
 | Part basis (choice), choice `statement`, a document prints | The team's own statement. |
 | Part basis (choice), choice `record` | A record someone else can check |
 | Part basis (choice), choice `record`, help | Add it, or a link to it, under Evidence below. |
-| Part basis (choice), choice `record`, a document prints | A record that someone else can check. |
+| Part basis (choice), choice `record`, a document prints | The team says there is a record that someone else can check. |
 | Part basis (choice), choice `independent` | A check by someone who did not do the work |
-| Part basis (choice), choice `independent`, a document prints | A check by someone who did not do the work. |
-| Not asked, groups: a document prints | This document does not give each part of the work separately. |
+| Part basis (choice), choice `independent`, a document prints | The team says that someone who did not do the work checked it. |
+| Not asked, groups: a document prints | The questions used here did not ask for a separate figure for training and for use. |
 | Controls not suggested | C-20 Multi-stakeholder Consultation |
 | Evidence example 1 | the estimate in the protocol or impact assessment (C-02) |
 | Evidence example 2 | CodeCarbon's output file (emissions.csv) from a short trial run |
@@ -300,14 +303,15 @@
 | Kind (not on a page) | record |
 | Source (not on a page) | Gebru et al. (2021), Datasheets for Datasets, arXiv:1803.09010, section 3.3 for who, how and when, and section 3.5 for judging whether the data fits a use. |
 | Part basis (choice), on the form | What does this answer rest on? |
+| Part basis (choice), hint | If more than one is true, choose the one lowest in the list. |
 | Part basis (choice), where it is read | What this answer rests on |
 | Part basis (choice), choice `statement` | Our own statement |
 | Part basis (choice), choice `statement`, a document prints | The team's own statement. |
 | Part basis (choice), choice `record` | A record someone else can check |
 | Part basis (choice), choice `record`, help | Add it, or a link to it, under Evidence below. |
-| Part basis (choice), choice `record`, a document prints | A record that someone else can check. |
+| Part basis (choice), choice `record`, a document prints | The team says there is a record that someone else can check. |
 | Part basis (choice), choice `independent` | A check by someone who did not do the work |
-| Part basis (choice), choice `independent`, a document prints | A check by someone who did not do the work. |
+| Part basis (choice), choice `independent`, a document prints | The team says that someone who did not do the work checked it. |
 | Controls not suggested | C-03 Data Quality & Representativeness Audit; C-05 Data Distribution Analysis; C-17 Model Documentation (Model Card); C-28 Deployment Documentation |
 | Evidence example 1 | a datasheet for the dataset (C-19) |
 | Evidence example 2 | the publisher's documentation, for a dataset you did not collect |
@@ -337,7 +341,7 @@
 | Open item, not known yet | Not fully known yet: whether the data represents the people the system will serve. |
 | Open item, a check found a problem | A check found at least one group under-represented in the data. |
 | Part result (choice), on the form | What did the comparison of groups show? |
-| Part result (choice), hint | If more than one fits, choose the one that names a problem. |
+| Part result (choice), hint | If more than one fits, choose the one that names an open problem. |
 | Part result (choice), where it is read | What the comparison of groups showed |
 | Part result (choice), choice `none` | No under-represented group that concerns us |
 | Part result (choice), choice `none`, a document prints | Among the groups it compared, the team saw no under-represented group that concerns it. |
@@ -366,18 +370,19 @@
 | Part before (choice), choice `not_decided` | We had not decided |
 | Part before (choice), choice `not_decided`, a document prints | It had not decided this when it saw the results. |
 | Part groups (text), on the form | Which groups did you compare with the people you will serve? |
-| Part groups (text), hint | The number is the people in the data from the group. As the figure, write both shares: of the data, and of the people where the model will be used. For a group you could not measure, give no figure. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
+| Part groups (text), hint | The number is the people in the data from the group. As the figure, write both shares: of the data, and of the people it is for. For a group you could not measure, add a row with no figure. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
 | Part groups (text), after the hint | The project form says that the system is for: the text under "Who the system is for" in the project form |
 | Part groups (text), where it is read | Groups compared |
 | Part basis (choice), on the form | What does this answer rest on? |
+| Part basis (choice), hint | If more than one is true, choose the one lowest in the list. |
 | Part basis (choice), where it is read | What this answer rests on |
 | Part basis (choice), choice `statement` | Our own statement |
 | Part basis (choice), choice `statement`, a document prints | The team's own statement. |
 | Part basis (choice), choice `record` | A record someone else can check |
 | Part basis (choice), choice `record`, help | Add it, or a link to it, under Evidence below. |
-| Part basis (choice), choice `record`, a document prints | A record that someone else can check. |
+| Part basis (choice), choice `record`, a document prints | The team says there is a record that someone else can check. |
 | Part basis (choice), choice `independent` | A check by someone who did not do the work |
-| Part basis (choice), choice `independent`, a document prints | A check by someone who did not do the work. |
+| Part basis (choice), choice `independent`, a document prints | The team says that someone who did not do the work checked it. |
 | Controls not suggested | C-07 Stakeholder Impact Mapping |
 | Evidence example 1 | the summary file from the data distribution notebook (C-05) |
 | Evidence example 2 | a summary of the comparison with the population, small counts grouped or left out |
@@ -395,7 +400,7 @@
 | Answer label, partly | Partly, checks or decisions still to do |
 | Answer label, not_yet | Not yet checked |
 | Answer label, not_applicable | No check for stand-in inputs applies |
-| Answer prompt, done | Say whether your model uses or predicts a sensitive attribute, then how you tested the inputs and what you decided for each. This prints in the model card; record no one's attributes. |
+| Answer prompt, done | Say whether your model uses or predicts a sensitive attribute, then which inputs you tested, how, and what you decided for each. This prints in the model card; record no one's attributes. |
 | Answer prompt, partly | Say whether your model uses or predicts a sensitive attribute, what you decided for each input checked, and what is still to do. This prints in the model card; record no one's attributes. |
 | Answer prompt, not_yet | Say whether your model uses or predicts a sensitive attribute, and when you will check its inputs. This prints in the model card. |
 | Answer prompt, not_applicable | Say whether your model uses or predicts a sensitive attribute, and why no input in your setting could stand in for one. |
@@ -406,7 +411,7 @@
 | Open item, not known yet | Not fully known yet: whether any input could stand in for a sensitive attribute. |
 | Open item, a check found a problem | A check found an input that could stand in for a sensitive attribute. |
 | Part result (choice), on the form | What did the check of the inputs show? |
-| Part result (choice), hint | If more than one fits, choose the one that names a problem. |
+| Part result (choice), hint | If more than one fits, choose the one that names an open problem. |
 | Part result (choice), where it is read | What the check of the inputs showed |
 | Part result (choice), choice `none` | No link to a sensitive attribute that concerns us |
 | Part result (choice), choice `none`, a document prints | Among the inputs it checked, the team saw no link to a sensitive attribute that concerns it. |
@@ -435,15 +440,16 @@
 | Part before (choice), choice `not_decided` | We had not decided |
 | Part before (choice), choice `not_decided`, a document prints | It had not decided this when it saw the results. |
 | Part basis (choice), on the form | What does this answer rest on? |
+| Part basis (choice), hint | If more than one is true, choose the one lowest in the list. |
 | Part basis (choice), where it is read | What this answer rests on |
 | Part basis (choice), choice `statement` | Our own statement |
 | Part basis (choice), choice `statement`, a document prints | The team's own statement. |
 | Part basis (choice), choice `record` | A record someone else can check |
 | Part basis (choice), choice `record`, help | Add it, or a link to it, under Evidence below. |
-| Part basis (choice), choice `record`, a document prints | A record that someone else can check. |
+| Part basis (choice), choice `record`, a document prints | The team says there is a record that someone else can check. |
 | Part basis (choice), choice `independent` | A check by someone who did not do the work |
-| Part basis (choice), choice `independent`, a document prints | A check by someone who did not do the work. |
-| Not asked, groups: a document prints | This document does not list each input that was checked. |
+| Part basis (choice), choice `independent`, a document prints | The team says that someone who did not do the work checked it. |
+| Not asked, groups: a document prints | The questions used here did not ask for a list of the inputs checked. |
 | Evidence example 1 | the output of a check on links between inputs and sensitive attributes |
 | Evidence example 2 | a decision note listing possible stand-in variables and choices |
 | Evidence example 3 | the feature list with notes |
@@ -472,7 +478,7 @@
 | Open item, not known yet | Not fully known yet: whether the labels in the data are correct and consistent. |
 | Open item, a check found a problem | A check found wrong or inconsistent labels that concern the team. |
 | Part result (choice), on the form | What did the check of the labels show? |
-| Part result (choice), hint | If more than one fits, choose the one that names a problem. |
+| Part result (choice), hint | If more than one fits, choose the one that names an open problem. |
 | Part result (choice), where it is read | What the check of the labels showed |
 | Part result (choice), choice `none` | No label problem that concerns us |
 | Part result (choice), choice `none`, a document prints | In the labels it checked, the team saw no problem that concerns it. |
@@ -504,14 +510,15 @@
 | Part groups (text), hint | The number is the items checked. The figure is the agreement, or the share of labels that match the source. For a group you could not measure, add a row with no figure. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
 | Part groups (text), where it is read | Languages, sites or groups checked |
 | Part basis (choice), on the form | What does this answer rest on? |
+| Part basis (choice), hint | If more than one is true, choose the one lowest in the list. |
 | Part basis (choice), where it is read | What this answer rests on |
 | Part basis (choice), choice `statement` | Our own statement |
 | Part basis (choice), choice `statement`, a document prints | The team's own statement. |
 | Part basis (choice), choice `record` | A record someone else can check |
 | Part basis (choice), choice `record`, help | Add it, or a link to it, under Evidence below. |
-| Part basis (choice), choice `record`, a document prints | A record that someone else can check. |
+| Part basis (choice), choice `record`, a document prints | The team says there is a record that someone else can check. |
 | Part basis (choice), choice `independent` | A check by someone who did not do the work |
-| Part basis (choice), choice `independent`, a document prints | A check by someone who did not do the work. |
+| Part basis (choice), choice `independent`, a document prints | The team says that someone who did not do the work checked it. |
 | Controls not suggested | C-03 Data Quality & Representativeness Audit |
 | Evidence example 1 | the labelling guidelines |
 | Evidence example 2 | the agreement summary from the data bias notebook (C-04) |
@@ -538,7 +545,7 @@
 |---|---|
 | Expected practice | The people whose data your team uses were told, in a language and form they understand, what it is for and that it may be used to build an AI system. They were also told who will use it, how long it is kept and how to withdraw, and they agreed to the uses now planned. Where others collected the data, or an ethics committee waived consent, your team holds the record of that. |
 | Why this is asked | Consent for one purpose does not automatically cover training a model, and uses beyond it can stop the work and lose the trust of those who shared the data. |
-| Answer label, done | Yes, everyone gave consent |
+| Answer label, done | Yes, consent covers all data and uses |
 | Answer label, partly | Partly, some of it in place |
 | Answer label, not_yet | Not yet obtained |
 | Answer label, not_applicable | No consent step applies |
@@ -549,21 +556,22 @@
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Marked as changed since 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 | for an answer done: the label of done |
 | Kind (not on a page) | duty |
-| Source (not on a page) | Data Protection and Privacy Act, Cap. 97 (Uganda), section 13(1)(a) to (i) and section 2, 'consent'; Uganda National Council for Science and Technology, National Guidelines for Research Involving Humans as Research Participants (September 2025), sections 5.1 and 5.4.1; CIOMS, International Ethical Guidelines for Health-related Research Involving Humans (2016), Guidelines 9, 10 and 12. |
+| Source (not on a page) | Data Protection and Privacy Act, Cap. 97 (Uganda), sections 7(1), 7(2) and 9 (consent and its exceptions), 13(1)(a) to (i) (what people are told) and 2, 'consent'; Uganda National Council for Science and Technology, National Guidelines for Research Involving Humans (September 2025), sections 4.5.7 and 5.4.1 (waiver) and 5.1; CIOMS, International Ethical Guidelines (2016), Guidelines 9, 10 and 12. |
 | A rule stands behind it (not on a page) | yes, and the body that made it can grant an exception |
 | An open item can wait | until data collection has started or development begins |
 | Open item, a rule stands behind it and it is not settled | Not settled yet: consent for all data and all planned uses. |
 | Fifth answer, a waiver: label | No, a body with the authority waived it |
-| Fifth answer, a waiver: prompt | Say why people were not asked for consent, and what you tell them about the use of their data. This prints in the data card. |
+| Fifth answer, a waiver: prompt | Say why people were not asked for consent, and whether and how they are told about the use of their data. This prints in the data card. |
 | Part basis (choice), on the form | What does this answer rest on? |
+| Part basis (choice), hint | If more than one is true, choose the one lowest in the list. |
 | Part basis (choice), where it is read | What this answer rests on |
 | Part basis (choice), choice `statement` | Our own statement |
 | Part basis (choice), choice `statement`, a document prints | The team's own statement. |
 | Part basis (choice), choice `record` | A record someone else can check |
-| Part basis (choice), choice `record`, help | Add it, or a link to it, under Evidence below. |
-| Part basis (choice), choice `record`, a document prints | A record that someone else can check. |
+| Part basis (choice), choice `record`, help | Add the blank form or the approval, never signed forms, under Evidence below. |
+| Part basis (choice), choice `record`, a document prints | The team says there is a record that someone else can check. |
 | Part basis (choice), choice `independent` | A check by someone who did not do the work |
-| Part basis (choice), choice `independent`, a document prints | A check by someone who did not do the work. |
+| Part basis (choice), choice `independent`, a document prints | The team says that someone who did not do the work checked it. |
 | Evidence example 1 | blank consent form and information sheet |
 | Evidence example 2 | the ethics approval letter, or the waiver, or its reference, with private contact details taken out |
 | Evidence example 3 | the consent clause of a data-access agreement |
@@ -580,14 +588,14 @@
 | Answer label, partly | Partly, removal or checks still to do |
 | Answer label, not_yet | Not yet removed or replaced |
 | Answer label, not_applicable | No anonymisation step applies |
-| Answer prompt, done | Say how you checked whether anyone could still be singled out, and what the check showed; this prints in the data card. Never describe a person or give a linking key itself. |
+| Answer prompt, done | Say how you checked whether anyone could still be singled out, and what it showed. If someone could be, answer Partly instead. This prints in the data card; never describe a person or give a linking key. |
 | Answer prompt, partly | Say which identifiers remain, and whether you checked for people who could be singled out; this prints in the data card. Never give a linking key itself. |
 | Answer prompt, not_yet | Say which identifiers the data holds and when you will remove or replace them. This prints in the data card. |
 | Answer prompt, not_applicable | Explain why no detail in your data, alone or combined with others, could identify a person. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Marked as changed since 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 | for an answer done: the label of done |
 | Kind (not on a page) | safeguard |
-| Source (not on a page) | Article 29 Working Party, Opinion 05/2014 on Anonymisation Techniques (WP216), sections 3 and 4.2; EDPB Guidelines 02/2026 on anonymisation, version 1.0 for public consultation (7 July 2026), summary; CIOMS, International Ethical Guidelines for Health-related Research Involving Humans (2016), Guideline 12, on the key. |
+| Source (not on a page) | Uganda National Council for Science and Technology, National Guidelines for Research Involving Humans (September 2025), sections 4.5.7 and 16.2, for the rule; Article 29 Working Party, Opinion 05/2014 (WP216), sections 3 and 4.2, and EDPB Guidelines 02/2026, consultation version (July 2026), summary, for the tests; CIOMS, International Ethical Guidelines (2016), Guideline 12, on the key. |
 | A rule stands behind it (not on a page) | yes, and the body that made it can grant an exception |
 | An open item can wait | until data collection has started or development begins |
 | Open item, a rule stands behind it and it is not settled | Not settled yet: removing or replacing details that could identify people, and checking the result. |
@@ -595,14 +603,15 @@
 | Part in_place (text), hint | Name the kinds of detail you removed, replaced or made less exact, and the role that keeps any key linking codes to people. Never give the key itself. Name a general job function (for example, "a designated triage nurse" or "the clinical lead on duty"), not a person's name. If only one person at a single named site holds that role, leave out the site name or broaden the role so it does not point to one individual. |
 | Part in_place (text), where it is read | Steps taken to make people harder to identify |
 | Part basis (choice), on the form | What does this answer rest on? |
+| Part basis (choice), hint | If more than one is true, choose the one lowest in the list. |
 | Part basis (choice), where it is read | What this answer rests on |
 | Part basis (choice), choice `statement` | Our own statement |
 | Part basis (choice), choice `statement`, a document prints | The team's own statement. |
 | Part basis (choice), choice `record` | A record someone else can check |
 | Part basis (choice), choice `record`, help | Add it, or a link to it, under Evidence below. |
-| Part basis (choice), choice `record`, a document prints | A record that someone else can check. |
+| Part basis (choice), choice `record`, a document prints | The team says there is a record that someone else can check. |
 | Part basis (choice), choice `independent` | A check by someone who did not do the work |
-| Part basis (choice), choice `independent`, a document prints | A check by someone who did not do the work. |
+| Part basis (choice), choice `independent`, a document prints | The team says that someone who did not do the work checked it. |
 | Controls not suggested | C-11 Informed Consent Framework |
 | Evidence example 1 | the anonymisation steps in the data management plan |
 | Evidence example 2 | the summary file from the anonymisation notebook (C-10) |
@@ -631,7 +640,7 @@
 | Open item, not known yet | Not fully known yet: whether the data has quality problems that matter. |
 | Open item, a check found a problem | A check found a problem in the quality of the data. |
 | Part result (choice), on the form | What did the quality checks show? |
-| Part result (choice), hint | If more than one fits, choose the one that names a problem. |
+| Part result (choice), hint | If more than one fits, choose the one that names an open problem. |
 | Part result (choice), where it is read | What the quality checks showed |
 | Part result (choice), choice `none` | No problem that concerns us |
 | Part result (choice), choice `none`, a document prints | In the quality checks it ran, the team saw no problem that concerns it. |
@@ -639,8 +648,8 @@
 | Part result (choice), choice `fixed` | Problems that we have dealt with |
 | Part result (choice), choice `fixed`, a document prints | The team found problems in the data and says it has dealt with all those it found. |
 | Part result (choice), choice `fixed`, means | fixed |
-| Part result (choice), choice `concern` | At least one problem that is still open |
-| Part result (choice), choice `concern`, a document prints | The team found at least one problem in the data that is still open. |
+| Part result (choice), choice `concern` | At least one open problem that concerns us |
+| Part result (choice), choice `concern`, a document prints | The team found at least one problem in the data that is still open and concerns it. |
 | Part result (choice), choice `concern`, means | concern |
 | Part result (choice), choice `too_little` | Too little information to say |
 | Part result (choice), choice `too_little`, a document prints | The team had too little information to say whether the data has quality problems. |
@@ -663,14 +672,15 @@
 | Part groups (text), hint | The number is the records checked; the figure is the result of one check, named with it. For a group you could not measure, add a row with no figure. If you compared no groups, leave this empty. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
 | Part groups (text), where it is read | Groups compared |
 | Part basis (choice), on the form | What does this answer rest on? |
+| Part basis (choice), hint | If more than one is true, choose the one lowest in the list. |
 | Part basis (choice), where it is read | What this answer rests on |
 | Part basis (choice), choice `statement` | Our own statement |
 | Part basis (choice), choice `statement`, a document prints | The team's own statement. |
 | Part basis (choice), choice `record` | A record someone else can check |
 | Part basis (choice), choice `record`, help | Add it, or a link to it, under Evidence below. |
-| Part basis (choice), choice `record`, a document prints | A record that someone else can check. |
+| Part basis (choice), choice `record`, a document prints | The team says there is a record that someone else can check. |
 | Part basis (choice), choice `independent` | A check by someone who did not do the work |
-| Part basis (choice), choice `independent`, a document prints | A check by someone who did not do the work. |
+| Part basis (choice), choice `independent`, a document prints | The team says that someone who did not do the work checked it. |
 | Controls not suggested | C-07 Stakeholder Impact Mapping; C-28 Deployment Documentation |
 | Evidence example 1 | the summary file from the data quality notebook (C-03) |
 | Evidence example 2 | a data-quality report |
@@ -698,7 +708,7 @@
 | Open item, not known yet | Not fully known yet: whether the data carries a bias that matters. |
 | Open item, a check found a problem | A check found a bias in the data. |
 | Part result (choice), on the form | What did the bias checks show? |
-| Part result (choice), hint | If more than one fits, choose the one that names a problem. |
+| Part result (choice), hint | If more than one fits, choose the one that names an open problem. |
 | Part result (choice), where it is read | What the bias checks showed |
 | Part result (choice), choice `none` | No bias that concerns us |
 | Part result (choice), choice `none`, a document prints | For the types of bias it checked, the team saw none that concerns it. |
@@ -706,8 +716,8 @@
 | Part result (choice), choice `fixed` | Bias that we have dealt with |
 | Part result (choice), choice `fixed`, a document prints | The team found bias in the data and says it has dealt with all the bias it found. |
 | Part result (choice), choice `fixed`, means | fixed |
-| Part result (choice), choice `concern` | At least one bias that is still open |
-| Part result (choice), choice `concern`, a document prints | The team found at least one bias in the data that is still open. |
+| Part result (choice), choice `concern` | At least one open bias that concerns us |
+| Part result (choice), choice `concern`, a document prints | The team found at least one bias in the data that is still open and concerns it. |
 | Part result (choice), choice `concern`, means | concern |
 | Part result (choice), choice `too_little` | Too little information to say |
 | Part result (choice), choice `too_little`, a document prints | The team had too little information to say whether the data carries a bias. |
@@ -730,14 +740,15 @@
 | Part groups (text), hint | The number is the records of the group. The figure is the result of one bias check; name the type of bias with it. For a group you could not measure, add a row with no figure. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
 | Part groups (text), where it is read | Groups compared |
 | Part basis (choice), on the form | What does this answer rest on? |
+| Part basis (choice), hint | If more than one is true, choose the one lowest in the list. |
 | Part basis (choice), where it is read | What this answer rests on |
 | Part basis (choice), choice `statement` | Our own statement |
 | Part basis (choice), choice `statement`, a document prints | The team's own statement. |
 | Part basis (choice), choice `record` | A record someone else can check |
 | Part basis (choice), choice `record`, help | Add it, or a link to it, under Evidence below. |
-| Part basis (choice), choice `record`, a document prints | A record that someone else can check. |
+| Part basis (choice), choice `record`, a document prints | The team says there is a record that someone else can check. |
 | Part basis (choice), choice `independent` | A check by someone who did not do the work |
-| Part basis (choice), choice `independent`, a document prints | A check by someone who did not do the work. |
+| Part basis (choice), choice `independent`, a document prints | The team says that someone who did not do the work checked it. |
 | Evidence example 1 | the bias assessment notes |
 | Evidence example 2 | the summary file from the data bias notebook (C-04) |
 | Evidence example 3 | a data-quality report with a section on bias |
@@ -765,7 +776,7 @@
 | Open item, not known yet | Not fully known yet: who the data leaves out because of how it was collected. |
 | Open item, a check found a problem | A check found that the way the data was collected leaves some people out. |
 | Part result (choice), on the form | What did the check of who is left out show? |
-| Part result (choice), hint | If more than one fits, choose the one that names a problem. |
+| Part result (choice), hint | If more than one fits, choose the one that names an open problem. |
 | Part result (choice), where it is read | What the check of who is left out showed |
 | Part result (choice), choice `none` | No one left out in a way that concerns us |
 | Part result (choice), choice `none`, a document prints | Among the groups it checked, the team saw none left out of the data in a way that concerns it. |
@@ -797,14 +808,15 @@
 | Part groups (text), hint | The figure can be the share of the group that the data reached, or "none reached". For a group you could not measure, add a row with no figure. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
 | Part groups (text), where it is read | Groups checked for people left out |
 | Part basis (choice), on the form | What does this answer rest on? |
+| Part basis (choice), hint | If more than one is true, choose the one lowest in the list. |
 | Part basis (choice), where it is read | What this answer rests on |
 | Part basis (choice), choice `statement` | Our own statement |
 | Part basis (choice), choice `statement`, a document prints | The team's own statement. |
 | Part basis (choice), choice `record` | A record someone else can check |
 | Part basis (choice), choice `record`, help | Add it, or a link to it, under Evidence below. |
-| Part basis (choice), choice `record`, a document prints | A record that someone else can check. |
+| Part basis (choice), choice `record`, a document prints | The team says there is a record that someone else can check. |
 | Part basis (choice), choice `independent` | A check by someone who did not do the work |
-| Part basis (choice), choice `independent`, a document prints | A check by someone who did not do the work. |
+| Part basis (choice), choice `independent`, a document prints | The team says that someone who did not do the work checked it. |
 | Evidence example 1 | the sampling section of the protocol |
 | Evidence example 2 | a summary of who is in the data and who was eligible, small counts grouped or left out |
 | Evidence example 3 | a note on corrections made |
@@ -821,18 +833,18 @@
 | Answer label, partly | Partly, more to do on past decisions |
 | Answer label, not_yet | Not yet checked |
 | Answer label, not_applicable | No check of past decisions applies |
-| Answer prompt, done | Say which past decisions you examined, any unfair pattern you found and what you changed. This prints in the data card. |
-| Answer prompt, partly | Say which past decisions you have examined so far, any unfair pattern you found and what is still to do. This prints in the data card. |
+| Answer prompt, done | Say which past decisions you examined, any pattern between groups and what you changed. This prints in the data card. |
+| Answer prompt, partly | Say which past decisions you have examined so far, any pattern between groups and what is still to do. This prints in the data card. |
 | Answer prompt, not_yet | Say which past decisions in your data you will examine, and when. This prints in the data card. |
 | Answer prompt, not_applicable | Explain why your data records no past decisions about people. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Kind (not on a page) | examination |
 | Source (not on a page) | Suresh and Guttag (2021), A Framework for Understanding Sources of Harm throughout the Machine Learning Life Cycle, arXiv:1901.10002, section 3.1 and its example of word embeddings; NIST SP 1270 (2022), Towards a Standard for Identifying and Managing Bias in Artificial Intelligence, on systemic bias in datasets. |
 | An open item can wait | until testing begins |
-| Open item, not known yet | Not fully known yet: whether past decisions in the data were unfair to some groups. |
+| Open item, not known yet | Not fully known yet: whether past decisions may be unfair to some groups. |
 | Open item, a check found a problem | A check found past decisions in the data that may be unfair to some group. |
 | Part result (choice), on the form | What did the check of past decisions show? |
-| Part result (choice), hint | If more than one fits, choose the one that names a problem. |
+| Part result (choice), hint | If more than one fits, choose the one that names an open problem. |
 | Part result (choice), where it is read | What the check of past decisions showed |
 | Part result (choice), choice `none` | No pattern that concerns us |
 | Part result (choice), choice `none`, a document prints | In the past decisions it examined, the team saw no pattern that concerns it. |
@@ -844,7 +856,7 @@
 | Part result (choice), choice `concern`, a document prints | The team found a pattern in past decisions that may be unfair to at least one group. |
 | Part result (choice), choice `concern`, means | concern |
 | Part result (choice), choice `too_little` | Too little information to say |
-| Part result (choice), choice `too_little`, a document prints | The team had too little information to say whether past decisions were unfair. |
+| Part result (choice), choice `too_little`, a document prints | The team had too little information to say whether past decisions may have been unfair. |
 | Part result (choice), choice `too_little`, means | too_little |
 | Part missing (text, shown after a result that means too_little), on the form | What was missing for a firm answer? |
 | Part missing (text, shown after a result that means too_little), hint | For example, the records show who was treated but not who needed treatment. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
@@ -864,14 +876,15 @@
 | Part groups (text), hint | The number is the past decisions about the group. The figure can be the share with one outcome, such as being referred. For a group you could not measure, add a row with no figure. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
 | Part groups (text), where it is read | Groups compared |
 | Part basis (choice), on the form | What does this answer rest on? |
+| Part basis (choice), hint | If more than one is true, choose the one lowest in the list. |
 | Part basis (choice), where it is read | What this answer rests on |
 | Part basis (choice), choice `statement` | Our own statement |
 | Part basis (choice), choice `statement`, a document prints | The team's own statement. |
 | Part basis (choice), choice `record` | A record someone else can check |
 | Part basis (choice), choice `record`, help | Add it, or a link to it, under Evidence below. |
-| Part basis (choice), choice `record`, a document prints | A record that someone else can check. |
+| Part basis (choice), choice `record`, a document prints | The team says there is a record that someone else can check. |
 | Part basis (choice), choice `independent` | A check by someone who did not do the work |
-| Part basis (choice), choice `independent`, a document prints | A check by someone who did not do the work. |
+| Part basis (choice), choice `independent`, a document prints | The team says that someone who did not do the work checked it. |
 | Evidence example 1 | a summary of past decisions by group, small counts grouped or left out |
 | Evidence example 2 | notes from a review with domain experts, with people's names taken out |
 | Evidence example 3 | the decision note on changes made |
@@ -899,9 +912,9 @@
 | Open item, not known yet | Not fully known yet: whether the data is recent enough for the time of use. |
 | Open item, a check found a problem | A check found that the data does not fully fit the time of use. |
 | Part result (choice), on the form | What did the check of the data's age show? |
-| Part result (choice), hint | If more than one fits, choose the one that names a problem. |
+| Part result (choice), hint | If more than one fits, choose the one that names an open problem. |
 | Part result (choice), where it is read | What the check of the data's age showed |
-| Part result (choice), choice `none` | No change since then that concerns us |
+| Part result (choice), choice `none` | Nothing that makes the data too old for us |
 | Part result (choice), choice `none`, a document prints | Among the changes it checked for, the team saw none that concerns it. |
 | Part result (choice), choice `none`, means | none |
 | Part result (choice), choice `fixed` | A change that we have dealt with |
@@ -928,15 +941,16 @@
 | Part before (choice), choice `not_decided` | We had not decided |
 | Part before (choice), choice `not_decided`, a document prints | It had not decided this when it saw the results. |
 | Part basis (choice), on the form | What does this answer rest on? |
+| Part basis (choice), hint | If more than one is true, choose the one lowest in the list. |
 | Part basis (choice), where it is read | What this answer rests on |
 | Part basis (choice), choice `statement` | Our own statement |
 | Part basis (choice), choice `statement`, a document prints | The team's own statement. |
 | Part basis (choice), choice `record` | A record someone else can check |
 | Part basis (choice), choice `record`, help | Add it, or a link to it, under Evidence below. |
-| Part basis (choice), choice `record`, a document prints | A record that someone else can check. |
+| Part basis (choice), choice `record`, a document prints | The team says there is a record that someone else can check. |
 | Part basis (choice), choice `independent` | A check by someone who did not do the work |
-| Part basis (choice), choice `independent`, a document prints | A check by someone who did not do the work. |
-| Not asked, groups: a document prints | This document does not list each period that was compared. |
+| Part basis (choice), choice `independent`, a document prints | The team says that someone who did not do the work checked it. |
+| Not asked, groups: a document prints | The questions used here did not ask for a list of the periods compared. |
 | Evidence example 1 | the data description with dates |
 | Evidence example 2 | a note on changes since collection |
 | Evidence example 3 | a comparison of older and recent data, small counts grouped or left out |
@@ -964,17 +978,18 @@
 | An open item can wait | until data collection has started or development begins |
 | Open item, a rule stands behind it and it is not settled | Not settled yet: how the data is used, stored, shared, kept and deleted. |
 | Part in_place (text), on the form | What rules are in place for the data, and which role runs them? |
-| Part in_place (text), hint | Name the rules on who can use the data, how it is shared, how long it is kept and how it is deleted. For storage, give the country or the type of storage, never an address or a link. Name a general job function (for example, "a designated triage nurse" or "the clinical lead on duty"), not a person's name. If only one person at a single named site holds that role, leave out the site name or broaden the role so it does not point to one individual. |
+| Part in_place (text), hint | Name the rules on use, sharing, keeping and deleting, and who decides. Say which has no rule yet. For storage, give the country or the type of storage, never an address or a link. Name a general job function (for example, "a designated triage nurse" or "the clinical lead on duty"), not a person's name. If only one person at a single named site holds that role, leave out the site name or broaden the role so it does not point to one individual. |
 | Part in_place (text), where it is read | Rules in place for the data |
 | Part basis (choice), on the form | What does this answer rest on? |
+| Part basis (choice), hint | If more than one is true, choose the one lowest in the list. |
 | Part basis (choice), where it is read | What this answer rests on |
 | Part basis (choice), choice `statement` | Our own statement |
 | Part basis (choice), choice `statement`, a document prints | The team's own statement. |
 | Part basis (choice), choice `record` | A record someone else can check |
 | Part basis (choice), choice `record`, help | Add it, or a link to it, under Evidence below. |
-| Part basis (choice), choice `record`, a document prints | A record that someone else can check. |
+| Part basis (choice), choice `record`, a document prints | The team says there is a record that someone else can check. |
 | Part basis (choice), choice `independent` | A check by someone who did not do the work |
-| Part basis (choice), choice `independent`, a document prints | A check by someone who did not do the work. |
+| Part basis (choice), choice `independent`, a document prints | The team says that someone who did not do the work checked it. |
 | Controls not suggested | C-25 Feedback & Redress Mechanisms |
 | Evidence example 1 | the data management plan |
 | Evidence example 2 | a data-sharing or data-access agreement |
@@ -1003,7 +1018,7 @@
 | Open item, not known yet | Not fully known yet: whether the data has enough examples of rare cases. |
 | Open item, a check found a problem | A count found too few examples of at least one rare case. |
 | Part result (choice), on the form | What did the count of rare cases show? |
-| Part result (choice), hint | If more than one fits, choose the one that names a problem. |
+| Part result (choice), hint | If more than one fits, choose the one that names an open problem. |
 | Part result (choice), where it is read | What the count of rare cases showed |
 | Part result (choice), choice `none` | No shortage of examples that concerns us |
 | Part result (choice), choice `none`, a document prints | Among the rare cases it counted, the team saw no shortage of examples that concerns it. |
@@ -1035,14 +1050,15 @@
 | Part groups (text), hint | Give each rare case a row under "Group". The number is its examples in the data, and the figure can be its share of the data. For a case you could not count, add a row with no figure. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
 | Part groups (text), where it is read | Rare cases counted |
 | Part basis (choice), on the form | What does this answer rest on? |
+| Part basis (choice), hint | If more than one is true, choose the one lowest in the list. |
 | Part basis (choice), where it is read | What this answer rests on |
 | Part basis (choice), choice `statement` | Our own statement |
 | Part basis (choice), choice `statement`, a document prints | The team's own statement. |
 | Part basis (choice), choice `record` | A record someone else can check |
 | Part basis (choice), choice `record`, help | Add it, or a link to it, under Evidence below. |
-| Part basis (choice), choice `record`, a document prints | A record that someone else can check. |
+| Part basis (choice), choice `record`, a document prints | The team says there is a record that someone else can check. |
 | Part basis (choice), choice `independent` | A check by someone who did not do the work |
-| Part basis (choice), choice `independent`, a document prints | A check by someone who did not do the work. |
+| Part basis (choice), choice `independent`, a document prints | The team says that someone who did not do the work checked it. |
 | Evidence example 1 | a summary file with the counts of rare cases ("fewer than 10" for smaller counts) |
 | Evidence example 2 | the summary file from a data profiling notebook |
 | Evidence example 3 | a note on the cases stated as limits |
@@ -1070,7 +1086,7 @@
 | Open item, not known yet | Not fully known yet: whether domain experts find the data correct and relevant. |
 | Open item, a check found a problem | Domain experts found a problem in the data that matters for its use. |
 | Part result (choice), on the form | What did the expert review show? |
-| Part result (choice), hint | If more than one fits, choose the one that names a problem. |
+| Part result (choice), hint | If more than one fits, choose the one that names an open problem. |
 | Part result (choice), where it is read | What the expert review showed |
 | Part result (choice), choice `none` | No problem that matters for our use |
 | Part result (choice), choice `none`, a document prints | The team says the experts found no problem that matters for its use of the data. |
@@ -1091,17 +1107,18 @@
 | Part groups (text), hint | The number is the records they read. The figure can be the share in which they found a problem. For a group you could not measure, add a row with no figure. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
 | Part groups (text), where it is read | Sites, languages or groups reviewed |
 | Part basis (choice), on the form | What does this answer rest on? |
+| Part basis (choice), hint | If more than one is true, choose the one lowest in the list. |
 | Part basis (choice), where it is read | What this answer rests on |
 | Part basis (choice), choice `statement` | Our own statement |
 | Part basis (choice), choice `statement`, a document prints | The team's own statement. |
 | Part basis (choice), choice `record` | A record someone else can check |
 | Part basis (choice), choice `record`, help | Add it, or a link to it, under Evidence below. |
-| Part basis (choice), choice `record`, a document prints | A record that someone else can check. |
+| Part basis (choice), choice `record`, a document prints | The team says there is a record that someone else can check. |
 | Part basis (choice), choice `independent` | A check by someone who did not do the work |
-| Part basis (choice), choice `independent`, a document prints | A check by someone who did not do the work. |
+| Part basis (choice), choice `independent`, a document prints | The team says that someone who did not do the work checked it. |
 | Not asked, threshold: a document prints | The questions used here did not ask what would have concerned the team. |
 | Evidence example 1 | notes from the expert review, with people's names taken out |
 | Evidence example 2 | a list of corrections made after the review |
 | Evidence example 3 | terms of reference for the reviewers, saying what data they may see |
 
-Batch `pre-processing` sha256: `1c2a305999711f05e3a87f6834a181b5a03317008074896f4613b44e91f6fd68`
+Batch `pre-processing` sha256: `bf3b47e3416adb20f934df7eb50eeb6e3e0daa6b7499cfc7862daf587e1ba7ef`

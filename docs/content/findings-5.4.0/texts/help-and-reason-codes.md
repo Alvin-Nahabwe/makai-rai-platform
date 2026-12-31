@@ -19,11 +19,11 @@
 | `na_other` | not_applicable | Other | None of the above. | Say why the practice does not apply. |
 | `ny_planned_later` | not_yet | Planned for a later point in the project | The practice belongs to a later step, for example monitoring before deployment. | Say when it is planned. |
 | `ny_awaiting_ethics` | not_yet | Waiting for an ethics or regulatory decision | A committee or regulator must decide first. | Say which body, and when you applied. |
-| `ny_awaiting_data_access` | not_yet | Waiting for data or data-access approval | The data, or permission to use it, has not arrived. | Say whose approval or data you are waiting for. |
+| `ny_awaiting_data_access` | not_yet | Waiting for data or data-access approval | The data, or permission to use it, has not arrived. | Say which organisation or office you are waiting for, and for what. |
 | `ny_awaiting_partner` | not_yet | Waiting for a partner or another team | Someone outside the team must act first. | Say who has to act first, by role. |
 | `ny_needs_resources` | not_yet | Needs money, computing or staff time the project does not have | The team knows how but cannot pay for it or staff it now. | Say what is missing. |
 | `ny_needs_skills` | not_yet | Needs skills or guidance the team does not have yet | The team does not yet know how. Where there are suggestions, templates or notebooks, they are aimed at this case. | Say what the team needs to learn. |
 | `ny_first_considered` | not_yet | Not considered before this record | The question raised something the team had not thought about. | You can say the question was new to your team, then say what you will do next. |
 | `ny_other` | not_yet | Other | None of the above. | Say why the practice is not yet in place. |
 
-Batch `help-and-reason-codes` sha256: `e35f56dad445ff49e9ee1181f3c520b9ce10686ab5f3437029e76c39c7def355`
+Batch `help-and-reason-codes` sha256: `ec52348cd39919bd88e0264c94ca5881cebc764939d147f3db6af0b7c2488063`

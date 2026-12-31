@@ -18,8 +18,8 @@
       "section": "Motivation",
       "sources": [
         {"kind": "typed"},
-        {"kind": "project", "field": "institution"},
-        {"kind": "project", "field": "department"}
+        {"kind": "project", "field": "institution", "label": "The project's institution"},
+        {"kind": "project", "field": "department", "label": "The project's department"}
       ],
       "typedAddition": false
     },
@@ -34,12 +34,12 @@
     },
     {
       "fieldId": "DC-04",
-      "label": "What do the instances represent?",
+      "label": "What does one record in the dataset stand for?",
       "section": "Composition",
       "sources": [
-        {"kind": "project", "field": "datasetDescription"}
+        {"kind": "typed"}
       ],
-      "typedAddition": true
+      "typedAddition": false
     },
     {
       "fieldId": "DC-05",
@@ -47,7 +47,7 @@
       "section": "Composition",
       "sources": [
         {"kind": "typed"},
-        {"kind": "project", "field": "datasetSize"}
+        {"kind": "project", "field": "datasetSize", "label": "Size on the project form"}
       ],
       "typedAddition": false
     },
@@ -62,7 +62,7 @@
     },
     {
       "fieldId": "DC-07",
-      "label": "Is this a sample or complete collection? How was the sample chosen?",
+      "label": "Who could be left out of the data, and how was the sample chosen?",
       "section": "Composition",
       "sources": [
         {"kind": "record", "questionId": "Q-PP-18", "parts": ["status", "reason"]}
@@ -101,6 +101,7 @@
       "label": "How was the data collected?",
       "section": "Collection process",
       "sources": [
+        {"kind": "typed"},
         {"kind": "record", "questionId": "Q-PP-08", "parts": ["reason", "evidence"]}
       ],
       "typedAddition": false
@@ -158,7 +159,7 @@
       "section": "Collection process",
       "sources": [
         {"kind": "record", "questionId": "Q-PP-GATE-SENSITIVE", "parts": ["scope"]},
-        {"kind": "project", "field": "processesPersonalData"},
+        {"kind": "project", "field": "processesPersonalData", "label": "Does the system use personal data?"},
         {"kind": "record", "questionId": "Q-PP-14", "parts": ["status", "reason"]}
       ],
       "typedAddition": false
@@ -168,9 +169,7 @@
       "label": "What preprocessing or cleaning was applied?",
       "section": "Preprocessing and labelling",
       "sources": [
-        {"kind": "typed"},
-        {"kind": "record", "questionId": "Q-PP-14", "parts": ["status", "reason"]},
-        {"kind": "record", "questionId": "Q-PP-16", "parts": ["options"]}
+        {"kind": "typed"}
       ],
       "typedAddition": false
     },
@@ -188,18 +187,17 @@
       "label": "How were labels assigned? By whom?",
       "section": "Preprocessing and labelling",
       "sources": [
-        {"kind": "record", "questionId": "Q-PP-12", "parts": ["reason"]}
+        {"kind": "typed"}
       ],
       "typedAddition": false
     },
     {
       "fieldId": "DC-20",
-      "label": "What quality checks were applied to labels? Which bias types does the team report assessing?",
+      "label": "What quality checks were applied to labels?",
       "section": "Preprocessing and labelling",
       "sources": [
-        {"kind": "record", "questionId": "Q-PP-12", "parts": ["status", "evidence"]},
-        {"kind": "record", "questionId": "Q-PP-23", "parts": ["status", "reason", "evidence"]},
-        {"kind": "record_option", "questionId": "Q-PP-17", "option": "Labeling bias", "status": true}
+        {"kind": "record", "questionId": "Q-PP-12", "parts": ["status", "reason", "evidence"]},
+        {"kind": "record", "questionId": "Q-PP-23", "parts": ["status", "reason", "evidence"]}
       ],
       "typedAddition": false
     },
@@ -229,7 +227,7 @@
         {"kind": "record", "questionId": "Q-PP-09", "parts": ["status", "reason"]},
         {"kind": "record", "questionId": "Q-PP-19", "parts": ["status", "reason"]},
         {"kind": "record", "questionId": "Q-PP-22", "parts": ["status", "reason"]},
-        {"kind": "record", "questionId": "Q-PP-17", "parts": ["options"]}
+        {"kind": "record", "questionId": "Q-PP-17", "parts": ["status", "reason", "options", "evidence"]}
       ],
       "typedAddition": true
     },
@@ -283,10 +281,10 @@
       "label": "Retention policy and versioning",
       "section": "Distribution and maintenance",
       "sources": [
-        {"kind": "record", "questionId": "Q-PP-21", "parts": ["reason"]},
-        {"kind": "record_option", "questionId": "Q-PP-16", "option": "Data lineage/provenance tracking", "status": true}
+        {"kind": "typed"},
+        {"kind": "record", "questionId": "Q-PP-21", "parts": ["reason"]}
       ],
-      "typedAddition": true
+      "typedAddition": false
     },
     {
       "fieldId": "DC-30",
@@ -299,7 +297,7 @@
     },
     {
       "fieldId": "DC-36",
-      "label": "What is open about this dataset, and what the team decided",
+      "label": "What is open in the pre-processing stage, and what the team decided",
       "section": "What is open, and what the team decided",
       "sources": [
         {"kind": "stage", "stage": "pre-processing", "show": "card"}
@@ -316,6 +314,15 @@
       "typedAddition": false
     },
     {
+      "fieldId": "DC-38",
+      "label": "Mitigations marked done on findings of the pre-processing stage",
+      "section": "What is open, and what the team decided",
+      "sources": [
+        {"kind": "mitigations", "stage": "pre-processing", "filter": "done"}
+      ],
+      "typedAddition": false
+    },
+    {
       "fieldId": "DC-31",
       "label": "Does the team keep its own datasheet? Where?",
       "section": "Stage record and seal",
@@ -326,7 +333,7 @@
     },
     {
       "fieldId": "DC-32",
-      "label": "Answers above were given by",
+      "label": "Named by the team as deciding the answers above",
       "section": "Stage record and seal",
       "sources": [
         {"kind": "meta", "item": "deciders"}

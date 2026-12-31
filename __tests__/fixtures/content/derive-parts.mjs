@@ -146,7 +146,7 @@ const PLAN = [
   ['What the team decided', 'MP-16', 'Checks that the team decided not to make', 'not_examining'],
   ['What the team decided', 'MP-13', 'What cannot be found out any more', 'limits'],
   ['What the team decided', 'MP-15', 'To confirm', 'to_confirm'],
-  ['Not due yet, closed or not applicable', 'MP-11', 'Not due yet', 'later'],
+  ['Not due yet, closed or not applicable', 'MP-11', 'Answered, but not due yet', 'later'],
   ['Not due yet, closed or not applicable', 'MP-05', 'Closed findings', 'closed'],
   ['Not due yet, closed or not applicable', 'MP-07', 'Other questions of this stage with no answer', 'unanswered'],
   ['Not due yet, closed or not applicable', 'MP-08', 'Questions recorded as not applicable, and why', 'not_applicable'],
@@ -162,7 +162,7 @@ function cardByType(type, map) {
   const show = (what) => ({ kind: 'stage', stage: own, show: what });
   const field = (id) => map.fields.find((f) => f.fieldId === id);
   const added = type === 'data_card'
-    ? [['DC-36', 'What is open about this dataset, and what the team decided', 'card'], ['DC-37', 'Risks accepted on findings of the pre-processing stage', 'accepted']]
+    ? [['DC-36', 'What is open in the pre-processing stage, and what the team decided', 'card'], ['DC-37', 'Risks accepted on findings of the pre-processing stage', 'accepted']]
     : [['MC-34', 'What is open about how this model was built and tested, and what the team decided', 'card']];
   if (type === 'data_card') field('DC-23').sources = field('DC-23').sources.filter((s) => s.kind !== 'findings');
   else {
