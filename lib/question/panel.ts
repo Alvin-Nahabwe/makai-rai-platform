@@ -68,6 +68,8 @@ export interface QuestionPanelData {
   notApplicablePrints?: NotApplicablePrints;
   /** Under content whose findings have types, for a person who may answer: what each answer would do, and what the form has to ask. */
   items?: QuestionItems;
+  /** A problem that a check found is on the list for this question, whatever its present answer says. */
+  problem?: true;
 }
 
 /**
@@ -205,7 +207,7 @@ export async function loadQuestionPanel(
     // What a "No" would do is asked of the same rule that decides it once it is saved.
     ...(isGate && { scopeWords: { ...SCOPE_COPY.saving, ...(scopeThatCounts(running, 'no', formSays) === null && { no: SCOPE_COPY.savingNoAgainstForm }) } }),
     ...(runningQuestion.type === 'gate' ? {} : { notApplicablePrints: notApplicablePrints(loadFieldMap('data_card'), loadFieldMap('model_card'), p.questionId) }),
-    ...(about !== null && about.form !== null && { items: about.form }),
+    ...(about !== null && about.form !== null && { items: about.form }), ...(about?.problem === true && { problem: true as const }),
   };
 }
 

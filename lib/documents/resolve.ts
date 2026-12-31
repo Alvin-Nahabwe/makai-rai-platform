@@ -1441,6 +1441,9 @@ function stageTools(s: SnapshotStage, view: StageView, snap: DocumentSnapshot, m
   const layout = layoutOf(s, snap);
   const c = controlsContent(snap);
   const controls = c === null ? null : controlsIn(c, s, snap);
+  /** A problem that no control is for: it says nothing of controls, now or once they may be suggested. */
+  const bareProblem = ({ finding }: SealedFinding, by: Pick<ReturnType<typeof controlsIn>, 'coverageOf'>): boolean =>
+    view.findings.some((f) => f.id === finding.id && f.type === 'concern') && by.coverageOf(finding) !== 'covered';
   const areas = [...(layout?.areas.keys() ?? [])];
   const fieldOf = (show: StageShow): string | null => map.fields.find((e) => e.sources.some((x) => x.kind === 'stage' && x.show === show && x.stage === stage))?.fieldId ?? null;
   return {
@@ -1455,14 +1458,16 @@ function stageTools(s: SnapshotStage, view: StageView, snap: DocumentSnapshot, m
     limitField: fieldOf('limits'), answerField: (questionId) => answerField(map, questionId), otherStages: otherStagesOf(snap, map, s.stage), madeOn: snap.provenance.kind === 'sealed' ? snap.today : null, fieldOf,
     title: ({ finding }) => findingTitle(finding, s, snap), titleSources: ({ finding }) => titleSourceOf(finding),
     olderBody: (sf) => { const sources: RowRef[] = []; return { lines: findingBody(sf, s, layout, snap, { raisedOn: true, allLines: true }, sources), sources }; },
-    controls: ({ finding }) => {
+    controls: (sf) => {
+      const { finding } = sf;
       if (controls === null) return null;
       // A problem that no control is for has no line on controls: the heading over all of them says so once.
-      if (view.findings.some((f) => f.id === finding.id && f.type === 'concern') && controls.coverageOf(finding) !== 'covered') return null;
+      if (bareProblem(sf, controls)) return null;
       if (finding.source === 'area' || finding.source === 'item' ? controls.coverageOf(finding) === 'no_open_line' : finding.riskArea === null && finding.questionId === null) return null;
       return controls.controlsOf(finding)[1];
     },
-    controlsLater: controls === null ? CONTROLS_AFTER_APPROVAL : null,
+    // Only a draft has none yet, and it reads the running content.
+    controlsLater: (sf) => (controls !== null || bareProblem(sf, controlsIn(running(snap), s, snap)) ? null : CONTROLS_AFTER_APPROVAL),
     mitigations: ({ finding, mitigations }) => mitigations.filter((m) => !isClosingRecord(m, snap)).map((m, i) => {
       const [status, late] = [word(MITIGATION_STATUS_WORD, m.status, 'mitigation status'), lateness(m, finding.state, s, snap)];
       const [text, rests]: [RowRef[], RowRef[]] = [[], []];

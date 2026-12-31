@@ -6,12 +6,15 @@ import { FindingPageView } from '@/components/findings/FindingPageView';
 import { StageEnd } from '@/components/question/StageEnd';
 import { runningContent } from '@/lib/content/loader';
 import { signOffPayload } from '@/lib/content/signoffs';
-import { previewDocument, readDraftRecord } from '@/lib/data/documents';
+import { draftSnapshot, previewDocument, readDraftRecord } from '@/lib/data/documents';
 import { addMitigation } from '@/lib/data/findings';
+import { loadFieldMap } from '@/lib/documents/fieldMaps';
 import { requestDigest } from '@/lib/data/idempotency';
 import { withOrg } from '@/lib/data/tenant';
 import { summaryPage } from '@/lib/documents/render/summaryPage';
-import { buildWorkingReportSummary } from '@/lib/documents/workingReport';
+import { resolveFields } from '@/lib/documents/resolve';
+import { CONTROLS_AFTER_APPROVAL } from '@/lib/documents/copy';
+import { buildWorkingReportSummary, couldSuggest } from '@/lib/documents/workingReport';
 import { loadFindingPage } from '@/lib/findings/pageData';
 import { loadStageEnd } from '@/lib/question/stageEnd';
 import { useFixtureContent as publishFixtureContent } from '../helpers/content';
@@ -21,6 +24,11 @@ import { addProject, addStageReview, buildOrg, ctxFor, type OrgFixture } from '.
 import { sealFixture } from '../helpers/sealFixture';
 
 vi.mock('next/navigation', async (original) => ({ ...(await original<typeof import('next/navigation')>()), useRouter: () => ({ refresh() {} }), usePathname: () => '/x' }));
+const switched = vi.hoisted(() => ({ off: false }));
+vi.mock('@/lib/content/suggestions', async (original) => {
+  const real = await original<typeof import('@/lib/content/suggestions')>();
+  return { ...real, controlSuggestionsOn: (c: Parameters<typeof real.controlSuggestionsOn>[0]) => !switched.off && real.controlSuggestionsOn(c) };
+});
 const { loadQuestionPanel } = await import('@/lib/question/panel');
 const { loadStagePage } = await import('@/lib/question/stagePage');
 const { QuestionPanelRegions } = await import('@/app/(authenticated)/orgs/[slug]/projects/[id]/stages/[stage]/questions/[questionId]/page');
@@ -79,6 +87,16 @@ describe('a control that its question names for a problem that the check finds (
     expect((await mitigate('C-15')).value.followsControl).toBe('C-15');
   });
 
+  it('stays on the page of the question while the problem is open, whatever is answered later, and goes with it', async () => {
+    await answer(fx, p, Q, { status: 'done', result: 'concern' });
+    for (const next of [{ status: 'not_yet' }, { status: 'done', result: 'too_little' }, { status: 'partly' }] as const) {
+      await answer(fx, p, Q, next);
+      expect(await onQuestionPage(), JSON.stringify(next)).toContain('C-15');
+    }
+    await answer(fx, p, Q, { status: 'done', result: 'none' });
+    expect(await onQuestionPage()).not.toContain('C-15');
+  });
+
   it('stands with its problem in the plan, on page 1 of the working report and at the end of the stage, and a problem without one says nothing of controls', async () => {
     await answer(fx, p, Q, { status: 'done', result: 'concern' });
     await answer(fx, p, 'Q-IP-14', { status: 'done', result: 'concern' });
@@ -95,6 +113,22 @@ describe('a control that its question names for a problem that the check finds (
     const { page: at, ...end } = (await loadStageEnd(ctxFor(fx, 'owner'), fx.members.owner.userId, p, stage))!;
     const list = [...renderToStaticMarkup(<StageEnd {...end} orgSlug={fx.org.slug} projectId={p} projectName="P" stage={stage} rows={at.rows} marks={at.marks} sealStep={{ kind: 'hidden' }} />).matchAll(/data-control="true">([^<]+)</g)].map((m) => m[1]);
     expect(list.filter((x) => x.endsWith('(C-15)'))).toHaveLength(1);
+  });
+
+  it('is announced while controls are not shown yet, and a problem without one announces nothing', async () => {
+    const later = async () => {
+      const record = await withOrg(ctxFor(fx, 'owner'), (tx) => readDraftRecord(tx, p, owner()), { isolationLevel: 'RepeatableRead' });
+      const map = loadFieldMap('mitigation_plan');
+      const plan = resolveFields(map, draftSnapshot(record, 'mitigation_plan', stage), {}).fields.map((f) => f.text ?? '').join('\n');
+      return [couldSuggest(buildWorkingReportSummary(record, runningContent()).nextSteps), plan.includes(CONTROLS_AFTER_APPROVAL)];
+    };
+    switched.off = true;
+    try {
+      await answer(fx, p, 'Q-IP-14', { status: 'done', result: 'concern' });
+      expect(await later()).toEqual([false, false]);
+      await answer(fx, p, Q, { status: 'done', result: 'concern' });
+      expect(await later()).toEqual([true, true]);
+    } finally { switched.off = false; }
   });
 
   it('is signed with the rest of the mapping', () => {

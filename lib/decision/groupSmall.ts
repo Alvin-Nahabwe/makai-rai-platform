@@ -18,12 +18,15 @@ const ALONE = /(?:[,;:([] ?|(?<!(?<!\d)\d) [-–—] )([1-9])(?: (?:cases?|peopl
 const UNIT = String.raw`(?!\d| ?(?:mg|mcg|g|kg|ml|l|cm|mm|m|km|years?|months?|weeks?|days?|hours?)\b)`;
 /** A result behind a mark: a percentage, or a number with a decimal point or comma. "1,200", "2024,2025" and "18.5 - 25.5" are none. */
 const RESULT = new RegExp(String.raw`(?:[,;:([] ?| [-–—] )\d+(?:[.,]\d+)? ?%|(?:[,;:([] ?|(?<!\d\.\d{1,9}) [-–—] )\d+(?:\.|(?<!\d{4}),(?!\d{3}(?!\d)))\d+${UNIT}`, 'i');
+const PERCENT = String.raw`(?:%|per ?cent\b)`;
 /** The first figure anywhere, a percentage or a decimal number. */
-const FIGURE = new RegExp(String.raw`(?<![\p{L}\d.,])\d+(?:[.,]\d+)? ?%|(?<![\p{L}\d.,])\d+[.,]\d+${UNIT}`, 'iu');
+const FIGURE = new RegExp(String.raw`(?<![\p{L}\d.,])\d+(?:[.,]\d+)? ?${PERCENT}|(?<![\p{L}\d.,])\d*[.,]\d+${UNIT}`, 'iu');
+/** A result that a mark parts from the name, whatever words stand before it ("Women, over 75% correct"), and a range that can only be one ("75-80%", "0.75-0.87"). */
+const RESULT_IN_WORDS = new RegExp(String.raw`[,;:(][^,;:()\d]*(?:\d+(?:[.,]\d+)? ?${PERCENT}|0?[.,]\d)|(?<![\d.,])(?:\d+(?:[.,]\d+)?(?: ?${PERCENT} ?(?:to|[–—-]) ?| to |[–—-])\d+(?:[.,]\d+)? ?${PERCENT}|0?[.,]\d+ ?(?:to|[–—-]) ?0?[.,]\d)`, 'i');
 const tidy = (s: string): string => s.replace(/\s+/g, ' ').trim();
 
 /** A figure that no mark parts from the name. "18.5 - 25.5", "18.5 to 25" and "over 18.5" are bounds, and part of it; "1,200" is a number of thousands. */
-const FIGURE_IN_NAME = new RegExp(String.raw`(?<!(?:over|under|above|below|than|least|most|to|[<>≤≥=–—-]) ?)(?![1-9]\d{0,2}(?:,\d{3})+(?!\d))(?:${FIGURE.source})(?! ?(?:to|[–—-]) ?\d)`, 'iu');
+const FIGURE_IN_NAME = new RegExp(String.raw`(?<!(?:over|under|above|below|than|least|most|to|[<>≤≥]|\d ?[–—-]) ?)(?![1-9]\d{0,2}(?:,\d{3})+(?!\d)|\d{4},\d{4})(?:${FIGURE.source})(?! ?(?:to|[–—-]) ?\d)`, 'iu');
 
 /** Whether the row holds a figure, in its box or in the name, that a document leaves out until the number of cases is typed. */
 export const withholdsFigure = (row: GroupRow): boolean =>
@@ -31,15 +34,15 @@ export const withholdsFigure = (row: GroupRow): boolean =>
 
 /**
  * The name of a group up to the first number of cases or figure in it. `cases` is what stands in the box for them: nothing, or a small
- * number, and then a number that stands alone counts only where it is the same, and a figure only behind a mark.
+ * number, and then a number that stands alone counts only where it is the same.
  */
 export function beforeNumbers(name: string, cases: string): string {
   const text = tidy(name);
   const typed = cases.trim();
   const said = [...text.matchAll(SAID)].find((m) => typed === '' || isSmallSaid(m))?.index;
   const alone = [...text.matchAll(new RegExp(ALONE, 'gi'))].find((m) => !/^\d$/.test(typed) || m[1] === typed)?.index;
-  const cuts = [said, alone, RESULT.exec(text)?.index, typed === '' ? FIGURE_IN_NAME.exec(text)?.index : undefined].filter((x) => x !== undefined);
+  const cuts = [said, alone, RESULT.exec(text)?.index, FIGURE_IN_NAME.exec(text)?.index, RESULT_IN_WORDS.exec(text)?.index].filter((x) => x !== undefined);
   if (cuts.length === 0) return text;
-  const kept = text.slice(0, Math.min(...cuts, FIGURE.exec(text)?.index ?? Infinity)).replace(/(?<![\s,;:([–—-])[\s,;:([–—-]+$/, '');
+  const kept = text.slice(0, Math.min(...cuts, FIGURE.exec(text)?.index ?? Infinity)).replace(/(?<![\s,;:=([–—-])[\s,;:=([–—-]+$/, '');
   return kept.lastIndexOf('(') > kept.lastIndexOf(')') ? `${kept})` : kept;
 }

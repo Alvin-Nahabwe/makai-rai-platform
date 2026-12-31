@@ -137,6 +137,16 @@ describe('the groups that a check compared (FR-DEC-01)', () => {
       ['Grade 3, 4', '7', 'Grade 3, 4'], ['BMI over 18.5', '4', 'BMI over 18.5'], ['Dose: 2.5 mg', '4', 'Dose: 2.5 mg'], ['Dose: 2.5 mg, 4', '4', 'Dose: 2.5 mg'], ['Kampala, 2024,2025', '4', 'Kampala, 2024,2025'], ['Women over 60 - 75%', '4', 'Women over 60'], ['Ages 5-9 - 0.75', '4', 'Ages 5-9'], ['Babies,4 children,100', '4', 'Babies'], ['BMI 18.5 - 25.5', '4', 'BMI 18.5 - 25.5'], ['Income over 1,200', '4', 'Income over 1,200'], ['Income, 1,200 and more', '4', 'Income, 1,200 and more'], ['Ages 5-9', '9', 'Ages 5-9'], ['Children, under 5', '5', 'Children, under 5'], ['Women, rural', '4', 'Women, rural'],
     ] as const) expect(beforeNumbers(group, cases), `${group} with ${cases}`).toBe(name);
   });
+  it('lose a result from their name in every common way of writing one, with an empty box and with a small number in it', () => {
+    const cut: Array<[string, string]> = [
+      ['Women 75%', 'Women'], ['Women F1 0.81', 'Women F1'], ['Women = 75%', 'Women'], ['Women, sensitivity = 0.81', 'Women'], ['Women AUC=0.9', 'Women AUC'],
+      ['Women–75%', 'Women'], ['Women, 75-80%', 'Women'], ['Women 75% to 80%', 'Women'], ['Women 0.75-0.87', 'Women'], ['Women, over 75% correct', 'Women'], ['Women, at least 80%', 'Women'],
+      ['Women, .81', 'Women'], ['Women 81 percent', 'Women'], ['Women, 81 per cent', 'Women'],
+    ];
+    for (const [name, left] of cut) for (const cases of ['', '4']) expect(beforeNumbers(name, cases), `${name} | ${cases}`).toBe(left);
+    for (const name of ['BMI over 18.5', 'BMI 18.5 - 25.5', 'BMI 18.5 to 25', 'Aged 18-25', 'Under 5s', 'Grade 3', 'Farms of 1,200 hectares']) for (const cases of ['', '4']) expect(beforeNumbers(name, cases), `${name} | ${cases}`).toBe(name);
+  });
+
   it('print a figure in a document only beside a number of cases of 10 or more', () => {
     const q = { id: 'Q', answerParts: [{ id: 'groups', type: 'text', readingLabel: 'Groups compared' }] } as unknown as LoadedQuestion;
     const lines = (groups: string) => allPartLines({ row: { id: 'v', status: 'done', partCodes: {}, partTexts: JSON.stringify({ groups }) } as unknown as DecisionVersionRow, own: q, asked: q, textsErasedOn: null }).lines;

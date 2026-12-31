@@ -490,7 +490,7 @@ export function firstControlAt(groups: readonly AreaGroup[], controlsShown: bool
 /** Whether the group at `n` is the first of its section, so that the section's heading stands above it. */
 export const startsSection = (groups: readonly AreaGroup[], n: number): boolean => groups[n].section !== undefined && groups[n].section !== groups[n - 1]?.section;
 /** Whether a control could be suggested for something that is open. While none is, a line says when they appear. */
-export const couldSuggest = (groups: readonly AreaGroup[]): boolean => groups.some((g) => g.section !== 'concern');
+export const couldSuggest = (groups: readonly AreaGroup[]): boolean => groups.some((g) => g.section !== 'concern' || g.items.some((i) => i.covers));
 
 /** The key of an item's line that no control covers it. */
 export const noteKey = (i: Pick<OpenItem, 'itemId'>): string => `note:${i.itemId}`;

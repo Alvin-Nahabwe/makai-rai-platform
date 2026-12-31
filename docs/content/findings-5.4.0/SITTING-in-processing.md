@@ -110,6 +110,7 @@ Have you measured your model's performance separately for each group that matter
   - 5.4.0: a table of results for each group, with group sizes ("under 10" if smaller) and confidence intervals where you have them
 - **Marked as changed**, for every earlier answer (given under 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0): the question. The answer stays as given, and the page says that the question changed after it.
 - **Marked as changed**, for every earlier answer: the good practice asks for something else than in every earlier version ("practice same as": none).
+- **Suggested only once the check found a problem:** C-15 Bias Mitigation Techniques. Until then the page suggests C-13 Subgroup Fairness Metrics and C-14 Disaggregated Performance Analysis.
 
 ### Q-IP-06
 
@@ -153,6 +154,7 @@ Which fairness measures have you computed?
 
   Each renamed option keeps its risk areas; the new one is linked to IP-01, as the others are.
 - **Marked as changed**, for every earlier answer: the good practice asks for something else than in every earlier version ("practice same as": none).
+- **Suggested only once the check found a problem:** C-15 Bias Mitigation Techniques. Until then the page suggests C-13 Subgroup Fairness Metrics and C-14 Disaggregated Performance Analysis.
 
 ### Q-IP-07
 
@@ -412,6 +414,7 @@ Have you checked whether tuning your model's settings, such as the decision thre
   - 5.3.0: the summary file from the bias mitigation notebook (C-15)
   - 5.4.0: the summary files from the disaggregated performance notebook (C-14), one saved for each setting
 - **Marked as changed**, for every earlier answer (given under 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0): the question. The answer stays as given, and the page says that the question changed after it.
+- **Suggested only once the check found a problem:** C-15 Bias Mitigation Techniques. Until then the page suggests C-13 Subgroup Fairness Metrics and C-14 Disaggregated Performance Analysis.
 
 ### Q-IP-19
 
@@ -433,6 +436,7 @@ Have you assessed whether your model's errors harm some groups more than others?
   - 5.3.0: a table of error rates by group
   - 5.4.0: a table of error rates by group, with group sizes ("under 10" if smaller)
 - **Marked as changed**, for every earlier answer: the good practice asks for something else than in every earlier version ("practice same as": none).
+- **Suggested only once the check found a problem:** C-15 Bias Mitigation Techniques. Until then the page suggests C-13 Subgroup Fairness Metrics and C-14 Disaggregated Performance Analysis.
 
 ### Q-IP-20
 

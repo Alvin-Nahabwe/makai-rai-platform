@@ -63,11 +63,10 @@ function openFindingsOf(stage: StagePageData, questionId: string): number {
   return row.openFindings;
 }
 
-/** What the controls suggested for the question go by: the answer on record, and whether it names a problem. */
+/** What the controls suggested for the question go by: the answer on record, and whether a problem that was found is on the list. */
 function suggestionsFor(data: QuestionPanelData): SuggestedControlsProps {
-  const { contentSemver, current, question } = data;
-  const named = question.answerParts?.find((p) => p.id === 'result')?.choices?.find((c) => c.code === current?.parts?.codes.result);
-  return { contentSemver, questionId: question.id, tickedOptions: current?.optionsInPlace ?? [], ...(named?.meaning === 'concern' && { problem: true }) };
+  const { contentSemver, current, question, problem } = data;
+  return { contentSemver, questionId: question.id, tickedOptions: current?.optionsInPlace ?? [], ...(problem === true && { problem }) };
 }
 
 /** n in "Suggested controls (n)": `suggestionCount`. At 0 (the personal data question, or one no control covers) there is no list. */

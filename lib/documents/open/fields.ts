@@ -25,8 +25,8 @@ export interface StageTools extends Paper {
   olderBody: (f: SealedFinding) => Lines;
   /** The controls that fit an open finding, as one line; null where none is suggested for it. */
   controls: (f: SealedFinding) => string | null;
-  /** The line that stands where controls would, while no control may be suggested yet. */
-  controlsLater: string | null;
+  /** The line that stands where controls would, while no control may be suggested yet; null for a finding that would have none then either. */
+  controlsLater: (f: SealedFinding) => string | null;
   /** The mitigations of a finding that are real work, with their text, place and status word. */
   mitigations: (f: SealedFinding) => Array<{ m: MitigationVersionView; what: string; status: string; late: Lateness; whole: Lines; done: Lines; source: Lines['sources'] }>;
   /** The answers "Not applicable" of the stage, with their reasons; null where there is none. */
@@ -122,8 +122,8 @@ function openFindings(v: StageView, tools: StageTools): Lines {
     const heading = OPEN_HEADINGS[key as keyof typeof OPEN_HEADINGS];
     return joined([said(heading.name, heading.what), numbered(findings.map((f) => openFinding(f, v, t)))]);
   });
-  const suggests = open.some((f) => f.type !== 'concern');
-  return apart([...(lead.length === 0 ? [] : [said(...lead)]), ...parts, ...(t.controlsLater !== null && suggests ? [said(t.controlsLater)] : [])]);
+  const later = open.map((f) => t.controlsLater(f.sealed)).find((line) => line !== null);
+  return apart([...(lead.length === 0 ? [] : [said(...lead)]), ...parts, ...(later === undefined ? [] : [said(later)])]);
 }
 const apart = (parts: readonly Lines[]): Lines => joined(parts.map((x, i) => (i === 0 ? x : { lines: ['', ...x.lines], sources: x.sources })));
 

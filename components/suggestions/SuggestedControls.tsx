@@ -7,7 +7,7 @@ import { untilFound } from '@/lib/findings/lines';
 import { SUGGESTIONS_COPY } from '@/lib/suggestions/copy';
 import { ControlCard } from './ControlCard';
 
-export type SuggestedControlsProps = { contentSemver: string; questionId: string; tickedOptions: readonly string[]; /** The answer on record says that the check found a problem. */ problem?: boolean };
+export type SuggestedControlsProps = { contentSemver: string; questionId: string; tickedOptions: readonly string[]; /** A problem that the check found is on the list. */ problem?: boolean };
 
 function Groups({ groups, c, resources }: { groups: ControlGroup[]; c: LoadedContent; resources: ResourcesFile }): ReactElement {
   return (
@@ -48,7 +48,7 @@ export function noControlCovers({ contentSemver, questionId }: Pick<SuggestedCon
 
 /**
  * The groups the question page lists: those of `controlsForQuestion` without the controls the question leaves out
- * (`controlsNotSuggested`, and those for a problem until the answer names one), and none when no control covers the practice. The rules are here and not in that function: the
+ * (`controlsNotSuggested`, and those for a problem while none is on the list), and none when no control covers the practice. The rules are here and not in that function: the
  * mitigation plan calls it too, and lists them all for a team's own finding.
  */
 function listedGroups(props: SuggestedControlsProps): ReturnType<typeof controlsForQuestion> {

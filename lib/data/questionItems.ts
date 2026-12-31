@@ -28,6 +28,8 @@ export interface ItemsOfQuestion {
   standing: QuestionStanding | null;
   /** The record that the question cannot be found out, until somebody ends it or an answer says what could not be found out. */
   limit: ItemDecisionView | null;
+  /** A problem that a check found is on the list, whatever the present answer says. */
+  problem: boolean;
 }
 
 const NO_DAY: DateParts = { day: '', month: '', year: '' };
@@ -77,7 +79,7 @@ function exceptionBoxes(d: ItemDecisionView): ExceptionDraft {
  */
 export async function itemsOfQuestion(tx: TenantTx, a: { projectId: string; question: LoadedQuestion; role: OrgRole; canWrite: boolean; older: boolean; at: Date }): Promise<ItemsOfQuestion> {
   const { projectId, question: q, at } = a;
-  if (q.type === 'gate') return { form: null, standing: null, limit: null };
+  if (q.type === 'gate') return { form: null, standing: null, limit: null, problem: false };
   const inputs = await readItemInputs(tx, { projectIds: [projectId], questionIds: [q.id] });
   const items = itemsWithStates(inputs, at);
   const open = items.filter((i) => !isOver(i.state.state));
@@ -94,7 +96,7 @@ export async function itemsOfQuestion(tx: TenantTx, a: { projectId: string; ques
     ? { state: 'ended', due: null, decision: leftOnPage.decision, beside: null, ended: null, findingId: (left as (typeof items)[number]).findingId }
     : item === undefined || onPage === undefined || (onPage.decision ?? onPage.beside ?? onPage.ended) === null ? null
     : { state: onPage.state, due: onPage.due, decision: onPage.decision, beside: onPage.beside, ended: onPage.ended, findingId: item.findingId };
-  return { form: a.canWrite ? await formOf() : null, standing, limit };
+  return { form: a.canWrite ? await formOf() : null, standing, limit, problem: open.some((i) => i.type === 'concern') };
 
   async function formOf(): Promise<QuestionItems> {
     const effects = Object.entries(await effectsOf(tx, projectId, q, at, inputs));
