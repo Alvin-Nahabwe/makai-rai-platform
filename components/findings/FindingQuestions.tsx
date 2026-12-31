@@ -5,7 +5,7 @@ import { TierWord } from '@/components/findings/TierWord';
 import { ListLink } from '@/components/ui/ListLink';
 import { formatDay } from '@/lib/format/dates';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
-import type { ItemOnPage, ItemsOfPage, PageItem } from '@/lib/findings/itemPage';
+import type { AnswerOnPage, ItemOnPage, ItemsOfPage, PageItem } from '@/lib/findings/itemPage';
 import { FINDING_ITEMS_COPY } from '@/lib/findings/items/copy';
 import { DECIDE_COPY } from '@/lib/findings/items/form/copy';
 import { isOver } from '@/lib/findings/itemState';
@@ -21,23 +21,27 @@ import type { ItemDecisionView } from '@/types/api';
 const C = FINDING_ITEMS_COPY.page;
 const S = FINDINGS_COPY.separator;
 
+/** A sentence on an answer, and what its check showed. */
+const withResult = (sentence: string, a: AnswerOnPage): string => (a.result === null ? sentence : `${sentence} ${C.result(a.result)}`);
+
 /** Since when the question stands as it does, and why. */
 function sinceWords(i: ItemOnPage): string | null {
   const day = (at: string) => formatDay(at);
-  if (i.state === 'settled') return i.scope || i.settledBy === null ? C.scope : C.settledOn(i.settledBy.word, day(i.settledBy.at));
+  if (i.state === 'settled') return i.scope || i.settledBy === null ? C.scope : withResult(C.settledOn(i.settledBy.word, day(i.settledBy.at)), i.settledBy);
   if (i.state === 'withdrawn') return i.settledBy === null ? null : C.withdrawnOn(day(i.settledBy.at));
   if (i.state === 'ended') {
     const at = i.latest?.at ?? i.withdrawnAt;
     if (at === null || i.decision === null || at <= i.decision.receivedAt) return null;
-    return i.latest === null ? C.withdrawnOn(day(at)) : C.answeredAgain(i.latest.word, day(at));
+    return i.latest === null ? C.withdrawnOn(day(at)) : withResult(C.answeredAgain(i.latest.word, day(at)), i.latest);
   }
   const words: string[] = [];
   if (i.found !== null) {
     const [first, last] = [day(i.found.first), day(i.found.last)];
     words.push(`${FINDING_ITEMS_COPY.found(first, first === last ? null : last)}.`);
     if (i.unfinished) words.push(C.unfinished);
-    else if (i.latest !== null && Date.parse(i.latest.at) > Date.parse(i.found.last)) words.push(C.answered(i.latest.word, day(i.latest.at)), ...(i.unchecked ? [C.notCheckedSince] : []));
-  } else if (i.latest !== null) words.push(C.answered(i.latest.word, day(i.latest.at)));
+    else if (i.latest !== null && Date.parse(i.latest.at) > Date.parse(i.found.last)) words.push(withResult(C.answered(i.latest.word, day(i.latest.at)), i.latest), ...(i.unchecked ? [C.notCheckedSince] : []));
+  } else if (i.latest !== null) words.push(withResult(C.answered(i.latest.word, day(i.latest.at)), i.latest));
+  if (i.latest?.changed) words.push(C.changedSince);
   if (i.latest === null) words.push(C.withdrawnStays);
   if (i.state === 'open' && i.dueSince !== null) {
     const { at, because, stage } = i.dueSince;

@@ -7,8 +7,8 @@ import type { FindingTier } from '@/types/content';
  * one does not count any more. Types and one rule of time, without the database, so that a component can import it.
  */
 
-/** An answer, in the question's own word for it. */
-export interface AnswerOnPage { number: number; at: string; word: string }
+/** An answer, in the question's own word for it. `result`: what a check showed, as the choice is worded there. `changed`: today's question asks something else of this answer. */
+export interface AnswerOnPage { number: number; at: string; word: string; result: string | null; changed: boolean }
 /** `on`: an instant, or the last day itself. `word`: of the answer that ended it; null where that answer was withdrawn. `row`: of the person who ended it by hand. */
 export interface EndedDecision {
   decision: ItemDecisionView; how: 'answer' | 'ended' | 'first_use' | 'last_day' | 'no_stage'; on: string | null; word: string | null; row: ItemDecisionView | null;
@@ -47,7 +47,7 @@ export interface ItemOnPage {
 /** `asksResult`: its answer says what a check showed, so "Yes" alone does not settle it. */
 export interface PageItem extends ItemOnPage { asksResult: boolean; sentence: string; tier: FindingTier | null; href: string | null; noControlCovers: boolean }
 /** One thing that happened to a question of the finding: an answer, an answer that was withdrawn, or a decision or its end. */
-export type ItemLogEntry = { questionId: string; at: string; by: UserRef } & ({ kind: 'answer'; word: string } | { kind: 'withdrawal' } | { kind: 'decision'; decision: ItemDecisionView });
+export type ItemLogEntry = { questionId: string; at: string; by: UserRef } & ({ kind: 'answer'; word: string; result: string | null } | { kind: 'withdrawal' } | { kind: 'decision'; decision: ItemDecisionView });
 /** What the project's form makes impossible for a decision that rests on nobody using the system: it is in use, or no stage is given. */
 export type Barred = 'in_use' | 'no_stage' | null;
 /** `list`: open ones first. `canDecide`: accept, go on without, end. `canExcept`: answer, and record an exception. Both only in a project that is not archived. */

@@ -94,6 +94,29 @@ describe('a question on the page of its finding', () => {
     expect(markup(d).split('finding-questions')[1].split('</ul>')[0]).not.toContain('<h3>');
     expect(t).toMatch(/Found on \d+ \w+ \d{4}\. Your team answered "[^"]+" on .+? Not checked again since\. This closes when the answer is "Yes" and the result is that nothing concerns your team/);
   });
+  it('says what a later check showed, on the question and in the history', async () => {
+    await answer(fx, p, 'Q-PP-04', { status: 'done', result: 'concern' });
+    await answer(fx, p, 'Q-PP-04', { status: 'done', result: 'too_little' });
+    const id = (await testDb.findingLine.findFirstOrThrow({ where: { projectId: p, type: 'concern' } })).areaFindingId;
+    const label = (meaning: string) => runningContent().questions.get('Q-PP-04')!.answerParts!.find((x) => x.id === 'result')!.choices!.find((c) => c.meaning === meaning)!.label;
+    const t = text(await load({ id }));
+    expect(t).toMatch(/Found on \d+ \w+ \d{4}\. Your team answered "[^"]+" on \d+ \w+ \d{4}\. Result: "/);
+    expect(t).toContain(`Result: "${label('too_little')}".`);
+    const log = t.split(' History ')[1];
+    expect(['concern', 'too_little'].map((x) => log.includes(`" with the result "${label(x)}":`))).toEqual([true, true]);
+    // An answer with no result has none to say.
+    await answer(fx, p, 'Q-PP-04', { status: 'not_yet' });
+    expect(text(await load({ id })).split(' History ')[0]).not.toContain('Result: "');
+  });
+  it('says of an answer that its question changed after it, and nothing where it did not', async () => {
+    await answer(fx, p, 'Q-IP-21', { status: 'not_yet' });
+    const d = await load({ q: 'Q-IP-21' });
+    const [i] = d.items!.list;
+    expect(i.latest).toMatchObject({ changed: false });
+    const words = 'This question changed after that answer.';
+    expect(text(d)).not.toContain(words);
+    expect(text({ ...d, items: { ...d.items!, list: [{ ...i, latest: { ...i.latest!, changed: true } }] } })).toContain(words);
+  });
   it('a problem: a check with too little information is a check, whatever was answered after it', async () => {
     await answer(fx, p, 'Q-PP-04', { status: 'done', result: 'concern' });
     await answer(fx, p, 'Q-PP-04', { status: 'done', result: 'too_little' });
@@ -328,6 +351,7 @@ describe('a finding from before findings had types', () => {
     const id = await old('Q-PP-21', 'not_yet');
     const t = text(await load({ id }));
     expect(t).toContain('cannot be accepted as a risk while it is not settled');
+    expect(t).toContain(`It is about this question: "${runningContent().questions.get('Q-PP-21')!.text}"`);
     expect(t).not.toContain('Accept as a risk');
   });
   it('that is accepted until a day shows the decision, takes work, and can be opened again', async () => {

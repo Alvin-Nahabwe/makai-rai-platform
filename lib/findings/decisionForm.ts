@@ -88,7 +88,7 @@ export function decisionFormErrors(kind: DecisionFormKind, d: DecisionDraft, o: 
   if (kind === 'no_longer_applies') say(d.code === '', 'code', M.code);
   say(decodeDecider(d.decidedBy) === null, 'decidedBy', M.decidedBy);
   text('reason', M.reason);
-  if (kind === 'accepted') { day('lastDay', M.lastDay); text('reference', null, SHORT_MAX); }
+  if (kind === 'accepted') { day('lastDay', M.lastDay); text('reference', d.bearer === 'other_people' ? M.reference : null, SHORT_MAX); }
   if (kind === 'not_examining') day('lastDay', M.lastDay, true);
   return errors;
 }

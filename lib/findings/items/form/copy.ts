@@ -30,7 +30,7 @@ export const DECIDE_COPY = Object.freeze({
   you: (name: string): string => `You (${name})`, outsideGroup: 'Someone without a platform account', outside: (role: string): string => `${role} (no platform account)`,
   why: Object.freeze({ accepted: 'Why is the risk accepted? (required)', not_examining: 'Why is it not examined? (required)', no_longer_applies: 'Why do you say so? (required)', end: 'Why does it end? (required)' }),
   lastDay: 'Last day it holds (required)', lastDayOptional: 'Last day (optional)', lastDayOptionalHint: 'Give a day if your team will examine it later. After that day this decision ends.',
-  reference: 'Reference (optional)', referenceHint: 'For example, the number of a minute or a letter.',
+  reference: 'Reference (optional)', referenceOthers: 'Where is this recorded? (required)', referenceHint: 'For example, the number of a minute or a letter.',
   record: 'Link a record (optional)', recordException: 'Link the letter or the minute (optional)', recordExceptionHint: 'Without it, the exception is listed as "To confirm".',
   oneRecord: 'Link one record only. Remove the others.',
   uploading: 'The record is still uploading. Wait until it is there, then save again.',

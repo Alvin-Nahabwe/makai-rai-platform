@@ -33,7 +33,7 @@ const PROBLEM = () => ['The check of Q-PP-04 found a problem (Q-PP-04). Good pra
 const ACCEPTED = () => [
   'Accepted as a risk until 30 Jun 2099.', 'Affected if it goes wrong: other people.',
   'Accepted by: Head of the clinic, on behalf of The patients of the clinic, on 1 Dec 2026. This is the team\'s own entry. The platform does not record whether that person saw it.',
-  `Decided by: ${OWNER()}, recorded on ${today()}`, 'Reason: The reason.',
+  `Decided by: ${OWNER()}, recorded on ${today()}`, 'Reason: The reason.', 'Reference: Minute 7',
 ];
 const EXCEPTION = () => ['Granted by: Research ethics committee, on 1 Dec 2026', 'It covers: The clinic records of 2024', 'Reference: REC-114', 'To confirm: no letter is linked. Only the team\'s word stands for this exception.', `Recorded by: ${OWNER()}, on ${today()}`];
 
@@ -94,7 +94,7 @@ describe('a decision that stands', () => {
   it('an accepted problem, for other people and for the project itself', async () => {
     expect(await lines('an accepted problem')).toEqual(ACCEPTED());
     p = (await addProject(fx)).id;
-    expect(await lines('a problem that the project bears itself')).toEqual(['Accepted as a risk until 30 Jun 2099. This decision ends sooner if people start to use the system.', 'Affected if it goes wrong: the project itself.', `Decided by: ${OWNER()}, recorded on ${today()}`, 'Reason: The reason.']);
+    expect(await lines('a problem that the project bears itself')).toEqual(['Accepted as a risk until 30 Jun 2099. This decision ends sooner if people start to use the system.', 'Affected if it goes wrong: the project itself.', `Decided by: ${OWNER()}, recorded on ${today()}`, 'Reason: The reason.', 'Reference: Minute 7']);
   });
   it('an exception: with a day, without one, for a part, and where the team is not sure', async () => {
     expect(await lines('an exception with a last day')).toEqual(['Under an exception until 30 Jun 2099.', ...EXCEPTION()]);

@@ -50,7 +50,9 @@ describe('a form that is filled in', () => {
     const d = { ...FULL, reference: ' ', lastDay: emptyDecision.lastDay };
     expect([form('not_examining', d), server('not_examining', d)]).toEqual([{}, {}]);
     expect(decisionBody('not_examining', d, TARGET)).toMatchObject({ lastDay: null });
-    expect(decisionBody('accepted', d, TARGET)).toMatchObject({ reference: null });
+    const own: DecisionDraft = { ...FULL, bearer: 'project', reference: ' ' };
+    expect([form('accepted', own), server('accepted', own)]).toEqual([{}, {}]);
+    expect(decisionBody('accepted', own, TARGET)).toMatchObject({ reference: null });
   });
 });
 
@@ -61,7 +63,7 @@ describe('an empty form', () => {
     expect(mine).toEqual(server(kind, emptyDecision));
   });
   it('asks for the person in charge only where other people bear the consequence', () => {
-    expect(Object.keys(form('accepted', { ...emptyDecision, bearer: 'other_people' }))).toEqual(expect.arrayContaining(['inCharge', 'onBehalfOf', 'decidedOn']));
+    expect(Object.keys(form('accepted', { ...emptyDecision, bearer: 'other_people' }))).toEqual(expect.arrayContaining(['inCharge', 'onBehalfOf', 'decidedOn', 'reference']));
     expect(form('accepted', { ...emptyDecision, bearer: 'other_people' })).toEqual(server('accepted', { ...emptyDecision, bearer: 'other_people' }));
     expect(form('accepted', { ...FULL, bearer: 'project', inCharge: '', onBehalfOf: '', decidedOn: emptyDecision.decidedOn })).toEqual({});
   });

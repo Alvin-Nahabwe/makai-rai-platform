@@ -72,11 +72,11 @@ class Reader {
     return { findingId: this.b.items === undefined ? this.id('findingId', M.items) : this.fault('items', M.items, '') };
   }
   exception(): ExceptionBoxes {
-    // The person says that it has no last day; an empty box says nothing.
-    const noLastDay = this.b.noLastDay === true && this.b.lastDay === null;
+    // The person says that it has no last day; an empty box says nothing, and a day beside that choice contradicts it.
+    const noLastDay = this.b.noLastDay === true;
     return {
       body: this.text('body', M.body, SHORT_MAX), coverage: this.text('coverage', M.coverage), covers: this.choice('covers', COVERS, M.covers),
-      reference: this.optionalText('reference'), decidedOn: this.date('decidedOn', M.grantedOn), lastDay: noLastDay ? null : this.date('lastDay', M.lastDayOrNone), noLastDay,
+      reference: this.optionalText('reference'), decidedOn: this.date('decidedOn', M.grantedOn), lastDay: noLastDay ? this.b.lastDay === null ? null : this.fault('lastDay', M.lastDayOrNone, null) : this.date('lastDay', M.lastDayOrNone), noLastDay,
       evidenceId: this.optionalId('evidenceId', M.evidenceId),
     };
   }
@@ -100,7 +100,7 @@ export function parseItemDecision(json: unknown): ItemDecisionRequest {
         // Named only where somebody else accepts the consequence for other people.
         inCharge: others ? r.text('inCharge', M.inCharge, SHORT_MAX) : null, onBehalfOf: others ? r.text('onBehalfOf', M.onBehalfOf, SHORT_MAX) : null,
         decidedOn: others ? r.date('decidedOn', M.decidedOn) : r.optionalDate('decidedOn', M.decidedOn),
-        reference: r.optionalText('reference'), evidenceId: r.optionalId('evidenceId', M.evidenceId),
+        reference: others ? r.text('reference', M.reference, SHORT_MAX) : r.optionalText('reference'), evidenceId: r.optionalId('evidenceId', M.evidenceId),
       });
     }
     case 'not_examining':

@@ -8,6 +8,7 @@ import { sectionsOf, type SectionKey } from '@/lib/findings/sections';
 import { usesAreaFindings } from '@/lib/content/findingFields';
 import { itemsAndLog, statedStages } from '@/lib/data/itemPage';
 import { DECISION_FIELDS_COPY } from '@/lib/findings/decisionCopy';
+import { FINDING_ITEMS_COPY } from '@/lib/findings/items/copy';
 import type { EndedDecision, Barred, ItemsOfPage, PageItem } from '@/lib/findings/itemPage';
 import { lineOrder } from '@/lib/findings/itemWords';
 import { usesTypedFindings } from '@/lib/content/typedFindings';
@@ -703,11 +704,12 @@ function wholeOf(detail: FindingDetailView, lines: readonly LineState[], running
     if (used !== undefined && !(passed && d.lastDay! < eatDate(new Date(used.at)))) return { decision: d, how: 'first_use', on: used.at, word: null, row: null };
     return passed ? { decision: d, how: 'last_day', on: d.lastDay, word: null, row: null } : null;
   };
-  const rules = lines.flatMap((l) => (l.status === 'short' ? running.questions.get(l.questionId)?.ruleBehind ?? [] : []));
+  const bound = lines.flatMap((l) => { const q = l.status === 'short' ? running.questions.get(l.questionId) : undefined; return q?.ruleBehind === undefined ? [] : [q]; });
   const old = detail.state === 'closed_accepted_risk' ? detail.acceptedRisk : null;
   return {
     standing: detail.state === 'accepted' ? last : null, waits: waits ? last : null, ended: detail.state === 'open' && last !== null && !reopened ? endedOf(last) : null, barred: barredBy(stage), canDecide,
-    refused: rules.length === 0 ? null : rules.includes('no_exception') ? DECISION_FIELDS_COPY.ruleWithoutException : DECISION_FIELDS_COPY.ruleBehind,
+    refused: bound.length === 0 ? null
+      : `${bound.some((q) => q.ruleBehind === 'no_exception') ? DECISION_FIELDS_COPY.ruleWithoutException : DECISION_FIELDS_COPY.ruleBehind} ${FINDING_ITEMS_COPY.page.old.ruleQuestions(bound.map((q) => q.text))}`,
     renew: old !== null && (old.lookAgainOn === null || old.lookAgainOn <= today) ? { on: old.receivedAt, again: old.lookAgainOn } : null,
   };
 }

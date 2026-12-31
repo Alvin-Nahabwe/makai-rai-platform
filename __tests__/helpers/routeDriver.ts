@@ -336,7 +336,7 @@ const REQUESTS: Record<string, Partial<Record<Method, RequestSpec>>> = {
   } satisfies Omit<CloseByDecisionRequest, 'requestId'>) } },
   [`${P}item-decisions/route.ts`]: { POST: { body: (ids) => ({
     kind: 'accepted', items: [{ itemId: need(ids, 'body.itemId', `${P}item-decisions/route.ts`), answerNumber: 1 }], reason: 'Probe reason.', decidedBy: OUTSIDE, bearer: 'other_people',
-    lastDay: '2099-12-31', inCharge: 'Head of the clinic', onBehalfOf: 'The patients of the clinic', decidedOn: '2026-10-30', reference: null, evidenceId: evidenceIdOf(ids),
+    lastDay: '2099-12-31', inCharge: 'Head of the clinic', onBehalfOf: 'The patients of the clinic', decidedOn: '2026-10-30', reference: 'Minute 7', evidenceId: evidenceIdOf(ids),
   } satisfies Omit<ItemDecisionRequest & { kind: 'accepted' }, 'requestId'>) } },
   [`${P}item-decisions/[decisionId]/end/route.ts`]: { POST: { body: () => ({ reason: 'Probe reason.' } satisfies Omit<EndDecisionRequest, 'requestId'>) } },
   [`${P}exceptions/route.ts`]: { POST: { body: (ids) => ({

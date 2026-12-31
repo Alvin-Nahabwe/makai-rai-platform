@@ -296,7 +296,7 @@ describe('the item that a decision is about', () => {
     const items = (await itemsOf(fx, p.id)).filter((i) => i.questionId !== third).map((i) => ({ itemId: i.id, answerNumber: 1 }));
     const b: ItemDecisionRequest = {
       requestId: randomUUID(), kind: 'accepted', items, reason: 'Both.', decidedBy: { kind: 'member', userId: fx.members.owner.userId }, bearer: 'other_people', lastDay: '2099-06-30', inCharge: 'Head of the clinic',
-      onBehalfOf: 'The patients', decidedOn: '2026-12-01', reference: null, evidenceId: null,
+      onBehalfOf: 'The patients', decidedOn: '2026-12-01', reference: 'Minute 7', evidenceId: null,
     };
     const send = (body: ItemDecisionRequest) => recordItemDecision(ctxFor(fx, 'owner'), { userId: fx.members.owner.userId, role: 'owner' }, { ...body, projectId: p.id }, requestDigest(body));
     const [one, two] = [await send(b), await send(b)];

@@ -51,7 +51,7 @@ function decisionWords(x: ItemDecisionView): string {
 function lineOf(at: string, by: string, words: string, about: string): HistoryEntry {
   return { seq: Infinity, at, by: null, text: <><bdi>{by}</bdi> {words} <bdi>{about}</bdi></> };
 }
-const logWords = (e: ItemLogEntry): string => (e.kind === 'answer' ? L.answer(e.word) : e.kind === 'withdrawal' ? L.withdrawal : decisionWords(e.decision));
+const logWords = (e: ItemLogEntry): string => (e.kind === 'answer' ? L.answer(e.word, e.result) : e.kind === 'withdrawal' ? L.withdrawal : decisionWords(e.decision));
 
 /** The lines of the history, oldest first: by the finding's own count, and by time once decisions stand among them, which are counted apart. */
 export function historyOf(d: FindingPageData): HistoryEntry[] {

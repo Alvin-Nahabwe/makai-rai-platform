@@ -2,7 +2,8 @@ import type { TenantTx } from '@/lib/data/tenant';
 import { DECISION_SELECT, itemDecisionViews } from '@/lib/data/itemDecisions';
 import { itemsWithStates, readItemInputs, type ItemAnswer, type ItemInputs } from '@/lib/data/items';
 import { duePassed, unknownAfterEnding } from '@/lib/findings/itemState';
-import { loadContent } from '@/lib/content/loader';
+import { loadContent, runningContent } from '@/lib/content/loader';
+import { askedOtherwise } from '@/lib/question/changedSince';
 import { userRefs } from '@/lib/data/views';
 import { FindingIntegrityError } from '@/lib/findings/lines';
 import { decisionStatusWord } from '@/lib/findings/labels';
@@ -12,7 +13,9 @@ import type { ItemDecisionView } from '@/types/api';
 /** An answer in the words of the question as it was asked then; a waiver has a word of its own. */
 function answerOnPage(a: ItemAnswer): AnswerOnPage {
   const q = loadContent(a.semver).questions.get(a.questionId);
-  return { number: a.number, at: a.at, word: decisionStatusWord(a.status, q, a.waived) };
+  const result = a.result === null ? null : q?.answerParts?.find((p) => p.id === 'result')?.choices?.find((c) => c.code === a.result)?.label ?? null;
+  const now = runningContent().questions.get(a.questionId);
+  return { number: a.number, at: a.at, word: decisionStatusWord(a.status, q, a.waived), result, changed: now !== undefined && askedOtherwise(now, a.semver, a.status).length > 0 };
 }
 
 /**
@@ -89,7 +92,9 @@ async function logOf(tx: TenantTx, inputs: ItemInputs, items: ReadonlyArray<{ qu
     const by = people.get(authors.get(a.id) ?? '');
     if (by === undefined) throw new FindingIntegrityError(`item page: nobody is named for answer ${a.number} of ${a.questionId}`);
     const same = { questionId: a.questionId, at: a.at, by };
-    return a.status === 'withdrawn' ? { ...same, kind: 'withdrawal' } : { ...same, kind: 'answer', word: answerOnPage(a).word };
+    if (a.status === 'withdrawn') return { ...same, kind: 'withdrawal' };
+    const { word, result } = answerOnPage(a);
+    return { ...same, kind: 'answer', word, result };
   });
   for (const d of views.values()) {
     if (d.questionId === null) throw new FindingIntegrityError(`item page: decision ${d.id} of an item names no question`);

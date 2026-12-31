@@ -125,7 +125,7 @@ test('an accepted problem: a new check asks whether it is worse, says what each 
   const item = await testDb.findingLine.findFirstOrThrow({ where: { projectId: project, questionId: 'Q-PP-18' }, select: { id: true } });
   await api(baseURL!, 'owner', `/projects/${project}/item-decisions`, {
     kind: 'accepted', items: [{ itemId: item.id, answerNumber: 1 }], reason: 'We check by hand.', decidedBy: { kind: 'outside_role', role: 'supervisor' }, bearer: 'other_people', inCharge: 'The head of the clinic',
-    onBehalfOf: 'The clinic', decidedOn: '2026-02-01', lastDay: '2099-06-01', reference: null, evidenceId: null,
+    onBehalfOf: 'The clinic', decidedOn: '2026-02-01', lastDay: '2099-06-01', reference: 'Minute 7', evidenceId: null,
   });
   await actAsSeat(page, 'assessor');
   await page.goto(questionPath(project, 'Q-PP-18'));

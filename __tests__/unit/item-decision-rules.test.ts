@@ -43,13 +43,13 @@ describe('a decision on an item', () => {
     for (const reason of ['', '   ', 'x'.repeat(4001), 'a\u0000b', '\ud800', 7, null]) expect(faults(parseItemDecision, { ...FULL.no_longer_applies, reason })).toEqual(['reason']);
     for (const inCharge of ['', 'x'.repeat(201)]) expect(faults(parseItemDecision, { ...FULL.accepted, inCharge })).toEqual(['inCharge']);
     expect(faults(parseItemDecision, { ...FULL.accepted, reference: 'x'.repeat(201) })).toEqual(['reference']);
-    expect(parseItemDecision({ ...FULL.accepted, reference: '  ' })).toMatchObject({ reference: null });
+    expect(parseItemDecision({ ...FULL.accepted, bearer: 'project', reference: '  ' })).toMatchObject({ reference: null });
   });
 
   it('asks for the person in charge only where other people bear the consequence, and drops one named for the project itself', () => {
     const own = { ...FULL.accepted, bearer: 'project', decidedOn: null };
     expect(parseItemDecision(own)).toMatchObject({ bearer: 'project', inCharge: null, onBehalfOf: null, decidedOn: null });
-    expect(faults(parseItemDecision, { ...FULL.accepted, inCharge: null, onBehalfOf: null, decidedOn: null })).toEqual(['inCharge', 'onBehalfOf', 'decidedOn']);
+    expect(faults(parseItemDecision, { ...FULL.accepted, inCharge: null, onBehalfOf: null, decidedOn: null, reference: ' ' })).toEqual(['inCharge', 'onBehalfOf', 'decidedOn', 'reference']);
     expect(faults(parseItemDecision, { ...FULL.accepted, lastDay: null })).toEqual(['lastDay']);
   });
 
@@ -74,8 +74,8 @@ describe('an exception', () => {
     expect(parseException(EXCEPTION)).toEqual(EXCEPTION);
     expect(parseException({ ...EXCEPTION, lastDay: null, noLastDay: true })).toMatchObject({ lastDay: null, noLastDay: true });
     expect(faults(parseException, { ...EXCEPTION, lastDay: null })).toEqual(['lastDay']);
-    // A day and "no last day" together: the day counts.
-    expect(parseException({ ...EXCEPTION, noLastDay: true })).toMatchObject({ lastDay: '2027-12-01', noLastDay: false });
+    // A day and "no last day" together say two things.
+    expect(faults(parseException, { ...EXCEPTION, noLastDay: true })).toEqual(['lastDay']);
   });
 
   it('names each box that is empty', () => {

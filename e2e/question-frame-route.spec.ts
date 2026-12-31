@@ -274,7 +274,7 @@ test('R4: the top strip at 1280 is one line of breadcrumb and one of tally, with
   await expect(def).toBeVisible();
   await page.keyboard.press('Tab');
   await expect(def, 'focus leaving closes it').toBeHidden();
-  await expect(findings).toHaveAccessibleDescription(/Something to deal with: a problem a check found, questions not settled yet/);
+  await expect(findings).toHaveAccessibleDescription(/Something to deal with: a problem a check found, something missing or not known/);
   // A status word's (i): "Partly" is defined, so it has one; a press opens its sentence.
   const partly = strip.getByRole('button', { name: QUESTION_COPY.frame.whatMeans('Partly') });
   await partly.click();

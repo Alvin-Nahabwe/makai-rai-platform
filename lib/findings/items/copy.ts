@@ -72,6 +72,9 @@ export const FINDING_ITEMS_COPY = Object.freeze({
     answered: (word: string, day: string): string => `Your team answered "${word}" on ${day}.`,
     /** Under a decision that took the question off the list. */
     answeredAgain: (word: string, day: string): string => `Your team answered "${word}" on ${day}, after this was recorded.`,
+    /** What the check behind that answer showed, in the words of the choice. */
+    result: (label: string): string => `Result: "${label}".`,
+    changedSince: 'This question changed after that answer.',
     notCheckedSince: 'Not checked again since.',
     unfinished: 'The check is not finished: your team answered "Partly".',
     /** When the moment of a question came, by what the project's form said. It says nothing of a decision that held in between. */
@@ -97,6 +100,7 @@ export const FINDING_ITEMS_COPY = Object.freeze({
     /** The panel that shows a decision. */
     decision: Object.freeze({
       affected: 'Who is affected if it goes wrong', project: 'Our own project. The acceptance ends when people start to use the system.',
+      ownEntry: 'This is the team\'s own entry. The platform does not record whether that person saw it.',
       others: 'Other people', inCharge: 'Accepted for them by', behalf: 'For whom', on: (what: string, day: string): string => `${what}, on ${day}`, recordedOn: (day: string): string => `, recorded on ${day}`,
       decidedBy: 'Decided by', why: 'Why', lastDay: 'Last day', noLastDay: 'None', reference: 'Reference', record: 'Linked record',
       grantedBy: 'Granted by', covers: 'It covers', all: 'Covers everything still missing',
@@ -159,12 +163,14 @@ export const FINDING_ITEMS_COPY = Object.freeze({
       renewReopen: 'You can reopen it.',
       renewReopenAsk: 'You can reopen it. An Owner or Admin can also accept it again with a last day.',
       renewAsk: 'An Owner or Admin can accept it again with a last day. An Owner, Admin or Assessor can reopen it.',
+      /** After the sentence that the finding cannot be accepted. */
+      ruleQuestions: (texts: readonly string[]): string => `${texts.length === 1 ? 'It is about this question' : 'It is about these questions'}: ${texts.map((t) => `"${t}"`).join(' ')}`,
       before: 'An older finding, from before findings were grouped by kind',
       waits: 'This risk was accepted, but the acceptance does not count at the moment, because your project form gives no development status. Choose the development status in the project form.',
     }),
     /** In the history, after the day: what happened, and to which question. */
     log: Object.freeze({
-      answer: (word: string): string => `answered "${word}":`, withdrawal: 'withdrew the answer:',
+      answer: (word: string, result: string | null): string => `answered "${word}"${result === null ? '' : ` with the result "${result}"`}:`, withdrawal: 'withdrew the answer:',
       accepted: (until: string): string => `accepted it as a risk until ${until}:`,
       exception: (until: string | null): string => (until === null ? 'recorded an exception with no last day:' : `recorded an exception until ${until}:`),
       not_examining: (until: string | null): string => `recorded the decision not to examine it${until === null ? '' : ` until ${until}`}:`,

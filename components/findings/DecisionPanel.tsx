@@ -50,6 +50,7 @@ export function DecisionPanel({ d, orgSlug }: { d: ItemDecisionView; orgSlug: st
   return (
     <>
       <dl className="finding-decision">{rows.map(([label, v]) => <div key={label}><dt>{label}</dt><dd>{v}</dd></div>)}</dl>
+      {d.kind === 'accepted' && d.bearer === 'other_people' ? <p className="finding-note">{P.ownEntry}</p> : null}
       {d.textsErased === null ? null : <p className="finding-note">{P.erased(formatDay(d.textsErased.erasedOn))}</p>}
     </>
   );

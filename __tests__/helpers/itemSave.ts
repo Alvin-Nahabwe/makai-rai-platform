@@ -38,7 +38,7 @@ export async function decide(fx: OrgFixture, projectId: string, questionId: stri
     return recordException(ctx, actor, { ...b, projectId }, requestDigest(b));
   }
   const own = {
-    accepted: { items, bearer: 'other_people', lastDay: '2099-06-30', inCharge: 'Head of the clinic', onBehalfOf: 'The patients of the clinic', decidedOn: '2026-12-01', reference: null, evidenceId: null },
+    accepted: { items, bearer: 'other_people', lastDay: '2099-06-30', inCharge: 'Head of the clinic', onBehalfOf: 'The patients of the clinic', decidedOn: '2026-12-01', reference: 'Minute 7', evidenceId: null },
     not_examining: { items, goOnWithout: 'The pilot in one clinic', bringBack: 'A second clinic joins', lastDay: null },
     no_longer_applies: { items, code: 'not_done_any_more' },
     cannot_establish: { questionId, answerNumber: number === 0 ? null : number, leavesOpen: 'How the data was labelled in 2019', lookAgainOn: '2099-01-31', goOn: null, replaces: null },
@@ -53,7 +53,7 @@ export async function decideOnFinding(fx: OrgFixture, projectId: string, finding
   const role = by ?? 'owner';
   const b = {
     requestId: randomUUID(), kind: 'accepted', findingId, reason: 'The reason.', decidedBy: { kind: 'member', userId: fx.members[role].userId }, bearer: 'other_people', lastDay: '2099-06-30',
-    inCharge: 'Head of the clinic', onBehalfOf: 'The patients of the clinic', decidedOn: '2026-12-01', reference: null, evidenceId: null, ...more,
+    inCharge: 'Head of the clinic', onBehalfOf: 'The patients of the clinic', decidedOn: '2026-12-01', reference: 'Minute 7', evidenceId: null, ...more,
   } as unknown as ItemDecisionRequest;
   return recordItemDecision(ctxFor(fx, role), actorOf(fx, role), { ...b, projectId }, requestDigest(JSON.parse(JSON.stringify(b))));
 }

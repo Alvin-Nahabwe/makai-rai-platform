@@ -204,7 +204,7 @@ export function DecisionOnItemsForm(p: DecisionFormProps): ReactElement {
       )}
       {kind === 'accepted' || kind === 'not_examining' || kind === 'no_longer_applies' ? <>{decider}{area('reason', C.why[kind])}</> : null}
       {kind === 'end' ? area('reason', C.why.end, undefined, 2) : null}
-      {kind !== 'accepted' ? null : <>{day('lastDay', C.lastDay)}{line('reference', C.reference, C.referenceHint)}{record}</>}
+      {kind !== 'accepted' ? null : <>{day('lastDay', C.lastDay)}{line('reference', value.bearer === 'other_people' ? C.referenceOthers : C.reference, C.referenceHint)}{record}</>}
       {kind !== 'not_examining' ? null : <>{day('lastDay', C.lastDayOptional)}<p className="finding-note">{C.lastDayOptionalHint}</p></>}
       {will === null ? null : <p id={`${id}-will`} className="finding-will">{comesBack ? C.will.comesBack : will}</p>}
       {confirming ? (
