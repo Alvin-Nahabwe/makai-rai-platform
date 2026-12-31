@@ -108,20 +108,30 @@ describe('the groups that a check compared (FR-DEC-01)', () => {
       ['Under 5s, 3 of 4 (75%)', 'Under 5s'], ['Under 5s, 75% (3/4)', 'Under 5s'], ['Under 5s, 75%, n=4', 'Under 5s'], ['Under 5s 0.75 (3 of 4)', 'Under 5s'], ['Under 5s, 3 of 4 correct', 'Under 5s'], ['Under 5s,3 of 4', 'Under 5s'], ['Under 5s, 3 of 4.', 'Under 5s'], ['Under 5s, 4 girls', 'Under 5s'], ['Women (n = 4) rural', 'Women'], ['Watoto 3 kwa 4', 'Watoto'],
       ['Twins, fewer than 10', 'Twins'], ['Twins (less than 4)', 'Twins'], ['Women (rural, n=4)', 'Women (rural)'], ['Under 5s, 4', 'Under 5s'], ['Under 5s,4', 'Under 5s'], ['Under 5s;4;0.75', 'Under 5s'], ['Under 5s,4,0.75', 'Under 5s'],
       ['Under 5s: 4', 'Under 5s'], ['Under 5s (4)', 'Under 5s'], ['Under 5s, 4 children', 'Under 5s'], ['Women, rural, 7, 0.42', 'Women, rural'], ['Kampala, 2025, 3 of 4', 'Kampala, 2025'], ['3 of 4', ''],
+      // As a file of values joins its columns, and in other brackets.
+      ['Under 5s,3 of 4,0.75', 'Under 5s'], ['Under 5s,3/4,75%', 'Under 5s'], ['Under 5s,n=4,0.75', 'Under 5s'], ['Under 5s,4,75%', 'Under 5s'], ['Under 5s,4,100', 'Under 5s'], ['Refugees,1,200', 'Refugees'], ['Under 5s [4]', 'Under 5s'], ['Under 5s [n=4]', 'Under 5s'], ['Under 5s — 3 of 4', 'Under 5s'],
       // Such a number can be a part of the name too: whoever uses the answer says "may".
       ['Grade 3, 4', 'Grade 3'], ['Site: 2 of 3', 'Site'], ['Grade: 4', 'Grade'],
-    ] as const) { expect(at(group), group).toBe('group'); expect(beforeNumbers(group, true), group).toBe(name); }
-    for (const group of ['Women, rural', 'Children, under 5', 'Children, <5', 'Site 2', 'Refugees, 1,200', 'Refugees,1,200', 'Women, 0,42', 'Women, 5%', 'Women, 71 of 100', 'Women, 71 of 1 200', 'Women, 7 of 1,200', 'Women (12/40)', 'Ages 5-9', 'People over 60', 'n = 40', '']) {
+    ] as const) { expect(at(group), group).toBe('group'); expect(beforeNumbers(group, ''), group).toBe(name); }
+    for (const group of ['Women, rural', 'Children, under 5', 'Children, <5', 'Site 2', 'Refugees, 1,200', 'Women, 0,42', 'Women, 5%', 'Women, 71 of 100', 'Women, 71 of 1 200', 'Women, 7 of 1,200', 'Women, 3 of 4,500', 'Women, 3 of 4.5', 'Refugees, 1,204,500', 'Women (12/40)', 'Ages 5-9', 'People over 60', 'n = 40', '']) {
       expect(at(group), group).toBeNull();
     }
-    for (const figure of ['3 of 4', '3 of 4, 75%', '75% (3/4)', '0.75 (n=4)', '3/4, 75%', '0.75, 4 children', 'fewer than 10', '0.8 on 3 runs']) { expect(at('Women', figure), figure).toBe('figure'); expect(at('Kampala, 2025', figure), figure).toBe('figure'); }
-    for (const figure of ['', '0.81', '0,42', '4', '5%', '5 %', '71 of 100', '3 of 40 (8%)', '12.5% (5/1 200)', 'F1 0.81', '0.81 (0.75 to 0.87)', 'AUC 0.9, n = 40', 'p<0.05']) expect(at('Women', figure), figure).toBeNull();
+    for (const figure of ['3 of 4', '3 of 4, 75%', '75% (3/4)', '0.75 (n=4)', '3/4, 75%', '0.75, 4 children', 'fewer than 10', '0.8 on 3 runs', '3/4,75%', 'n=4,0.75', '75%,4', '0.75,4', '4,0.75']) { expect(at('Women', figure), figure).toBe('figure'); expect(at('Kampala, 2025', figure), figure).toBe('figure'); }
+    for (const figure of ['', '0.81', '0,42', '4', '5%', '5 %', '71 of 100', '3 of 40 (8%)', '12.5% (5/1 200)', 'F1 0.81', '0.81 (0.75 to 0.87)', 'AUC 0.9, n = 40', 'p<0.05', '0,4', '4,75%', '4.75', '1,204']) expect(at('Women', figure), figure).toBeNull();
     expect([['Under 5s, 3 of 4', ''], ['Twins (n = 4)', ''], ['Grade 3, 4', ''], ['Boys, 4 children', ''], ['Men', '75% (3/4)'], ['Men', '0.8 on 3 runs']].map(([group, figure]) => smallBeside({ group, cases: '', figure })?.number)).toEqual(['3 of 4', 'n = 4', '4', '4', '3/4', '3']);
     // A number in its own box is the team's word, and the only one that counts.
     expect(at('Under 5s, 3 of 4', '3 of 4', '40')).toBeNull();
-    for (const long of [`${'Women, '.repeat(6_000)}3 of 4`, '1 '.repeat(20_000), '1 200 '.repeat(7_000), '('.repeat(40_000)]) {
-      const start = performance.now(); at(long, long); beforeNumbers(long, true); expect(performance.now() - start).toBeLessThan(300);
+    for (const long of [`${'Women, '.repeat(6_000)}3 of 4`, '1 '.repeat(20_000), '1 200 '.repeat(7_000), '('.repeat(40_000), `${'- '.repeat(20_000)}x 3 of 4`, `${', '.repeat(20_000)}x 3 of 4`, '1.'.repeat(20_000)]) {
+      const start = performance.now(); at(long, long); beforeNumbers(long, ''); expect(performance.now() - start).toBeLessThan(300);
     }
+  });
+  it('lose from their name what is said of a small number of cases, once it stands in its own box', () => {
+    for (const [group, cases, name] of [
+      ['Under 5s, 4', '4', 'Under 5s'], ['Under 5s (4)', '4', 'Under 5s'], ['Under 5s: 4', '4', 'Under 5s'], ['Under 5s, 4 children', '4', 'Under 5s'], ['Under 5s, 4', 'fewer than 10', 'Under 5s'], ['Under 5s, 3 of 4', '4', 'Under 5s'],
+      ['Under 5s, 75%', '4', 'Under 5s'], ['Under 5s (0.75)', '4', 'Under 5s'], ['Grade 3, 4', '4', 'Grade 3'],
+      // Another number is a part of the name, and so is one that no mark parts from it.
+      ['Grade 3, 4', '7', 'Grade 3, 4'], ['BMI over 18.5', '4', 'BMI over 18.5'], ['Children, under 5', '5', 'Children, under 5'], ['Women, rural', '4', 'Women, rural'],
+    ] as const) expect(beforeNumbers(group, cases), `${group} with ${cases}`).toBe(name);
   });
   it('print in a document without a small number that was typed beside them, and without calling it a number of cases', () => {
     const q = { id: 'Q', answerParts: [{ id: 'groups', type: 'text', readingLabel: 'Groups compared' }] } as unknown as LoadedQuestion;
@@ -130,7 +140,7 @@ describe('the groups that a check compared (FR-DEC-01)', () => {
       'Groups compared:', 'Women, 71 of 100 (number of cases not recorded): no figure recorded', 'Under 5s (may have fewer than 10 cases): no figure printed', 'Twins (may have fewer than 10 cases): no figure printed',
       'Grade 3 (may have fewer than 10 cases): no figure printed', 'Men (530 cases): 0.88', 'Boys (fewer than 10 cases): figure not printed',
       // The number stands in its own box now, and small: neither it nor a figure stays in the name.
-      'Under 5s (fewer than 10 cases): no figure recorded', 'Twins (fewer than 10 cases): figure not printed', 'Grade 3, 4 (fewer than 10 cases): figure not printed', 'Grade 3, 4 (40 cases): 0.8', 'Group not named (may have fewer than 10 cases): no figure printed',
+      'Under 5s (fewer than 10 cases): no figure recorded', 'Twins (fewer than 10 cases): figure not printed', 'Grade 3 (fewer than 10 cases): figure not printed', 'Grade 3, 4 (40 cases): 0.8', 'Group not named (may have fewer than 10 cases): no figure printed',
     ].join('\n')]);
   });
 
@@ -155,6 +165,9 @@ describe('the groups that a check compared (FR-DEC-01)', () => {
     expect(pasteRows(none, 0, 'group', 'Group,n,accuracy\nWomen,100,0.8\nUnder 5s,4,0.75')).toEqual({ rows: readGroups('Group,n,accuracy\t\t\nWomen\t100\t0.8\nUnder 5s\t4\t0.75'), last: 2 });
     const names = Array.from({ length: 20_000 }, () => 'Women').join('\n');
     const start = performance.now(); expect(pasteRows(none, 0, 'group', names)?.last).toBe(19_999); expect(performance.now() - start).toBeLessThan(5_000);
+    // Years, one name twice and a number of thousands show that these are no numbers of cases.
+    for (const list of ['Kampala, 2024, 0.8\nGulu, 2025, 0.7', 'Children, 5\nChildren, 10', 'Health centre, 3\nHealth centre, 4', 'Women,1,200.5\nMen,2,300.5']) expect(pasteRows(none, 0, 'group', list), list).toEqual({ rows: list.split('\n').map((group) => ({ group, cases: '', figure: '' })), last: 1 });
+    expect(pasteRows(none, 0, 'group', 'Women, 2000, 0.8\nMen, 40, 0.7')?.rows[0].cases).toBe('2000');
     // Lines that can mean something else stay whole, in the box of the name. The notice under each asks for its number.
     for (const list of ['Women, 71 of 100\nUnder 5s, 3 of 4', 'Clinic (1 of 3)\nClinic (2 of 3)', 'Women,71,5%\nMen,60,2%', 'Women, 71 of 1 200\nMen, 60 of 1 300', 'Grade 3, 4\nGrade 5, 6', 'Grade 3, 4, 5\nGrade 6, 7, 8', 'Grade 3, 4\nGrade 5, 6, 7', 'Women 2\nMen, 40, 0.5\nBoys, 50, 0.6']) {
       expect(pasteRows(none, 0, 'group', list), list).toEqual({ rows: list.split('\n').map((group) => ({ group, cases: '', figure: '' })), last: list.split('\n').length - 1 });

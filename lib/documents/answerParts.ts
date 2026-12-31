@@ -24,8 +24,8 @@ const line = (p: Pick<AnswerPart, 'readingLabel'>, value: string): string => `${
  * is, in its own box, the name prints without what is said of it there.
  */
 const printedGroups = (groups: string): string => readGroups(groups).map((r) => {
-  if (smallBeside(r) !== null) return MAY_BE_SMALL(beforeNumbers(r.group, true));
-  return groupWords(writeGroups([isSmall(r.cases) ? { ...r, group: beforeNumbers(r.group, false) } : r]), true);
+  if (smallBeside(r) !== null) return MAY_BE_SMALL(beforeNumbers(r.group, ''));
+  return groupWords(writeGroups([isSmall(r.cases) ? { ...r, group: beforeNumbers(r.group, r.cases) } : r]), true);
 }).filter((l) => l !== '').join('\n');
 
 /** What the answer holds of a part, as its own version words it, or null. A code or a text that version does not define is a broken row. */

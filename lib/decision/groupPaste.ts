@@ -7,14 +7,15 @@ export const EMPTY: GroupRow = { group: '', cases: '', figure: '' };
 /**
  * "Refugees, 7, 0.42" on each of several lines, as from a text or a file of values: the columns, or null where the lines can say something
  * else. "1,200" and "0,42" are numbers, so a comma without a space parts a line only where a point in the figure shows that it is no decimal
- * one; and behind a name that ends in a number, as in "Grade 3, 4, 5", only a figure with a point or a percent sign shows that these are columns.
+ * one. Years and a name that stands there twice show that these are no numbers of cases; and behind a name that ends in a number, as in "Grade 3, 4, 5", only a figure with a point or a percent sign shows that these are columns.
  */
 function columns(lines: readonly string[]): string[][] | null {
   if (lines.length < 2) return null;
   for (const mark of [';', /,\s+/, ',']) {
     const cells = lines.map((l) => l.split(mark).map((c) => c.trim()));
-    const sure = ([name, , figure = '']: string[]): boolean => (mark === ',' ? /\.\d/.test(figure) : !/\d$/.test(name) || /[.,]\d|%/.test(figure));
-    if (cells.every((c) => (c.length === 2 || c.length === 3) && c[0] !== '' && /^\d+$/.test(c[1]) && sure(c))) return cells;
+    const sure = ([name, , figure = '']: string[]): boolean => (mark === ',' ? /\.\d/.test(figure) && !/^\d{3}\./.test(figure) : !/\d$/.test(name) || /[.,]\d|%/.test(figure));
+    const years = cells.every((c) => /^(?:19|20)\d\d$/.test(c[1]));
+    if (cells.every((c) => (c.length === 2 || c.length === 3) && c[0] !== '' && /^\d+$/.test(c[1]) && sure(c)) && !years && new Set(cells.map((c) => c[0])).size === cells.length) return cells;
   }
   return null;
 }

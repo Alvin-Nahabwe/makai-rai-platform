@@ -66,7 +66,7 @@ export function GroupRows({ id, label, hint, error, value, disabled, onChange }:
                 </div>
               );
             })}
-            <p className="group-rows__small" id={`${id}-${i}-small`} role="status">{!small ? '' : beside === null ? C.small(name) : C.maybeSmall(beforeNumbers(r.group, true) || C.row(i + 1), beside.number)}</p>
+            <p className="group-rows__small" id={`${id}-${i}-small`} role="status">{!small ? '' : beside === null ? C.small(name) : C.maybeSmall(beforeNumbers(r.group, '') || C.row(i + 1), beside.number)}</p>
             {rows.length === 1 ? null : (
               <button type="button" className="answer-parts__clear" disabled={disabled} aria-label={C.removeOf(name)}
                 onClick={() => set(rows.filter((_, j) => j !== i), boxId(Math.max(i - 1, 0), 'group'))}>{C.remove}</button>
