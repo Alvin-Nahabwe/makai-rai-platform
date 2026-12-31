@@ -120,6 +120,16 @@ describe('what is open', () => {
     expect(plan['MP-03']).not.toContain('Not in place');
     expect(plan).not.toHaveProperty('MP-04');
   });
+
+  it('says of planned work in a sealed plan that its due date has passed since', async () => {
+    await answer(fx, p, Q.check, { status: 'done', result: 'concern' });
+    const finding = (await testDb.findingLine.findFirstOrThrow({ where: { projectId: p, questionId: Q.check } })).areaFindingId;
+    await addMitigationVersion(fx, finding, { status: 'planned', owner: 'assessor', dueDate: '2099-01-15' });
+    const s = await seal('pre-processing');
+    const snap = await withOrg(ctxFor(fx, 'owner'), (tx) => readDocumentSnapshot(tx, { projectId: p, ...s, documentType: 'mitigation_plan' }), { isolationLevel: 'RepeatableRead' });
+    const plan = textOf(resolveFields(loadFieldMapOf('mitigation_plan', snap.chosen.manifest.content.semver), { ...snap, today: '2099-01-16' as typeof snap.today }, {}));
+    expect(plan['MP-03']).toContain('Status: Planned. The due date has passed since the stage was sealed.');
+  });
   it('puts a finding that holds a must-have before one with more questions and none', async () => {
     await stageIs(fx, p, 'testing');
     for (const q of ['Q-PP-10', 'Q-PP-18', 'Q-PP-23']) await answer(fx, p, q, { status: 'not_yet' });

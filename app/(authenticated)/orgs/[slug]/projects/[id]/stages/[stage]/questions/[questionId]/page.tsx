@@ -20,7 +20,7 @@ import { QuestionContent } from '@/components/question/QuestionContent';
 import { MarkShape } from '@/components/ui/StatusMark';
 import { QuestionTopStrip } from '@/components/question/QuestionTopStrip';
 import { PositionStrip } from '@/components/question/PositionStrip';
-import { InUseBeside, LimitBeside, StandingBeside } from '@/components/question/BesideAnswer';
+import { InUseBeside, NotNeeded, LimitBeside, StandingBeside } from '@/components/question/BesideAnswer';
 import type { QuestionStanding } from '@/lib/data/questionItems';
 import type { ItemDecisionView } from '@/types/api';
 import { LimitRecord } from '@/components/question/LimitRecord';
@@ -327,7 +327,7 @@ export default async function QuestionPage({
   const stageData = await stagePage;
   // The project's name is for the title only, and the marker is drawn here on the server; the regions (and the client
   // form inside them) get the panel as before.
-  const { projectName: _projectName, personalDataDiffers, stillAsked, inUseBeside, standing, limit, ...data } = panel;
+  const { projectName: _projectName, personalDataDiffers, stillAsked, notAsked, inUseBeside, standing, limit, ...data } = panel;
   // The project and stage the panel just found: the stage's load answers null only for a project it cannot see, which the
   // panel has already refused (notFound). A null here is a defect, not a page to show without its strips.
   if (stageData === null) throw new Error(`QuestionPage: the stage list of ${stage} was not found for a project the panel found`);
@@ -348,7 +348,7 @@ export default async function QuestionPage({
   ) : dependsOn !== undefined ? (
     <PersonalDataDiffers other={SCOPE_COPY.askedAllTheSame} first={{ href: `${projectHref}/stages/pre-processing/questions/${dependsOn.questionId}`, words: SCOPE_COPY.seePersonalDataQuestion }}
       href={projectHref} linkWords={PROJECT_COPY.personalDataDiffers.seeProjectPage} />
-  ) : undefined;
+  ) : notAsked ? <NotNeeded canWrite={data.canWrite} projectHref={projectHref} /> : undefined;
   return (
     <>
       <QuestionPanelRegions data={data} openWork={openWork} route={route} stage={stageData} arrival={arrival} differs={differs} inUseBeside={inUseBeside} standing={standing} limit={limit} />

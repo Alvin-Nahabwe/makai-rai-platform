@@ -92,17 +92,17 @@ export function foldRoute<T extends { questionId: string }>(
 /**
  * The question the page's Next leads to: the first after the open one that applies under the personal data answer
  * (lib/question/panel.ts, position.nextId, reads the same rule through questionApplies; a row the answer switches off is
- * `not_applicable_by_gate`). Null on the last, or when the open question is not in the rows.
+ * `not_applicable_by_gate` or `no_use`). Null on the last, or when the open question is not in the rows.
  */
 export function nextApplyingId(rows: readonly StageRow[], currentId: string): string | null {
   const at = rows.findIndex((r) => r.questionId === currentId);
   if (at === -1) return null;
-  return rows.slice(at + 1).find((r) => r.kind !== 'not_applicable_by_gate')?.questionId ?? null;
+  return rows.slice(at + 1).find((r) => r.kind !== 'not_applicable_by_gate' && r.kind !== 'no_use')?.questionId ?? null;
 }
 
 /** Each kind's place in a tally (as tallyWords writes it). A Record, so a new kind fails to compile here. */
 const TALLY_RANK: Readonly<Record<StatusMarkKind, number>> = {
-  done: 0, partly: 1, not_yet: 2, not_applicable: 3, does_not_apply: 4, scope_answered: 5, no_decision: 6,
+  done: 0, partly: 1, not_yet: 2, not_applicable: 3, does_not_apply: 4, no_use: 5, scope_answered: 6, no_decision: 7,
 };
 const TALLY_ORDER = (Object.keys(TALLY_RANK) as StatusMarkKind[]).sort((a, b) => TALLY_RANK[a] - TALLY_RANK[b]);
 

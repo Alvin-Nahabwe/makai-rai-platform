@@ -29,7 +29,7 @@ const decide = (questionId: string, over: Omit<Parameters<typeof addDecision>[2]
 /** The marks each row kind allows: the filters' kinds and the marks must tell the same story. */
 const ALLOWED: Record<StageRow['kind'], StatusMarkKind[]> = {
   none: ['no_decision'], shortfall: ['partly', 'not_yet'], done: ['done'], not_applicable: ['not_applicable'],
-  scope: ['scope_answered'], not_applicable_by_gate: ['does_not_apply'],
+  scope: ['scope_answered'], not_applicable_by_gate: ['does_not_apply'], no_use: ['no_use'],
 };
 
 describe('loadStagePage: marks and the personal data answer', () => {

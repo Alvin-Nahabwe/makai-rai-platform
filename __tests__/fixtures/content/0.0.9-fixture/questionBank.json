@@ -4112,6 +4112,7 @@
                   ]
                 }
               ],
+              "needsUse": true,
               "due": "in_use",
               "findingSentences": {
                 "not_in_place": "Not in place: what Q-PO-01 asks for."
@@ -4182,6 +4183,7 @@
                   "sentence": "This version does not ask what is in place or who runs it."
                 }
               ],
+              "needsUse": true,
               "due": "in_use",
               "findingSentences": {
                 "not_in_place": "Not in place: what Q-PO-02 asks for."
@@ -4326,6 +4328,7 @@
                 "Fixture evidence example 1 for Q-PO-06",
                 "Fixture evidence example 2 for Q-PO-06"
               ],
+              "needsUse": true,
               "findingSentences": {
                 "general": "Open: what Q-PO-06 asks for."
               }
@@ -4361,6 +4364,7 @@
                 "Fixture evidence example 1 for Q-PO-07",
                 "Fixture evidence example 2 for Q-PO-07"
               ],
+              "needsUse": true,
               "findingSentences": {
                 "general": "Open: what Q-PO-07 asks for."
               }
@@ -4398,6 +4402,7 @@
               ],
               "kind": "safeguard",
               "source": "Fixture source of a safeguard.",
+              "needsUse": true,
               "due": "in_use",
               "findingSentences": {
                 "not_in_place": "Not in place: what Q-PO-16 asks for."
@@ -4434,6 +4439,7 @@
                 "Fixture evidence example 1 for Q-PO-17",
                 "Fixture evidence example 2 for Q-PO-17"
               ],
+              "needsUse": true,
               "findingSentences": {
                 "general": "Open: what Q-PO-17 asks for."
               }
@@ -4595,6 +4601,7 @@
               ],
               "kind": "safeguard",
               "source": "Fixture source of a safeguard.",
+              "needsUse": true,
               "due": "in_use",
               "findingSentences": {
                 "not_in_place": "Not in place: what Q-PO-09 asks for."
@@ -5056,6 +5063,7 @@
                   "sentence": "This version does not ask which groups were compared."
                 }
               ],
+              "needsUse": true,
               "due": "in_use",
               "findingSentences": {
                 "unknown": "Not known yet: the outcome of Q-PO-21.",
@@ -5215,6 +5223,7 @@
                   "sentence": "This version does not ask which groups were compared."
                 }
               ],
+              "needsUse": true,
               "due": "in_use",
               "findingSentences": {
                 "unknown": "Not known yet: the outcome of Q-PO-24.",

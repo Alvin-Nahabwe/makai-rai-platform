@@ -77,6 +77,7 @@ describe('the groups that a check compared (FR-DEC-01)', () => {
     for (const n of ['7 people', '٧', 'nine', '1234567890']) expect(groupWords(`Refugees\t${n}\t0.42`, true), n).toBe('Refugees (number of cases cannot be read): figure not printed');
     expect(groupWords('Refugees\t7 people\t', true)).toBe('Refugees (number of cases cannot be read): no figure recorded');
     expect(groupWords('Refugees\t<5\t0.42', true)).toBe('Refugees (fewer than 10 cases): figure not printed');
+    expect(groupWords('Refugees\t\t0.42', true)).toBe('Refugees (number of cases not recorded): figure not printed');
     expect(groupWords('Refugees\t<5\t0.42', false)).toBe('Refugees (fewer than 5 cases): 0.42');
   });
 

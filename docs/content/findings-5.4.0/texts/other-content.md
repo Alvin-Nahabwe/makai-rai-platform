@@ -96,18 +96,18 @@ The kind is a code. `likert-5` asks for one of four answers, `checklist` adds op
 | Q-IP-21 | in-eval-fairness | likert-5 | always | Reproducibility & Accountability | (none) |
 | Q-IP-22 | in-eval-fairness | likert-5 | always | Safety & Security | (none) |
 | Q-IP-24 | in-eval-fairness | likert-5 | always | Reproducibility & Accountability | (none) |
-| Q-PO-01 | post-deploy-monitor | likert-5 | always | Reproducibility & Accountability | (none) |
+| Q-PO-01 | post-deploy-monitor | likert-5 | unless nobody uses the system | Reproducibility & Accountability | (none) |
 | Q-PO-02 | post-deploy-monitor | likert-5 | always | Reproducibility & Accountability | (none) |
 | Q-PO-03 | post-deploy-monitor | likert-5 | always | Awareness & Literacy | (none) |
 | Q-PO-04 | post-deploy-monitor | likert-5 | always | Reproducibility & Accountability | (none) |
 | Q-PO-05 | post-deploy-monitor | likert-5 | always | Safety & Security | (none) |
-| Q-PO-06 | post-deploy-monitor | likert-5 | always | Awareness & Literacy | (none) |
-| Q-PO-07 | post-deploy-monitor | likert-5 | always | Transparency & Explainability | (none) |
-| Q-PO-16 | post-deploy-monitor | likert-5 | always | Safety & Security | (none) |
-| Q-PO-17 | post-deploy-monitor | likert-5 | always | Fairness & Non-discrimination | (none) |
+| Q-PO-06 | post-deploy-monitor | likert-5 | unless nobody uses the system | Awareness & Literacy | (none) |
+| Q-PO-07 | post-deploy-monitor | likert-5 | unless nobody uses the system | Transparency & Explainability | (none) |
+| Q-PO-16 | post-deploy-monitor | likert-5 | unless nobody uses the system | Safety & Security | (none) |
+| Q-PO-17 | post-deploy-monitor | likert-5 | unless nobody uses the system | Fairness & Non-discrimination | (none) |
 | Q-PO-18 | post-deploy-monitor | likert-5 | always | Safety & Security | (none) |
 | Q-PO-08 | post-govern-engage | likert-5 | always | Multi-stakeholder Collaboration | (none) |
-| Q-PO-09 | post-govern-engage | likert-5 | always | Fairness & Non-discrimination | (none) |
+| Q-PO-09 | post-govern-engage | likert-5 | unless nobody uses the system | Fairness & Non-discrimination | (none) |
 | Q-PO-10 | post-govern-engage | likert-5 | always | Transparency & Explainability | (none) |
 | Q-PO-11 | post-govern-engage | checklist | always | Reproducibility & Accountability | Data governance committee; Ethics review board/process; Audit trail/logging; Version control for models and data; Access control policies; Compliance with national data protection laws; Regular third-party audits; Community advisory board |
 | Q-PO-12 | post-govern-engage | likert-5 | always | Fairness & Non-discrimination | (none) |
@@ -115,10 +115,10 @@ The kind is a code. `likert-5` asks for one of four answers, `checklist` adds op
 | Q-PO-14 | post-govern-engage | likert-5 | always | Safety & Security | (none) |
 | Q-PO-15 | post-govern-engage | likert-5 | always | Transparency & Explainability | (none) |
 | Q-PO-20 | post-govern-engage | likert-5 | always | Multi-stakeholder Collaboration | (none) |
-| Q-PO-21 | post-govern-engage | likert-5 | always | Awareness & Literacy | (none) |
+| Q-PO-21 | post-govern-engage | likert-5 | unless nobody uses the system | Awareness & Literacy | (none) |
 | Q-PO-22 | post-govern-engage | likert-5 | always | Transparency & Explainability | (none) |
 | Q-PO-23 | post-govern-engage | likert-5 | always | Reproducibility & Accountability | (none) |
-| Q-PO-24 | post-govern-engage | likert-5 | always | Fairness & Non-discrimination | (none) |
+| Q-PO-24 | post-govern-engage | likert-5 | unless nobody uses the system | Fairness & Non-discrimination | (none) |
 
 The questions are in the order in which the pages show them.
 
@@ -664,7 +664,7 @@ Stage of its own: review. Version of the template: 5.4.0.
 | MP-11 | Not due yet, closed or not applicable | Answered, but not due yet | the open questions whose moment has not come (the stage of the review) | no | stage; stage "review"; show "later" |
 | MP-05 | Not due yet, closed or not applicable | Closed findings | the closed findings, with what closed each question (the stage of the review) | no | stage; stage "review"; show "closed" |
 | MP-07 | Not due yet, closed or not applicable | Other questions of this stage with no answer | the other questions with no answer: not due yet, or with no set moment (the stage of the review) | no | stage; stage "review"; show "unanswered" |
-| MP-08 | Not due yet, closed or not applicable | Questions recorded as not applicable, and why | the questions answered "Not applicable", and those that no longer apply, each with its reason (the stage of the review) | no | stage; stage "review"; show "not_applicable" |
+| MP-08 | Not due yet, closed or not applicable | Questions recorded as not applicable, and why | the questions answered "Not applicable", and those that nobody has to answer, each with its reason (the stage of the review) | no | stage; stage "review"; show "not_applicable" |
 | MP-09 | Notes and stage seal | Team note to the reader | what the team types when it makes the document | no | typed |
 | MP-10 | Notes and stage seal | Sealed by, seal number and date | the seals the document was made from: who sealed, the number and the date | no | meta; item "seals" |
 

@@ -610,6 +610,6 @@ You sign content 5.4.0 in nine groups. Nothing is signed yet. Each group below h
 | Group | Code (hash) |
 |---|---|
 | `question-set:post-processing` | `bfe84ecfd97348ebcbed838ab203bf9fdfd5e8b185d7e517d142d04978515e6a` |
-| `post-processing` | `32f71a727d96d47d4ecf2bd7d02711349af78c7fea17cf1574e4d8a85a7d6874` |
+| `post-processing` | `b2dc38a0ad1e37594f750574e3e6be77d9967fc6b7672ff84d0889406cd6f457` |
 | `risk-mapping` | `79fdd0284601cc4fc088a549c48cf249d995d7ce105b25b299adc9aefdb4effd` |
 | `other-content` | `3570c1241b283691f64bb139aabd843f93d4aefde3828cb97d04f83150ad83b5` |

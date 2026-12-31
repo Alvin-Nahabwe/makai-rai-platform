@@ -13,7 +13,7 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { StatusRegion } from '@/components/ui/StatusRegion';
 import { FieldError, FieldHint, FieldLabel } from '@/components/ui/TextInput';
 import { requestIdFor, sendWrite, type RetryState } from '@/lib/client/retrySafeWrite';
-import { DATASET_SIZE_WORDS, LIFECYCLE_STAGE_WORDS, PERSONAL_DATA_WORDS } from '@/lib/project/labels';
+import { DATASET_SIZE_WORDS, LIFECYCLE_STAGE_WORDS, PERSONAL_DATA_WORDS, USE_WORDS } from '@/lib/project/labels';
 import { PROJECT_FORM_COPY } from '@/lib/project/form/copy';
 import { previewKey, type FormPreview } from '@/lib/project/form/preview';
 import { PROJECT_WRITE_COPY } from '@/lib/project/write/copy';
@@ -32,7 +32,8 @@ const C = PROJECT_FORM_COPY;
 export type ProjectFormValues = { name: string; description: string } &
   Partial<Record<(typeof PROJECT_METADATA_FIELDS)[number], string | boolean | number | null>>;
 
-type Mode = { mode: 'create' } | { mode: 'edit'; projectId: string; initial: ProjectFormValues; preview?: FormPreview };
+/** `use`: the questions in use depend on whether anybody uses the system, so the form asks. `everInUse`: the project has said before that it was in use, which counts for good. */
+type Mode = ({ mode: 'create' } | { mode: 'edit'; projectId: string; initial: ProjectFormValues; preview?: FormPreview }) & { use?: { everInUse: boolean } };
 
 /** Every text-like field of the form, as strings. */
 const TEXT_FIELDS = [
@@ -43,17 +44,19 @@ const TEXT_FIELDS = [
 const DATE_FIELDS = ['projectStart', 'projectEnd'] as const;
 type TextFieldName = (typeof TEXT_FIELDS)[number];
 type DateFieldName = (typeof DATE_FIELDS)[number];
-export type FormState = Record<TextFieldName, string> & Record<DateFieldName, DateParts>;
+/** `useOfSystem` is absent where the form does not ask it, so that a save sends nothing about it. */
+export type FormState = Record<TextFieldName, string> & Record<DateFieldName, DateParts> & { useOfSystem?: string };
 
 const isDateField = (field: string): field is DateFieldName => (DATE_FIELDS as readonly string[]).includes(field);
 
 export function initialState(p: Mode): FormState {
-  const texts = Object.fromEntries(TEXT_FIELDS.map((f) => [f, ''])) as Record<TextFieldName, string>;
+  const texts: Record<TextFieldName, string> & { useOfSystem?: string } = { ...(Object.fromEntries(TEXT_FIELDS.map((f) => [f, ''])) as Record<TextFieldName, string>), ...(p.use !== undefined && { useOfSystem: '' }) };
   if (p.mode === 'create') return { ...texts, projectStart: datePartsOf(null), projectEnd: datePartsOf(null) };
   for (const f of TEXT_FIELDS) {
     const v = p.initial[f];
     texts[f] = v === null || v === undefined ? '' : String(v);
   }
+  if (p.use !== undefined) texts.useOfSystem = String(p.initial.useOfSystem ?? '');
   // An absent key is no date, as an absent text is ''. The edit page passes 'YYYY-MM-DD' or null (edit/page.tsx); any
   // other string throws in datePartsOf, by design.
   const dateOf = (f: DateFieldName) => datePartsOf((p.initial[f] ?? null) as CalendarDate | null);
@@ -90,6 +93,8 @@ export function submissionOf(form: FormState, editing: boolean): Submission {
     else if (f === 'teamSize') body[f] = /^\d+$/.test(v) ? Number(v) : v;
     else body[f] = v;
   }
+  if (form.useOfSystem) body.useOfSystem = form.useOfSystem;
+  else if (editing && form.useOfSystem !== undefined) body.useOfSystem = null;
   const other = form.aiSystemTypeOther.trim();
   if (form.aiSystemType === 'other' && other !== '') body.aiSystemTypeOther = other;
   else if (editing) body.aiSystemTypeOther = null;
@@ -135,23 +140,37 @@ function SelectBox({ children }: { children: ReactNode }): ReactElement {
 
 const PREVIEW_ID = 'project-form-preview';
 /** The choices that the preview is about, as the form holds them. */
-type Choices = Record<'developmentStage' | 'dataCollectionStarted' | 'processesPersonalData', string>;
+type Choices = Record<'developmentStage' | 'dataCollectionStarted' | 'processesPersonalData', string> & { useOfSystem?: string };
 
-/** What the three choices do to the list of findings, before the save. The region is there from the start, so that a change is announced. */
-function Preview({ preview, now, saved }: { preview: FormPreview; now: Choices; saved: Choices }): ReactElement {
-  const e = preview[previewKey(now.developmentStage, now.dataCollectionStarted, now.processesPersonalData)];
+/** What the statement on use does, before the save. It counts while the system was never in use, as the server's rule has it (lib/question/needsUse.ts). */
+function linesOnUse(now: Choices, saved: Choices, everInUse: boolean): string[] {
   const W = C.preview;
-  const n = e?.ends.length ?? 0;
+  const inUse = everInUse || now.developmentStage === 'deployed';
+  const [was, is] = [saved.useOfSystem === 'nobody' && !everInUse, now.useOfSystem === 'nobody' && !inUse];
+  // The first "Deployed" is what cannot be taken back.
+  const forGood = !everInUse && inUse && now.useOfSystem === 'nobody' ? [W.forGood] : [];
+  if (is && !was) return [W.noUse];
+  if (was && !is) return [W.askedAgain, ...forGood];
+  return now.useOfSystem === 'nobody' && inUse && saved.useOfSystem !== 'nobody' ? [W.inUse, ...forGood] : [];
+}
+
+/** What the choices do to the list of findings and to the questions, before the save. The region is there from the start, so that a change is announced. */
+function Preview({ preview, now, saved, everInUse }: { preview?: FormPreview; now: Choices; saved: Choices; everInUse: boolean }): ReactElement {
+  const e = preview?.[previewKey(now.developmentStage, now.dataCollectionStarted, now.processesPersonalData)];
+  const W = C.preview;
+  const ends = e?.ends ?? [];
+  const n = ends.length;
   const lines = e === undefined ? [] : [
     ...(e.returns > 0 ? [W.returns(e.returns)] : []), ...(e.leaves > 0 ? [W.leaves(e.leaves)] : []),
     ...(e.opens > 0 ? [W.opens(e.opens)] : []), ...(e.waits > 0 ? [W.waits(e.waits)] : []), ...(e.back > 0 ? [W.back(e.back)] : []),
     ...(n > 0 ? [now.developmentStage === '' ? W.endNoStage(n) : W.endInUse(n)] : []),
   ];
+  const all = [...linesOnUse(now, saved, everInUse), ...lines];
   const changed = (Object.keys(now) as Array<keyof Choices>).some((k) => now[k] !== saved[k]);
   return (
     <div role="status" id={PREVIEW_ID} className="project-form__preview" data-testid="form-preview">
-      {lines.length > 0 ? <p>{[W.lead, ...lines].join(' ')}</p> : changed ? <p>{W.nothing}</p> : null}
-      {n === 0 ? null : <ul>{e.ends.map((name, i) => <li key={i}>{name}</li>)}</ul>}
+      {all.length > 0 ? <p>{[W.lead, ...all].join(' ')}</p> : changed && preview !== undefined ? <p>{W.nothing}</p> : null}
+      {n === 0 ? null : <ul>{ends.map((name, i) => <li key={i}>{name}</li>)}</ul>}
     </div>
   );
 }
@@ -262,14 +281,15 @@ export default function NewProjectForm(p: Mode) {
       />
     </Field>
   );
-  const previewed = p.mode === 'edit' && p.preview !== undefined;
+  const preview = p.mode === 'edit' ? p.preview : undefined;
+  const previewed = preview !== undefined || p.use !== undefined;
   /** A select of the descriptive words, "Not chosen" first. `about`: the preview says what its choice does. */
-  const select = (name: TextFieldName, label: string, words: Readonly<Record<string, string>>, about = false) => (
-    <Field id={name} label={label} error={fieldErrors[name]}>
+  const select = (name: TextFieldName | 'useOfSystem', label: string, words: Readonly<Record<string, string>>, about = false, hint?: string) => (
+    <Field id={name} label={label} error={fieldErrors[name]} hint={hint}>
       <SelectBox>
         <select
-          id={name} className={selectClass(name)} {...fieldA(name)} value={form[name]}
-          {...(about && previewed && { 'aria-describedby': [fieldErrors[name] ? `${name}-error` : '', PREVIEW_ID].join(' ').trim() })}
+          id={name} className={selectClass(name)} {...fieldA(name, hint)} value={form[name]}
+          {...(about && previewed && { 'aria-describedby': [hint === undefined ? '' : `${name}-hint`, fieldErrors[name] ? `${name}-error` : '', PREVIEW_ID].filter((x) => x !== '').join(' ') })}
           onChange={(e) => updateField(name, e.target.value)}>
           <option value="">{C.notChosen}</option>
           {Object.entries(words).map(([value, w]) => <option key={value} value={value}>{w}</option>)}
@@ -353,7 +373,9 @@ export default function NewProjectForm(p: Mode) {
               {select('dataCollectionStarted', L.dataCollectionStarted, PERSONAL_DATA_WORDS, true)}
             </div>
 
-            {p.mode === 'edit' && p.preview !== undefined ? <Preview preview={p.preview} saved={saved} now={{ developmentStage: form.developmentStage, dataCollectionStarted: form.dataCollectionStarted, processesPersonalData: form.processesPersonalData }} /> : null}
+            {p.use === undefined ? null : select('useOfSystem', L.useOfSystem, USE_WORDS, true, C.help.useOfSystem)}
+
+            {previewed ? <Preview preview={preview} everInUse={p.use?.everInUse === true} saved={saved} now={{ developmentStage: form.developmentStage, dataCollectionStarted: form.dataCollectionStarted, processesPersonalData: form.processesPersonalData, ...(p.use !== undefined && { useOfSystem: form.useOfSystem }) }} /> : null}
 
             <div className="form-row">
               {text('fundingSource', L.fundingSource)}

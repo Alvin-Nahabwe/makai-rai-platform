@@ -63,6 +63,9 @@ describe('the content check', () => {
     ['a waiver under the words of another answer', 'Q-PP-13', (x) => { x.waived.label = x.answerLabels.not_yet; }, 'waived.label "Not yet" is the label of another answer'],
     ['a waiver with a label that is too long', 'Q-PP-13', (x) => { x.waived.label = 'w'.repeat(41); }, 'waived.label has 41 characters; at most 40 allowed'],
     ['a waiver with a field nobody reads', 'Q-PP-13', (x) => { x.waived.hint = 'a'; }, 'waived.hint is not a known field'],
+    ['a need for use that is no "true"', 'Q-PO-21', (x) => { x.needsUse = false; }, 'needsUse false is not true (leave it out when the question does not need it)'],
+    ['a need for use beside a rule', 'Q-PO-22', (x) => { x.needsUse = true; }, 'has needsUse, and a rule stands behind it; what a rule asks does not go because nobody uses the system'],
+    ['a need for use beside a condition', 'Q-PO-01', (x) => { x.condition = { questionId: 'Q-PP-GATE-SENSITIVE', value: 'yes' }; }, 'has needsUse beside a condition; a page could then name the wrong reason why it is not asked'],
   ])('names %s', (_, id, change, problem) => expect(problems(id, change)).toEqual([problem]));
   it('names an examination that is asked only after a "Yes" to personal data, since a "No" would take its problem off the list', () => {
     const asked = { questionId: 'Q-PP-GATE-SENSITIVE', value: 'yes' };
@@ -71,7 +74,7 @@ describe('the content check', () => {
     expect(problems('Q-PP-14')).toEqual([]);
   });
   it('a version without the sentences has none of the fields, and the gate never', () => {
-    expect(problems('Q-PO-01', (x) => { delete x.findingSentences; }, false)).toEqual(['has due, and no question of this version has findingSentences']);
+    expect(problems('Q-PO-01', (x) => { delete x.findingSentences; delete x.needsUse; }, false)).toEqual(['has due, and no question of this version has findingSentences']);
     expect(problems('Q-PP-GATE-SENSITIVE')).toEqual([]);
     expect(problems('Q-PP-GATE-SENSITIVE', (x) => { x.due = 'in_use'; })).toEqual(['the gate has no due']);
   });
@@ -124,6 +127,14 @@ describe('what is signed', () => {
     expect(was[field as 'due']).not.toEqual(other);
     const changed = { ...c, questions: new Map(c.questions).set('Q-PP-13', { ...was, [field]: other } as LoadedQuestion) };
     expect(signOffHash(signOffPayload(changed, 'pre-processing'))).not.toBe(signOffHash(signOffPayload(c, 'pre-processing')));
+  });
+  it('a question that comes to need use, or no longer needs it, leaves the stage unsigned', () => {
+    const c = loadContent(TYPED);
+    const hash = (id: string, needsUse?: true) => signOffHash(signOffPayload({ ...c, questions: new Map(c.questions).set(id, { ...c.questions.get(id)!, needsUse }) }, 'post-processing'));
+    const was = signOffHash(signOffPayload(c, 'post-processing'));
+    expect([hash('Q-PO-21', true), hash('Q-PO-22')]).toEqual([was, was]);
+    expect(hash('Q-PO-21')).not.toBe(was);
+    expect(hash('Q-PO-02', true)).not.toBe(was);
   });
   it('stands on the signer\'s sheet beside the question, in words', () => {
     const sheet = renderTextTables(loadContent(TYPED), TYPED)['pre-processing'];

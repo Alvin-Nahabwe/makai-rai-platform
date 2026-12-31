@@ -19,6 +19,7 @@ import type { QuestionItems } from '@/lib/question/items';
 import { areaFindingNameIn, earlierFindingClosable, questionFindingLink } from '@/lib/data/findings';
 import { primaryAreaName } from '@/lib/findings/lines';
 import { sealsIncludingRows } from '@/lib/data/seals';
+import { notAskedIn } from '@/lib/data/needsUse';
 import { userRefs } from '@/lib/data/views';
 import { loadFieldMap } from '@/lib/documents/fieldMaps';
 import { notApplicablePrints, type NotApplicablePrints } from '@/lib/documents/notApplicablePrints';
@@ -83,6 +84,8 @@ export type QuestionPanelExtras = {
   stillAsked: boolean;
   /** The answer says that the system will not be used beyond the study, and the project's form that it is in use. Both can be true. */
   inUseBeside: boolean;
+  /** Nobody has to answer the question, because it needs a user and the project's form says that nobody uses the system. The form still takes an answer. */
+  notAsked: boolean;
   /** Under content whose findings have types: the decision that stands on the question or that ended, and the record that it cannot be found out. */
   standing: QuestionStanding | null; limit: ItemDecisionView | null;
 };
@@ -98,7 +101,7 @@ export type QuestionPanelExtras = {
  * question of the stage in the stage's order, switched off by the gate or not, so no two questions share a place and
  * the total is the number All questions lists; `position.previousId` and `position.nextId` are the
  * nearest neighbours among the stage's questions that apply under the gate's current scope answer (a gate with no
- * answer shows them all), the question itself always included, so Previous and Next skip a
+ * answer shows them all) and that somebody has to answer, the question itself always included, so Previous and Next skip a
  * switched-off question (FR-CNT-04) and a switched-off question's own page leads to its applying neighbours;
  * `members` are the organisation's members other than the viewer;
  * `formerDeciders` come from the question's own history before the current version; the
@@ -128,8 +131,9 @@ export async function loadQuestionPanel(
       }),
       tx.projectMetadata.findFirst({ where: { projectId: p.projectId }, select: { processesPersonalData: true, developmentStage: true, targetPopulation: true } }),
     ]);
+    const noUse = await notAskedIn(tx, p.projectId);
     const names = await userRefs(tx, [identity.userId, ...memberships.map((m) => m.userId)]);
-    return { project, memberships, lastOwn, gate, formDetails, names };
+    return { project, memberships, lastOwn, gate, formDetails, names, noUse };
   });
 
   // The link, its closability and the consequence data come from one transaction, so they cannot disagree.
@@ -170,7 +174,7 @@ export async function loadQuestionPanel(
   const recorded = read.gate !== null && read.gate.status !== 'withdrawn' ? (read.gate.scopeAnswer as ScopeAnswer | null) : null;
   const gateAnswer = scopeThatCounts(running, recorded, formSays);
   const inStage = questionsInStage(running, p.stage);
-  const ordered = inStage.filter((q) => q.id === p.questionId || questionApplies(running, q.id, gateAnswer));
+  const ordered = inStage.filter((q) => q.id === p.questionId || (questionApplies(running, q.id, gateAnswer) && !read.noUse.has(q.id)));
   const at = ordered.findIndex((q) => q.id === p.questionId);
   const formerDeciders = formerDecidersOf(history.slice(1));
   const dropped = Object.entries(reasonLabels()).filter(([code]) => !running.reasonCodes.some((c) => c.code === code));
@@ -186,7 +190,7 @@ export async function loadQuestionPanel(
   const stillAsked = isGate ? shownAnswer !== scopeThatCounts(running, shownAnswer, formSays) : runningQuestion.condition !== undefined && gateAnswer !== recorded;
 
   return {
-    personalDataDiffers, stillAsked, inUseBeside: usesTypedFindings(running) && current !== null && studyOnlyInUse(current, read.formDetails?.developmentStage ?? null), standing: about?.standing ?? null, limit: about?.limit ?? null,
+    personalDataDiffers, stillAsked, notAsked: current === null && read.noUse.has(p.questionId), inUseBeside: usesTypedFindings(running) && current !== null && studyOnlyInUse(current, read.formDetails?.developmentStage ?? null), standing: about?.standing ?? null, limit: about?.limit ?? null,
     orgSlug: read.project.org.slug, projectId: p.projectId, projectName: read.project.name, projectArchived: archived, stage: p.stage,
     question: answeredAgainst === undefined ? shown : panelQuestion(answeredAgainst), runningQuestion: shown,
     position: { index: inStage.findIndex((q) => q.id === p.questionId), total: inStage.length, previousId: ordered[at - 1]?.id ?? null, nextId: ordered[at + 1]?.id ?? null },

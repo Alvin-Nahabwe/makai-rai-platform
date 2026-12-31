@@ -23,7 +23,7 @@ const F = QUESTION_COPY.frame;
 const C = PROJECT_COPY.followUpCounts;
 
 /** The tally's kinds in the kit's order (lib/ui/copy.ts TALLY_WORDS), with "does not apply" where the kit puts it. */
-const KINDS: readonly StatusMarkKind[] = ['done', 'partly', 'not_yet', 'not_applicable', 'does_not_apply', 'scope_answered', 'no_decision'];
+const KINDS: readonly StatusMarkKind[] = ['done', 'partly', 'not_yet', 'not_applicable', 'does_not_apply', 'no_use', 'scope_answered', 'no_decision'];
 
 /**
  * The vocabulary entry each tally word is defined by (an (i) beside each
@@ -32,7 +32,7 @@ const KINDS: readonly StatusMarkKind[] = ['done', 'partly', 'not_yet', 'not_appl
  * to be defined at first use (`defineOnFirstUse: false`, which `Definition` refuses), so it gets no tip.
  */
 const DEFINED: Readonly<Partial<Record<StatusMarkKind, DefinedEntry>>> = {
-  done: TERM_DONE, partly: TERM_PARTLY, not_yet: TERM_NOT_YET, not_applicable: TERM_NOT_APPLICABLE, does_not_apply: TERM_DOES_NOT_APPLY,
+  done: TERM_DONE, partly: TERM_PARTLY, not_yet: TERM_NOT_YET, not_applicable: TERM_NOT_APPLICABLE, does_not_apply: TERM_DOES_NOT_APPLY, no_use: TERM_DOES_NOT_APPLY,
 };
 
 export type QuestionTopStripProps = {

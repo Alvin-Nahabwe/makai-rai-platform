@@ -1,5 +1,8 @@
 import type { RuleAnswer, RuleDecision } from '@/lib/findings/itemState';
 import { standingLimit } from '@/lib/findings/itemState';
+import { loadContent } from '@/lib/content/loader';
+import { questionsNeedingUse } from '@/lib/question/needsUse';
+import { notAskedInSeal, statedIn } from '@/lib/seal/needsUse';
 import { studyOnlyInUse } from '@/lib/question/studyOnly';
 import type { ManifestItemDecision, SealManifestV3 } from '@/types/seal';
 
@@ -37,16 +40,20 @@ const problems = (m: SealManifestV3): number => new Set(m.items.filter((i) => i.
  * question or a finding, the decision that it rests on, one that came since, or where the project stands. The work on a finding is not
  * compared, and nor is a question that `asked` does not know: the questions in use have lost it, and nobody changed anything about it.
  * `prints`: of a stage that a document reads for some answers only, the questions of these; it says what stands beside each, that the system
- * is in use too, and how many problems are open in the stage.
+ * is in use too, and how many problems are open in the stage. A question that needs a user, by the questions of `then`, and that is asked now
+ * or is not any more is a change for every document that says so.
  */
 export function standsOtherwise(then: SealManifestV3, now: SealManifestV3, asked: (question: string) => boolean, prints?: ReadonlySet<string>): boolean {
+  const needing = questionsNeedingUse(loadContent(then.content.semver)).filter((q) => asked(q) && prints?.has(q) !== false);
+  const [was, is] = [notAskedInSeal(then, needing), notAskedInSeal(now, needing)];
+  if (needing.some((q) => was.has(q) !== is.has(q))) return true;
   if (prints !== undefined) {
     if (problems(then) !== problems(now)) return true;
     if (inUse(then, prints) !== inUse(now, prints)) return true;
     const only = (m: SealManifestV3): SealManifestV3 => ({ ...m, facts: [], findings: [], items: m.items.filter((i) => prints.has(i.question)), itemDecisions: m.itemDecisions.filter((d) => d.question !== null && prints.has(d.question)) });
     return standsOtherwise(only(then), only(now), asked);
   }
-  if (project(then) !== project(now)) return true;
+  if (project(then) !== project(now) || (statedIn(then).use ?? null) !== (statedIn(now).use ?? null)) return true;
   const items = new Map(then.items.map((i) => [i.id, JSON.stringify(i.state)]));
   if (now.items.some((i) => items.get(i.id) !== JSON.stringify(i.state))) return true;
   const whole = (m: SealManifestV3) => new Map(m.findings.map((f) => [f.id, JSON.stringify([f.state, m.itemDecisions.filter((d) => d.finding === f.id && d.item === null).map((d) => d.id).sort()])]));

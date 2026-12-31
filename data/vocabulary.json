@@ -612,7 +612,7 @@
       "group": "Projects, stages and questions",
       "concept": "Does not apply",
       "term": "Does not apply",
-      "definition": "This question is skipped because your team answered No to the personal data question.",
+      "definition": "Skipped because your team answered No to the personal data question, or says that nobody uses the system.",
       "ownerDecision": false,
       "defineOnFirstUse": true,
       "retired": [

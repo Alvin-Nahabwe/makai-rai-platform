@@ -25,7 +25,7 @@ const row = (questionId: string, over: Partial<StageRow> = {}): StageRow => ({
   versionNumber: null, declaredDate: null, openFindings: 0, changedSinceSeal: false, reworded: false, inPlace: null, kind: 'none', evidenceCount: 0, ...over,
 });
 const KIND_MARK: Record<StageRow['kind'], StatusMarkKind> = {
-  none: 'no_decision', shortfall: 'partly', done: 'done', not_applicable: 'not_applicable', scope: 'scope_answered', not_applicable_by_gate: 'does_not_apply',
+  none: 'no_decision', shortfall: 'partly', done: 'done', not_applicable: 'not_applicable', scope: 'scope_answered', not_applicable_by_gate: 'does_not_apply', no_use: 'no_use',
 };
 const data = (rows: StageRow[], over: Partial<StagePageData> = {}): StagePageData => ({
   orgSlug: 'org-a', orgId: 'o1', projectId: 'p1', projectName: 'Project A', projectArchived: false, stage: 'pre-processing', viewerId: 'u1', contentSemver: '1.0.0',

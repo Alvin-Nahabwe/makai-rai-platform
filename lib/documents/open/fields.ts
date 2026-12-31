@@ -85,7 +85,7 @@ const inState = (v: StageView, state: OpenQuestion['state']): OpenQuestion[] => 
 const acceptedWhole = (v: StageView): PaperFinding[] => v.findings.filter((f) => f.source !== 'item' && (f.state === 'accepted' || f.state === 'closed_accepted_risk'));
 
 function numbers(s: SnapshotStage, v: StageView): Lines {
-  const asked = questionsInStage((s.record as NonNullable<typeof s.record>).own, s.stage).filter((q) => !s.derived.has(q.id) && q.answerParts?.some((p) => p.id === 'result'));
+  const asked = questionsInStage((s.record as NonNullable<typeof s.record>).own, s.stage).filter((q) => !s.derived.has(q.id) && s.noUse?.has(q.id) !== true && q.answerParts?.some((p) => p.id === 'result'));
   const known = asked.filter((q) => s.decisions.get(q.id)?.row.partCodes?.result !== undefined);
   const [risks, exceptions, unexamined] = [inState(v, 'accepted').length + acceptedWhole(v).length, inState(v, 'exception').length, inState(v, 'not_examining').length];
   const open = v.findings.filter((f) => f.state === 'open');

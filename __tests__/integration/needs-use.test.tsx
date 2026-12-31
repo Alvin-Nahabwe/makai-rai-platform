@@ -1,0 +1,263 @@
+import { randomUUID } from 'node:crypto';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { NotNeeded } from '@/components/question/BesideAnswer';
+import type { Identity } from '@/lib/auth/identity';
+import { questionsInStage, runningContent } from '@/lib/content/loader';
+import { documentStatuses } from '@/lib/data/documentStatus';
+import { draftSnapshot, issueDocument, listDocuments, previewDocument, readDraftRecord } from '@/lib/data/documents';
+import { requestDigest } from '@/lib/data/idempotency';
+import { questionsNotAsked } from '@/lib/data/needsUse';
+import { loadProjectOverview, stageView } from '@/lib/data/projects';
+import { changedSinceSeal, sealPreview } from '@/lib/data/reviews';
+import { withOrg } from '@/lib/data/tenant';
+import { loadFieldMap } from '@/lib/documents/fieldMaps';
+import { resolveFields } from '@/lib/documents/resolve';
+import { buildWorkingReportSummary } from '@/lib/documents/workingReport';
+import { eatDate } from '@/lib/followup/overdue';
+import { loadHome } from '@/lib/home/load';
+import { loadProjectRoutes } from '@/lib/project/routes';
+import { questionsNeedingUse } from '@/lib/question/needsUse';
+import { loadNextUnanswered } from '@/lib/question/nextUnanswered';
+import { loadQuestionPanel } from '@/lib/question/panel';
+import { loadStagePage } from '@/lib/question/stagePage';
+import { notAskedInSeal } from '@/lib/seal/needsUse';
+import { loadShellProject } from '@/lib/shell/project';
+import { STATUS_MARK_COPY } from '@/lib/ui/copy';
+import type { SealManifest } from '@/types/seal';
+import { sessionFor } from '../helpers/authSession';
+import { useFixtureContent as publishFixtureContent } from '../helpers/content';
+import { resetDb, testDb } from '../helpers/db';
+import { answer, decide, end, gate, itemsOf, stageIs, statesUse } from '../helpers/itemSave';
+import { addFinding, addProject, addStageReview, buildOrg, ctxFor, type OrgFixture } from '../helpers/recordFixture';
+import { callRoute, sessionAs } from '../helpers/routeDriver';
+import { sealFixture } from '../helpers/sealFixture';
+
+vi.mock('next/navigation', async (orig) => ({ ...(await orig<typeof import('next/navigation')>()), useRouter: () => ({ refresh() {} }) }));
+vi.mock('next/headers', () => ({ headers: async () => new Headers({ 'x-pathname': '/orgs/x/dashboard' }) }));
+vi.setConfig({ testTimeout: 90_000 });
+
+/**
+ * FR-CNT-04, FR-PRJ-01: a project says that nobody has used its system and nobody will. The questions that need a user, and on which nothing
+ * was ever recorded, are then not asked, and every page, count and document says so with that reason.
+ */
+const POST = 'post-processing' as const;
+/** One of the questions that need a user. It has a due point, so that every list can name it. */
+const Q = 'Q-PO-21';
+let fx: OrgFixture;
+let p: string;
+const owner = () => ({ userId: fx.members.owner.userId, role: 'owner' as const });
+const who = () => ({ userId: fx.members.owner.userId, name: fx.members.owner.name } as Identity);
+const needing = () => questionsNeedingUse(runningContent()).filter((id) => runningContent().questions.get(id)!.stage === POST);
+const notAsked = async () => [...(await withOrg(ctxFor(fx, 'owner'), (tx) => questionsNotAsked(tx, [p]))).get(p) ?? []].sort();
+const record = () => withOrg(ctxFor(fx, 'owner'), (tx) => readDraftRecord(tx, p, owner()), { isolationLevel: 'RepeatableRead' });
+const planText = async () => {
+  const fields = resolveFields(loadFieldMap('mitigation_plan'), draftSnapshot(await record(), 'mitigation_plan', POST), {}).fields;
+  return fields.map((f) => f.text ?? '').join('\n');
+};
+
+/** What each surface says of `questionId`: 'asked', or the reason why it is not. Nothing here writes, but for the review that a preview needs. */
+async function saidOf(questionId: string): Promise<Record<string, string>> {
+  const [ctx, today] = [ctxFor(fx, 'owner'), eatDate(new Date())];
+  const at = { orgSlug: fx.org.slug, projectId: p };
+  const stage = (await loadStagePage(ctx, who().userId, p, POST))!;
+  const routes = await loadProjectRoutes(ctx, at);
+  const overview = (await loadProjectOverview(ctx, { ...at, today }))!;
+  const home = await loadHome(ctx, { userId: who().userId, name: fx.members.owner.name }, { orgSlug: fx.org.slug, welcome: false, today, now: new Date() });
+  if (home.variant !== 'recorder' || home.focus === null) throw new Error('Home shows no project');
+  const panel = await loadQuestionPanel(ctx, who(), { projectId: p, stage: POST, questionId });
+  const review = await testDb.stageReview.findFirst({ where: { projectId: p, stage: POST } }) ?? await addStageReview(fx, p, { stage: POST });
+  const before = await sealPreview(ctx, owner(), review.id);
+  const page = buildWorkingReportSummary(await record(), runningContent());
+  const reason = (kind: string): string => (kind === 'no_use' ? 'nobody' : kind === 'does_not_apply' || kind === 'not_applicable_by_gate' ? 'personal data' : 'asked');
+  const word = (asked: boolean): string => (asked ? 'asked' : 'nobody');
+  const all = [...stage.mustHaves, ...(stage.alsoDue ?? [])].map((x) => x.questionId);
+  const own = page.doesNotApply.find((x) => x.questionId === questionId);
+  const plan = await planText();
+  return {
+    'stage page: the row': reason(stage.rows.find((r) => r.questionId === questionId)!.kind),
+    'stage page: the mark': reason(stage.marks[questionId]),
+    'stage page: what is due': word(all.includes(questionId)),
+    'project page: the mark': reason(routes[POST].stops.find((s) => s.id === questionId)!.kind),
+    'project page: no decision': word(routes[POST].noDecision.some((q) => q.id === questionId)),
+    'project page: what is due': word(overview.due![POST].includes(questionId)),
+    'home: the mark': reason(home.focus.stages.find((x) => x.stage === POST)!.stops.find((s) => s.id === questionId)!.kind),
+    'question page': panel.notAsked === true ? 'nobody' : 'asked',
+    'before a seal: no decision': word(before.noDecision.includes(questionId)),
+    'before a seal: not asked': word(!(before.notAsked ?? []).includes(questionId)),
+    'report: does not apply': own === undefined ? 'asked' : own.why.includes('nobody has used the system') ? 'nobody' : own.why,
+    'report: what is due': word([...page.mustHaves].some((s) => [...s.questions, ...(s.others ?? [])].some((q) => q.questionId === questionId))),
+    'plan: does not apply': new RegExp(`^${questionId}: .*nobody has used the system`, 'm').test(plan) ? 'nobody' : 'asked',
+  };
+}
+/** Each surface that counts, as the number of questions of the stage with no answer. */
+async function counts(): Promise<Record<string, number>> {
+  const [ctx, today] = [ctxFor(fx, 'owner'), eatDate(new Date())];
+  sessionFor(fx.members.owner.userId);
+  const stage = (await stageView(ctx, p, today))[POST];
+  return {
+    'project page': stage.noDecision, 'project page: the rest': stage.questions - stage.notApplicableByGate - Object.values(stage.byStatus).reduce((a, b) => a + b, 0),
+    menu: (await loadShellProject(who(), { slug: fx.org.slug, id: p }))!.stages.find((x) => x.stage === POST)!.noDecision,
+    'project page: the list': (await loadProjectRoutes(ctx, { orgSlug: fx.org.slug, projectId: p }))[POST].noDecision.length,
+    'stage page': (await loadStagePage(ctx, who().userId, p, POST))!.rows.filter((r) => r.kind === 'none').length,
+    'before a seal': (await sealPreview(ctx, owner(), (await testDb.stageReview.findFirst({ where: { projectId: p, stage: POST } }) ?? await addStageReview(fx, p, { stage: POST })).id)).noDecision.length,
+  };
+}
+const every = (said: Record<string, unknown>, value: unknown) => Object.fromEntries(Object.keys(said).map((k) => [k, value]));
+
+beforeEach(async () => {
+  await resetDb(); await publishFixtureContent('0.0.8-fixture');
+  fx = await buildOrg(); p = (await addProject(fx)).id;
+  // Every due point has passed for a retired system, so that what is due shows. It was tested first: one that was retired from the start was used.
+  await stageIs(fx, p, 'testing'); await stageIs(fx, p, 'retired');
+});
+
+describe('nobody has used the system and nobody will', () => {
+  it('leaves a question that needs a user unasked on every surface, with that reason, also in a project that uses personal data', async () => {
+    await gate(fx, p, 'yes');
+    const asked = await saidOf(Q);
+    // The one surface that lists only what is not asked says the same as the others when it is silent.
+    expect(asked).toEqual(every(asked, 'asked'));
+    await statesUse(fx, p, 'nobody');
+    const said = await saidOf(Q);
+    expect(said).toEqual(every(said, 'nobody'));
+    const other = await saidOf('Q-PO-03');
+    expect(other).toEqual(every(other, 'asked'));
+  });
+
+  it('is counted alike everywhere, and Next passes over such a question', async () => {
+    const all = questionsInStage(runningContent(), POST).length;
+    const before = await counts();
+    expect(before).toEqual(every(before, all));
+    await statesUse(fx, p, 'nobody');
+    const after = await counts();
+    expect(after).toEqual(every(after, all - needing().length));
+    const order = questionsInStage(runningContent(), POST).map((q) => q.id);
+    const [previous, next] = [order[order.indexOf(Q) - 1], order.slice(order.indexOf(Q) + 1).find((id) => !needing().includes(id))];
+    expect(needing()).not.toContain(previous);
+    expect(await loadNextUnanswered(ctxFor(fx, 'owner'), p, POST, previous)).toBe(next);
+    expect((await loadQuestionPanel(ctxFor(fx, 'owner'), who(), { projectId: p, stage: POST, questionId: previous })).position.nextId).toBe(next);
+  });
+
+  it.each([['yes'], ['undecided'], [null]] as const)('has no effect as "%s"', async (use) => {
+    await statesUse(fx, p, use);
+    expect(await notAsked()).toEqual([]);
+  });
+
+  it('has no effect once the form has said "Deployed", also after it says something else', async () => {
+    await stageIs(fx, p, 'deployed'); await stageIs(fx, p, 'retired'); await statesUse(fx, p, 'nobody');
+    expect(await notAsked()).toEqual([]);
+    const said = await saidOf(Q);
+    expect(said).toEqual(every(said, 'asked'));
+  });
+
+  it('has no effect for a system that was retired before the platform kept its stages', async () => {
+    const old = (await addProject(fx)).id;
+    await stageIs(fx, old, 'retired'); await statesUse(fx, old, 'nobody');
+    expect((await withOrg(ctxFor(fx, 'owner'), (tx) => questionsNotAsked(tx, [old]))).get(old) ?? new Set()).toEqual(new Set());
+  });
+
+  it('comes and goes with the statement, and an update of it alone is kept as a fact', async () => {
+    for (const [use, n] of [['nobody', needing().length], ['yes', 0], ['nobody', needing().length]] as const) {
+      await statesUse(fx, p, use);
+      expect(await notAsked()).toHaveLength(n);
+    }
+    expect((await testDb.projectFact.findMany({ where: { projectId: p, fact: 'use_of_system' }, orderBy: { number: 'asc' } })).map((f) => f.value)).toEqual(['nobody', 'yes', 'nobody']);
+  });
+
+  it('takes an answer to such a question, which then counts', async () => {
+    await statesUse(fx, p, 'nobody');
+    await answer(fx, p, Q, { status: 'not_yet' });
+    const said = await saidOf(Q);
+    expect(said['stage page: the row']).toBe('asked');
+    expect((await itemsOf(fx, p)).some((i) => i.questionId === Q && i.state.state === 'open')).toBe(true);
+    expect(await notAsked()).not.toContain(Q);
+  });
+});
+
+/** Each way to record something on the question, one of each kind. */
+const RECORDS: ReadonlyArray<readonly [string, () => Promise<unknown>]> = [
+  ['an answer', () => answer(fx, p, Q, { status: 'done' })],
+  ['an answer "Not yet", which opens a finding', () => answer(fx, p, Q, { status: 'not_yet' })],
+  ['an answer that was withdrawn', async () => { await answer(fx, p, Q, { status: 'done' }); await answer(fx, p, Q, { status: 'withdrawn' }); }],
+  ['a finding that a person raised on it', () => addFinding(fx, p, { stage: POST, source: 'team', questionId: Q })],
+  ['a record that it cannot be found out', () => decide(fx, p, Q, 'cannot_establish')],
+  ['such a record that was ended', async () => { const d = await decide(fx, p, Q, 'cannot_establish'); await end(fx, p, idOf(d)); }],
+];
+const idOf = (d: unknown): string => { const v = (d as { value: { id: string } | Array<{ id: string }> }).value; return Array.isArray(v) ? v[0].id : v.id; };
+
+describe('a question on which something was recorded stays asked', () => {
+  it.each(RECORDS)('%s: by the rows of the project and by its seal alike', async (_name, make) => {
+    await make();
+    await statesUse(fx, p, 'nobody');
+    expect(await notAsked()).toEqual(needing().filter((id) => id !== Q).sort());
+    const review = await addStageReview(fx, p, { stage: POST });
+    const seal = await sealFixture(fx, review.id, { projectId: p });
+    const manifest = JSON.parse(Buffer.from((await testDb.seal.findUniqueOrThrow({ where: { id: seal.id } })).manifest).toString('utf8')) as SealManifest;
+    expect([...notAskedInSeal(manifest)].sort()).toEqual(await notAsked());
+  });
+});
+
+describe('a document', () => {
+  it('names the day of its seal and the statement with the person who made it, whatever the form says later', async () => {
+    sessionAs(fx.members.admin.userId);
+    const saved = await callRoute('app/api/v1/orgs/[slug]/projects/[id]/route.ts', 'PATCH', { slug: fx.org.slug, params: { id: p }, body: { requestId: randomUUID(), useOfSystem: 'nobody' } });
+    expect(saved.status).toBe(200);
+    const review = await addStageReview(fx, p, { stage: POST });
+    const seal = await sealFixture(fx, review.id, { projectId: p });
+    await statesUse(fx, p, 'yes');
+    const { text } = await previewDocument(ctxFor(fx, 'owner'), owner(), { projectId: p, reviewId: review.id, sealId: seal.id, documentType: 'mitigation_plan', typedFields: {} });
+    expect(text).toMatch(new RegExp(`^${Q}: .*Does not apply: when this stage was sealed on \\d+ \\w+ \\d{4}, the project form said that nobody has used the system and nobody will\\.`, 'm'));
+    expect(text).toMatch(/Use: nobody has used the system and nobody will, stated on \d+ \w+ \d{4} by Fixture /);
+  });
+
+  it('says that the stage was not asked in a draft', async () => {
+    await statesUse(fx, p, 'nobody');
+    expect(await planText()).toMatch(new RegExp(`^${Q}: .*Does not apply: the project form says that nobody has used the system and nobody will\\.`, 'm'));
+  });
+});
+
+describe('after a stage was sealed', () => {
+  /** A seal of the stage and of the one before it, and the documents made from them. */
+  const setUp = async () => {
+    const make = async (stage: 'post-processing' | 'in-processing' | 'pre-processing') => { const r = await addStageReview(fx, p, { stage }); return { reviewId: r.id, sealId: (await sealFixture(fx, r.id, { projectId: p })).id }; };
+    const issue = async (s: { reviewId: string; sealId: string }, documentType: 'mitigation_plan' | 'model_card') => {
+      const a = { projectId: p, ...s, documentType, typedFields: {}, requestId: randomUUID() };
+      return (await issueDocument(ctxFor(fx, 'owner'), owner(), a, requestDigest({ path: { id: p, reviewId: s.reviewId }, body: { ...a } }))).value.id;
+    };
+    const post = await make(POST);
+    return { review: post.reviewId, plan: await issue(post, 'mitigation_plan'), card: await issue(await make('in-processing'), 'model_card') };
+  };
+  const stale = async (id: string) => (await documentStatuses(ctxFor(fx, 'owner'), p, await listDocuments(ctxFor(fx, 'owner'), { projectId: p }))).get(id)!.statesChanged;
+  const changed = async (review: string) => (await changedSinceSeal(ctxFor(fx, 'owner'), review))?.changedQuestions ?? [];
+
+  it('a new statement marks the documents that tell of it, and names the questions on the review', async () => {
+    const s = await setUp();
+    expect([await stale(s.plan), await stale(s.card), await changed(s.review)]).toEqual([false, false, []]);
+    await statesUse(fx, p, 'nobody');
+    expect([await stale(s.plan), await stale(s.card)]).toEqual([true, true]);
+    expect(await changed(s.review)).toEqual([...needing()].sort());
+  });
+
+  it('a statement that a seal holds goes with the seal, and taking it back is a change', async () => {
+    await statesUse(fx, p, 'nobody');
+    const s = await setUp();
+    expect([await stale(s.plan), await stale(s.card), await changed(s.review)]).toEqual([false, false, []]);
+    // The system comes into use. The form still holds the statement, which does not count any more.
+    await stageIs(fx, p, 'deployed');
+    expect([await stale(s.plan), await changed(s.review)]).toEqual([true, [...needing()].sort()]);
+    await answer(fx, p, Q, { status: 'done' });
+    expect(await changed(s.review)).toEqual([...needing()].sort());
+  });
+});
+
+it('the page of such a question says to each reader what holds for them, and still takes an answer', () => {
+  const said = (canWrite: boolean) => renderToStaticMarkup(<NotNeeded canWrite={canWrite} projectHref="/p" />).replace(/<[^>]+>/g, '');
+  expect(said(true)).toBe('The project form says that nobody has used the system and nobody will. So you do not need to answer this question. If you do, your answer counts. See the project page');
+  expect(said(false)).toBe('The project form says that nobody has used the system and nobody will. So the team does not need to answer this question. See the project page');
+});
+
+it('the words beside the mark name the statement and not the personal data question', () => {
+  expect(STATUS_MARK_COPY.no_use).toContain('nobody uses the system');
+  expect(STATUS_MARK_COPY.no_use).not.toContain('personal data');
+});

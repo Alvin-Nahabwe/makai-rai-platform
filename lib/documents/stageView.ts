@@ -87,6 +87,8 @@ export interface PaperProject {
   /** The stage before this one, where that was a later one. */
   setBackFrom: string | null;
   dataCollectionStarted: boolean | null; archivedAt: UtcInstant | null;
+  /** What the form says on use, once it has said anything. */
+  use: RecordedFact | null;
   /** The team answered "No" to the personal data question, and the form says that personal data is used. */
   disputedNo: boolean;
 }
@@ -177,6 +179,7 @@ function projectOf(s: SnapshotStage, record: StageRecord): PaperProject {
   const back = was?.value != null && stage?.value != null && STAGE_ORDER.indexOf(stage.value) < STAGE_ORDER.indexOf(was.value);
   return {
     stage: stage ?? null, setBackFrom: back ? was.value : null, dataCollectionStarted: yes(of('data_collection_started').at(-1)), archivedAt: yes(archived) === true ? (archived as RecordedFact).at : null,
+    use: of('use_of_system').at(-1) ?? null,
     disputedNo: gate !== null && yes(of('uses_personal_data').at(-1)) === true && s.decisions.get(gate)?.row.scopeAnswer === 'no',
   };
 }
@@ -273,12 +276,12 @@ function acceptanceOf(entry: ManifestFindingV3, f: SealedFinding, rows: readonly
 function unansweredOf(s: SnapshotStage, record: StageRecord, project: PaperProject, questions: readonly OpenQuestion[]): Pick<StageView, 'unanswered' | 'toConfirm'> {
   const own: LoadedContent = record.own;
   const onList = new Set(questions.filter((q) => q.over === null).map((q) => q.questionId));
-  const asked = questionsInStage(own, s.stage).filter((q) => !s.derived.has(q.id));
+  const asked = questionsInStage(own, s.stage).filter((q) => !s.derived.has(q.id) && s.noUse?.has(q.id) !== true);
   const current = new Map([...s.decisions].map(([id, d]) => [id, d.row]));
   const developmentStage = (project.stage?.value ?? null) as DevelopmentStage | null;
   const facts = { applies: stagesThatApply(own, developmentStage).has(s.stage), developmentStage, dataCollectionStarted: project.dataCollectionStarted };
   // What does not apply is in `derived`, by the rule the seal follows, so no answer to the personal data question is needed here.
-  const { mustHaves, others = [] } = unansweredDue(own, s.stage, current, null, facts);
+  const { mustHaves, others = [] } = unansweredDue(own, s.stage, current, null, facts, s.noUse);
   const now = [...mustHaves, ...others].map((q) => get(own.questions, q.questionId, 'question')).filter((q) => !s.derived.has(q.id) && !onList.has(q.id));
   const rest = asked.filter((q) => { const c = current.get(q.id); return (c === undefined || c.status === 'withdrawn') && !onList.has(q.id) && !now.includes(q); });
   const without = new Set(questions.flatMap((q) => { const d = q.state === 'exception' ? q.decision : q.part; return d !== null && d !== undefined && d.evidence === null ? [q.questionId] : []; }));

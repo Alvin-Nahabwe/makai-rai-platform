@@ -1,5 +1,6 @@
 import type { DuePoint, ItemType } from '@/lib/findings/itemState';
 import type { DecisionBearer, ExceptionCovers } from '@/types/api';
+import type { UseValue } from '@/lib/question/needsUse';
 import type { Stage } from '@/types/record';
 
 /**
@@ -8,6 +9,11 @@ import type { Stage } from '@/types/record';
  * (lib/findings/items/copy.ts). "Settled" stands for a clean result, or a "Yes" where no result is asked, and for nothing else.
  */
 const until = (day: string | null): string => (day === null ? ', with no last day' : ` until ${day}`);
+
+/** What the project's form says on use, inside a sentence. */
+const USE_SAID: Readonly<Record<UseValue, string>> = {
+  yes: 'somebody has used the system or will', nobody: 'nobody has used the system and nobody will', undecided: 'the team has not decided yet whether anybody will use the system',
+};
 
 export const OPEN_COPY = Object.freeze({
   /** `tier`: null where it is said elsewhere, or where no version at hand asks the question. */
@@ -146,6 +152,7 @@ export const OPEN_COPY = Object.freeze({
   noStage: 'The project form gives no development status, so no question can wait as not due yet.',
   setBack: (word: string): string => `It was set back from ${word}.`,
   data: (started: boolean | null): string => `Data collected or received: ${started === null ? 'not stated' : started ? 'yes' : 'not yet'}.`,
+  onUse: (value: UseValue, said: { name: string; day: string } | null): string => `Use: ${USE_SAID[value]}${said === null ? '' : `, stated on ${said.day} by ${said.name}`}.`,
   archived: (day: string): string => `Archived on ${day}. A last day counts as passed only if it came before that day.`,
 });
 

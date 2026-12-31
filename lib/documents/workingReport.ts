@@ -12,7 +12,7 @@ import {
   controlSuggestionsOn, controlsForArea, controlsForQuestion, questionAreaIds, withoutControls, type ControlGroup,
 } from '@/lib/content/suggestions';
 import { carryTicks, questionOfAnswer } from '@/lib/question/changedSince';
-import { GATE_DERIVED_NA, NO_RISK_AREA_GROUP, REMOVED_QUESTION_GROUP, TIER_WORD, earlierFindingTitle, wordsThenCode } from '@/lib/documents/copy';
+import { GATE_DERIVED_NA, noUseLine, NO_RISK_AREA_GROUP, REMOVED_QUESTION_GROUP, TIER_WORD, earlierFindingTitle, wordsThenCode } from '@/lib/documents/copy';
 import { onePartLine } from '@/lib/documents/answerParts';
 import { usesAreaFindings } from '@/lib/content/findingFields';
 import { usesTypedFindings } from '@/lib/content/typedFindings';
@@ -390,6 +390,10 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
         doesNotApply.push({ stage: st, questionId, questionText: q.text, questionWhenAnswered: false, answer: null, why: GATE_DERIVED_NA });
       }
     }
+    for (const questionId of stage.noUse ?? []) {
+      const q = content.questions.get(questionId);
+      if (q !== undefined) doesNotApply.push({ stage: st, questionId, questionText: q.text, questionWhenAnswered: false, answer: null, why: noUseLine(null) });
+    }
     for (const q of view?.questions ?? []) {
       if (!goneNow(q)) continue;
       const today = content.questions.get(q.questionId)?.text;
@@ -406,7 +410,7 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
   const applies = stagesThatApply(content, r.developmentStage);
   const mustHaves = STAGES.map((stage) => {
     const { mustHaves: questions, others } = unansweredDue(content, stage, new Map([...r.stages[stage].decisions].map(([id, d]) => [id, d.row])), gateAnswer,
-      { applies: applies.has(stage), developmentStage: r.developmentStage as DevelopmentStage | null, dataCollectionStarted: r.dataCollectionStarted ?? null });
+      { applies: applies.has(stage), developmentStage: r.developmentStage as DevelopmentStage | null, dataCollectionStarted: r.dataCollectionStarted ?? null }, r.stages[stage].noUse);
     // A question on the list whose answer was withdrawn stands with what is open.
     const listed = new Set((views.get(stage)?.questions ?? []).filter((q) => q.over === null).map((q) => q.questionId));
     const rest = (qs: UnansweredMustHave[]) => qs.filter((q) => !listed.has(q.questionId));

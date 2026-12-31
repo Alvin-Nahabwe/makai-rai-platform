@@ -21,7 +21,7 @@ const FR = QUESTION_COPY.frame;
  * is not defined at first use (defineOnFirstUse false), so it has no (i); the personal data question's tip is its own.
  */
 const TALLY_TERM: Readonly<Partial<Record<StatusMarkKind, DefinedEntry>>> = {
-  done: TERM_DONE, partly: TERM_PARTLY, not_yet: TERM_NOT_YET, not_applicable: TERM_NOT_APPLICABLE, does_not_apply: TERM_DOES_NOT_APPLY,
+  done: TERM_DONE, partly: TERM_PARTLY, not_yet: TERM_NOT_YET, not_applicable: TERM_NOT_APPLICABLE, does_not_apply: TERM_DOES_NOT_APPLY, no_use: TERM_DOES_NOT_APPLY,
 };
 
 /**

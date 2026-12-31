@@ -1,5 +1,6 @@
 import { withOrg, NotFoundError, type OrgContext } from '@/lib/data/tenant';
 import { currentDecisions } from '@/lib/data/decisions';
+import { notAskedIn } from '@/lib/data/needsUse';
 import { questionApplies, questionsInStage, runningContent } from '@/lib/content/loader';
 import { formUsesPersonalData } from '@/lib/data/personalData';
 import { scopeThatCounts } from '@/lib/question/scopeThatCounts';
@@ -38,7 +39,7 @@ export function nextTarget(at: StageAddress, stageQuestionIds: readonly string[]
 
 /**
  * The next unanswered question of the stage after `after`, from what the project holds now: the stage's questions in content order, the
- * ones the gate switches off and the ones with a current answer that is not a withdrawal counted as done (FR-DEC-03, FR-CNT-04).
+ * ones the gate switches off, those that nobody has to answer because nobody uses the system, and the ones with a current answer that is not a withdrawal counted as done (FR-DEC-03, FR-CNT-04).
  * The gate is read as the stage page reads it (lib/question/stagePage.ts): from this stage's decisions when this is pre-processing, else
  * from pre-processing's. The switched-off ones are skipped, not removed, so the place of `after` holds when it no longer applies itself.
  * Every read goes through `ctx` (withOrg), so another organisation's rows are not seen. Null when every question that applies is answered.
@@ -46,17 +47,17 @@ export function nextTarget(at: StageAddress, stageQuestionIds: readonly string[]
 export async function loadNextUnanswered(ctx: OrgContext, projectId: string, stage: Stage, after: string): Promise<string | null> {
   const running = runningContent();
   const stageIds = questionsInStage(running, stage).map((q) => q.id);
-  const [current, gateStage, form] = await Promise.all([
+  const [current, gateStage, [form, noUse]] = await Promise.all([
     currentDecisions(ctx, projectId, stage),
     stage === 'pre-processing' ? Promise.resolve(null) : currentDecisions(ctx, projectId, 'pre-processing'),
-    withOrg(ctx, (tx) => formUsesPersonalData(tx, projectId)),
+    withOrg(ctx, async (tx) => [await formUsesPersonalData(tx, projectId), await notAskedIn(tx, projectId)] as const),
   ]);
   const gateId = [...running.questions.values()].find((q) => q.condition !== undefined)?.condition?.questionId ?? null;
   const gateVersion = gateId === null ? undefined : (gateStage ?? current).get(gateId);
   const gate = scopeThatCounts(running, gateVersion !== undefined && gateVersion.status !== 'withdrawn' ? (gateVersion.scopeAnswer as ScopeAnswer | null) : null, form);
   const done = new Set(stageIds.filter((id) => {
     const v = current.get(id);
-    return !questionApplies(running, id, gate) || (v !== undefined && v.status !== 'withdrawn');
+    return !questionApplies(running, id, gate) || (v === undefined && noUse.has(id)) || (v !== undefined && v.status !== 'withdrawn');
   }));
   return pickNextUnanswered(stageIds, done, after);
 }

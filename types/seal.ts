@@ -95,8 +95,8 @@ export interface ManifestItemDecision {
   decidedBy: ManifestDecider; deciderRole: OrgRole | null; decidedOn: CalendarDate | null; lastDay: CalendarDate | null; endsAt: UtcInstant | null; lookAgainOn: CalendarDate | null;
   texts: SaltedDigest | null; evidence: ManifestEvidence[]; enteredBy: string; enteredByRole: OrgRole; at: UtcInstant;
 }
-/** What the project's form said, and since when: every development stage and archiving, and the latest of the other two. */
-export interface ManifestFact { id: string; fact: 'development_stage' | 'data_collection_started' | 'uses_personal_data' | 'archived'; number: number; value: string | null; by: string | null; at: UtcInstant }
+/** What the project's form said, and since when: every development stage, statement on use and archiving, and the latest of the other two. */
+export interface ManifestFact { id: string; fact: 'development_stage' | 'data_collection_started' | 'uses_personal_data' | 'use_of_system' | 'archived'; number: number; value: string | null; by: string | null; at: UtcInstant }
 /** A second person's word that a version of an action was done; it may be an earlier version than the one the seal shows. */
 export interface ManifestConfirmation { id: string; version: { id: string; number: number }; by: string; byRole: OrgRole; at: UtcInstant; evidence: ManifestEvidence[] }
 export type ManifestFindingV3 = Omit<ManifestFinding, 'state' | 'events' | 'mitigations'> & {

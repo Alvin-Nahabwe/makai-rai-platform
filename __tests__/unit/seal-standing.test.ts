@@ -3,7 +3,7 @@ import { standingLimits, standsOtherwise } from '@/lib/seal/standing';
 import type { ManifestItem, ManifestItemDecision, SealManifestV3 } from '@/types/seal';
 
 /** Two manifests of one stage beside each other: what stood when it was sealed, and what stands now (FR-DOC-04). */
-const manifest = (over: Partial<Record<'items' | 'findings' | 'itemDecisions' | 'answers' | 'facts' | 'decisions', unknown[]>>) => ({ decisions: [], items: [], findings: [], itemDecisions: [], answers: [], facts: [], ...over }) as unknown as SealManifestV3;
+const manifest = (over: Partial<Record<'items' | 'findings' | 'itemDecisions' | 'answers' | 'facts' | 'decisions', unknown[]>>) => ({ content: { semver: '0.0.8-fixture' }, decisions: [], lines: [], items: [], findings: [], itemDecisions: [], answers: [], facts: [], ...over }) as unknown as SealManifestV3;
 const item = (id: string, state: object): ManifestItem => ({ id, question: 'Q-1', state }) as unknown as ManifestItem;
 const limit = (id: string, over: object = {}): ManifestItemDecision => ({ id, item: null, finding: null, question: 'Q-1', number: 1, kind: 'cannot_establish', answer: { id: 'a1', number: 1 }, ends: null, ...over }) as unknown as ManifestItemDecision;
 const known = () => true;
@@ -30,6 +30,22 @@ describe('standsOtherwise', () => {
     expect(standsOtherwise(then, manifest({ facts: [...then.facts, said('f3', 3)] }), known)).toBe(true);
     expect(standsOtherwise(then, manifest({ facts: [...then.facts, said('d2', 2, 'data_collection_started')] }), known)).toBe(true);
     expect(standsOtherwise(then, manifest({ facts: [...then.facts, said('a1', 1, 'archived')] }), known)).toBe(false);
+  });
+  it('compares what the project said on use, and which questions nobody has to answer because of it', () => {
+    const none = (question: string) => ({ question, none: true, withdrawal: null });
+    const at = (facts: Array<[fact: string, number: number, value: string | null]>, decisions = [none('Q-PO-21'), none('Q-PO-22')]) => manifest({ decisions, facts: facts.map(([fact, number, value]) => ({ id: `${fact}${number}`, number, fact, value, by: 'u1' })) });
+    const [silent, nobody, yes] = [at([]), at([['use_of_system', 1, 'nobody']]), at([['use_of_system', 1, 'yes']])];
+    const PRINTS = [undefined, new Set(['Q-PO-21']), new Set(['Q-PO-22'])];
+    // A whole document prints the statement; one that prints some answers prints what the statement does to these.
+    expect(PRINTS.map((x) => standsOtherwise(silent, nobody, known, x))).toEqual([true, true, false]);
+    expect(PRINTS.map((x) => standsOtherwise(nobody, silent, known, x))).toEqual([true, true, false]);
+    expect(PRINTS.map((x) => standsOtherwise(silent, yes, known, x))).toEqual([true, false, false]);
+    // The same words said again are no change.
+    expect(PRINTS.map((x) => standsOtherwise(nobody, at([['use_of_system', 1, 'nobody'], ['use_of_system', 2, 'yes'], ['use_of_system', 3, 'nobody']]), known, x))).toEqual([false, false, false]);
+    // "Deployed" makes the statement count for nothing.
+    expect(standsOtherwise(nobody, at([['use_of_system', 1, 'nobody'], ['development_stage', 1, 'deployed']]), known, new Set(['Q-PO-21']))).toBe(true);
+    // A question that the questions in use have lost says nothing.
+    expect(standsOtherwise(silent, nobody, (question) => question !== 'Q-PO-21', new Set(['Q-PO-21']))).toBe(false);
   });
   it('of a stage read for some answers, compares what stands beside these and the number of open problems', () => {
     const [mine, other] = [new Set(['Q-1']), new Set(['Q-2'])];

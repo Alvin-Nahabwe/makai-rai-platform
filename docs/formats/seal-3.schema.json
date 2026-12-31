@@ -76,7 +76,7 @@
       "items": {
         "$ref": "#/$defs/fact"
       },
-      "description": "What the states rest on beside the answers: every development stage and archiving of the project, and the latest of its two other facts."
+      "description": "What the states rest on beside the answers: every development stage, archiving and statement on use of the project, and the latest of its two other facts."
     }
   },
   "required": [
@@ -1778,6 +1778,7 @@
             "development_stage",
             "data_collection_started",
             "uses_personal_data",
+            "use_of_system",
             "archived"
           ]
         },

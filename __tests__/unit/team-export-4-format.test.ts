@@ -18,7 +18,7 @@ const ADDED: Record<string, string[]> = {
   finding: ['type', 'reportedBy', 'reportedBySalt', 'reportedHow', 'reportedHowSalt', 'reportedOn'],
   findingLine: ['type', 'kind', 'ruleBehind', 'due', 'number'],
   mitigationVersion: ['heldBy', 'heldBySalt', 'askedOn'],
-  projectMetadata: ['dataCollectionStarted'],
+  projectMetadata: ['dataCollectionStarted', 'useOfSystem'],
   project: ['itemDecisions', 'projectFacts', 'actionConfirmations', 'endNotices'],
 };
 const TABLES = ['itemDecision', 'projectFact', 'actionConfirmation', 'endNotice'];

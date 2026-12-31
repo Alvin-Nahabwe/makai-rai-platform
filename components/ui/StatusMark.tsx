@@ -18,6 +18,9 @@ export type StatusMarkProps = {
 const RING = { cx: 12, cy: 12, r: 8 } as const;
 const SLASH = <line x1={6.3} y1={17.7} x2={17.7} y2={6.3} stroke="currentColor" strokeWidth={2} strokeLinecap="round" />;
 
+/** A question that the project's own statements take off: a dashed ring and a stroke. The words beside it name the statement. */
+const SKIPPED = <><circle {...RING} fill="none" stroke="currentColor" strokeWidth={2} strokeDasharray="3 2.6" />{SLASH}</>;
+
 /**
  * The shape of each kind: viewBox 24, the colour from CSS alone. Every kind is drawn in currentColor
  * but done, which is a filled green check: a disc and a check,
@@ -30,7 +33,7 @@ const SHAPES: Readonly<Record<StatusMarkKind, ReactElement>> = {
   // which an unchosen card's empty radio ring would look like.
   not_yet: <><circle {...RING} fill="none" stroke="currentColor" strokeWidth={2} /><line x1={12} y1={12} x2={12} y2={6.5} stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" /></>,
   not_applicable: <><circle {...RING} fill="none" stroke="currentColor" strokeWidth={2} />{SLASH}</>,
-  does_not_apply: <><circle {...RING} fill="none" stroke="currentColor" strokeWidth={2} strokeDasharray="3 2.6" />{SLASH}</>,
+  does_not_apply: SKIPPED, no_use: SKIPPED,
   scope_answered: <rect x={5} y={5} width={14} height={14} fill="currentColor" />,
   no_decision: <circle cx={12} cy={12} r={3.5} fill="currentColor" />,
 };

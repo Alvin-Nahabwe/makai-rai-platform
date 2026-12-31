@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { requireIdentity } from '@/lib/auth/identity';
 import { requireOrgContextFor } from '@/lib/auth/context';
 import { formPreview } from '@/lib/data/formPreview';
+import { formOnUse } from '@/lib/data/needsUse';
 import { ForbiddenError, withOrg } from '@/lib/data/tenant';
 import { EditProjectView } from '@/components/project/EditProjectView';
 import type { ProjectFormValues } from '@/components/project/ProjectForm';
@@ -29,9 +30,9 @@ const load = cache(async (slug: string, id: string) => {
     if (e instanceof ForbiddenError) notFound();
     throw e;
   }
-  const project = await withOrg(ctx, (tx) => tx.project.findUnique({ where: { id }, include: { metadata: true } }));
+  const { project, use } = await withOrg(ctx, async (tx) => ({ project: await tx.project.findUnique({ where: { id }, include: { metadata: true } }), use: await formOnUse(tx, id) }));
   if (project === null) notFound();
-  return { project, preview: project.archivedAt === null ? await formPreview(ctx, id) : null, userId: identity.userId };
+  return { project, use, preview: project.archivedAt === null ? await formPreview(ctx, id) : null, userId: identity.userId };
 });
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
@@ -46,20 +47,20 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
  */
 export default async function EditProjectPage({ params }: { params: Params }) {
   const { slug, id } = await params;
-  const { project, preview, userId } = await load(slug, id);
+  const { project, use, preview, userId } = await load(slug, id);
   const m = project.metadata;
   const initial: ProjectFormValues = {
     name: project.name, description: project.description ?? '',
     aiSystemType: m?.aiSystemType ?? null, aiSystemTypeOther: m?.aiSystemTypeOther ?? null, institution: m?.institution ?? null,
     department: m?.department ?? null, country: m?.country ?? null, developmentStage: m?.developmentStage ?? null,
     deploymentSector: m?.deploymentSector ?? null, targetPopulation: m?.targetPopulation ?? null,
-    processesPersonalData: m?.processesPersonalData ?? null, dataCollectionStarted: m?.dataCollectionStarted ?? null, datasetSize: m?.datasetSize ?? null, datasetType: m?.datasetType ?? null,
+    processesPersonalData: m?.processesPersonalData ?? null, dataCollectionStarted: m?.dataCollectionStarted ?? null, useOfSystem: m?.useOfSystem ?? null, datasetSize: m?.datasetSize ?? null, datasetType: m?.datasetType ?? null,
     datasetDescription: m?.datasetDescription ?? null, teamSize: m?.teamSize ?? null, fundingSource: m?.fundingSource ?? null,
     regulatoryContext: m?.regulatoryContext ?? null, projectStart: day(m?.projectStart ?? null), projectEnd: day(m?.projectEnd ?? null),
   };
   return (
     <>
-      <EditProjectView data={{ orgSlug: slug, projectId: id, archived: project.archivedAt !== null, initial, ...(preview !== null && { preview }) }} />
+      <EditProjectView data={{ orgSlug: slug, projectId: id, archived: project.archivedAt !== null, initial, ...(preview !== null && { preview }), ...(use !== undefined && { use }) }} />
       <RememberProject userId={userId} orgSlug={slug} projectId={project.id} />
     </>
   );

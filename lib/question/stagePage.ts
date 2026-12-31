@@ -1,6 +1,7 @@
 import { scopeThatCounts } from '@/lib/question/scopeThatCounts';
 import { withOrg, type OrgContext } from '@/lib/data/tenant';
 import { currentDecisions } from '@/lib/data/decisions';
+import { notAskedIn } from '@/lib/data/needsUse';
 import { listFindings } from '@/lib/data/findings';
 import { itemsOf, questionsStillOn, unknownFindingSource } from '@/lib/findings/labels';
 import { changedSinceSeal, listStageReviews } from '@/lib/data/reviews';
@@ -52,12 +53,13 @@ export async function loadStagePage(ctx: OrgContext, viewerId: string, projectId
   if (project === null) return null;
   const running = runningContent();
   const today = eatDate(new Date());
-  const [current, findings, reviews, followUp, gateStage] = await Promise.all([
+  const [current, findings, reviews, followUp, gateStage, noUse] = await Promise.all([
     currentDecisions(ctx, projectId, stage),
     listFindings(ctx, projectId, stage, today),
     listStageReviews(ctx, projectId, stage),
     stageFollowUpCounts(ctx, projectId, stage, today),
     stage === 'pre-processing' ? Promise.resolve(null) : currentDecisions(ctx, projectId, 'pre-processing'),
+    withOrg(ctx, (tx) => notAskedIn(tx, projectId)),
   ]);
   const gateId = [...running.questions.values()].find((q) => q.condition !== undefined)?.condition?.questionId ?? null;
   const gateVersion = gateId === null ? undefined : (gateStage ?? current).get(gateId);
@@ -81,14 +83,14 @@ export async function loadStagePage(ctx: OrgContext, viewerId: string, projectId
   }
   const letterless = await exceptionsWithoutLetter(ctx, findings);
   const rows = buildStageRows({
-    questions: questionsInStage(running, stage), current, gate: counts, openFindingsByQuestion: open,
+    questions: questionsInStage(running, stage), current, gate: counts, noUse, openFindingsByQuestion: open,
     changed: changed?.changedQuestions ?? [], reworded: rewordedQuestionIds(current, running), answered: answeredQuestions(current, running),
     askedOtherwise: questionsAskedOtherwise(current, running), notes: new Map([...letterless].map((q) => [q, CONFIRM_COPY.letterOnRow])),
   });
   const applies = stagesThatApply(running, project.metadata?.developmentStage ?? null, projectId).has(stage);
   const due = unansweredDue(running, stage, current, counts, {
     applies, developmentStage: project.metadata?.developmentStage ?? null, dataCollectionStarted: project.metadata?.dataCollectionStarted ?? null,
-  });
+  }, noUse);
   return {
     orgSlug: project.org.slug, orgId: ctx.orgId, projectId, projectName: project.name, projectArchived: project.archivedAt !== null, stage, viewerId,
     contentSemver: running.semver, rows, nothingRecorded: current.size === 0, changed, followUp,
@@ -124,7 +126,7 @@ function marksOf(rows: readonly StageRow[], current: ReadonlyMap<string, Pick<De
     marks[r.questionId] = markKindOf({
       status: decided?.status ?? null,
       scopeAnswer: decided?.scopeAnswer ?? null,
-      gated: r.kind === 'not_applicable_by_gate',
+      gated: r.kind === 'not_applicable_by_gate', noUse: r.kind === 'no_use',
       isScopeQuestion: r.questionType === 'gate',
     });
   }

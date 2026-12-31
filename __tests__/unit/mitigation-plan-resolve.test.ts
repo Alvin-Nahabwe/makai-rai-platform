@@ -64,7 +64,7 @@ interface SnapSpec {
   contentSemver?: string;
   preparedFor?: string | null; findings?: FindingSpec[]; none?: string[]; notApplicable?: Record<string, [code: string, reason: string | null]>;
   gate?: { derived: string[]; answer: 'no' | 'yes'; gateQuestion?: string }; reasonErased?: Record<string, string>;
-  erasures?: Partial<DocumentSnapshot['erasures']>; today?: string;
+  erasures?: Partial<DocumentSnapshot['erasures']>; today?: string; sealedAt?: string;
 }
 function decisionOf(qid: string, status: SealedDecision['row']['status'], code: string | null, reason: string | null, erasedOn?: string): SealedDecision {
   return {
@@ -99,7 +99,7 @@ function snapshot(s: SnapSpec = {}): DocumentSnapshot {
     stage: 'pre-processing',
     seal: {
       kind: 'sealed', sealId: 'seal-pp', sealNumber: 1, reviewId: 'review-pp', reviewName: 'Pre-processing review 1', fingerprint: 'c0ffee00'.repeat(8),
-      sealedAt: '2026-11-01T09:30:15.000Z', sealedBy: user('Sealer S.'), sealedByRole: 'owner', enteredByPeople: 2,
+      sealedAt: s.sealedAt ?? '2026-11-01T09:30:15.000Z', sealedBy: user('Sealer S.'), sealedByRole: 'owner', enteredByPeople: 2,
     },
     preparedFor: s.preparedFor === undefined ? null : s.preparedFor, manifest, decisions, derived, findings: (s.findings ?? []).map(sealedFinding), lines: [],
   };
@@ -150,6 +150,8 @@ describe('the mitigation plan resolvers', () => {
     expect(said('2026-11-01', '2026-11-02')).toEqual(['overdue: 0. 1 other mitigation has passed its due date since the stage was sealed.', `Status: Planned. ${since}`]);
     expect(said('2026-11-19', '2026-11-20', 'in_progress')).toEqual(['overdue: 0. 1 other mitigation has passed its due date since the stage was sealed.', `Status: In progress. ${since}`]);
     expect(said('2026-10-31', '2026-11-20', 'done')[0]).toBe('overdue: 0.');
+    // Sealed at one in the morning of 2 November in East Africa, while it was still 1 November in UTC.
+    expect(text(resolve({ sealedAt: '2026-11-01T22:00:00.000Z', today: '2026-11-02', findings: [{ mitigations: [{ status: 'planned', due: '2026-11-01' }] }] }), 'MP-02')).toContain('overdue: 1.');
   });
 
   it('FR-DOC-01 (MP-03, MP-04): each open finding with source, risk area, title, description, date raised, its mitigations, and the controls for its area', () => {

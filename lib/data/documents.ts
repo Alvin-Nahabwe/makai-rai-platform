@@ -35,6 +35,7 @@ import {
   DOCUMENTS_COPY, ERASABLE_FIELDS, ETHICS_STATES, METADATA_KEYS, MSG_DOCUMENT_CHECK_FAILED, MSG_OTHER_SEAL_CHECK_FAILED, MSG_SEAL_CHECK_FAILED, DOCUMENT_TITLES, formatUtcDay, textCopyWithdrawn,
 } from '@/lib/documents/copy';
 import { readStageRows, stagePlan, withoutQuestions } from '@/lib/seal/manifest';
+import { notAskedInSeal } from '@/lib/seal/needsUse';
 import { currentOrg } from '@/lib/seal/reads';
 import type {
   DocumentSnapshot, DraftReviewRef, SealedDecision, SealedFinding, SealedLine, SealedSnapshot, SealedStage, SnapshotProvenance, SnapshotStage, StageDraft, StageRecord, StageSeal,
@@ -318,7 +319,7 @@ async function hydrateStages(tx: TenantTx, raw: ReadonlyMap<Stage, RawStage>, to
         break;
     }
     const record = records.get(stage);
-    stages[stage] = { stage, seal, preparedFor, manifest: r.manifest, decisions, derived: r.derived, findings, lines: sealedLines(r, decisions, contents), ...(record !== undefined && { record }) };
+    stages[stage] = { stage, seal, preparedFor, manifest: r.manifest, decisions, derived: r.derived, noUse: notAskedInSeal(r.manifest), findings, lines: sealedLines(r, decisions, contents), ...(record !== undefined && { record }) };
   }
 
   return {

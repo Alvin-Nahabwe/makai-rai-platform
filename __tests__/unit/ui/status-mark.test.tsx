@@ -12,7 +12,7 @@ import { text, textOf } from '@/__tests__/helpers/markup';
  * a check in the surface colour.
  */
 
-const KINDS: readonly StatusMarkKind[] = ['done', 'partly', 'not_yet', 'not_applicable', 'does_not_apply', 'scope_answered', 'no_decision'];
+const KINDS: readonly StatusMarkKind[] = ['done', 'partly', 'not_yet', 'not_applicable', 'does_not_apply', 'no_use', 'scope_answered', 'no_decision'];
 
 /** The drawing primitives inside the mark's <svg>, in order, each as its tag then its attributes sorted by name. */
 function shapeOf(html: string): string[] {
@@ -29,6 +29,7 @@ const EXPECTED_SHAPES: Record<StatusMarkKind, string[]> = {
   not_yet: ['circle cx=12 cy=12 fill=none r=8 stroke=currentColor stroke-width=2', 'line stroke=currentColor stroke-linecap=round stroke-width=2.5 x1=12 x2=12 y1=12 y2=6.5'],
   not_applicable: ['circle cx=12 cy=12 fill=none r=8 stroke=currentColor stroke-width=2', SLASH],
   does_not_apply: ['circle cx=12 cy=12 fill=none r=8 stroke=currentColor stroke-dasharray=3 2.6 stroke-width=2', SLASH],
+  no_use: ['circle cx=12 cy=12 fill=none r=8 stroke=currentColor stroke-dasharray=3 2.6 stroke-width=2', SLASH],
   scope_answered: ['rect fill=currentColor height=14 width=14 x=5 y=5'],
   no_decision: ['circle cx=12 cy=12 fill=currentColor r=3.5'],
 };
@@ -64,7 +65,8 @@ describe('StatusMark (spec 7.2)', () => {
     expect(notYet.some((p) => p.startsWith('line ') && !p.includes('x1=6.3')), 'a stroke of its own, not Not applicable\'s slash').toBe(true);
     // Every other kind keeps a shape of its own: no two kinds draw the same primitives.
     const shapes = KINDS.map((k) => shapeOf(renderToStaticMarkup(<StatusMark kind={k} />)).join('|'));
-    expect(new Set(shapes).size).toBe(KINDS.length);
+    // Both kinds of a question that does not apply have one shape: their words name the reason.
+    expect(new Set(shapes).size).toBe(KINDS.length - 1);
   });
 
   it('7.2: words sit beside the shape', () => expect(text(<StatusMark kind="done" noEvidence />)).toBe('Done, no evidence attached'));
@@ -73,7 +75,7 @@ describe('StatusMark (spec 7.2)', () => {
   it('7.2: every kind has its words, and the shape is hidden from assistive technology', () => {
     const words: Record<StatusMarkKind, string> = {
       done: 'Done', partly: 'Partly', not_yet: 'Not yet', not_applicable: 'Not applicable',
-      does_not_apply: 'Does not apply (your team answered No to the personal data question)', scope_answered: 'Answer: Yes', no_decision: 'No decision',
+      does_not_apply: 'Does not apply (your team answered No to the personal data question)', no_use: 'Does not apply (the project form says that nobody uses the system)', scope_answered: 'Answer: Yes', no_decision: 'No decision',
     };
     for (const kind of KINDS) {
       const html = renderToStaticMarkup(<StatusMark kind={kind} scopeAnswer="yes" />);

@@ -364,6 +364,7 @@ export function renderTextTables(c: LoadedContent, version: string): TextTables 
       if (q.source !== undefined) lines.push(`| Source (not on a page) | ${cell(q.source)} |`);
       if (q.ruleBehind !== undefined) lines.push(`| A rule stands behind it (not on a page) | ${q.ruleBehind === 'exception' ? 'yes, and the body that made it can grant an exception' : 'yes, and nobody can grant an exception'} |`);
       if (q.due !== undefined) lines.push(`| An open item can wait | ${DUE_WORDS[q.due] ?? cell(q.due)} |`);
+      if (q.needsUse === true) lines.push('| Asked | not where the project says that nobody has used the system and nobody will, while nothing was ever recorded on the question |');
       for (const [type, s] of Object.entries(q.findingSentences ?? {})) lines.push(`| Open item, ${ITEM_WORDS[type] ?? type} | ${cell(s)} |`);
       if (q.waived !== undefined) lines.push(`| Fifth answer, a waiver: label | ${cell(q.waived.label)} |`, `| Fifth answer, a waiver: prompt | ${cell(q.waived.prompt)} |`);
       for (const a of q.answerParts ?? []) lines.push(...partRows(a));
@@ -411,7 +412,7 @@ const SHOW_WORDS: Readonly<Record<StageShow, string>> = {
   not_examining: 'the checks that the team decided not to make; the field is left out when there is none', limits: 'what the team recorded that it cannot find out any more; the field is left out when there is none',
   to_confirm: 'the answers with no result, record or letter behind them, and what nobody recorded in the stage', later: 'the open questions whose moment has not come', closed: 'the closed findings, with what closed each question',
   card: 'what is open in the whole stage and what the team decided, with the field that holds the rest of each answer the document prints',
-  unanswered: 'the other questions with no answer: not due yet, or with no set moment', not_applicable: 'the questions answered "Not applicable", and those that no longer apply, each with its reason',
+  unanswered: 'the other questions with no answer: not due yet, or with no set moment', not_applicable: 'the questions answered "Not applicable", and those that nobody has to answer, each with its reason',
 };
 
 /**
@@ -453,6 +454,7 @@ export function sourceWords(s: FieldSource, entry: FieldMapEntry, map: Pick<Fiel
 /** The other-content batch as a sheet: every value of its payload, then its SHA-256. */
 function otherContentTable(c: LoadedContent, version: string): string {
   const p = signOffPayload(c, 'other-content') as Extract<SignOffPayload, { batch: 'other-content' }>;
+  const needsUse = new Set([...c.questions.values()].flatMap((q) => (q.needsUse === true ? [q.id] : [])));
   const lines = [`# The ninth group: everything else that a page or a rule reads, content ${version}`, '',
     'The names of the risk areas and the texts of their controls are signed with the risk mapping. No page shows the texts marked "not on a page".', ''];
   const table = (head: string[], rows: string[][]) => { lines.push(`| ${head.join(' | ')} |`, `|${head.map(() => '---').join('|')}|`, ...rows.map((r) => `| ${r.map(cell).join(' | ')} |`), ''); };
@@ -472,7 +474,7 @@ function otherContentTable(c: LoadedContent, version: string): string {
   lines.push('## What kind of question each one is', '',
     'The kind is a code. `likert-5` asks for one of four answers, `checklist` adds options to tick, and `gate` decides whether other questions are asked.', '');
   table(['Question', 'Module', 'Kind', 'Asked', 'Principle (not on a page)', 'Options'], p.questions.map((q) => [q.id, q.moduleId, q.type,
-    q.condition === null ? 'always' : `unless ${q.condition.questionId} is answered No`, q.principle, q.options === null ? none : q.options.join('; ')]));
+    q.condition === null ? (needsUse.has(q.id) ? 'unless nobody uses the system' : 'always') : `unless ${q.condition.questionId} is answered No`, q.principle, q.options === null ? none : q.options.join('; ')]));
   lines.push('The questions are in the order in which the pages show them.', '', '## The order of the controls', '', `${p.controls.join(', ')}.`, '', '## The risk areas', '');
   for (const a of p.areas) {
     lines.push(`### ${a.id} ${c.areas.get(a.id)?.name ?? ''}`, '', `Stage: ${a.stage}. Principle: ${a.principle}.`, '');

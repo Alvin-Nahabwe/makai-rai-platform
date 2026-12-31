@@ -11,6 +11,7 @@ import { assertProjectWritable } from '@/lib/data/projectGuard';
 import { uniqueViolationIndex } from '@/lib/data/pgErrors';
 import { erasedMark, erasureDates, evidenceViews, userRefs } from '@/lib/data/views';
 import { currentDecisionRows } from '@/lib/data/decisions';
+import { notAskedIn, questionsNotAsked } from '@/lib/data/needsUse';
 import { listFindings } from '@/lib/data/findings';
 import { contentRefById, resolveRunningContentVersion } from '@/lib/data/framework';
 import { loadContent, questionApplies, questionsInStage } from '@/lib/content/loader';
@@ -28,6 +29,8 @@ import type { SealManifest } from '@/types/seal';
 import { stageReviewName } from '@/lib/seal/reviewName';
 // A NUL or a lone surrogate cannot be stored as sent; the one rule, shared with findings text.
 import { FINDING_MESSAGES, NOT_STORABLE } from '@/lib/findings/validate';
+import { questionsNeedingUse } from '@/lib/question/needsUse';
+import { notAskedInSeal } from '@/lib/seal/needsUse';
 import { REVIEW_COPY } from '@/lib/review/copy';
 
 /** Open a review, list reviews, changed since seal, seal preview (FR-REV-01, 02, 05). */
@@ -40,6 +43,8 @@ export type SealPreview = {
   evidence: { files: number; links: number };
   /** Of the "Yes" and "Partly" answers to questions that ask what was found: those that report a concern, and those with no result. Absent when no question of the stage asks. */
   results?: { concern: number; missing: number };
+  /** The questions that nobody has to answer because nobody uses the system. Absent with none. */
+  notAsked?: string[];
 };
 
 /** FR-REV-01: the note holds at most 120 characters, counted as code points of its NFC form. */
@@ -388,16 +393,22 @@ async function reviewStates(tx: TenantTx, reviews: readonly { id: string; projec
   }
   const changes = await idSetChanges(tx, new Map(compared.flatMap((c) => (c.diff === null ? [] : [[c.reviewId, c.diff] as const]))));
   const states = await statesNow(tx, compared.filter((c) => 'items' in c.manifest).map((c) => c.at));
+  const needs = new Map(compared.map((c) => [c.reviewId, 'facts' in c.manifest ? questionsNeedingUse(loadContent(c.manifest.content.semver)).filter((id) => content?.questions.has(id) === true && c.manifest.decisions.some((d) => d.question === id)) : []]));
+  const notAskedNow = await questionsNotAsked(tx, [...new Set(compared.map((c) => c.at.projectId))], [...new Set([...needs.values()].flat())]);
   for (const c of compared) {
     const other = changedStates(c.manifest, states);
+    // The project said something else on its use since, so a question is asked now or is not any more. Nobody has to have answered it.
+    const own = needs.get(c.reviewId) as string[];
+    const then = notAskedInSeal(c.manifest, own);
+    const asked = own.filter((id) => then.has(id) !== (notAskedNow.get(c.at.projectId)?.has(id) === true));
     const change = c.diff === null ? null : changes.get(c.reviewId);
     // idSetChanges answers every review it is asked about; a missing answer would read as "unchanged", so it throws.
     if (change === undefined) throw new Error(`reviews: no change list for review ${c.reviewId}`);
-    if (change === null && c.cut.length === 0 && other.length === 0) {
+    if (change === null && c.cut.length === 0 && other.length === 0 && asked.length === 0) {
       out.set(c.reviewId, { seal: c.seal, changed: null, unreadable: false });
       continue;
     }
-    const changedQuestions = [...new Set([...(change?.changedQuestions ?? []), ...c.cut])].sort();
+    const changedQuestions = [...new Set([...(change?.changedQuestions ?? []), ...c.cut, ...asked])].sort();
     out.set(c.reviewId, { seal: c.seal, changed: { sealNumber: c.seal.sealNumber, changedQuestions, changedFindings: [...new Set([...(change?.changedFindings ?? []), ...other])].sort() }, unreadable: false });
   }
   return out;
@@ -455,6 +466,8 @@ export async function sealPreview(ctx: OrgContext, actor: Actor, reviewId: strin
     const byStatus = Object.fromEntries(DECISION_STATUSES.map((st) => [st, 0])) as Record<DecisionStatus, number>;
     const byReasonCode: Record<string, number> = {};
     const noDecision: string[] = [];
+    const noUse = await notAskedIn(tx, review.projectId);
+    const notAsked: string[] = [];
     const enteredBy = new Set<string>();
     const decided: DecisionVersionRow[] = [];
     let doneWithoutEvidence = 0;
@@ -468,6 +481,7 @@ export async function sealPreview(ctx: OrgContext, actor: Actor, reviewId: strin
       const gateAnswer = gate === undefined || gate.status === 'withdrawn' ? null : gate.scopeAnswer;
       if (gate !== undefined && form?.processesPersonalData !== true && !questionApplies(content, q.id, gateAnswer)) continue;   // derived from the gate
       const v = current.get(q.id);
+      if (v === undefined && noUse.has(q.id)) { notAsked.push(q.id); continue; }
       if (v === undefined || v.status === 'withdrawn') {
         noDecision.push(q.id);
         if (v !== undefined) enteredBy.add(v.enteredById);
@@ -517,7 +531,7 @@ export async function sealPreview(ctx: OrgContext, actor: Actor, reviewId: strin
       projectId: review.projectId, stage,
       preview: {
         byStatus, byReasonCode, noDecision, doneWithoutEvidence, enteredByPeople: enteredBy.size,
-        sealer: { name: sealer.name, role: actor.role }, rewordedSinceDecision, scopeAnswer, ...(results !== null && { results }),
+        sealer: { name: sealer.name, role: actor.role }, rewordedSinceDecision, scopeAnswer, ...(results !== null && { results }), ...(notAsked.length > 0 && { notAsked }),
         evidence: { files: kinds.filter((k) => k === 'file').length, links: kinds.filter((k) => k === 'link').length },
       },
     };

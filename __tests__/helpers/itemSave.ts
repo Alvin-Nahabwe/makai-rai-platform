@@ -70,6 +70,12 @@ export async function stageIs(fx: OrgFixture, projectId: string, developmentStag
   await testDb.projectMetadata.upsert({ where: { orgId_projectId: at }, create: { ...at, developmentStage }, update: { developmentStage } });
 }
 
+/** What the project's form says on use. */
+export async function statesUse(fx: OrgFixture, projectId: string, useOfSystem: 'yes' | 'nobody' | 'undecided' | null): Promise<void> {
+  const at = { orgId: fx.org.id, projectId };
+  await testDb.projectMetadata.upsert({ where: { orgId_projectId: at }, create: { ...at, useOfSystem }, update: { useOfSystem } });
+}
+
 export async function answer(fx: OrgFixture, projectId: string, questionId: string, a: Answer, o: AnswerOptions = {}) {
   const role = o.by ?? 'owner';
   const count = await versionsOf(projectId, questionId);

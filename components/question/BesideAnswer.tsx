@@ -1,10 +1,13 @@
 import type { ReactElement, ReactNode } from 'react';
 import { DecisionPanel, EndedSentence } from '@/components/findings/DecisionPanel';
+import { Callout } from '@/components/ui/Callout';
 import { ListLink } from '@/components/ui/ListLink';
 import type { QuestionStanding } from '@/lib/data/questionItems';
 import { byMistake, standingWords } from '@/lib/findings/itemWords';
 import { formatDay } from '@/lib/format/dates';
+import { PROJECT_COPY } from '@/lib/project/copy';
 import { BESIDE_COPY as C } from '@/lib/question/beside/copy';
+import { SCOPE_COPY } from '@/lib/question/scope/copy';
 import type { ItemDecisionView } from '@/types/api';
 import '@/components/question/workspaceStyles';
 
@@ -33,6 +36,15 @@ export function StandingBeside({ orgSlug, projectId, s }: { orgSlug: string; pro
 /** The project form says that the system is in use, under an answer that it will not be used beyond the study. Only who may answer is told what to do. */
 export function InUseBeside({ canWrite }: { canWrite: boolean }): ReactElement {
   return <p className="beside-answer" data-in-use>{canWrite ? `${C.systemInUse} ${C.sayInReason}` : C.systemInUse}</p>;
+}
+
+/** Above a question that needs a user, where nobody uses the system. The form below still takes an answer. */
+export function NotNeeded({ canWrite, projectHref }: { canWrite: boolean; projectHref: string }): ReactElement {
+  return (
+    <div data-not-needed>
+      <Callout kind="note"><p>{SCOPE_COPY.notNeeded(canWrite)} <ListLink href={projectHref}>{PROJECT_COPY.personalDataDiffers.seeProjectPage}</ListLink></p></Callout>
+    </div>
+  );
 }
 
 /**

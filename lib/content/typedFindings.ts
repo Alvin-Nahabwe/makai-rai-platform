@@ -10,7 +10,7 @@ import { ANSWER_KEYS, type LoadedContent, type LoadedQuestion } from '@/types/co
  */
 
 export const DUE_POINTS: readonly DuePoint[] = ['before_data', 'before_use', 'in_use'];
-const FIELDS = ['due', 'ruleBehind', 'findingSentences', 'waived'] as const;
+const FIELDS = ['due', 'ruleBehind', 'findingSentences', 'waived', 'needsUse'] as const;
 const LABEL_MAX = 40;
 const PROMPT_MAX = 200;
 
@@ -33,7 +33,7 @@ export function ruleKindOf(q: Pick<LoadedQuestion, 'kind' | 'ruleBehind' | 'answ
 /** The types an answer to the question can raise. */
 export const typesOfQuestion = (q: Pick<LoadedQuestion, 'kind' | 'ruleBehind' | 'answerParts'>): readonly ItemType[] => typesOf(ruleKindOf(q));
 
-/** The content check of one question's `due`, `ruleBehind`, `findingSentences` and `waived`. `required`: whether the version raises items by type. */
+/** The content check of one question's `due`, `ruleBehind`, `findingSentences`, `waived` and `needsUse`. `required`: whether the version raises items by type. */
 export function checkTypedFindings(q: LoadedQuestion, required: boolean, report: (problem: string) => void): void {
   const say = (p: string): void => report(`question ${q.id}: ${p}`);
   const present = FIELDS.filter((f) => q[f] !== undefined);
@@ -46,6 +46,12 @@ export function checkTypedFindings(q: LoadedQuestion, required: boolean, report:
 
   // A "No" to the gate takes a question off the list, also one that found a problem. What has to be settled may go with the data it is about.
   if (q.kind === 'examination' && q.condition !== undefined) say('is an examination that is asked only under a condition; a changed condition would take a problem that it found off the list');
+
+  // Unlike a condition this takes no problem off the list: a question with a finding is never left out for it. So a check may have it.
+  const needsUse: unknown = q.needsUse;
+  if (needsUse !== undefined && needsUse !== true) say(`needsUse ${JSON.stringify(needsUse)} is not true (leave it out when the question does not need it)`);
+  if (needsUse !== undefined && q.condition !== undefined) say('has needsUse beside a condition; a page could then name the wrong reason why it is not asked');
+  if (needsUse !== undefined && rule !== undefined) say('has needsUse, and a rule stands behind it; what a rule asks does not go because nobody uses the system');
 
   const types = typesOfQuestion(q);
   const sentences: unknown = q.findingSentences;

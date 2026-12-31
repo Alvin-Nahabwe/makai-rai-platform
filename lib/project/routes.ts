@@ -2,6 +2,7 @@ import { withOrg, type OrgContext } from '@/lib/data/tenant';
 import { formUsesPersonalData } from '@/lib/data/personalData';
 import { scopeThatCounts } from '@/lib/question/scopeThatCounts';
 import { currentDecisions } from '@/lib/data/decisions';
+import { notAskedIn } from '@/lib/data/needsUse';
 import { questionsInStage, runningContent } from '@/lib/content/loader';
 import { buildStageRows } from '@/lib/question/stageList';
 import { stopsOf, tallyOfRows, type RouteStopData } from '@/lib/question/route';
@@ -30,7 +31,7 @@ type Current = Readonly<Record<Stage, ReadonlyMap<string, DecisionVersionView>>>
  * Pure: the routes from each stage's current decisions. The personal data question's answer is read from pre-processing,
  * where the gate is, as the stage page reads it; a withdrawn current version is no decision (FR-DEC-03).
  */
-export function shapeProjectRoutes(i: { content: LoadedContent; current: Current; orgSlug: string; projectId: string; formSaysYes: boolean | null }): ProjectRoutes {
+export function shapeProjectRoutes(i: { content: LoadedContent; current: Current; orgSlug: string; projectId: string; formSaysYes: boolean | null; noUse?: ReadonlySet<string> }): ProjectRoutes {
   const gateId = [...i.content.questions.values()].find((q) => q.condition !== undefined)?.condition?.questionId ?? null;
   const gateVersion = gateId === null ? undefined : i.current['pre-processing'].get(gateId);
   const gate = gateVersion !== undefined && gateVersion.status !== 'withdrawn' ? (gateVersion.scopeAnswer as ScopeAnswer | null) : null;
@@ -38,7 +39,7 @@ export function shapeProjectRoutes(i: { content: LoadedContent; current: Current
   for (const stage of STAGES) {
     const current = i.current[stage];
     const rows = buildStageRows({
-      questions: questionsInStage(i.content, stage), current, gate: scopeThatCounts(i.content, gate, i.formSaysYes), openFindingsByQuestion: new Map(), changed: [], reworded: [],
+      questions: questionsInStage(i.content, stage), current, gate: scopeThatCounts(i.content, gate, i.formSaysYes), openFindingsByQuestion: new Map(), changed: [], reworded: [], noUse: i.noUse,
     });
     const marks: Record<string, StatusMarkKind> = {};
     for (const r of rows) {
@@ -46,7 +47,7 @@ export function shapeProjectRoutes(i: { content: LoadedContent; current: Current
       const decided = v === undefined || v.status === 'withdrawn' ? null : { status: v.status, scopeAnswer: v.scopeAnswer };
       marks[r.questionId] = markKindOf({
         status: decided?.status ?? null, scopeAnswer: decided?.scopeAnswer ?? null,
-        gated: r.kind === 'not_applicable_by_gate', isScopeQuestion: r.questionType === 'gate',
+        gated: r.kind === 'not_applicable_by_gate', noUse: r.kind === 'no_use', isScopeQuestion: r.questionType === 'gate',
       });
     }
     const hrefOf = (questionId: string) => questionHref({ orgSlug: i.orgSlug, projectId: i.projectId, stage }, questionId);
@@ -67,11 +68,11 @@ export function shapeProjectRoutes(i: { content: LoadedContent; current: Current
  * string: `projectId` and `orgSlug` are the page's route segments.
  */
 export async function loadProjectRoutes(ctx: OrgContext, p: { orgSlug: string; projectId: string }): Promise<ProjectRoutes> {
-  const [[pre, inP, post], formSaysYes] = await Promise.all([
-    Promise.all(STAGES.map((s) => currentDecisions(ctx, p.projectId, s))), withOrg(ctx, (tx) => formUsesPersonalData(tx, p.projectId)),
+  const [[pre, inP, post], [formSaysYes, noUse]] = await Promise.all([
+    Promise.all(STAGES.map((s) => currentDecisions(ctx, p.projectId, s))), withOrg(ctx, async (tx) => [await formUsesPersonalData(tx, p.projectId), await notAskedIn(tx, p.projectId)] as const),
   ]);
   return shapeProjectRoutes({
-    content: runningContent(), orgSlug: p.orgSlug, projectId: p.projectId, formSaysYes,
+    content: runningContent(), orgSlug: p.orgSlug, projectId: p.projectId, formSaysYes, noUse,
     current: { 'pre-processing': pre, 'in-processing': inP, 'post-processing': post },
   });
 }

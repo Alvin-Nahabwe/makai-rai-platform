@@ -27,7 +27,7 @@ export type RouteRowStop = {
  * neither is here and neither can be named in `define`.
  */
 const DEFINED = {
-  done: TERM_DONE, partly: TERM_PARTLY, not_yet: TERM_NOT_YET, not_applicable: TERM_NOT_APPLICABLE, does_not_apply: TERM_DOES_NOT_APPLY,
+  done: TERM_DONE, partly: TERM_PARTLY, not_yet: TERM_NOT_YET, not_applicable: TERM_NOT_APPLICABLE, does_not_apply: TERM_DOES_NOT_APPLY, no_use: TERM_DOES_NOT_APPLY,
 } as const satisfies Partial<Record<StatusMarkKind, DefinedEntry>>;
 export type DefinedTallyKind = keyof typeof DEFINED;
 
@@ -37,7 +37,7 @@ export type DefinedTallyKind = keyof typeof DEFINED;
  * the order.
  */
 const TALLY_RANK: Readonly<Record<StatusMarkKind, true>> = {
-  done: true, partly: true, not_yet: true, not_applicable: true, does_not_apply: true, scope_answered: true, no_decision: true,
+  done: true, partly: true, not_yet: true, not_applicable: true, does_not_apply: true, no_use: true, scope_answered: true, no_decision: true,
 };
 const TALLY_ORDER = Object.keys(TALLY_RANK) as readonly StatusMarkKind[];
 

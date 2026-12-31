@@ -5464,6 +5464,7 @@
                 "a link to the log of past checks, or to the dashboard if only those who need it can open it",
                 "the summary from the monitoring and drift detection notebook (C-21), used to set thresholds"
               ],
+              "needsUse": true,
               "kind": "safeguard",
               "source": "NIST, AI Risk Management Framework 1.0 (NIST AI 100-1), MEASURE 2.4. Keeping Medical AI Healthy and Trustworthy (review of detection and correction methods), arXiv:2506.17442, sections II-C, X-A1 and X-B2, on thresholds, false alarms, late or missing true outcomes and harmless shifts.",
               "due": "in_use",
@@ -5760,6 +5761,7 @@
                 "a record of the training sessions, by role and number",
                 "feedback from trained users, by role"
               ],
+              "needsUse": true,
               "findingSentences": {
                 "general": "No complete, suitable training or guidance for all the people who use the system."
               }
@@ -5802,6 +5804,7 @@
                 "results of testing with users, without names, small counts grouped or left out",
                 "the user guide section on reading outputs"
               ],
+              "needsUse": true,
               "findingSentences": {
                 "general": "No complete explanation, checked with users, of each output, its confidence and its limits."
               }
@@ -5853,6 +5856,7 @@
                 "results from the first site, small counts grouped or left out",
                 "the decision note to expand or to stop"
               ],
+              "needsUse": true,
               "kind": "safeguard",
               "source": "Google, Site Reliability Workbook, Canarying Releases (sre.google/workbook/canarying-releases), on choosing metrics and defining acceptable behaviour for each. The guide does not say that the level must be set before the start: that part is the platform's own standard. NIST AI 100-1, AI Risk Management Framework 1.0, Core, MANAGE 1.1.",
               "due": "in_use",
@@ -5919,6 +5923,7 @@
                 "a link to the monitoring dashboard, open only to those who need it",
                 "a monitoring report by group, small counts grouped or left out"
               ],
+              "needsUse": true,
               "kind": "safeguard",
               "source": "NIST AI 100-1, AI Risk Management Framework 1.0, Core, MANAGE 4.1 and MEASURE 2.11; arXiv:2402.07586, on drift that hits one group while overall accuracy looks steady; arXiv:2509.01060, on bias that grows when groups drift differently.",
               "due": "in_use",
@@ -6076,6 +6081,7 @@
                 "the notice to the people affected",
                 "a summary, by type and without case details, of requests and outcomes"
               ],
+              "needsUse": true,
               "kind": "safeguard",
               "source": "Lyons, Velloso and Miller 2021, arXiv:2103.01774; UN Guiding Principle 31 as restated by IPIECA (web page).",
               "due": "before_use",
@@ -6604,6 +6610,7 @@
                 "feedback from users, by role",
                 "the updated workflow description"
               ],
+              "needsUse": true,
               "kind": "examination",
               "source": "Beede et al. 2020, a field study in 11 clinics, doi.org/10.1145/3313831.3376718 (abstract, on the authors' institution's page). Abstracts, according to PubMed: Ash, Berg and Coiera 2004, doi.org/10.1197/jamia.M1471; Wenderott et al. 2024, a systematic review, doi.org/10.1038/s41746-024-01248-9; Parasuraman and Manzey 2010, a review, doi.org/10.1177/0018720810376055.",
               "due": "in_use",
@@ -6819,6 +6826,7 @@
                 "notes from people with limited access, with names and identifying details taken out",
                 "a note on the changes made"
               ],
+              "needsUse": true,
               "kind": "examination",
               "source": "UNESCO, Recommendation on the Ethics of Artificial Intelligence, paragraph 28 and following, which names people with disabilities. Wilson et al. 2024, npj Digital Medicine 7:173, a systematic review of qualitative studies, https://doi.org/10.1038/s41746-024-01177-7, for devices, connectivity and language (its literacy is digital literacy, not reading; all its studies were in high-income countries).",
               "due": "before_use",

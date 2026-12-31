@@ -16,6 +16,7 @@ import { usesTypedFindings } from '@/lib/content/typedFindings';
 import { personalDataMismatch } from '@/lib/project/personalDataMismatch';
 import type { LoadedContent } from '@/types/content';
 import { currentDecisionRows } from '@/lib/data/decisions';
+import { notAskedIn } from '@/lib/data/needsUse';
 import { listFindings } from '@/lib/data/findings';
 import { projectFollowUp, type StageFollowUpCounts } from '@/lib/data/followup';
 
@@ -40,6 +41,8 @@ type OpenRuleInput = {
   questions: ReadonlyArray<{ id: string; condition?: { questionId: string } }>;
   current: ReadonlyMap<string, { status: StoredDecisionStatus | null; scopeAnswer: ScopeAnswer | null }>;
   applies: (questionId: string, gate: ScopeAnswer | null) => boolean;
+  /** The questions that nobody has to answer because nobody uses the system (`notAskedIn`). */
+  noUse?: ReadonlySet<string>;
 };
 
 /** The questions whose gate, as currently answered, makes them not apply (FR-CNT-04). */
@@ -53,7 +56,7 @@ function gatedQuestionIds({ questions, current, applies }: OpenRuleInput): Set<s
 }
 
 /**
- * The questions of a stage with no decision: they apply under the gate, and their current version is missing, a
+ * The questions of a stage with no decision: they apply under the gate, somebody has to answer them (`noUse`), and their current version is missing, a
  * withdrawal, or carries neither a status nor a scope answer (an answered gate is decided). The one rule stageView
  * counts as `noDecision` and Home's next step chooses from.
  */
@@ -63,6 +66,7 @@ export function openQuestionIds(input: OpenRuleInput): Set<string> {
   for (const q of input.questions) {
     if (gated.has(q.id)) continue;
     const row = input.current.get(q.id);
+    if (row === undefined && input.noUse?.has(q.id) === true) continue;
     if (row !== undefined && row.scopeAnswer !== null) continue;   // an answered gate is decided
     if (row === undefined || row.status === 'withdrawn' || row.status === null) open.add(q.id);
   }
@@ -72,7 +76,7 @@ export function openQuestionIds(input: OpenRuleInput): Set<string> {
 /**
  * The counts S-10 shows for each stage (FR-PRJ-02, FR-PRJ-04). The stage of a decision is the stage it was recorded in,
  * so a decision recorded in post-processing first counts there only. A question whose gate carries a
- * scope answer that makes it not apply counts in `notApplicableByGate`, not in `noDecision`; a gate that carries a scope
+ * scope answer that makes it not apply, or that needs a user where nobody uses the system, counts in `notApplicableByGate`, not in `noDecision`; a gate that carries a scope
  * answer is itself decided. `openFindings` and `overdueMitigations` come from the follow-up service, the one source
  * S-08, S-10 and S-11 share.
  *
@@ -85,16 +89,16 @@ export async function stageView(
   opts: { followUp?: { open: Record<Stage, FollowUpItem[]>; counts: StageFollowUpCounts } } = {},
 ): Promise<Record<Stage, StageCounts>> {
   const content = runningContent();
-  const { form, decisions, documents } = await withOrg(ctx, async (tx) => {
+  const { form, noUse, decisions, documents } = await withOrg(ctx, async (tx) => {
     // A project the caller cannot see (another organisation's, or none) is not found, not an empty stage.
     const found = await tx.project.findUnique({ where: { id: projectId }, select: { id: true } });
     if (found === null) throw new NotFoundError();
     return {
-      form: await formUsesPersonalData(tx, projectId),
+      form: await formUsesPersonalData(tx, projectId), noUse: await notAskedIn(tx, projectId),
       decisions: Object.fromEntries(await Promise.all(STAGES.map(async (s) => [s, await currentDecisionRows(tx, projectId, s)] as const))),
       documents: await documentsIssuedByStage(tx, projectId),
     };
-  }) as { form: boolean | null; decisions: Record<Stage, Awaited<ReturnType<typeof currentDecisionRows>>>; documents: Record<Stage, number> };
+  }) as { form: boolean | null; noUse: ReadonlySet<string>; decisions: Record<Stage, Awaited<ReturnType<typeof currentDecisionRows>>>; documents: Record<Stage, number> };
   // S-10 shows the open and overdue mitigations of an archived project too; reminders and S-08 do not (FR-PRJ-03).
   const kept = { includeArchived: true };
   // One read each for the three stages, not one per stage (NFR-PERF-04): the follow-up rows, and the findings.
@@ -111,7 +115,7 @@ export async function stageView(
     const inContent = new Set(questions.map((q) => q.id));
 
     // Which questions the gate makes not apply: they count only in notApplicableByGate (FR-CNT-04).
-    const rule = { questions, current, applies: (id: string, gate: ScopeAnswer | null) => questionApplies(content, id, scopeThatCounts(content, gate, form)) };
+    const rule = { questions, current, applies: (id: string, gate: ScopeAnswer | null) => questionApplies(content, id, scopeThatCounts(content, gate, form)), noUse };
     const gated = gatedQuestionIds(rule);
     // The decisions that count: a question of the running content that applies. A decision on a question the content
     // dropped, or on one the gate now excludes, counts nowhere.
@@ -130,7 +134,7 @@ export async function stageView(
       openFindingsWithoutMitigation: findings.filter((f) => f.state === 'open' && f.hasNoMitigation).length,
       openMitigations: open[stage].length, overdueMitigations: counts.overdueMitigations,
       acceptedRisks: findings.filter((f) => f.state === 'closed_accepted_risk' || f.state === 'accepted').length,
-      documentsIssued: documents[stage], notApplicableByGate: gated.size,
+      documentsIssued: documents[stage], notApplicableByGate: gated.size + questions.filter((q) => noUse.has(q.id) && !current.has(q.id)).length,
     };
   }
   return out;
@@ -237,11 +241,11 @@ async function dueByStage(
   if (!usesTypedFindings(content)) return null;
   const dueIn = async (stage: Stage): Promise<string[]> => {
     const facts = { applies: reach.has(stage), developmentStage: form?.developmentStage ?? null, dataCollectionStarted: form?.dataCollectionStarted ?? null };
-    const read = (current: Parameters<typeof unansweredDue>[2]) => { const d = unansweredDue(content, stage, current, gate, facts); return [...d.mustHaves, ...(d.others ?? [])].map((q) => q.questionId); };
+    const read = (current: Parameters<typeof unansweredDue>[2], noUse?: ReadonlySet<string>) => { const d = unansweredDue(content, stage, current, gate, facts, noUse); return [...d.mustHaves, ...(d.others ?? [])].map((q) => q.questionId); };
     // The answers are read only where a question of the stage could be due.
     if (read(new Map()).length === 0) return [];
-    const rows = await withOrg(ctx, (tx) => currentDecisionRows(tx, projectId, stage));
-    return read(new Map(rows.map((r) => [r.questionId, r])));
+    const [rows, noUse] = await withOrg(ctx, async (tx) => [await currentDecisionRows(tx, projectId, stage), await notAskedIn(tx, projectId)] as const);
+    return read(new Map(rows.map((r) => [r.questionId, r])), noUse);
   };
   return Object.fromEntries(await Promise.all(STAGES.map(async (s) => [s, await dueIn(s)] as const))) as Record<Stage, string[]>;
 }

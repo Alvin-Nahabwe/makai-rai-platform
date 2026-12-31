@@ -303,7 +303,8 @@
         "projectStart",
         "projectEnd",
         "updatedAt",
-        "dataCollectionStarted"
+        "dataCollectionStarted",
+        "useOfSystem"
       ],
       "properties": {
         "id": {
@@ -461,6 +462,18 @@
           "type": [
             "boolean",
             "null"
+          ]
+        },
+        "useOfSystem": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "yes",
+            "nobody",
+            "undecided",
+            null
           ]
         }
       }
@@ -2197,6 +2210,7 @@
             "development_stage",
             "data_collection_started",
             "uses_personal_data",
+            "use_of_system",
             "archived"
           ]
         },

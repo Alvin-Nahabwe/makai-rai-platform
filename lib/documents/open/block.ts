@@ -10,6 +10,7 @@ import { checkAgainLine, lastCheckNoteLine, PASSED_SINCE, TIER_WORD, type Latene
 import { outsideRoleSentence } from '../outsideRole';
 import type { RowRef } from '../resolve';
 import { leftOut, type EndedOnPaper, type OpenQuestion, type PaperAnswer, type PaperFinding, type PaperProject } from '../stageView';
+import type { UseValue } from '@/lib/question/needsUse';
 import { OPEN_COPY as C } from './copy';
 
 /**
@@ -354,11 +355,12 @@ export function workLine(q: OpenQuestion, doneAt: UtcInstant, named = false): st
 }
 
 /** The facts of the project's form that the states of a stage rest on. */
-export function factLines({ stage, setBackFrom, dataCollectionStarted, archivedAt }: PaperProject): string[] {
+export function factLines({ stage, setBackFrom, dataCollectionStarted, archivedAt, use }: PaperProject): string[] {
   const word = stage?.value ?? null;
   const at = word === null || stage === null ? C.noStage
     : stage.by === null ? C.stageUnsigned(stageWord(word)) : C.stage(stageWord(word), day(stage.at), stage.by.name);
-  return [sentences(at, setBackFrom !== null && C.setBack(stageWord(setBackFrom))), C.data(dataCollectionStarted), ...(archivedAt === null ? [] : [C.archived(day(archivedAt))])];
+  return [sentences(at, setBackFrom !== null && C.setBack(stageWord(setBackFrom))), C.data(dataCollectionStarted),
+    ...(use === null || use.value === null ? [] : [C.onUse(use.value as UseValue, use.by === null ? null : { name: use.by.name, day: day(use.at) })]), ...(archivedAt === null ? [] : [C.archived(day(archivedAt))])];
 }
 export function stageWord(stage: string): string {
   if (!Object.hasOwn(LIFECYCLE_STAGE_WORDS, stage)) throw new Error(`documents: no word for the development stage "${stage}"`);

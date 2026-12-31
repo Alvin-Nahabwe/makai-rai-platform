@@ -23,7 +23,7 @@ export interface StageRow {
   questionId: string; questionType: LoadedQuestion['type']; text: string; moduleId: string; moduleTitle: string; statusText: string; versionNumber: number | null;
   declaredDate: DeclaredDate | null; openFindings: number; changedSinceSeal: boolean; reworded: boolean; /** The question asks something else since the decision (`questionsAskedOtherwise`); set only then. */ questionChanged?: true; inPlace: { n: number; of: number } | null;
   /** The kind of status, which the filters count: no decision, a shortfall, done, not applicable, the gate answered. */
-  kind: 'none' | 'shortfall' | 'done' | 'not_applicable' | 'scope' | 'not_applicable_by_gate';
+  kind: 'none' | 'shortfall' | 'done' | 'not_applicable' | 'scope' | 'not_applicable_by_gate' | 'no_use';
   evidenceCount: number;
   /** "Yes" or "Partly" to a question that asks what was found, with no result recorded, whichever version it was answered under. The row stays answered. */
   resultOpen?: true;
@@ -77,6 +77,8 @@ export function buildStageRows(i: {
   answered?: ReadonlyMap<string, Pick<LoadedQuestion, 'options'>>;
   /** The questions that ask something else since their decision. */
   askedOtherwise?: readonly string[];
+  /** The questions that nobody has to answer because nobody uses the system (`questionsNotAsked`). */
+  noUse?: ReadonlySet<string>;
   /** A further word for the row of a question, by its id. */
   notes?: ReadonlyMap<string, string>;
 }): StageRow[] {
@@ -88,6 +90,8 @@ export function buildStageRows(i: {
     let kind: StageRow['kind'] = 'none';
     if (q.condition !== undefined && i.gate === 'no' && i.gate !== q.condition.value) {
       statusText = NOT_APPLICABLE_BY_GATE; kind = 'not_applicable_by_gate';
+    } else if (i.noUse?.has(q.id) === true && v === null) {
+      statusText = NOT_APPLICABLE_BY_GATE; kind = 'no_use';
     } else if (decided !== null && q.type === 'gate' && decided.scopeAnswer !== null) {
       statusText = versionStatusText(decided); kind = 'scope';
     } else if (decided !== null && decided.status !== null) {

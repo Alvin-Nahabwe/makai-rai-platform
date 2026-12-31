@@ -19,7 +19,7 @@ const C = PROJECT_COPY.stage;
  * every kind, so a kind added to the kit fails to compile here rather than vanishing from the tally.
  */
 const TALLY_RANK: Readonly<Record<StatusMarkKind, number>> = {
-  done: 0, partly: 1, not_yet: 2, not_applicable: 3, does_not_apply: 4, scope_answered: 5, no_decision: 6,
+  done: 0, partly: 1, not_yet: 2, not_applicable: 3, does_not_apply: 4, no_use: 5, scope_answered: 6, no_decision: 7,
 };
 const TALLY_ORDER = (Object.keys(TALLY_RANK) as StatusMarkKind[]).sort((a, b) => TALLY_RANK[a] - TALLY_RANK[b]);
 

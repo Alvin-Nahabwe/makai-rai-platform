@@ -55,7 +55,7 @@ export {
 import {
   DRAFT_PROJECT_MARK, NOT_RECORDED, NOT_RECORDED_AT_ISSUE, NOT_RECORDED_YET, NOT_SEALED, PERSONAL_DATA_DIFFERS_DRAFT, PERSONAL_DATA_DIFFERS_SEALED, PROJECT_MARK, TYPED_AT_ISSUE, TYPED_MARK, NO_EVIDENCE, NONE,
 } from './copy';
-import { LATE, morePassedSince, type Lateness } from './copy';
+import { FROM_PROJECT_FORM, LATE, morePassedSince, noUseLine, type Lateness } from './copy';
 
 /** One decision version of a seal's manifest with the people, evidence and erasure marks of its row. */
 export interface SealedDecision {
@@ -115,6 +115,8 @@ export interface SnapshotStage {
   decisions: ReadonlyMap<string, SealedDecision>;   // question id -> the sealed current version (manifest entries carrying an id)
   /** Questions the seal records as not applicable because of the gate answer (manifest entries `derived: not_applicable_gate`): question id -> the gate's decision version id. */
   derived: ReadonlyMap<string, string>;
+  /** The questions that nobody had to answer because nobody uses the system (`notAskedInSeal`). */
+  noUse?: ReadonlySet<string>;
   findings: readonly SealedFinding[];               // every finding of the manifest, its current mitigation versions and accepted risk
   /** Every line of the manifest (none in `/1`), by line id. */
   lines: readonly SealedLine[];
@@ -442,6 +444,9 @@ function printedAnswer(d: SealedDecision, sealed: SnapshotStage, snap: DocumentS
 /** Under this name the operator's erasure of an answer's texts finds the documents that printed one. */
 const partTextsRow = (d: SealedDecision): RowRef => ({ sourceTable: 'decision_versions', sourceId: d.row.id, field: 'partTexts' });
 
+/** What stands in place of an answer to a question that needs a user, where nobody uses the system. */
+export const noUseOf = (s: Pick<SnapshotStage, 'seal'>): string => noUseLine(s.seal.kind === 'sealed' ? formatDay(s.seal.sealedAt) : null);
+
 /** The answer of a question in the seal of its stage, or what a field prints in its place: the stage's gap line (D3), the gate's line, or nothing (D1). */
 type Found = { sealed: SnapshotStage; stageKeys: string[]; decision: SealedDecision } | { instead: ResolvedPart; derived: boolean };
 function findDecision(questionId: string, snap: DocumentSnapshot): Found {
@@ -457,6 +462,7 @@ function findDecision(questionId: string, snap: DocumentSnapshot): Found {
     if (from === undefined) throw new Error(`documents: question ${questionId} is derived from decision version ${gate}, which the seal does not hold`);
     return { instead: part({ text: GATE_DERIVED_NA, provenance: `${fromQuestion(from.row.questionId, from.row.versionNumber)}.`, stageKeys }), derived: true };
   }
+  if (d === undefined && sealed.noUse?.has(questionId) === true) return { instead: part({ text: noUseOf(sealed), provenance: FROM_PROJECT_FORM, stageKeys }), derived: true };
   if (d === undefined || d.row.status === 'withdrawn') return { instead: part({ stageKeys }), derived: false };   // D1
   return { sealed, stageKeys, decision: d };
 }
@@ -1305,7 +1311,7 @@ function reviewLine(s: SnapshotStage, snap: DocumentSnapshot): ResolvedPart {
 /** MP-07: the chosen seal's questions that hold no decision, each with its stem from the content the seal was made on (as MP-04 reads it). */
 function noDecisionList(snap: DocumentSnapshot): ResolvedPart {
   const s = snap.chosen;
-  const ids = s.manifest.decisions.flatMap((d) => ('none' in d ? [d.question] : []));
+  const ids = s.manifest.decisions.flatMap((d) => ('none' in d && s.noUse?.has(d.question) !== true ? [d.question] : []));
   const content = ids.length === 0 ? null : loadContent(s.manifest.content.semver);
   const stem = (q: string): string => {
     const text = (content as LoadedContent).questions.get(q)?.text;
@@ -1315,7 +1321,7 @@ function noDecisionList(snap: DocumentSnapshot): ResolvedPart {
   return part({ text: ids.length === 0 ? NONE : ids.map((q) => `${q}: ${stem(q)}`).join('\n'), stageKeys: [stageKey(s)] });
 }
 
-/** MP-08: the chosen seal's not applicable questions with the code's label and the reason, then those the scope answer made not applicable (SRS 7.5.6). */
+/** MP-08: the chosen seal's not applicable questions with the code's label and the reason, then those the scope answer made not applicable (SRS 7.5.6), then those that need a user where nobody uses the system. */
 /** `named`: with the question's text after its code, as every list of a plan whose findings have types prints it. */
 function notApplicableList(snap: DocumentSnapshot, named = false): ResolvedPart {
   const s = snap.chosen;
@@ -1336,6 +1342,11 @@ function notApplicableList(snap: DocumentSnapshot, named = false): ResolvedPart 
     if (from === undefined) throw new Error(`documents: question ${question} is derived from decision version ${gate}, which the seal does not hold`);
     lines.push(`${nameOf(question, snap.contents.get(from.row.contentVersionId))} ${GATE_DERIVED_NA}`);
     provenance.push(`${fromQuestion(from.row.questionId, from.row.versionNumber)}.`);
+  }
+  if (s.noUse !== undefined && s.noUse.size > 0) {
+    const own = loadContent(s.manifest.content.semver);
+    lines.push(...[...s.noUse].map((question) => `${nameOf(question, own)} ${noUseOf(s)}`));
+    provenance.push(FROM_PROJECT_FORM);
   }
   return part({
     text: lines.length === 0 ? NONE : lines.join('\n'), provenance: provenance.join('\n'), sources, stageKeys: [stageKey(s)],

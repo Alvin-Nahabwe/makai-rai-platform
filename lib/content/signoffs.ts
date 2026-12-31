@@ -31,7 +31,7 @@ export type SignOffPayload =
         primaryArea?: string; tier?: FindingTier; gapSentence?: string; noControlCovers?: boolean;
         askedOtherwise?: AskedOtherwise[]; options?: string[]; optionsBefore?: Record<string, string[]>;
         kind?: string; source?: string; answerParts?: AnswerPart[]; heldParts?: HeldPart[];
-        ruleBehind?: string; due?: string; findingSentences?: Record<string, string>; waived?: { label: string; prompt: string };
+        ruleBehind?: string; due?: string; needsUse?: boolean; findingSentences?: Record<string, string>; waived?: { label: string; prompt: string };
         evidenceExamples: string[]; helpText: string | null; example: string | null }>;
     }
   | { batch: 'help-and-reason-codes'; documentHelp: DocumentHelpFile; reasonCodes: ReasonCodeEntry[] }
@@ -202,6 +202,7 @@ export function signOffPayload(c: LoadedContent, batch: SignOffBatch): SignOffPa
           ...(q.heldParts !== undefined && { heldParts: signedObjects(q.heldParts, `question ${q.id} heldParts is not a list of parts`) }),
           ...(q.ruleBehind !== undefined && { ruleBehind: q.ruleBehind }),
           ...(q.due !== undefined && { due: q.due }),
+          ...(q.needsUse !== undefined && { needsUse: q.needsUse }),
           ...(q.findingSentences !== undefined && { findingSentences: signedTexts(q.findingSentences, `question ${q.id} findingSentences is not a map of texts`) }),
           ...(q.waived !== undefined && { waived: signedTexts(q.waived, `question ${q.id} waived is not a map of texts`) as { label: string; prompt: string } }),
           evidenceExamples: [...q.evidenceExamples], helpText: q.helpText ?? null, example: q.example ?? null,

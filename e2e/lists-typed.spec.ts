@@ -12,6 +12,7 @@ import { closeOpenedContexts } from './helpers/contexts';
 import { org } from './helpers/s18';
 import { actAsSeat, newProject, questionPath, seatRequest, stageOf, stagePath, waitForQuestionPage } from './helpers/session';
 import { DOCUMENTS_COPY } from '../lib/documents/copy';
+import { STATUS_MARK_COPY } from '../lib/ui/copy';
 
 /**
  * What a team is told to do next, under content whose findings have types, in the browser: what is due, what to confirm, what the project form
@@ -83,6 +84,59 @@ test('the project form says what the choice does, and the project, the stage and
   await expect(page.getByRole('heading', { name: CONFIRM_COPY.heading })).toBeVisible();
   await expect(page.getByText(CONFIRM_COPY.why.result)).toBeVisible();
   await sound(page, 'stage-end-confirm');
+});
+
+test('a project says that nobody uses the system: the questions that need a user do not have to be answered, until it is in use', async ({ page, baseURL }) => {
+  test.setTimeout(120_000);
+  const [NEEDS_USER, OTHER] = ['Q-PO-21', 'Q-PO-22'];
+  const P = PROJECT_FORM_COPY.preview;
+  const project = await newProject(baseURL!, 'Nobody uses it');
+  await api(baseURL!, 'owner', 'patch', `/projects/${project}`, { name: 'Nobody uses it', developmentStage: 'testing' });
+  await actAsSeat(page, 'owner');
+  await page.goto(`${base(project)}/edit`);
+  const use = page.getByLabel(PROJECT_FORM_COPY.labels.useOfSystem);
+  const told = page.getByTestId('form-preview');
+  await use.focus();
+  await page.keyboard.press('N');
+  await expect(use).toHaveValue('nobody');
+  await expect(told).toHaveText(`${P.lead} ${P.noUse}`);
+  await sound(page, 'form-use');
+  await page.getByRole('button', { name: PROJECT_FORM_COPY.save }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Nobody uses it' })).toBeVisible();
+
+  await page.goto(stagePath(project, 'post-processing'));
+  const row = (id: string) => page.locator('li', { has: page.locator(`a[href$="/questions/${id}"]`) }).last();
+  await expect(row(NEEDS_USER)).toContainText(STATUS_MARK_COPY.no_use);
+  await expect(row(OTHER)).not.toContainText(STATUS_MARK_COPY.no_use);
+  await sound(page, 'stage-no-use');
+
+  // The page says so and still takes an answer, which then counts. Somebody who only reads is told nothing to do.
+  await page.goto(questionPath(project, NEEDS_USER));
+  await waitForQuestionPage(page);
+  await expect(page.locator('[data-not-needed]')).toContainText(SCOPE_COPY.notNeeded(true));
+  await sound(page, 'question-not-needed');
+  await actAsSeat(page, 'viewer');
+  await page.goto(questionPath(project, NEEDS_USER));
+  await expect(page.locator('[data-not-needed]')).toContainText(SCOPE_COPY.notNeeded(false));
+  await sound(page, 'question-not-needed-reader');
+  await answer(baseURL!, project, NEEDS_USER);
+  await page.reload();
+  await expect(page.locator('[data-not-needed]')).toHaveCount(0);
+
+  await actAsSeat(page, 'owner');
+  const review = await api<{ id: string }>(baseURL!, 'owner', 'post', `/projects/${project}/reviews`, { stage: 'post-processing', preparedFor: null });
+  await page.goto(`${base(project)}/reviews/${review.id}`);
+  await expect(page.getByText(/Questions that do not apply because the project form says that nobody has used the system and nobody will: [1-9]/)).toBeVisible();
+  await sound(page, 'review-no-use');
+
+  await page.goto(`${base(project)}/edit`);
+  await page.getByLabel(PROJECT_FORM_COPY.labels.developmentStage).selectOption('deployed');
+  await expect(told).toContainText(`${P.askedAgain} ${P.forGood}`);
+  await sound(page, 'form-use-deployed');
+  await page.getByRole('button', { name: PROJECT_FORM_COPY.save }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Nobody uses it' })).toBeVisible();
+  await page.goto(stagePath(project, 'post-processing'));
+  await expect(page.getByText(STATUS_MARK_COPY.no_use)).toHaveCount(0);
 });
 
 test('while the project form says that personal data is used, a "No" to the question about it leaves the consent questions asked, sealed and printed', async ({ page, baseURL }) => {

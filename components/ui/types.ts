@@ -1,6 +1,6 @@
 /** Shared types of the components/ui kit. */
 
-export type StatusMarkKind = 'done' | 'partly' | 'not_yet' | 'not_applicable' | 'does_not_apply' | 'scope_answered' | 'no_decision';
+export type StatusMarkKind = 'done' | 'partly' | 'not_yet' | 'not_applicable' | 'does_not_apply' | 'no_use' | 'scope_answered' | 'no_decision';
 
 /** The 28 icons, plus pencil and mail (the report trigger): 30. Later stages add icons to the same registry (components/ui/icons.tsx), from the same set. */
 export type IconName = 'home' | 'folder' | 'flag' | 'book-open' | 'circle-help' | 'users' | 'building-2' | 'user' | 'log-out'

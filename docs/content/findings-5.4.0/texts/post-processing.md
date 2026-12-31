@@ -22,6 +22,7 @@
 | Kind (not on a page) | safeguard |
 | Source (not on a page) | NIST, AI Risk Management Framework 1.0 (NIST AI 100-1), MEASURE 2.4. Keeping Medical AI Healthy and Trustworthy (review of detection and correction methods), arXiv:2506.17442, sections II-C, X-A1 and X-B2, on thresholds, false alarms, late or missing true outcomes and harmless shifts. |
 | An open item can wait | until the system is in use |
+| Asked | not where the project says that nobody has used the system and nobody will, while nothing was ever recorded on the question |
 | Open item, not in place | No complete, written set of scheduled checks on performance and input data. |
 | Part in_place (text), on the form | Which checks are in place, and which role runs them? |
 | Part in_place (text), hint | Say what is checked, how often, the threshold for each check, which role runs it, and which role acts when a threshold is crossed. Name a general job function (for example, "a designated triage nurse" or "the clinical lead on duty"), not a person's name. If only one person at a single named site holds that role, leave out the site name or broaden the role so it does not point to one individual. |
@@ -169,6 +170,7 @@
 | Answer prompt, not_yet | Say who you will train, by role, and when. |
 | Answer prompt, not_applicable | Explain why the people who use your system's outputs need no training or guidance. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
+| Asked | not where the project says that nobody has used the system and nobody will, while nothing was ever recorded on the question |
 | Open item, open | No complete, suitable training or guidance for all the people who use the system. |
 | Evidence example 1 | the training materials or user guide |
 | Evidence example 2 | a record of the training sessions, by role and number |
@@ -191,6 +193,7 @@
 | Answer prompt, not_yet | Say what users will see with each output, and when you will check that they read it correctly. |
 | Answer prompt, not_applicable | Explain why no user sees your system's outputs. |
 | Practice same as | 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
+| Asked | not where the project says that nobody has used the system and nobody will, while nothing was ever recorded on the question |
 | Open item, open | No complete explanation, checked with users, of each output, its confidence and its limits. |
 | Evidence example 1 | screenshots of the output screen, made with test cases |
 | Evidence example 2 | results of testing with users, without names, small counts grouped or left out |
@@ -217,6 +220,7 @@
 | Kind (not on a page) | safeguard |
 | Source (not on a page) | Google, Site Reliability Workbook, Canarying Releases (sre.google/workbook/canarying-releases), on choosing metrics and defining acceptable behaviour for each. The guide does not say that the level must be set before the start: that part is the platform's own standard. NIST AI 100-1, AI Risk Management Framework 1.0, Core, MANAGE 1.1. |
 | An open item can wait | until the system is in use |
+| Asked | not where the project says that nobody has used the system and nobody will, while nothing was ever recorded on the question |
 | Open item, not in place | No complete introduction in stages, with outcomes compared and a written target for going further. |
 | Evidence example 1 | the rollout plan |
 | Evidence example 2 | results from the first site, small counts grouped or left out |
@@ -243,6 +247,7 @@
 | Kind (not on a page) | safeguard |
 | Source (not on a page) | NIST AI 100-1, AI Risk Management Framework 1.0, Core, MANAGE 4.1 and MEASURE 2.11; arXiv:2402.07586, on drift that hits one group while overall accuracy looks steady; arXiv:2509.01060, on bias that grows when groups drift differently. |
 | An open item can wait | until the system is in use |
+| Asked | not where the project says that nobody has used the system and nobody will, while nothing was ever recorded on the question |
 | Open item, not in place | No complete, written set of scheduled checks of results for each group. |
 | Controls not suggested | C-15 Bias Mitigation Techniques; C-23 A/B Testing & Canary Deployment |
 | Evidence example 1 | the monitoring plan with its group measures |
@@ -320,6 +325,7 @@
 | Kind (not on a page) | safeguard |
 | Source (not on a page) | Lyons, Velloso and Miller 2021, arXiv:2103.01774; UN Guiding Principle 31 as restated by IPIECA (web page). |
 | An open item can wait | until testing begins |
+| Asked | not where the project says that nobody has used the system and nobody will, while nothing was ever recorded on the question |
 | Open item, not in place | No complete way, with records, for people affected to challenge decisions the system supports. |
 | Evidence example 1 | the review procedure |
 | Evidence example 2 | the notice to the people affected |
@@ -535,6 +541,7 @@
 | Kind (not on a page) | examination |
 | Source (not on a page) | Beede et al. 2020, a field study in 11 clinics, doi.org/10.1145/3313831.3376718 (abstract, on the authors' institution's page). Abstracts, according to PubMed: Ash, Berg and Coiera 2004, doi.org/10.1197/jamia.M1471; Wenderott et al. 2024, a systematic review, doi.org/10.1038/s41746-024-01248-9; Parasuraman and Manzey 2010, a review, doi.org/10.1177/0018720810376055. |
 | An open item can wait | until the system is in use |
+| Asked | not where the project says that nobody has used the system and nobody will, while nothing was ever recorded on the question |
 | Open item, not known yet | Not fully known yet: how the system changes the work of its users. |
 | Open item, a check found a problem | A check found a change in users' work that concerns the team. |
 | Part result (choice), on the form | What did the check on users' work show? |
@@ -632,6 +639,7 @@
 | Kind (not on a page) | examination |
 | Source (not on a page) | UNESCO, Recommendation on the Ethics of Artificial Intelligence, paragraph 28 and following, which names people with disabilities. Wilson et al. 2024, npj Digital Medicine 7:173, a systematic review of qualitative studies, https://doi.org/10.1038/s41746-024-01177-7, for devices, connectivity and language (its literacy is digital literacy, not reading; all its studies were in high-income countries). |
 | An open item can wait | until testing begins |
+| Asked | not where the project says that nobody has used the system and nobody will, while nothing was ever recorded on the question |
 | Open item, not known yet | Not fully known yet: who might be unable to reach or use the system. |
 | Open item, a check found a problem | A check found that some people cannot easily reach or use the system. |
 | Part result (choice), on the form | What did the check on access show? |
@@ -658,4 +666,4 @@
 | Evidence example 2 | notes from people with limited access, with names and identifying details taken out |
 | Evidence example 3 | a note on the changes made |
 
-Batch `post-processing` sha256: `32f71a727d96d47d4ecf2bd7d02711349af78c7fea17cf1574e4d8a85a7d6874`
+Batch `post-processing` sha256: `b2dc38a0ad1e37594f750574e3e6be77d9967fc6b7672ff84d0889406cd6f457`

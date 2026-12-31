@@ -115,6 +115,12 @@ export const PROJECT_FIELDS: readonly string[] = ['name', 'description', ...META
 export { AT_ORGANISATION_REQUEST, AT_YOUR_ORGANISATION_REQUEST, FILE_NAME_ERASED, docTextErasedLine, fileErasedLine, partTextsErasedLine, textErasedLine } from '@/lib/erasure/copy';
 /** The gate-derived line (SRS 7.5.6 "Gate-derived N/A", FR-CNT-04). */
 export const GATE_DERIVED_NA = 'Does not apply: the team answered No to the personal data question';
+const NOBODY = 'that nobody has used the system and nobody will.';
+/** A question that needs a user, in a project that nobody uses. `sealed`: the day of the seal; null in a draft, which reads the form as it is. */
+export const noUseLine = (sealed: string | null): string =>
+  `Does not apply: ${sealed === null ? 'the project form says' : `when this stage was sealed on ${sealed}, the project form said`} ${NOBODY}`;
+/** The source of such a line. */
+export const FROM_PROJECT_FORM = 'From the project form.';
 /** After the reason of an answer that the system will not be used beyond the study, while the project form says that it is in use. */
 export const SYSTEM_IN_USE = 'The project form says that the system is in use.';
 

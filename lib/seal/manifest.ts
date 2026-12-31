@@ -218,9 +218,9 @@ function itemPlan(rows: StagePlanRows, a: { items: readonly Row[]; versions: rea
     return { id: str(r, 'id'), kind: kindOfAnswer(str(r, 'questionId'), own, raisedKind.get(str(r, 'id')), a.content) };
   }).sort((x, y) => (x.id < y.id ? -1 : 1));
   const text = (r: Row, k: string): string[] => (r[k] === null ? [] : [str(r, k)]);
-  // Every stage and archiving, because a decision can rest on an earlier one; of the other two facts only the latest counts.
+  // Every stage and archiving, because a decision can rest on an earlier one, and all that was said on use; of the other two facts only the latest counts.
   const last = latestBy(rows.project_facts, (r) => str(r, 'fact'), 'number');
-  const facts = rows.project_facts.filter((r) => ['development_stage', 'archived'].includes(str(r, 'fact')) || last.get(str(r, 'fact')) === r);
+  const facts = rows.project_facts.filter((r) => ['development_stage', 'use_of_system', 'archived'].includes(str(r, 'fact')) || last.get(str(r, 'fact')) === r);
   // A version of an action that belongs to a finding of the plan; `withoutQuestions` can have taken the finding out.
   const findings = new Set(rows.findings.filter((r) => str(r, 'stage') === a.stage).map((r) => str(r, 'id')));
   const versions = new Set(rows.mitigation_versions.filter((r) => findings.has(str(r, 'findingId'))).map((r) => str(r, 'id')));

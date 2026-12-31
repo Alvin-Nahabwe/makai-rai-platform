@@ -47,7 +47,7 @@ import { SortableTableDemo } from './StructureDemos';
 
 export const metadata: Metadata = { title: `UI kit · Development · ${PRODUCT_NAME}`, robots: { index: false } };
 
-const KINDS: readonly StatusMarkKind[] = ['done', 'partly', 'not_yet', 'not_applicable', 'does_not_apply', 'scope_answered', 'no_decision'];
+const KINDS: readonly StatusMarkKind[] = ['done', 'partly', 'not_yet', 'not_applicable', 'does_not_apply', 'no_use', 'scope_answered', 'no_decision'];
 const SIZES = [16, 20, 24] as const;
 
 /** 22 questions, the length of the longest stage, with the fourth current. */

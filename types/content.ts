@@ -130,6 +130,11 @@ export interface ContentQuestion {
   ruleBehind?: 'exception' | 'no_exception';
   /** From 5.4.0: until when an open item of the question can wait. Only where one of its types can. */
   due?: DuePoint;
+  /**
+   * From 5.4.0: the question needs somebody who uses the system. While the project says that nobody has and nobody will, nobody has to answer
+   * it, as long as nothing was ever recorded on it (`notAskedForUse`).
+   */
+  needsUse?: true;
   /** From 5.4.0: what an open item of the question says, for each type that its answers raise. A version that has them raises by type. */
   findingSentences?: Readonly<Partial<Record<ItemType, string>>>;
   /** From 5.4.0: a fifth answer, that a body with the authority waived what the question asks. It is stored as "Not yet" with a code. */

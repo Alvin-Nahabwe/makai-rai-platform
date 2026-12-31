@@ -10,15 +10,18 @@ export type Tally = Readonly<Partial<Record<StatusMarkKind, number>>> & { readon
  *     `scopeAnswer` and never a status (lib/decision/rules.ts), so its `status` is not read.
  *  2. Any other question the personal data answer gates does not apply, whatever its own decision says
  *     (lib/question/stageList.ts makes a question "by gate" with or without a decision of its own).
- *  3. No status is no decision; otherwise the status is its own mark.
+ *  3. A question that needs somebody who uses the system, while nobody does, needs no answer. Only one on which nothing was ever recorded
+ *     is given with `noUse` (lib/question/needsUse.ts).
+ *  4. No status is no decision; otherwise the status is its own mark.
  * `scopeAnswer` is a required key, so a caller that leaves it out fails to compile rather than showing "No decision".
  */
 export function markKindOf(input: {
-  status: DecisionStatus | null; scopeAnswer: ScopeAnswer | null; gated: boolean; isScopeQuestion: boolean;
+  status: DecisionStatus | null; scopeAnswer: ScopeAnswer | null; gated: boolean; isScopeQuestion: boolean; noUse?: boolean;
 }): StatusMarkKind {
   const { status, scopeAnswer, gated, isScopeQuestion } = input;
   if (isScopeQuestion) return scopeAnswer === null ? 'no_decision' : 'scope_answered';
   if (gated) return 'does_not_apply';
+  if (input.noUse === true) return 'no_use';
   return status ?? 'no_decision';
 }
 

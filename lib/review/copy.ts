@@ -91,6 +91,7 @@ export const REVIEW_COPY = Object.freeze({
     doneNoEvidence: (n: number): string => `Done, no evidence attached: ${n}`,
     concerns: (n: number): string => `Answers that report a problem: ${n}`,
     resultsMissing: (n: number): string => `Results not recorded: ${n}`,
+    notAsked: (n: number): string => `Questions that do not apply because the project form says that nobody has used the system and nobody will: ${n}`,
     openFindings: (n: number): string => `Open findings: ${n}`,
     openMitigations: (n: number): string => `Open mitigations: ${n}`,
     evidence: (files: string, links: string): string => `Evidence: ${files} and ${links}. For a link, the platform keeps the web address, not the page it opens.`,

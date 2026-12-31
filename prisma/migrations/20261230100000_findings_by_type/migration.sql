@@ -124,7 +124,10 @@ ALTER TABLE "mitigation_versions"
   ALTER COLUMN "heldBySalt" SET DEFAULT substring(uuid_send(gen_random_uuid()) FROM 1 FOR 6) || substring(uuid_send(gen_random_uuid()) FROM 1 FOR 6) || substring(uuid_send(gen_random_uuid()) FROM 1 FOR 4),
   ADD COLUMN "askedOn" DATE;
 
-ALTER TABLE "project_metadata" ADD COLUMN "dataCollectionStarted" BOOLEAN;
+ALTER TABLE "project_metadata"
+  ADD COLUMN "dataCollectionStarted" BOOLEAN,
+  -- Whether anybody has used the system or will; 'undecided' where the team has not decided.
+  ADD COLUMN "useOfSystem" TEXT CONSTRAINT "project_metadata_use_check" CHECK ("useOfSystem" IN ('yes', 'nobody', 'undecided'));
 
 -- ---------------------------------------------------------------------------------------
 -- project_facts: what the project's form and its archive mark have said, one row for each change, with coded values only. Triggers
@@ -143,6 +146,7 @@ CREATE TABLE "project_facts" (
     WHEN 'development_stage' THEN "value" IS NULL OR "value" IN ('concept', 'development', 'testing', 'deployed', 'retired')
     WHEN 'data_collection_started' THEN "value" IS NULL OR "value" IN ('true', 'false')
     WHEN 'uses_personal_data' THEN "value" IS NULL OR "value" IN ('true', 'false')
+    WHEN 'use_of_system' THEN "value" IS NULL OR "value" IN ('yes', 'nobody', 'undecided')
     WHEN 'archived' THEN coalesce("value" IN ('true', 'false'), false)
     ELSE false END),
   -- A project without a record can be deleted, and its facts go with it, as its form does.
@@ -170,7 +174,8 @@ BEGIN
   FROM (VALUES
     ('development_stage', o."developmentStage"::text, NEW."developmentStage"::text),
     ('data_collection_started', o."dataCollectionStarted"::text, NEW."dataCollectionStarted"::text),
-    ('uses_personal_data', o."processesPersonalData"::text, NEW."processesPersonalData"::text)
+    ('uses_personal_data', o."processesPersonalData"::text, NEW."processesPersonalData"::text),
+    ('use_of_system', o."useOfSystem", NEW."useOfSystem")
   ) AS x(fact, was, now_is)
   WHERE x.was IS DISTINCT FROM x.now_is;
   RETURN NULL;
@@ -487,7 +492,7 @@ ALTER TABLE "end_notice_log" ENABLE ALWAYS TRIGGER "end_notice_log_db_time";
 CREATE TRIGGER "item_decisions_finding_seq" BEFORE INSERT ON "item_decisions"
   FOR EACH ROW WHEN (NEW."findingId" IS NOT NULL) EXECUTE FUNCTION finding_seq_assign();
 ALTER TABLE "item_decisions" ENABLE ALWAYS TRIGGER "item_decisions_finding_seq";
-CREATE TRIGGER "project_metadata_facts" AFTER INSERT OR UPDATE OF "developmentStage", "dataCollectionStarted", "processesPersonalData" ON "project_metadata"
+CREATE TRIGGER "project_metadata_facts" AFTER INSERT OR UPDATE OF "developmentStage", "dataCollectionStarted", "processesPersonalData", "useOfSystem" ON "project_metadata"
   FOR EACH ROW EXECUTE FUNCTION project_metadata_facts();
 ALTER TABLE "project_metadata" ENABLE ALWAYS TRIGGER "project_metadata_facts";
 CREATE TRIGGER "projects_archived_fact" AFTER UPDATE OF "archivedAt" ON "projects"

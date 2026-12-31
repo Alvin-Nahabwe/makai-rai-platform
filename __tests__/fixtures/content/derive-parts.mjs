@@ -103,11 +103,13 @@ const typesOf = (q) => {
   return { safeguard: ['not_in_place'], record: [] }[q.kind] ?? ['general'];
 };
 /** What a version that raises items by type says of a question: its due point and a sentence for each type. */
-function typed(q, stage) {
+function typed(q, stage, needUse) {
   if (q.type === 'gate') return q;
   const types = typesOf(q);
-  return { ...q, ...(types.some((t) => t !== 'concern' && t !== 'general') && { due: DUE_OF[q.id] ?? DUE[stage] }), ...(types.length > 0 && { findingSentences: Object.fromEntries(types.map((t) => [t, ITEM[t](q.id)])) }) };
+  return { ...q, ...(needUse.includes(q.id) && { needsUse: true }), ...(types.some((t) => t !== 'concern' && t !== 'general') && { due: DUE_OF[q.id] ?? DUE[stage] }), ...(types.length > 0 && { findingSentences: Object.fromEntries(types.map((t) => [t, ITEM[t](q.id)])) }) };
 }
+/** The questions that need somebody who uses the system: the eight of the real content, and in 0.0.9 one more. */
+const NEED_USE = ['Q-PO-01', 'Q-PO-06', 'Q-PO-07', 'Q-PO-09', 'Q-PO-16', 'Q-PO-17', 'Q-PO-21', 'Q-PO-24'];
 const PARTS_8 = {
   ...each(NO_RESULT, kindOnly('examination')),
   ...each(EXAMINED, examination([result(NONE, CONCERN, TOO_LITTLE), MISSING], 'threshold', 'groups')),
@@ -129,7 +131,7 @@ const VERSIONS = [
   { version: '0.0.6-fixture', parts: PARTS_6, added: NEW_QUESTION },
   { version: '0.0.7-fixture', parts: PARTS_7, added: NEW_QUESTION, gone: 'Q-IP-08' },
   { version: '0.0.8-fixture', parts: PARTS_8, added: NEW_QUESTION, gone: 'Q-IP-08', byType: true },
-  { version: '0.0.9-fixture', parts: PARTS_9, added: NEW_QUESTION, gone: 'Q-IP-08', byType: true, moved: 'Q-PP-20' },
+  { version: '0.0.9-fixture', parts: PARTS_9, added: NEW_QUESTION, gone: 'Q-IP-08', byType: true, needUse: [...NEED_USE, 'Q-PO-02'], moved: 'Q-PP-20' },
 ];
 
 const MAPS = join(here, '..', '..', '..', 'data', 'fieldmaps');
@@ -191,7 +193,7 @@ const hashes = {};
 /** `hashFieldMaps` of lib/content/fieldMapHash.ts, which this plain module cannot import; the loader refuses a map whose hash differs. */
 const sha256 = (s) => createHash('sha256').update(s).digest('hex');
 
-for (const { version, parts, added, gone, byType, moved } of VERSIONS) {
+for (const { version, parts, added, gone, byType, moved, needUse = NEED_USE } of VERSIONS) {
   const bank = read('questionBank.json');
   const left = new Set(Object.keys(parts));
   for (const m of Object.values(bank.stages).flatMap((s) => s.modules)) {
@@ -201,7 +203,7 @@ for (const { version, parts, added, gone, byType, moved } of VERSIONS) {
       return q.id === added?.after ? [own, { ...JSON.parse(JSON.stringify(q).replaceAll(q.id, added.id)), text: added.text }] : [own];
     });
   }
-  if (byType) for (const [stage, s] of Object.entries(bank.stages)) for (const m of s.modules) m.questions = m.questions.map((q) => typed(q, stage));
+  if (byType) for (const [stage, s] of Object.entries(bank.stages)) for (const m of s.modules) m.questions = m.questions.map((q) => typed(q, stage, needUse));
   if (left.size > 0) throw new Error(`derive-parts: ${version} has no ${[...left].join(', ')}`);
   bank.meta = { ...bank.meta, version, totalQuestions: Object.values(bank.stages).flatMap((s) => s.modules).flatMap((m) => m.questions).length };
   const areas = read('assessmentAreas.json');

@@ -20,5 +20,8 @@ export const LIFECYCLE_STAGE_WORDS: Readonly<Record<string, string>> = {
   concept: 'Concept', development: 'Development', testing: 'Testing', deployed: 'Deployed', retired: 'Retired',
 };
 
+/** Whether anybody uses the system: the choices of the form, by the stored value (`UseValue`), in their order. */
+export const USE_WORDS: Readonly<Record<'yes' | 'nobody' | 'undecided', string>> = { yes: 'Yes', nobody: 'No, nobody has and nobody will', undecided: 'Not decided yet' };
+
 /** The answers to a yes or no question of the form (personal data, data collection), keyed by the boolean written as text: `PERSONAL_DATA_WORDS[`${flag}`]`. */
 export const PERSONAL_DATA_WORDS: Readonly<Record<'true' | 'false', string>> = { true: 'Yes', false: 'No' };

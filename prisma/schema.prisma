@@ -157,6 +157,8 @@ model ProjectMetadata {
   projectStart        DateTime?
   projectEnd          DateTime?
   dataCollectionStarted Boolean?
+  /// yes, nobody or undecided (a CHECK); NULL while the form says nothing.
+  useOfSystem         String?
 
   updatedAt           DateTime  @updatedAt
 
@@ -1080,7 +1082,7 @@ model ProjectFact {
   orgId     String
   projectId String
   project   Project  @relation(fields: [orgId, projectId], references: [orgId, id], onDelete: Cascade, onUpdate: Restrict)
-  /// development_stage, data_collection_started, uses_personal_data or archived.
+  /// development_stage, data_collection_started, uses_personal_data, use_of_system or archived.
   fact      String
   number    Int
   value     String?

@@ -2,6 +2,7 @@ import { PROJECT_METADATA_FIELDS } from '@/lib/validate';
 import { LIFECYCLE_STAGE_WORDS } from '@/lib/project/labels';
 import { PROJECT_FIELD_MESSAGES as M } from '@/lib/projects/copy';
 import { PROJECT_COPY } from '@/lib/project/copy';
+import { USE_VALUES } from '@/lib/question/needsUse';
 
 /** The values of the Prisma enums `DevelopmentStage` and `DatasetSize` (prisma/schema.prisma). */
 const DEVELOPMENT_STAGES: readonly string[] = ['concept', 'development', 'testing', 'deployed', 'retired'];
@@ -28,6 +29,8 @@ function problem(field: string, value: unknown): string | null {
       return typeof value === 'boolean' ? null : M.processesPersonalData;
     case 'dataCollectionStarted':
       return typeof value === 'boolean' ? null : M.dataCollectionStarted;
+    case 'useOfSystem':
+      return (USE_VALUES as readonly unknown[]).includes(value) ? null : M.useOfSystem;
     case 'teamSize':
       return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 2_147_483_647 ? null : M.teamSize;
     case 'projectStart':

@@ -309,6 +309,7 @@
   {"table":"project_facts","column":"projectId","maps":"no personal data"},
   {"table":"project_facts","column":"value","maps":"no personal data"},
   {"table":"project_metadata","column":"dataCollectionStarted","maps":"no personal data"},
+  {"table":"project_metadata","column":"useOfSystem","maps":"no personal data"},
   {"table":"projects","column":"archivedAt","maps":"no personal data"},
   {"table":"projects","column":"createdAt","maps":"no personal data"},
   {"table":"projects","column":"createdById","maps":"Records"},

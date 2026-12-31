@@ -2,12 +2,13 @@ import { cpSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync }
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { buildLoadedContent } from '@/lib/content/loader';
+import { buildLoadedContent, loadContent } from '@/lib/content/loader';
 import { signOffHash, signOffPayload } from '@/lib/content/signoffs';
 import { checkChanges } from '@/lib/content/changeRules';
 import { validateContentVersion } from '@/lib/content/validate';
 import { withFieldMaps } from '@/lib/documents/fieldMaps';
 import { renderTextTables } from '@/scripts/content/render-tables';
+import type { LoadedQuestion } from '@/types/content';
 
 /**
  * The fields that say what changed since earlier versions and which controls do not fit a question: `askedOtherwise`,
@@ -113,6 +114,16 @@ describe('askedOtherwise in the content check', () => {
     const back = { ...held.questions.get(Q)!, text: 'Have you checked something else for each group?' };
     checkChanges([back], [real('5.2.1'), without], (p) => problems.push(p));
     expect(problems).toContain(`question ${Q}: its text differs from 5.2.1, but no askedOtherwise entry says so`);
+  });
+
+  it('refuses to make a question need use that a version with findings by type asks of everybody', () => {
+    const typed = loadContent('0.0.8-fixture');
+    const said = (now: Json, earlier: ReturnType<typeof real>[]): string[] => { const out: string[] = []; checkChanges([now as LoadedQuestion], earlier, (p) => out.push(p)); return out.filter((p) => p.includes('needsUse')); };
+    const [everybody, ofUsers] = [typed.questions.get('Q-IP-04')!, typed.questions.get('Q-PO-21')!];
+    expect([everybody.needsUse, ofUsers.needsUse]).toEqual([undefined, true]);
+    expect(said({ ...everybody, needsUse: true }, [typed])).toEqual(['question Q-IP-04: has needsUse, and 0.0.8-fixture asks it of every project; projects that said that nobody uses the system would lose it without anybody\'s act, so give the question an identifier of its own']);
+    // Kept, taken away, or given before any project could make the statement.
+    expect([said(ofUsers, [typed]), said({ ...ofUsers, needsUse: undefined }, [typed]), said({ ...everybody, needsUse: true }, [real('5.3.0')])]).toEqual([[], [], []]);
   });
 
   it('refuses a version checked with no earlier one listed: nothing could be compared', () => {

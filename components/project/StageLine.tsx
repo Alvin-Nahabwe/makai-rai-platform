@@ -35,7 +35,7 @@ const STAGE_TERM: Readonly<Record<Stage, DefinedEntry>> = { 'pre-processing': TE
 
 /** The status words a tally may define, with the term whose name the (i) button says. */
 const STATUS_TERM: Readonly<Record<DefinedTallyKind, DefinedEntry>> = {
-  done: TERM_DONE, partly: TERM_PARTLY, not_yet: TERM_NOT_YET, not_applicable: TERM_NOT_APPLICABLE, does_not_apply: TERM_DOES_NOT_APPLY,
+  done: TERM_DONE, partly: TERM_PARTLY, not_yet: TERM_NOT_YET, not_applicable: TERM_NOT_APPLICABLE, does_not_apply: TERM_DOES_NOT_APPLY, no_use: TERM_DOES_NOT_APPLY,
 };
 
 /** `children` marked as the first use of `term` when `first`, else as they are. */

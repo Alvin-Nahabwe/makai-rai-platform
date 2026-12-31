@@ -23,6 +23,7 @@ export const PROJECT_FORM_COPY = Object.freeze({
     datasetSize: 'Dataset size',
     processesPersonalData: 'Does the system use personal data?',
     dataCollectionStarted: 'Has the team started to collect or receive data?',
+    useOfSystem: 'Has anyone used the system or acted on its results, or will anyone?',
     fundingSource: 'Funding source',
     regulatoryContext: 'Regulatory context',
     developmentStage: 'Development status',
@@ -47,9 +48,10 @@ export const PROJECT_FORM_COPY = Object.freeze({
     department: 'For example: computer science',
     targetPopulation: 'For example: adults in rural districts who speak Runyankole or Swahili',
   }),
-  /** Under a field whose text other pages and a document show. */
+  /** Under a field whose text other pages and a document show, and under the question on use. */
   help: Object.freeze({
     targetPopulation: 'Name the languages and places too. The model card can print this, so name no group so small that people could be recognised.',
+    useOfSystem: 'A trial counts as use, also a trial by your own team. Giving the model or the software to others counts too. If nobody has and nobody will, questions that need a user and have no answer yet are marked "Does not apply".',
   }),
   /** The first option of every select, with the empty value. */
   notChosen: 'Not chosen',
@@ -86,6 +88,11 @@ export const PROJECT_FORM_COPY = Object.freeze({
     back: (n: number): string => (n === 1 ? '1 decision will count again, so what it is about will not be open.' : `${n} decisions will count again, so what they are about will not be open.`),
     /** Then what each decision was about, one under the other. */
     endInUse: (n: number): string => `${decisions(n)} will end, because the system is then in use. ${listed(n)}`,
+    noUse: 'Questions that need a user and have no answer yet will be marked "Does not apply".',
+    askedAgain: 'Questions that need a user will be asked again.',
+    /** Beside the development status "Deployed", which no later status undoes. */
+    forGood: 'This stays so, also if you change the development status back.',
+    inUse: 'The development status is or was "Deployed", so every question is asked.',
     endNoStage: (n: number): string => `${decisions(n)} will not count while the form gives no development status. ${listed(n)}`,
   }),
   /** The form's own check before it sends anything. */

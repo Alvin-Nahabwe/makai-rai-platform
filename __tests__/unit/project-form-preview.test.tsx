@@ -5,7 +5,7 @@ import type { FormPreview } from '@/lib/project/form/preview';
 
 /** What the project form says before the save about the list of open questions (FR-PRJ-01, FR-FND-01). */
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }), useParams: () => ({ slug: 'o' }) }));
-const { default: ProjectForm } = await import('@/components/project/ProjectForm');
+const { default: ProjectForm, initialState, submissionOf } = await import('@/components/project/ProjectForm');
 afterEach(cleanup);
 
 const effect = { opens: 0, waits: 0, ends: [], back: 0, returns: 0, leaves: 0 };
@@ -78,5 +78,54 @@ describe('the project form', () => {
     show();
     choose('developmentStage', 'deployed');
     expect(screen.queryByTestId('form-preview')).toBeNull();
+  });
+
+  describe('asks whether anybody uses the system', () => {
+    const CHOICES = ['Not chosen', 'Yes', 'No, nobody has and nobody will', 'Not decided yet'];
+    const ask = (initial: Record<string, string>, everInUse = false) => render(<ProjectForm mode="edit" projectId="p1" initial={{ name: 'P', description: '', ...initial }} preview={{}} use={{ everInUse }} />);
+    const [MARKED, AGAIN, STAYS, IN_USE] = ['Questions that need a user and have no answer yet will be marked "Does not apply".', 'Questions that need a user will be asked again.',
+      'This stays so, also if you change the development status back.', 'The development status is or was "Deployed", so every question is asked.'];
+
+    it('only where the questions in use depend on it', () => {
+      show(preview);
+      expect(document.getElementById('useOfSystem')).toBeNull();
+      cleanup(); ask({});
+      expect([...document.querySelectorAll<HTMLOptionElement>('#useOfSystem option')].map((o) => o.textContent)).toEqual(CHOICES);
+      const described = document.getElementById('useOfSystem')!.getAttribute('aria-describedby')!.split(' ');
+      expect(described).toEqual(['useOfSystem-hint', screen.getByTestId('form-preview').id]);
+      expect(document.getElementById('useOfSystem-hint')!.textContent).toContain('A trial counts as use');
+    });
+
+    it('and says before the save what the answer does, as far as the development status allows', () => {
+      ask({ developmentStage: 'testing' });
+      choose('useOfSystem', 'nobody');
+      expect(said()).toBe(`If you save this: ${MARKED}`);
+      choose('developmentStage', 'deployed');
+      expect(said()).toBe(`If you save this: ${IN_USE} ${STAYS}`);
+      choose('developmentStage', 'testing'); choose('useOfSystem', 'undecided');
+      expect(said()).toBe('This changes nothing on your list of findings.');
+      cleanup(); ask({ developmentStage: 'testing', useOfSystem: 'nobody' });
+      expect(said()).toBe('');
+      choose('useOfSystem', 'yes');
+      expect(said()).toBe(`If you save this: ${AGAIN}`);
+      choose('useOfSystem', 'nobody'); choose('developmentStage', 'deployed');
+      expect(said()).toBe(`If you save this: ${AGAIN} ${STAYS}`);
+      cleanup(); ask({ developmentStage: 'testing' }, true);
+      choose('useOfSystem', 'nobody');
+      expect(said()).toBe(`If you save this: ${IN_USE}`);
+    });
+
+    it('in a new project too, and sends the answer only where it is asked', () => {
+      render(<ProjectForm mode="create" use={{ everInUse: false }} />);
+      choose('useOfSystem', 'nobody');
+      expect(said()).toBe(`If you save this: ${MARKED}`);
+      choose('useOfSystem', ''); choose('developmentStage', 'testing');
+      expect(said()).toBe('');
+      const form = initialState({ mode: 'edit', projectId: 'p1', initial: { name: 'P', description: '', useOfSystem: 'nobody' }, use: { everInUse: false } });
+      expect(submissionOf(form, true)).toMatchObject({ body: { useOfSystem: 'nobody' } });
+      expect(submissionOf({ ...form, useOfSystem: '' }, true)).toMatchObject({ body: { useOfSystem: null } });
+      const { body } = submissionOf(initialState({ mode: 'edit', projectId: 'p1', initial: { name: 'P', description: '' } }), true) as { body: object };
+      expect(body).not.toHaveProperty('useOfSystem');
+    });
   });
 });

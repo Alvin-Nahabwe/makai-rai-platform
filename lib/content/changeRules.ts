@@ -1,3 +1,4 @@
+import { usesTypedFindings } from '@/lib/content/typedFindings';
 import { questionText, askedOtherwise } from '@/lib/question/changedSince';
 import { ANSWER_KEYS, type AnswerKey, type AskedOtherwise, type LoadedContent, type LoadedQuestion, type QuestionText } from '@/types/content';
 
@@ -124,6 +125,16 @@ function checkOptions(q: LoadedQuestion, earlier: readonly LoadedContent[], say:
   for (const [name, semver] of offered) if (!options.includes(name) && !names.has(name)) say(`${at}: option ${JSON.stringify(name)} of ${semver} is neither an option now nor an earlier name of one`);
 }
 
+/**
+ * A question that needs somebody who uses the system is not asked where a project has said that nobody does. Given to a question that a
+ * version with findings by type already asks, the key would take it away from such projects without anybody's act. Without the key it is asked again.
+ */
+function checkNeedsUse(q: LoadedQuestion, earlier: readonly LoadedContent[], say: Say): void {
+  if (q.needsUse === undefined) return;
+  const asked = earlier.filter((c) => usesTypedFindings(c) && c.questions.has(q.id) && c.questions.get(q.id)!.needsUse === undefined).at(-1);
+  if (asked !== undefined) say(`question ${q.id}: has needsUse, and ${asked.semver} asks it of every project; projects that said that nobody uses the system would lose it without anybody's act, so give the question an identifier of its own`);
+}
+
 /** Every question against the published versions before it, `earlier` oldest first. */
 export function checkChanges(questions: readonly LoadedQuestion[], earlier: readonly LoadedContent[], say: Say): void {
   // Without one there is nothing to compare with, and every rule below would pass.
@@ -131,5 +142,6 @@ export function checkChanges(questions: readonly LoadedQuestion[], earlier: read
   for (const q of questions) {
     checkAsked(q, earlier, say);
     checkOptions(q, earlier, say);
+    checkNeedsUse(q, earlier, say);
   }
 }

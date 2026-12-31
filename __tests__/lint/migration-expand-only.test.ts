@@ -65,6 +65,7 @@ const ALLOWED = [
   { table: 'finding_lines', constraint: 'finding_lines_item_check', file: FINDINGS_BY_TYPE, why: 'on five new nullable columns: no v0.14.0 write sets any' },
   { table: 'decision_versions', constraint: 'decision_versions_answerCode_check', file: FINDINGS_BY_TYPE, why: 'on a new nullable column: no v0.14.0 write sets it, and NULL passes' },
   { table: undefined, constraint: 'finding_lines_orgId_areaFindingId_questionId_key', file: FINDINGS_BY_TYPE, why: 'a unique index, replaced by the same one for the lines that v0.14.0 writes and a wider one for items' },
+  { table: 'project_metadata', constraint: 'project_metadata_use_check', file: FINDINGS_BY_TYPE, why: 'on a new column that may be empty, which no earlier version writes' },
 ];
 const isAllowed = (f: { file: string; table?: string; name: string }) =>
   ALLOWED.some((a) => a.constraint === f.name && a.table === f.table && a.file === f.file);

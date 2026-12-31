@@ -60,6 +60,7 @@ export function previewParts(p: SealPreview, reasonLabels: Readonly<Record<strin
   lines.push(
     c.doneNoEvidence(p.doneWithoutEvidence),
     ...(p.results === undefined ? [] : [c.concerns(p.results.concern), c.resultsMissing(p.results.missing)]),
+    ...(p.notAsked === undefined ? [] : [c.notAsked(p.notAsked.length)]),
     c.openFindings(p.openFindings),
     c.openMitigations(p.openMitigations),
     c.evidence(plural(p.evidence.files, 'file', 'files'), plural(p.evidence.links, 'link', 'links')),
