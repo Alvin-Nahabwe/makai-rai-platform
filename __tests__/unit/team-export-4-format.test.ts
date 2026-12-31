@@ -27,7 +27,7 @@ describe('makrai.team-export/4', () => {
   it('the README sends whoever asks what was open to a sealed document or the pages, names rows that exist, and gives no rule', () => {
     const part = README_TEXT.split('Which questions were open')[1].split('How to check a seal')[0];
     expect(part).toContain('do not say which questions were open');
-    expect(part).toMatch(/under items, a manifest in the format makrai\.seal\/3 lists the questions of that stage that had been put on the list, each with its state\./);
+    expect(part).toMatch(/under items, a manifest whose format ends in "\/3" lists the questions of that stage that had been put on the list, each with its state\./);
     expect(part).toContain('For today, use the pages of the platform.');
     expect(part).toContain('do not work out the result from the rows alone');
     const { definitions } = read(4);

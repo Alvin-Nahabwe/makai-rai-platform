@@ -4838,5 +4838,13 @@
     "replacedBy": "__tests__/unit/finding-form-rules.test.ts::FR-FND-03: a saved mitigation version names itself, since its line can stand away from its card",
     "property": "The line after a save of a mitigation says which version was saved and when.",
     "proof": "The replacement compares the whole sentence with its text, \"Mitigation saved as version 3 at 10:42 EAT.\"; the old test compared it with the copy constant."
+  },
+  {
+    "task": "step 2, findings by type",
+    "kind": "rule",
+    "deleted": "__tests__/unit/mitigation-plan-resolve.test.ts::FR-DOC-01 (MP-02): a mitigation due today is not overdue; the day after it is",
+    "replacedBy": "__tests__/unit/mitigation-plan-resolve.test.ts::FR-DOC-01 (MP-02, MP-03): overdue is by the day of the seal; a due date that has passed since is said apart",
+    "property": "A mitigation due on the day is not overdue, and from the day after it is. In a document from a seal the day is that of the seal.",
+    "proof": "The replacement sets the due date against the day of the seal and the day of the document. A date that passed between the two reads \"the due date has passed since the stage was sealed\" and not \"(overdue)\"."
   }
 ]

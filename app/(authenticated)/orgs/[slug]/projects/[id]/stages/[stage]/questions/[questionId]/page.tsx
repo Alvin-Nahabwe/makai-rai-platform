@@ -67,7 +67,7 @@ function openFindingsOf(stage: StagePageData, questionId: string): number {
 function suggestionsFor(data: QuestionPanelData): SuggestedControlsProps {
   const { contentSemver, current, question } = data;
   const named = question.answerParts?.find((p) => p.id === 'result')?.choices?.find((c) => c.code === current?.parts?.codes.result);
-  return { contentSemver, questionId: question.id, tickedOptions: current?.optionsInPlace ?? [], problem: named?.meaning === 'concern' };
+  return { contentSemver, questionId: question.id, tickedOptions: current?.optionsInPlace ?? [], ...(named?.meaning === 'concern' && { problem: true }) };
 }
 
 /** n in "Suggested controls (n)": `suggestionCount`. At 0 (the personal data question, or one no control covers) there is no list. */
