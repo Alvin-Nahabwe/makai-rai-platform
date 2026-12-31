@@ -69,6 +69,8 @@ export const FINDING_ITEMS_COPY = Object.freeze({
     heading: 'What is in this finding',
     answerAgain: 'Answer again', openQuestion: 'Open the question',
     answered: (word: string, day: string): string => `Your team answered "${word}" on ${day}.`,
+    /** Under a decision that took the question off the list. */
+    answeredAgain: (word: string, day: string): string => `Your team answered "${word}" on ${day}, so the question counts again.`,
     notCheckedSince: 'Not checked again since.',
     unfinished: 'The check is not finished: your team answered "Partly".',
     /** Why a question counts as open now, by what the project's form said. */

@@ -73,7 +73,7 @@ describe('a question on the page of its finding', () => {
     expect(await said()).toContain(words);
     expect(await said()).not.toContain('Your team answered');
     await answer(fx, p, 'Q-PP-09', { status: 'not_yet' });
-    expect(await said()).toMatch(new RegExp(`${words} · Your team answered "[^"]+" on `));
+    expect(await said()).toMatch(new RegExp(`${words} · Your team answered "[^"]+" on \\d+ \\w+ \\d{4}, so the question counts again\\.`));
     await answer(fx, p, 'Q-PP-09', { status: 'withdrawn' });
     expect(await said()).toMatch(new RegExp(`${words} · The answer was withdrawn on `));
   });

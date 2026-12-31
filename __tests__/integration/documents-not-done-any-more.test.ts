@@ -97,7 +97,7 @@ it.each([['not_done_any_more'], ['recorded_by_mistake']] as const)('the closed q
   const closed = async () => (await printed()).plan['MP-05'].split('\n');
   expect((await closed()).some((l) => l.startsWith(since))).toBe(false);
   await answer(fx, p, Q, { status: 'not_yet' });
-  expect((await closed()).some((l) => l.startsWith(since))).toBe(true);
+  expect((await closed()).some((l) => l.startsWith(since) && l.endsWith(', so the question counts again.'))).toBe(true);
 });
 
 it.each([['not_done_any_more', false], ['not_done_any_more', true], ['recorded_by_mistake', false], ['recorded_by_mistake', true]] as const)('the closed question of the plan names a withdrawal of the answer since (%s, answered in between: %s)', async (code, between) => {
@@ -125,6 +125,19 @@ describe('the page of the question', () => {
     for (const by of ['viewer', 'owner'] as const) expect(await standing(by)).toMatchObject({ state: 'ended', decision: { kind: 'no_longer_applies', code }, beside: null, ended: null });
     await answer(fx, p, Q, { status: 'done', result: 'none' });
     expect(await standing()).toBeNull();
+  });
+  it('says nothing of it once the answer is withdrawn', async () => {
+    await answer(fx, p, Q, { status: 'done', result: 'concern' });
+    await leave('not_done_any_more');
+    await answer(fx, p, Q, { status: 'withdrawn' });
+    expect(await standing()).toBeNull();
+  });
+  it('says the last of two such decisions, with an answer between them', async () => {
+    await answer(fx, p, Q, { status: 'done', result: 'concern' });
+    await leave('not_done_any_more');
+    await answer(fx, p, Q, { status: 'not_yet' });
+    await leave('recorded_by_mistake');
+    expect(await standing()).toMatchObject({ state: 'ended', decision: { code: 'recorded_by_mistake' } });
   });
 });
 

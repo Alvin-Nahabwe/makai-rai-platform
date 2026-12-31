@@ -21,6 +21,18 @@ const mapWith = (source: FieldSource): unknown => ({
   fields: [{ fieldId: 'DC-99', label: 'A field', section: 'Section', sources: [source], typedAddition: false }],
 });
 
+describe('a map with a value or a key that nothing reads', () => {
+  it.each([['findings', 'opened'], ['mitigations', 'open']])('a %s source with the unknown filter %j', (kind, filter) => {
+    expect(() => parseFieldMap(mapWith({ kind, stage: 'pre-processing', filter } as unknown as FieldSource), fixture())).toThrow(`field map DC-99: a ${kind} source cannot filter by "${filter}"`);
+    expect(() => parseFieldMap(mapWith({ kind, stage: 'pre-processing' } as unknown as FieldSource), fixture())).toThrow(`field map DC-99: a ${kind} source cannot filter by "undefined"`);
+  });
+  it('a key beside its fields', () => {
+    const map = mapWith({ kind: 'findings', stage: 'pre-processing', filter: 'open' }) as object;
+    expect(() => parseFieldMap(map, fixture())).not.toThrow();
+    expect(() => parseFieldMap({ ...map, homestage: 'pre-processing' }, fixture())).toThrow('field map: a map has no key "homestage"');
+  });
+});
+
 describe('the sources that need questions which stand on the list one by one', () => {
   const [typed, untyped] = [() => loadContent('0.0.8-fixture'), () => loadContent('0.0.7-fixture')];
   it('a list of a stage: a name it knows, and content whose findings have types', () => {

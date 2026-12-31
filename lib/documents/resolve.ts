@@ -608,7 +608,7 @@ export const ethicsFieldIds = (fieldId: string): string[] => ETHICS_SUB.map((s) 
 function ethicsText(fieldId: string, typed: Readonly<Record<string, string>>): string | null {
   const get = (s: (typeof ETHICS_SUB)[number]) => (typed[`${fieldId}:${s}`] ?? '').trim() || NOT_RECORDED;
   const state = (typed[`${fieldId}:state`] ?? '').trim();
-  if (state === ETHICS_APPROVED) return `Approved (committee: ${get('committee')}; reference: ${get('reference')}; date: ${get('date')})`;
+  if (state === ETHICS_APPROVED) return `Approved (committee: ${get('committee')}; reference: ${get('reference')}; date: ${/^\d{4}-\d{2}-\d{2}$/.test(get('date')) ? formatDay(get('date')) : get('date')})`;
   if (state === ETHICS_SUBMITTED) return 'Submitted, awaiting decision';
   if (state === ETHICS_NOT_REQUIRED) return `Not required (why: ${get('why')}; decided by: ${get('decidedBy')})`;
   return null;
@@ -912,6 +912,12 @@ function findingCounts(sealed: SnapshotStage, snap: DocumentSnapshot): ResolvedP
   });
 }
 
+/** What first ended a decision or finished work on a finding after it was recorded: the finding was opened again, or withdrawn. */
+function endedAfter(sf: SealedFinding, findingSeq: number): { how: 'reopened' | 'withdrawn'; day: string } | null {
+  const [first] = sf.events.filter((e) => e.findingSeq > findingSeq).sort((a, b) => a.findingSeq - b.findingSeq);
+  return first === undefined ? null : { how: first.kind, day: formatUtcDay(first.at) };
+}
+
 /** The `findingSeq` of the finding's latest reopen, or 0: R of `deriveFindingState` (lib/findings/state.mjs, lines 33 to 36). */
 function reopenedAt(sf: SealedFinding): number {
   return Math.max(0, ...sf.events.filter((e) => e.kind === 'reopened').map((e) => e.findingSeq));
@@ -1165,7 +1171,12 @@ function resolveMitigations(source: Extract<FieldSource, { kind: 'mitigations' }
 }
 /** Whom done work depended on, who confirmed it, and what became of its finding, in a stage that records them. */
 function sinceWork(sf: SealedFinding, m: MitigationVersionView, s: SnapshotStage, snap: DocumentSnapshot, sources: RowRef[]): string[] {
-  const f = viewOf(s)?.findings.find((x) => x.id === sf.finding.id);
+  const view = viewOf(s);
+  if (view === null) {
+    const after = endedAfter(sf, m.findingSeq);
+    return after === null ? [] : [OPEN_COPY.workOver(after.how, after.day)];
+  }
+  const f = view.findings.find((x) => x.id === sf.finding.id);
   if (f === undefined) return [];
   const notes = mitigationNotes(m, { text: paperText(snap) });
   sources.push(...notes.sources);
@@ -1182,7 +1193,8 @@ function resolveAcceptedRisks(source: Extract<FieldSource, { kind: 'accepted_ris
   if (gap !== null || sealed === null) return part({ text: gap });
   const risks = sealed.findings.filter((f) => f.acceptedRisk !== null);
   const sources: RowRef[] = [];
-  const text = risks.length === 0 ? NONE : risks.map(({ finding, acceptedRisk }, i) => {
+  const text = risks.length === 0 ? NONE : risks.map((sf, i) => {
+    const { finding, acceptedRisk } = sf;
     const r = acceptedRisk as NonNullable<typeof acceptedRisk>;
     let name: string;
     switch (finding.source) {
@@ -1206,6 +1218,8 @@ function resolveAcceptedRisks(source: Extract<FieldSource, { kind: 'accepted_ris
       lines.push(lastCheckNoteLine(textOf(snap, 'accepted_risks', r.id, 'lookAgainNote', r.lookAgainNote)));
       sources.push({ sourceTable: 'accepted_risks', sourceId: r.id, field: 'lookAgainNote' });
     }
+    const after = endedAfter(sf, r.findingSeq);
+    if (after !== null) lines.push(OPEN_COPY.acceptanceOver(after.how, after.day));
     return lines.join('\n');
   }).join('\n\n');
   return part({ text, sources, stageKeys: [stageKey(sealed)] });
@@ -1485,11 +1499,11 @@ export const SOURCE_RESOLVERS: { [K in FieldSource['kind']]: SourceResolver<K> }
     const held = (x: Extract<FieldSource, { kind: 'project' }>): string | null => { const v = projectValue(snap, x.field); return v === null || v.trim() === '' ? null : v; };
     const v = held(s);
     if (v === null) return part();
+    const differ = s.field === 'processesPersonalData' ? personalDataMismatchLine(snap) : null;
     if (s.label !== undefined) {
       const last = entry.sources.filter((x): x is Extract<FieldSource, { kind: 'project' }> => x.kind === 'project' && x.label !== undefined && held(x) !== null).at(-1);
-      return part({ text: [`${s.label}: ${v}`, ...(last === s ? [projectMark(snap)] : [])].join('\n') });
+      return part({ text: [`${s.label}: ${v}`, ...(differ === null ? [] : [differ]), ...(last === s ? [projectMark(snap)] : [])].join('\n') });
     }
-    const differ = s.field === 'processesPersonalData' ? personalDataMismatchLine(snap) : null;
     return part({ text: [v, projectMark(snap), ...(differ === null ? [] : [differ])].join('\n') });
   },
   typed: (s, _snap, typed, entry) => typedPart(entry, s.structured, typed),
@@ -1610,9 +1624,16 @@ export function resolveFields(map: FieldMap, snap: DocumentSnapshot, typed: Read
       // Said already under this question: all of its lines, one after the other.
       return holdsRun(last, lines) ? [] : [text];
     };
+    const named = e.sources.some((s) => s.kind === 'project' && s.label !== undefined);
     const texts = slots.flatMap((slot): string[] => {
       const { p, source } = slot;
       if ((several || typedPending) && isPlace(source) && !hasValue) return slot === firstPlace ? gapLine(placeGap) : [];
+      // Beside texts of the project's form that have a name, a gap says which question it is about.
+      if (named && isGap(p.text) && 'questionId' in source) {
+        incomplete.add(e.fieldId);
+        const gap = p.text as string;
+        return [`${source.questionId}: ${gap[0].toLowerCase()}${gap.slice(1)}`];
+      }
       if (p.text !== null) return printed(p.text, p.question);
       if (!several || !('questionId' in source)) return [];   // an empty typed box or project value beside a value
       incomplete.add(e.fieldId);

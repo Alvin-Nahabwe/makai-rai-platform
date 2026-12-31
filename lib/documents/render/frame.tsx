@@ -20,7 +20,8 @@ export const styles = StyleSheet.create({
   meta: { fontSize: 10, marginBottom: 2 },
   note: { fontSize: 9, marginTop: 6, marginBottom: 2 },
   section: { fontSize: 14, marginTop: 16, marginBottom: 6 },
-  field: { marginBottom: 9 },
+  // Above a field's name, but for the first of a section. Below its text it would count as text that has to fit on the page.
+  field: { marginTop: 9 },
   label: { fontSize: 10.5, marginBottom: 2 },
   text: { fontSize: 10 },
   provenance: { fontSize: 8.5, color: '#333333', marginTop: 2 },
@@ -30,6 +31,13 @@ export const styles = StyleSheet.create({
   draftHeader: { position: 'absolute', left: 44, right: 44, top: 16, borderWidth: 0.75, borderColor: '#333333', paddingVertical: 3, paddingHorizontal: 6 },
   draftHeaderLine: { fontSize: 9, lineHeight: 1.3 },
 });
+
+/**
+ * The room, in points, that has to be left on a page under a heading or a field's name: that of what follows them, so that neither stands
+ * alone at the foot of the page. react-pdf reads it only on a node that has something above it in the same container, so a field's name
+ * and its text are the page's own children and not in a box of their own.
+ */
+export const ROOM_UNDER = { section: 80, label: 44 } as const;
 
 /** What stands in the footer of a document: issued with the time of issue and the seals it drew on, or a draft with when its answers were read. */
 export type Stamp = RenderInput['stamp'];
@@ -104,13 +112,12 @@ export function fieldDocumentPage(input: RenderInput, title: string): { page: Re
   const empty = emptyFieldText(input.stamp.kind);
   const body: ReactElement[] = [];
   shown.forEach((f, i) => {
-    if (i === 0 || shown[i - 1].section !== f.section) body.push(<Text key={`s-${f.fieldId}`} style={styles.section}>{f.section}</Text>);
+    const first = i === 0 || shown[i - 1].section !== f.section;
+    if (first) body.push(<Text key={`s-${f.fieldId}`} style={styles.section} minPresenceAhead={ROOM_UNDER.section}>{f.section}</Text>);
     body.push(
-      <View key={f.fieldId} style={styles.field}>
-        <Text style={styles.label}>{`${f.fieldId} ${f.label}`}</Text>
-        <Text style={styles.text}>{f.text ?? empty}</Text>
-        {f.provenance === '' ? null : <Text style={styles.provenance}>{f.provenance}</Text>}
-      </View>,
+      <Text key={`l-${f.fieldId}`} style={first ? styles.label : [styles.label, styles.field]} minPresenceAhead={ROOM_UNDER.label}>{`${f.fieldId} ${f.label}`}</Text>,
+      <Text key={`t-${f.fieldId}`} style={styles.text}>{f.text ?? empty}</Text>,
+      ...(f.provenance === '' ? [] : [<Text key={`p-${f.fieldId}`} style={styles.provenance}>{f.provenance}</Text>]),
     );
   });
 

@@ -7,7 +7,7 @@ import { CONTROLS_AFTER_APPROVAL, STAGE_TERMS, WORKING_REPORT_PAGE as W, WORKING
 import { OPEN_HEADINGS, PLAN_COPY } from '../open/copy';
 import { couldSuggest, startsSection, type OpenItem, type OpenSectionKey, type ReportControl, type WorkingReportPageOne } from '../workingReport';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
-import { footerLinesOf, framedPage, newPrinter, pageHead, styles } from './frame';
+import { footerLinesOf, framedPage, newPrinter, pageHead, ROOM_UNDER, styles } from './frame';
 
 /**
  * Page 1 of the working report, "Where this project stands". It is the same page the three documents
@@ -138,9 +138,9 @@ export function summaryPage(s: WorkingReportPageOne, meta: { organisationName: s
 
   const body = blocks.map((b, n): ReactElement => {
     switch (b.kind) {
-      case 'section': return <Text key={n} style={styles.section}>{print(b.text)}</Text>;
-      case 'group': return <Text key={n} style={local.group}>{print(b.text)}</Text>;
-      case 'area': return <Text key={n} style={local.area}>{print(b.text)}</Text>;
+      case 'section': return <Text key={n} style={styles.section} minPresenceAhead={ROOM_UNDER.section}>{print(b.text)}</Text>;
+      case 'group': return <Text key={n} style={local.group} minPresenceAhead={ROOM_UNDER.section}>{print(b.text)}</Text>;
+      case 'area': return <Text key={n} style={local.area} minPresenceAhead={ROOM_UNDER.section}>{print(b.text)}</Text>;
       case 'note': return <Text key={n} style={styles.note}>{print(b.text)}</Text>;
       case 'line': return <Text key={n} style={styles.text}>{print(b.text)}</Text>;
       case 'controls': return (

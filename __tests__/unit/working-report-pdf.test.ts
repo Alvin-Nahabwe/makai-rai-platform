@@ -133,7 +133,9 @@ describe('the whole report', () => {
     const source = [...REVIEWED_CLAIM_NAMES, ...allowListedQuestionTexts(allowed, '__tests__/fixtures/content')].sort((a, b) => b.length - a.length);
     const outside = (t: string) => claimMatches(source.reduce((rest, w) => rest.split(w).join(' '), t));
     const text = plainText.replaceAll(STATEMENT, '');
-    const printed = squash(pdfPageRuns(pdf).flat().join(' ')).replaceAll(STATEMENT, '');
+    // A question can go on over a page break, where the foot of the one page and the draft line of the next stand in it.
+    const foot = /(?:[A-Z][a-z ]+ \u00b7 )?Draft \u00b7 from answers as of \d+ \w+ \d+, \d\d:\d\d EAT/g;
+    const printed = squash(squash(pdfPageRuns(pdf).flat().join(' ')).replaceAll(STATEMENT, '').replace(foot, ''));
     expect(outside(text)).toEqual([]);
     expect(outside(printed)).toEqual([]);
     expect(outside('A model that fails safely.')).not.toEqual([]);   // the check is live

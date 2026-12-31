@@ -57,18 +57,20 @@ describe('content 5.4.0', () => {
   it('names each of the project\'s own texts in the field, and says once where they come from', async () => {
     const map = JSON.parse(file('fieldmaps/model_card.json').toString()) as FieldMap;
     const entry = map.fields.find((f) => f.fieldId === 'MC-10')!;
+    // Beside texts that have a name, the gap says which question it is about.
+    const OPEN = 'Q-PP-03: not recorded yet';
     const lines = async () => {
       const record = await withOrg(ctxFor(fx, 'owner'), (tx) => readDraftRecord(tx, p, { userId: fx.members.owner.userId, role: 'owner' }), { isolationLevel: 'RepeatableRead' });
-      return (resolveFields({ ...map, fields: [entry] }, draftSnapshot(record, 'model_card', 'in-processing'), {}).fields[0].text ?? '').split('\n').slice(1);
+      return (resolveFields({ ...map, fields: [entry] }, draftSnapshot(record, 'model_card', 'in-processing'), {}).fields[0].text ?? '').split('\n');
     };
     await form(WHO);
     await testDb.projectMetadata.updateMany({ where: { projectId: p }, data: { deploymentSector: 'healthcare' } });
-    expect(await lines()).toEqual([`Who the system is for: ${WHO}`, 'Sector: healthcare', expect.stringContaining('From the project details as they were')]);
+    expect(await lines()).toEqual([OPEN, `Who the system is for: ${WHO}`, 'Sector: healthcare', expect.stringContaining('From the project details as they were')]);
     await form(null);
-    expect(await lines()).toEqual(['Sector: healthcare', expect.stringContaining('From the project details as they were')]);
+    expect(await lines()).toEqual([OPEN, 'Sector: healthcare', expect.stringContaining('From the project details as they were')]);
     await form(WHO);
     await testDb.projectMetadata.updateMany({ where: { projectId: p }, data: { deploymentSector: null } });
-    expect((await lines()).slice(0, 2)).toEqual([`Who the system is for: ${WHO}`, expect.stringContaining('From the project details as they were')]);
+    expect((await lines()).slice(0, 3)).toEqual([OPEN, `Who the system is for: ${WHO}`, expect.stringContaining('From the project details as they were')]);
   });
   it('the form says that the card prints it', () => {
     expect(PROJECT_FORM_COPY.labels.targetPopulation).toBe('Who the system is for');

@@ -85,6 +85,8 @@ export const OPEN_COPY = Object.freeze({
   notSettled: 'This question is not settled.',
   /** An acceptance of a whole finding that the finding outlived. */
   acceptanceOver: (how: 'reopened' | 'withdrawn', day: string): string => `This acceptance no longer holds. The finding was ${how === 'reopened' ? 'opened again' : 'withdrawn'} on ${day}.`,
+  /** Of finished work, in a stage whose findings have no types. */
+  workOver: (how: 'reopened' | 'withdrawn', day: string): string => `After this mitigation, the finding was ${how === 'reopened' ? 'opened again' : 'withdrawn'} on ${day}.`,
   movedOne: (code: string, day: string): string => `${code} (on a newer finding since ${day})`,
   coversNothing: (codes: string): string => `This acceptance no longer covers anything: ${codes}.`,
   coversLess: (codes: string): string => `This acceptance no longer covers ${codes}.`,
@@ -95,6 +97,8 @@ export const OPEN_COPY = Object.freeze({
   // A closed question.
   settled: (word: string, day: string): string => `Settled: the team answered "${word}" on ${day}.`,
   answered: (word: string, day: string): string => `The team answered "${word}" on ${day}.`,
+  /** Under a decision that took the question off the list. */
+  answeredAgain: (word: string, day: string): string => `The team answered "${word}" on ${day}, so the question counts again.`,
   answeredProblem: (word: string, day: string): string => `The team answered "${word}" on ${day} and reported a problem.`,
   problem: (day: string): string => `The team reported a problem on ${day}.`,
   noLongerApplies: 'No longer applies.',

@@ -43,11 +43,18 @@ const SOURCE_KEYS: { readonly [K in Kind]: Readonly<Record<KeysOf<K>, true>> } =
   stage: { kind: true, stage: true, show: true },
   results: { kind: true, questionIds: true, preface: true },
 };
+/** What the two lists that take a filter know. An unknown one would list every finding, so it is refused. */
+const FILTERS: { readonly [K in 'findings' | 'mitigations']: Readonly<Record<Extract<FieldSource, { kind: K }>['filter'], true>> } = {
+  findings: { all: true, open: true, open_and_closed: true, closed_by_mitigation: true, counts: true },
+  mitigations: { current: true, done: true, counts: true },
+};
+const MAP_KEYS: Readonly<Record<keyof FieldMap, true>> = { documentType: true, homeStage: true, templateVersion: true, fields: true };
 const ENTRY_KEYS: Readonly<Record<keyof FieldMapEntry, true>> = { fieldId: true, label: true, section: true, sources: true, typedAddition: true };
 
+const unknownKey = (value: object, allowed: object): string | undefined => Object.keys(value).find((key) => !Object.hasOwn(allowed, key));
 /** Refuses a key the type does not have: a misspelt optional key would otherwise be ignored, and the document print without it. */
 function checkKeys(fieldId: string, what: string, value: object, allowed: object): void {
-  const unknown = Object.keys(value).find((key) => !Object.hasOwn(allowed, key));
+  const unknown = unknownKey(value, allowed);
   if (unknown !== undefined) fail(fieldId, `a ${what} has no key "${unknown}"`);
 }
 
@@ -65,6 +72,7 @@ function checkFindingsText(entry: FieldMapEntry, s: FieldSource): void {
 function checkSource(entry: FieldMapEntry, s: FieldSource, content: LoadedContent): void {
   if (!KINDS.includes(s.kind)) return fail(entry.fieldId, `source kind "${String(s.kind)}" is not one the generators know`);
   checkKeys(entry.fieldId, `${s.kind} source`, s, SOURCE_KEYS[s.kind]);
+  if ((s.kind === 'findings' || s.kind === 'mitigations') && !Object.hasOwn(FILTERS[s.kind], String(s.filter))) return fail(entry.fieldId, `a ${s.kind} source cannot filter by "${String(s.filter)}"`);
   checkFindingsText(entry, s);
   if (s.kind === 'project' && !PROJECT_FIELDS.includes(s.field)) return fail(entry.fieldId, `project field "${s.field}" is not a project column`);
   if (s.kind === 'project' && Object.hasOwn(s, 'label') && (typeof s.label !== 'string' || s.label.trim() === '')) return fail(entry.fieldId, 'label must be a non-empty string');
@@ -109,6 +117,8 @@ export const answerField = (map: Pick<FieldMap, 'fields'>, questionId: string): 
 export function parseFieldMap(json: unknown, content: LoadedContent): FieldMap {
   const map = json as FieldMap;
   if (typeof map !== 'object' || map === null || !Array.isArray(map.fields)) throw new Error('field map: not a map file');
+  const unknown = unknownKey(map, MAP_KEYS);
+  if (unknown !== undefined) throw new Error(`field map: a map has no key "${unknown}"`);
   for (const entry of map.fields) {
     checkKeys(entry.fieldId, 'field', entry, ENTRY_KEYS);
     for (const s of entry.sources) checkSource(entry, s, content);
@@ -129,6 +139,15 @@ export function fieldMapFrom(type: DocumentType, bytes: Uint8Array, content: Loa
 
 /** The stage that a document is about: a plan's is that of its review, the data card's is pre-processing, the model card's in-processing. */
 export const ownStageOf = (type: DocumentType, reviewStage: Stage): Stage => (type === 'data_card' ? 'pre-processing' : type === 'model_card' ? 'in-processing' : reviewStage);
+
+/** The stages that a document prints something from, its own included. */
+export function stagesRead(type: DocumentType, reviewStage: Stage, map: Pick<FieldMap, 'fields'>, stageOf: (questionId: string) => Stage | undefined): ReadonlySet<Stage> {
+  const of = (s: FieldSource): Array<Stage | undefined> => {
+    if ('stage' in s) return [s.stage === 'review' ? reviewStage : s.stage];
+    return ('questionIds' in s ? s.questionIds : 'questionId' in s ? [s.questionId] : []).map(stageOf);
+  };
+  return new Set([ownStageOf(type, reviewStage), ...map.fields.flatMap((e) => e.sources.flatMap(of)).filter((x) => x !== undefined)]);
+}
 
 /**
  * The seal whose version of the questions gives a document its layout, and the words of the questions that the layout names: that of the

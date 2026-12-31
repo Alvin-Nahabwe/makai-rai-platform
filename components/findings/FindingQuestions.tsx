@@ -29,7 +29,7 @@ function sinceWords(i: ItemOnPage): string | null {
   if (i.state === 'ended') {
     const at = i.latest?.at ?? i.withdrawnAt;
     if (at === null || i.decision === null || at <= i.decision.receivedAt) return null;
-    return i.latest === null ? C.withdrawnOn(day(at)) : C.answered(i.latest.word, day(at));
+    return i.latest === null ? C.withdrawnOn(day(at)) : C.answeredAgain(i.latest.word, day(at));
   }
   const words: string[] = [];
   if (i.found !== null) {

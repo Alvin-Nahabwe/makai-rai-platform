@@ -83,7 +83,7 @@
       "label": "What is known about missing data? Which data quality checks does the team report?",
       "section": "Composition",
       "sources": [
-        {"kind": "record_option", "questionId": "Q-PP-16", "option": "Missing data analysis"}
+        {"kind": "record_option", "questionId": "Q-PP-16", "option": "Missing data analysis", "status": true}
       ],
       "typedAddition": true
     },
@@ -199,7 +199,7 @@
       "sources": [
         {"kind": "record", "questionId": "Q-PP-12", "parts": ["status", "evidence"]},
         {"kind": "record", "questionId": "Q-PP-23", "parts": ["status", "reason", "evidence"]},
-        {"kind": "record_option", "questionId": "Q-PP-17", "option": "Labeling bias"}
+        {"kind": "record_option", "questionId": "Q-PP-17", "option": "Labeling bias", "status": true}
       ],
       "typedAddition": false
     },
@@ -284,7 +284,7 @@
       "section": "Distribution and maintenance",
       "sources": [
         {"kind": "record", "questionId": "Q-PP-21", "parts": ["reason"]},
-        {"kind": "record_option", "questionId": "Q-PP-16", "option": "Data lineage/provenance tracking"}
+        {"kind": "record_option", "questionId": "Q-PP-16", "option": "Data lineage/provenance tracking", "status": true}
       ],
       "typedAddition": true
     },

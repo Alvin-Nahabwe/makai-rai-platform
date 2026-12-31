@@ -3,7 +3,7 @@ import { cloneElement, type ReactElement } from 'react';
 import type { LoadedContent } from '@/types/content';
 import { runningContent } from '@/lib/content/loader';
 import { draftSnapshot, type DraftRecord } from '@/lib/data/documents';
-import { loadFieldMap } from '../fieldMaps';
+import { loadFieldMap, stagesRead } from '../fieldMaps';
 import { DOCUMENT_TITLES, WORKING_REPORT_TITLE } from '../copy';
 import { resolveFields } from '../resolve';
 import { buildWorkingReportSummary, workingReportPages, type WorkingReportPart } from '../workingReport';
@@ -35,8 +35,10 @@ export function composeWorkingReport(r: DraftRecord, content: LoadedContent, par
     if (ref.kind === 'summary') return summaryPage(buildWorkingReportSummary(r, content), { organisationName: r.organisationName, projectName: r.project.name });
     const map = loadFieldMap(ref.documentType);
     const resolved = resolveFields(map, draftSnapshot(r, ref.documentType, ref.reviewStage), {});
+    // The answers left out in the stages that this document reads: it could never have shown the others.
+    const omitted = [...stagesRead(ref.documentType, ref.reviewStage, map, (id) => now.questions.get(id)?.stage)].reduce((n, stage) => n + r.omittedByStage[stage], 0);
     return fieldDocumentPage(
-      { map, fields: resolved.fields, stamp: { kind: 'draft', takenAt: r.takenAt, omitted: ref.documentType === 'mitigation_plan' ? r.omittedByStage[ref.reviewStage] : r.omittedAnswers }, organisationName: r.organisationName, projectName: r.project.name },
+      { map, fields: resolved.fields, stamp: { kind: 'draft', takenAt: r.takenAt, omitted }, organisationName: r.organisationName, projectName: r.project.name },
       DOCUMENT_TITLES[ref.documentType],
     );
   });
