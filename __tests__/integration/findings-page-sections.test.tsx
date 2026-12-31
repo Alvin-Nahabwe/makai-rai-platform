@@ -123,11 +123,12 @@ describe('the findings page, sorted by what is the matter', () => {
     expect(firstUseProblems(markup(await load())).filter((x) => x.text !== 'Done' && x.text !== 'Partly')).toEqual([]);
   });
   it('says what the page is for while there is no finding, and that nothing is open once all are closed', async () => {
-    expect(text(markup(await load({ projectId: empty.id })))).toContain('No findings yet. One appears here when');
-    // Without a finding there is no number to compare.
-    expect(text(markup(await load({ projectId: empty.id })))).not.toContain('Do not compare their number');
+    expect(text(markup(await load({ projectId: empty.id })))).toContain('No findings yet. One can appear here when');
     const t = text(markup(await load({ projectId: done.id })));
-    expect(t).toContain('Do not compare their number');
+    // How to close one is said while one is open.
+    expect([text(markup(await load())), t].map((x) => x.includes('Open a finding to see what closes it.'))).toEqual([true, false]);
+    // Only a project that holds an older finding has a number that could be compared with an older one.
+    expect([text(markup(await load())), t].map((x) => x.includes('so their number cannot be compared'))).toEqual([true, false]);
     expect(t).toContain('Nothing is open now.');
     expect(t).toContain('Closed (1)');
   });
@@ -135,7 +136,7 @@ describe('the findings page, sorted by what is the matter', () => {
     const [f] = (await listFindings(ctxFor(fx, 'owner'), p.id)).filter((x) => x.riskArea === 'IP-06');
     const b = { requestId: randomUUID(), what: 'Keep a log.', ownerUserId: fx.members.owner.userId, dueDate: '2099-01-01', status: 'done' as const, followsControl: null, closureNote: 'Kept in the repository.', cancelReason: null, evidenceIds: [] };
     await addMitigation(ctxFor(fx, 'owner'), { userId: fx.members.owner.userId, role: 'owner' }, { ...b, projectId: p.id, findingId: f.id }, 'digest');
-    expect(parts(markup(await load())).not_in_place).toContain('A mitigation is done, but the question has not been answered again');
+    expect(parts(markup(await load())).not_in_place).toContain('A mitigation is done, but the finding is still open: it needs a new answer');
   });
 });
 

@@ -356,7 +356,7 @@ describe('one part in a field of its own', () => {
     expect(of({ codes: {} }, t)).toEqual({ text: `${THRESHOLD}${NOT_RECORDED}`, gap: ['X-01'] });
     expect(of({ codes: {}, erased: '2027-03-02' }, t).text).toBe("The texts of this answer were erased on 2 Mar 2027 at the organisation's request.");
     expect(of({ codes: {} }, one('Q-PO-02', 'in_place'), { 'post-processing': LATER }).text).toBe('This version does not ask what is in place or who runs it.');
-    expect(of({ under: BEFORE }, t, { 'in-processing': BEFORE }).text).toBe('This was answered before the platform asked for it.');
+    expect(of({ under: BEFORE }, t, { 'in-processing': BEFORE }).text).toBe('The platform did not ask for this yet when the question was answered.');
   });
 
   it('gives the answer where the answer has no parts, and never "Not recorded" for the part', () => {

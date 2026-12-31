@@ -98,13 +98,17 @@ export async function documentStatuses(ctx: OrgContext, projectId: string, docum
     const home = own[0];
     if (home === undefined || own.some((s) => s.manifest === null)) return null;
     const { content, sources } = layoutOf(d, own);
+    const gate = [...content.questions.values()].find((q) => q.type === 'gate');
     /** The answer in the document and the one now, where they are not the same. */
     const change = (question: string, stage: Stage): [Standing, Standing] | null => {
       const seal = own.find((s) => s.stage === stage);
       // A document from before findings had types prints that such a question does not apply. The new rule alone changes nothing about it; an answer
-      // that its seal does not hold does, also where the document was made after that answer.
-      const at = current.get(question)?.receivedAt;
-      const answeredSince = usesTypedFindings(runningContent()) && at !== undefined && (seal === undefined ? secondOf(at) > secondOf(new Date(d.issuedAt)) : at > seal.sealedAt);
+      // to the question, or to the one on personal data, that came after the seal does, also where the document was made after that answer.
+      const cameAfter = (id: string | undefined): boolean => {
+        const at = id === undefined ? undefined : current.get(id)?.receivedAt;
+        return at !== undefined && (seal === undefined ? secondOf(at) > secondOf(new Date(d.issuedAt)) : at > seal.sealedAt);
+      };
+      const answeredSince = usesTypedFindings(runningContent()) && (cameAfter(question) || cameAfter(gate?.id));
       const contradicted = form?.processesPersonalData === true && (answeredSince || formatHasItems(((seal ?? home).manifest as SealManifest).format));
       const now = standingNow(content, question, current, contradicted);
       if (seal === undefined) return now !== null && secondOf(current.get(question)?.receivedAt) > secondOf(new Date(d.issuedAt)) ? [null, now] : null;

@@ -100,8 +100,8 @@ describe('who checked the suggestions (owner ruling F4: the owner signs alone)',
 });
 
 describe('the vocabulary\'s "raise" and "finding" hold whatever kind a finding is', () => {
-  it('a finding is a problem, a question that is not settled, or a member\'s concern', () => {
-    expect(TERM_FINDING.definition).toBe('Something to deal with: a problem a check found, questions not settled yet, or a concern a member raised.');
+  it('a finding is a problem, something missing or not known, or a member\'s concern', () => {
+    expect(TERM_FINDING.definition).toBe('Something to deal with: a problem a check found, something missing or not known, or a concern a member raised.');
   });
   it('an answer raises a finding: a problem that was found comes with a "Yes"', () => {
     expect(TERM_RAISE_A_FINDING.definition).toBe('Saving an answer can raise a finding. Anyone except a Viewer can raise one too.');

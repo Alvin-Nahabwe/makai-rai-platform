@@ -1017,7 +1017,7 @@
       "group": "Findings and follow-up",
       "concept": "Finding",
       "term": "finding",
-      "definition": "Something to deal with: a problem a check found, questions not settled yet, or a concern a member raised.",
+      "definition": "Something to deal with: a problem a check found, something missing or not known, or a concern a member raised.",
       "ownerDecision": true,
       "defineOnFirstUse": true,
       "retired": [
@@ -1060,7 +1060,7 @@
       "group": "Findings and follow-up",
       "concept": "Close a finding",
       "term": "close",
-      "definition": "A finding closes when nothing its questions ask for is missing. An earlier one can close with its mitigations.",
+      "definition": "A finding closes when its questions are settled or no longer apply. Older or member-raised ones close with their mitigations.",
       "ownerDecision": false,
       "defineOnFirstUse": false,
       "retired": [
@@ -1223,7 +1223,7 @@
       "group": "Findings and follow-up",
       "concept": "Waiver",
       "term": "waiver",
-      "definition": "An exception from asking people for their consent.",
+      "definition": "Permission from an ethics committee or another body not to ask people for consent, or for part of it.",
       "ownerDecision": false,
       "defineOnFirstUse": true,
       "retired": []

@@ -128,7 +128,7 @@ describe('lib/decision/copy.ts', () => {
       'Choose an answer from the list under "What was missing?".',
       'Your text under "What was missing?" is 4,001 characters. The limit is 4,000.',
       'Your text under "What was missing?" contains a character that cannot be stored. Remove it and try again.',
-      '"What was missing?" goes only with the answer that there was too little information.',
+      '"What was missing?" goes only with the answer that there was too little information. Clear it, or choose that answer.',
     ]);
   });
 

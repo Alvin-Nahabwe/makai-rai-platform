@@ -81,12 +81,12 @@ export const PROJECT_FORM_COPY = Object.freeze({
     nothing: 'This changes nothing on your list of findings.',
     opens: (n: number): string => `${n} ${n === 1 ? 'question that is' : 'questions that are'} not due yet will be listed as open.`,
     waits: (n: number): string => `${n} ${n === 1 ? 'question that is' : 'questions that are'} open now will be listed as not due yet.`,
-    returns: (n: number): string => `${n} ${n === 1 ? 'question' : 'questions'} about personal data will come back on your list, because the project then uses personal data.`,
-    leaves: (n: number): string => `${n} ${n === 1 ? 'question' : 'questions'} about personal data will leave your list, because your team answered that the project uses none.`,
+    returns: (n: number): string => `${n} ${n === 1 ? 'question' : 'questions'} about personal data will come back on your list, because the form then says that the system uses personal data.`,
+    leaves: (n: number): string => `${n} ${n === 1 ? 'question' : 'questions'} about personal data will leave your list, because your team then answers that the system uses none.`,
     back: (n: number): string => (n === 1 ? '1 decision will count again, so what it is about will not be open.' : `${n} decisions will count again, so what they are about will not be open.`),
     /** Then what each decision was about, one under the other. */
     endInUse: (n: number): string => `${decisions(n)} will end, because the system is then in use. ${listed(n)}`,
-    endNoStage: (n: number): string => `${decisions(n)} will not count while the form gives no development stage. ${listed(n)}`,
+    endNoStage: (n: number): string => `${decisions(n)} will not count while the form gives no development status. ${listed(n)}`,
   }),
   /** The form's own check before it sends anything. */
   nameRequired: 'Enter a project name.',

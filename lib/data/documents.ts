@@ -12,7 +12,7 @@ import type { ManifestConfirmation, SealManifest, SealManifestV3 } from '@/types
 import type { AnswerKey, ContentSemver, LoadedContent } from '@/types/content';
 import { AppError, ConflictError, ErasedError, NotImplementedError, ValidationFailed } from '@/lib/http/errors';
 import { VALIDATION_COPY } from '@/lib/http/copy';
-import { FINDING_MESSAGES, NOT_STORABLE, textLength } from '@/lib/findings/validate';
+import { FINDING_MESSAGES, isCalendarDate, NOT_STORABLE, textLength } from '@/lib/findings/validate';
 import { idempotentWrite, isRequestId } from '@/lib/data/idempotency';
 import { assertProjectWritable } from '@/lib/data/projectGuard';
 import { isSerializationFailure, isUniqueViolation, uniqueViolationIndex } from '@/lib/data/pgErrors';
@@ -785,6 +785,8 @@ function checkTyped(map: FieldMap, typedFields: unknown): Record<string, string>
       if (kept[id] === undefined || errors.some((x) => x.field === `typedFields.${id}`)) continue;
       if (state === '') errors.push({ field: `typedFields.${e.fieldId}:state`, message: DOCUMENTS_COPY.fieldMessages.chooseEthics });
       else if (!usedBy[state].includes(sub)) errors.push({ field: `typedFields.${id}`, message: DOCUMENTS_COPY.fieldMessages.notOfState });
+      // The date may be typed in words. One written in figures has to be a day, because the document prints it as one.
+      else if (sub === 'date' && /^\d{4}-\d{2}-\d{2}$/.test(kept[id].trim()) && !isCalendarDate(kept[id].trim())) errors.push({ field: `typedFields.${id}`, message: DOCUMENTS_COPY.fieldMessages.noSuchDay });
     }
   }
   if (errors.length > 0) throw new ValidationFailed(errors);

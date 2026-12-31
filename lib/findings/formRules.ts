@@ -358,7 +358,7 @@ export function conflictAction(choice: ConflictChoice, newer: MitigationVersionV
   return { base: newer, value: { ...mine, held: partyAfter(newer, mine) }, keepDraft: true, send: choice === 'save_mine' };
 }
 
-/** 7.4.2 S-15 row: "Saved as version N of this mitigation at <time>." The time is the device's (`formatTime`). */
+/** 7.4.2 S-15 row: "Mitigation saved as version N at <time>." The time is the device's (`formatTime`). */
 export function mitigationSavedText(v: Pick<MitigationVersionView, 'versionNumber'>, timeText: string): string {
   return FINDINGS_COPY.mitigationForm.savedAs(v.versionNumber, timeText);
 }

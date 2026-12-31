@@ -28,11 +28,11 @@ const block = async (name: string, type?: string) => questionLines(one(await run
 const OWNER = () => `${fx.members.owner.name}, Owner in the organisation at the time`;
 const SAW = 'What the comparison showed: The team saw a difference that concerns it.';
 const HELD = ['This version does not ask what would have concerned the team.', 'This version does not ask which groups were compared.'];
-const DUE = () => `Counts as open since ${today()}, when the project form gave the stage "Testing".`;
+const DUE = () => `Its moment came on ${today()}, when the project form gave the development status "Testing".`;
 const PROBLEM = () => ['The check of Q-PP-04 found a problem (Q-PP-04). Good practice.', `The team reported this problem on ${today()}.`, SAW, ...HELD];
 const ACCEPTED = () => [
   'Accepted as a risk until 30 Jun 2099.', 'Affected if it goes wrong: other people.',
-  'Accepted for them by: Head of the clinic, for The patients of the clinic, on 1 Dec 2026. This is the team\'s own entry. The platform does not record whether that person saw it.',
+  'Accepted by: Head of the clinic, on behalf of The patients of the clinic, on 1 Dec 2026. This is the team\'s own entry. The platform does not record whether that person saw it.',
   `Decided by: ${OWNER()}, recorded on ${today()}`, 'Reason: The reason.',
 ];
 const EXCEPTION = () => ['Granted by: Research ethics committee, on 1 Dec 2026', 'It covers: The clinic records of 2024', 'Reference: REC-114', 'To confirm: no letter is linked. Only the team\'s word stands for this exception.', `Recorded by: ${OWNER()}, on ${today()}`];
@@ -54,7 +54,7 @@ describe('an open question', () => {
     p = (await addProject(fx)).id;
     expect(await block('a problem, found again in a check that is not finished')).toEqual([...PROBLEM(), 'The check is not finished.']);
     p = (await addProject(fx)).id;
-    expect(await block('a problem, then the answer withdrawn')).toEqual([...PROBLEM(), 'Not checked again since.', `The answer was withdrawn on ${today()}. This stays open until the question is answered again.`]);
+    expect(await block('a problem, then the answer withdrawn')).toEqual([...PROBLEM(), 'Not checked again since.', `The answer was withdrawn on ${today()}. This stays open until a new answer settles it.`]);
   });
   it('names two days where the first and the last report differ', async () => {
     const v = await run('a problem, found again in a check that is not finished');
@@ -77,12 +77,12 @@ describe('an open question', () => {
     await stageIs(fx, p, 'concept');
     await answer(fx, p, Q.beforeUse, { status: 'not_yet' });
     await stageIs(fx, p, null);
-    expect(questionLines(one(await read('in-processing')), paper).lines.at(-1)).toBe(`Counts as open since ${today()}, because the project form gives no development stage since then.`);
+    expect(questionLines(one(await read('in-processing')), paper).lines.at(-1)).toBe(`Since ${today()} the project form has given no development status, so this is not held back as not due yet.`);
     p = (await addProject(fx)).id;
     await stageIs(fx, p, 'concept');
     await answer(fx, p, Q.rule, { status: 'not_yet' });
     await testDb.projectMetadata.updateMany({ where: { projectId: p }, data: { dataCollectionStarted: true } });
-    expect(questionLines(one(await read('pre-processing')), paper).lines.at(-1)).toBe(`Counts as open since ${today()}, when the project form said that data collection has started.`);
+    expect(questionLines(one(await read('pre-processing')), paper).lines.at(-1)).toBe(`Its moment came on ${today()}, when the project form said that data collection has started.`);
   });
   it('points at the record that it cannot be found out', async () => {
     expect((await block('something that cannot be found out')).at(-1)).toBe(`The team recorded on ${today()} that this cannot be found out any more. See MP-13.`);
@@ -110,10 +110,10 @@ describe('a decision that stands', () => {
     expect(all.join('\n')).not.toMatch(/To confirm|exception/);
   });
   it('not examined, not done any more, listed by mistake, and not to be found out', async () => {
-    expect(await lines('decided not to examine')).toEqual(['The team decided not to examine this for now. It ends when people start to use the system.', 'Until then: The pilot in one clinic', 'To be examined after all if: A second clinic joins', 'Reason: The reason.', `Decided by: ${OWNER()}, recorded on ${today()}`]);
+    expect(await lines('decided not to examine')).toEqual(['The team decided not to examine this for now. This decision ends when people start to use the system.', 'Until then: The pilot in one clinic', 'To be examined after all if: A second clinic joins', 'Reason: The reason.', `Decided by: ${OWNER()}, recorded on ${today()}`]);
     p = (await addProject(fx)).id;
     const limit = [...(await run('something that cannot be found out')).limits.values()][0];
-    expect(decisionLines(limit, paper).lines).toEqual([`The team recorded on ${today()} that this cannot be found out any more.`, 'What stays unknown: How the data was labelled in 2019', 'Reason: The reason.', 'To be checked again on: 31 Jan 2099', `Decided by: ${OWNER()}`]);
+    expect(decisionLines(limit, paper).lines).toEqual([`The team recorded on ${today()} that this cannot be found out any more.`, 'What stays unknown: How the data was labelled in 2019', 'Reason: The reason.', 'The team will ask again on 31 Jan 2099 whether it can be found out.', `Decided by: ${OWNER()}`]);
   });
   it('keeps what is coded where the texts were erased, for every kind', async () => {
     const gone = (d: NonNullable<OpenQuestion['decision']>) => ({ ...d, texts: null, textsErased: { erasedOn: '2026-12-29' } as NonNullable<typeof d.textsErased> });
@@ -137,7 +137,7 @@ describe('a decision that does not count any more, under its question', () => {
   it.each<[string, () => string]>([
     ['an accepted problem past its last day', () => `It was accepted as a risk on DAY. That ended after ${twoDaysAgo()}, its last day.`],
     ['the project\'s own risk, and then in use', () => `It was accepted as a risk on ${today()}. That ended on ${today()}, when the project form said that the system is in use.`],
-    ['not to be examined, and the stage was emptied', () => `The team decided on ${today()} not to examine it. That does not count at the moment, because the project form gives no development stage.`],
+    ['not to be examined, and the stage was emptied', () => `The team decided on ${today()} not to examine it. That does not count at the moment, because the project form gives no development status.`],
     ['an accepted problem that became worse', () => `It was accepted as a risk on ${today()}. That ended on ${today()}, because the team said that the problem is, or may be, worse.`],
     ['an exception that does not cover everything', () => `An exception was recorded on ${today()}. That ended on ${today()}, because the team said that it does not, or may not, cover everything still missing.`],
     ['a waiver ended by hand', () => `A waiver was recorded on ${today()}. It ended on ${today()}. This question is not settled.`],
@@ -161,7 +161,7 @@ describe('a closed question', () => {
     ['a problem that is said not to apply', undefined, () => [`The team answered "Not applicable" on ${today()}. The team had reported a problem on ${today()}.`]],
     ['a rule, then "Not applicable"', undefined, () => [`The team answered "Not applicable" on ${today()}.`]],
     ['consent not asked any more', undefined, () => ['Not asked any more: the team answered No to the personal data question.']],
-    ['answered in another form', undefined, () => [`On ${today()} it was answered in another form (version 0.0.9-fixture).`]],
+    ['answered in another form', undefined, () => [`On ${today()} it was answered when the question was of another kind (version 0.0.9-fixture of the questions).`]],
     ['"Not yet", withdrawn', undefined, () => [`The answer was withdrawn on ${today()}.`]],
     ['"Not yet", withdrawn, then a problem', 'unknown', () => [`The answer was withdrawn on ${today()}. The team answered "Done" on ${today()} and reported a problem. See MP-03.`]],
     ['something listed by mistake', undefined, () => [`Listed by mistake, recorded on ${today()} by ${fx.members.owner.name}.`, 'Reason: The reason.']],
@@ -200,11 +200,11 @@ describe('the acceptance of a whole finding', () => {
   it('raised by hand', async () => {
     expect(await accepted('raised by the team, accepted')).toEqual(ACCEPTED());
     p = (await addProject(fx)).id;
-    expect(await accepted('raised by the team, accepted for the project itself, and the stage was emptied')).toEqual([`It was accepted as a risk on ${today()}. That does not count at the moment, because the project form gives no development stage.`]);
+    expect(await accepted('raised by the team, accepted for the project itself, and the stage was emptied')).toEqual([`It was accepted as a risk on ${today()}. That does not count at the moment, because the project form gives no development status.`]);
   });
   it('from before the release: with no day, with a day that passed, opened again, and accepted again', async () => {
     const none = await accepted('older, accepted with no day');
-    expect(none[0]).toBe(`Accepted on ${today()} with no last day. Nobody recorded who is affected if it goes wrong.`);
+    expect(none[0]).toBe(`Accepted on ${today()} with no last day. The platform did not ask then who is affected if it goes wrong.`);
     expect(none).toContain(`Accepted by: ${OWNER()}`);
     const f = (await read('pre-processing')).findings.find((x) => x.acceptance !== null)!;
     const erased = acceptanceLines({ ...f, acceptance: { ...f.acceptance!, risk: { ...f.sealed.acceptedRisk!, reason: null } } as typeof f.acceptance }, f.sealed.finding.raisedAt, { ...paper, text: (t, id, field, v) => v ?? (field === 'reason' ? `erased ${t}` : null) });
@@ -219,7 +219,7 @@ describe('the acceptance of a whole finding', () => {
   });
   it('names the questions that it covers no longer, and those it still covers', async () => {
     const some = await accepted('older, accepted, one question on a newer finding');
-    expect(some.slice(0, 2)).toEqual([`This acceptance no longer covers Q-PP-04 (on a newer finding since ${today()}). It still covers Q-PP-05.`, `Accepted on ${today()} with no last day. Nobody recorded who is affected if it goes wrong.`]);
+    expect(some.slice(0, 2)).toEqual([`This acceptance no longer covers Q-PP-04 (on a newer finding since ${today()}). It still covers Q-PP-05.`, `Accepted on ${today()} with no last day. The platform did not ask then who is affected if it goes wrong.`]);
     const v = await read('pre-processing');
     const f = v.findings.find((x) => x.acceptance !== null)!;
     expect(acceptanceLines({ ...f, short: [] }, v.at, paper).lines).toEqual([`This acceptance no longer covers anything: Q-PP-04 (on a newer finding since ${today()}).`]);
@@ -270,15 +270,15 @@ describe('a mitigation', () => {
 describe('the facts that the states rest on', () => {
   it('names the stage, who gave it and when, and that it was set back', async () => {
     await run('nothing recorded');
-    expect(factLines((await read('pre-processing')).project)).toEqual(['The project form gives no development stage, so no question is held back as not due yet.', 'Data collection: not stated.']);
+    expect(factLines((await read('pre-processing')).project)).toEqual(['The project form gives no development status, so no question can wait as not due yet.', 'Data collected or received: not stated.']);
     await stageIs(fx, p, 'testing');
-    expect(factLines((await read('pre-processing')).project)).toEqual(['Development stage: Testing, from the project form. Nobody recorded since when.', 'Data collection: not stated.']);
+    expect(factLines((await read('pre-processing')).project)).toEqual(['Development status: Testing, from the project form. The platform did not keep since when.', 'Data collected or received: not stated.']);
     await stageIs(fx, p, 'development');
     await testDb.projectMetadata.updateMany({ where: { projectId: p }, data: { dataCollectionStarted: false } });
     await testDb.project.update({ where: { id: p }, data: { archivedAt: new Date() } });
     const { project } = await read('pre-processing');
     expect(factLines({ ...project, stage: { ...project.stage!, by: { userId: 'u', name: 'A. Person', formerMember: false } } })).toEqual([
-      `Development stage: Development, stated on ${today()} by A. Person. It was set back from Testing.`, 'Data collection: not started.', `Archived on ${today()}. Last days are read as of that day.`,
+      `Development status: Development, stated on ${today()} by A. Person. It was set back from Testing.`, 'Data collected or received: not yet.', `Archived on ${today()}. Last days are read as of that day.`,
     ]);
   });
 });

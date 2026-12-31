@@ -280,7 +280,7 @@ describe('the review of a stage', () => {
     sealer: { name: 'Grace A.', role: 'reviewer' as const }, rewordedSinceDecision: 0, scopeAnswer: null, evidence: { files: 0, links: 0 },
   };
   it('counts the concerns and the results that are missing, and says nothing where no question asks for a result', () => {
-    expect(previewParts({ ...preview, results: { concern: 1, missing: 2 } }, {}).lines).toEqual(expect.arrayContaining(['Answers that report a concern: 1', 'Results not recorded: 2']));
-    expect(previewParts(preview, {}).lines.join()).not.toMatch(/concern|Results/);
+    expect(previewParts({ ...preview, results: { concern: 1, missing: 2 } }, {}).lines).toEqual(expect.arrayContaining(['Answers that report a problem: 1', 'Results not recorded: 2']));
+    expect(previewParts(preview, {}).lines.join()).not.toMatch(/problem|Results/);
   });
 });

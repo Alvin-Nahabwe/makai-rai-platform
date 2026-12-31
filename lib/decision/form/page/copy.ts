@@ -25,7 +25,7 @@ export const FORM_COPY = Object.freeze({
   }),
   scopeLegend: 'Answer (required)',
   /** Under the answer that a body waived it. */
-  waivedHelp: 'Counts as Not yet. The boxes below say who waived it, and for what.',
+  waivedHelp: 'Counts as "Not yet". The boxes below say who waived it, and for what.',
   /** After the answers, for a person who may not say that the question does not apply. */
   notForYou: 'Does this question not apply to your project? Ask an Owner or Admin to record that.',
   /** The line for the personal data question: the vocabulary's own definition. */
@@ -46,9 +46,9 @@ export const FORM_COPY = Object.freeze({
    * It never says who gave it: the form also opens with what a colleague saved.
    */
   lostPart: ({ part, choice, text, asked }: { part?: string; choice?: string; text?: string; asked?: true }): string => {
-    if (text !== undefined && asked === true) return `An earlier text of the box${part === undefined ? '' : ` “${part}”`} is not part of this answer. Copy it before you save if you still need it: “${text}”`;
-    if (text !== undefined) return `${part === undefined ? 'A box that was filled in' : `The box “${part}”`} is no longer in the question, so its text is not part of this answer. Copy it before you save if you still need it: “${text}”`;
-    const what = `The choice${part === undefined ? '' : ` under “${part}”`}${choice === undefined ? '' : `, “${choice}”,`}`;
+    if (text !== undefined && asked === true) return `An earlier text of the box${part === undefined ? '' : ` "${part}"`} is not part of this answer. Copy it before you save if you still need it: "${text}"`;
+    if (text !== undefined) return `${part === undefined ? 'A box that was filled in' : `The box "${part}"`} is no longer in the question, so its text is not part of this answer. Copy it before you save if you still need it: "${text}"`;
+    const what = `The choice${part === undefined ? '' : ` under "${part}"`}${choice === undefined ? '' : `, "${choice}",`}`;
     return asked === true ? `${what} was taken out when the question changed.` : `${what} is not part of this answer, because the question no longer asks for it.`;
   },
   /** Above the main reason's select: the one the answer holds is not in the list any more. */
@@ -125,7 +125,7 @@ export const FORM_COPY = Object.freeze({
     heading: 'Not saved. Another version has been saved for this question.',
     /** In place of the two columns when their code does not load. True with or without a copy kept in the browser. */
     notShown: (who: string | null, at: string): string =>
-      `${who === null ? 'You saved a newer version' : `${who} saved a newer version`} at ${at}. The two versions could not be shown side by side. Select “${EDIT_MINE}” to go on with yours, or read the saved one in `,
+      `${who === null ? 'You saved a newer version' : `${who} saved a newer version`} at ${at}. The two versions could not be shown side by side. Select "${EDIT_MINE}" to go on with yours, or read the saved one in `,
     /** The link that ends it. A new tab: this page may be the only place that holds the person's text. */
     notShownHistory: "this question's history (opens in a new tab)",
     /** While that code is on its way. */

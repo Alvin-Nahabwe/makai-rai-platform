@@ -80,7 +80,7 @@ async function walk(h: PaperHistory): Promise<void> {
     }
     for (const [id] of view.limits) { const at = printer(type, id); expect(whole).toContain(`${id}: `); if (at !== null) expect(card[at]).toContain('cannot be found out any more'); }
     expect(whole).toContain(`${view.unanswered.now.length} question${view.unanswered.now.length === 1 ? '' : 's'} that should be answered by now ha`);
-    for (const f of view.findings.filter((x) => x.source !== 'item' && x.state === 'open')) expect([f.id, /Open findings from an earlier version|Raised by the team/.test(whole)]).toEqual([f.id, true]);
+    for (const f of view.findings.filter((x) => x.source !== 'item' && x.state === 'open')) expect([f.id, /Older open findings|Raised by the team/.test(whole)]).toEqual([f.id, true]);
     for (const f of view.findings.filter((x) => x.source === 'team')) {
       const title = f.sealed.finding.title as string;
       expect([f.state, whole.includes(title)]).toEqual([f.state, f.state === 'open' || f.state === 'accepted' || f.state === 'closed_accepted_risk']);
@@ -156,13 +156,27 @@ describe('what is open in the whole stage', () => {
     await answer(fx, p, 'Q-PP-04', { status: 'done', result: 'concern' });
     await addFinding(fx, p, { stage: 'in-processing', source: 'team', riskArea: 'IP-01' });
     const lines = (await draft('model_card')).card['MC-34'].split('\n');
-    expect(lines.slice(0, 3)).toEqual(['Development stage: Testing, from the project form. Nobody recorded since when.', 'Data collection: not stated.', '']);
+    expect(lines.slice(0, 3)).toEqual(['Development status: Testing, from the project form. The platform did not keep since when.', 'Data collected or received: not stated.', '']);
     const at = (l: string | RegExp) => { const i = lines.findIndex((x) => (typeof l === 'string' ? x === l : l.test(x))); if (i < 0) throw new Error(`no line ${String(l)} in\n${lines.join('\n')}`); return i; };
-    const order = [at('Problems found'), at('Not in place'), at('Raised by the team'), at('Decided not to examine'), at(/questions? that should be answered by now ha/), at(/not due yet\.$/), at('1 open problem is recorded for the pre-processing stage. The mitigation plan of that stage lists it.')];
+    const order = [at('Problems found'), at('Not in place'), at('Raised by the team'), at('Decided not to examine'), at(/questions? that should be answered by now ha/), at(/not due yet\.$/), at('1 open problem is recorded for the pre-processing stage. See the mitigation plan of that stage, if one was made.')];
     expect(order).toEqual([...order].sort((a, b) => a - b));
     // Printed on this card: where the rest stands. Printed nowhere on it: the whole of it.
     expect(lines[at(/^\d\. The check of Q-IP-04 found a problem/) + 1]).toBe('Still open. See MC-19.');
     expect(lines[at(/^\d\. The check of Q-IP-07 found a problem/) + 1]).toBe(`The team reported this problem on ${today()}.`);
+  });
+  it('names the must-have questions that should be answered by now, and accounts for every question without an answer', async () => {
+    await stageIs(fx, p, 'testing');
+    await answer(fx, p, 'Q-IP-21', { status: 'not_yet' });
+    const { card, view } = await draft('model_card');
+    const { now, later, noMoment } = view.unanswered;
+    const must = now.filter((q) => q.tier === 'must-have');
+    expect([now.length > must.length, must.length > 0, noMoment.length > 0]).toEqual([true, true, true]);
+    const lines = card['MC-34'].split('\n');
+    const at = lines.indexOf('Must-have questions among them:');
+    expect(lines[at - 1]).toBe(`${now.length} questions that should be answered by now have no answer.`);
+    expect(lines.slice(at + 1, at + 1 + must.length)).toEqual(must.map((q) => `${q.id}: ${q.text}`));
+    expect(lines[at + 1 + must.length]).toBe(`${noMoment.length} other questions have no answer and no set moment.`);
+    expect(lines[at + 2 + must.length]).toBe(`${later.length} questions are not due yet.`);
   });
   it('leaves a question whose moment has not come out of the open ones, also where its finding is open', async () => {
     await stageIs(fx, p, 'testing');
@@ -191,7 +205,7 @@ describe('what is open in the whole stage', () => {
     await stageIs(fx, p, 'testing');
     await answer(fx, p, Q.check, { status: 'done', result: 'concern' });
     const { card, sealIds, notRecorded } = await sealed('model_card', await seal('pre-processing'));
-    expect(card['MC-34']).toBe(`${NOT_RECORDED_AT_ISSUE}\n1 open problem is recorded for the pre-processing stage. The mitigation plan of that stage lists it.`);
+    expect(card['MC-34']).toBe(`${NOT_RECORDED_AT_ISSUE}\n1 open problem is recorded for the pre-processing stage. See the mitigation plan of that stage, if one was made.`);
     expect(notRecorded).toContain('MC-34');
     expect(sealIds).toHaveLength(1);
   });
@@ -201,7 +215,7 @@ describe('what is open in the whole stage', () => {
     await seal('in-processing');
     await stageIs(fx, p, 'deployed');
     const { card } = await sealed('model_card', await seal('post-processing'));
-    expect(card['MC-34']).toContain(`The system came into use on ${today()}, after the seal.`);
+    expect(card['MC-34']).toContain(`On ${today()}, after the seal, the project form first said that the system is in use.`);
   });
 });
 
@@ -219,7 +233,7 @@ describe('a card made of an old seal and a new one', () => {
     const { first } = await oldSealThen('post-processing', 'in-processing');
     const { card } = await sealed('model_card', first);
     expect(card['MC-34']).toContain('The check of Q-IP-04 found a problem (Q-IP-04).');
-    expect(card['MC-34']).toContain('Whether a check found a problem in the post-processing stage cannot be said here: its seal is from before the record kept problems apart.');
+    expect(card['MC-34']).toContain('This document cannot say whether a check found a problem in the post-processing stage. That stage was last sealed when the platform did not yet list problems separately.');
   });
   it('keeps its list of findings where its own stage has only the old seal', async () => {
     const { second } = await oldSealThen('in-processing', 'post-processing');

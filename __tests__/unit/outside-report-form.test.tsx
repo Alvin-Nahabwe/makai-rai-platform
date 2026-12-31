@@ -34,7 +34,7 @@ it('says above the button that nothing typed is kept before the finding is raise
   const { container } = render(<RaiseFindingForm orgSlug="o" projectId="p" data={{ prefill: null, asksReport: false, areas: { 'pre-processing': [], 'in-processing': [], 'post-processing': [] } }} />);
   const text = container.textContent ?? '';
   expect(text).toContain('you lose what you typed.');
-  expect(text.indexOf(FINDINGS_COPY.raise.notKept)).toBeLessThan(text.lastIndexOf(FINDINGS_COPY.raise.submit));
+  expect(text.indexOf(FINDINGS_COPY.raise.notKept)).toBeLessThan(text.indexOf(FINDINGS_COPY.raise.title));
 });
 
 describe('what the form checks', () => {

@@ -9,8 +9,8 @@ const item = (over: Partial<FindingItemView> & { state: FindingItemView['state']
 describe('how a question stands, in words', () => {
   it.each([
     ['open', item({ state: { state: 'open' } }), 'Open'],
-    ['open beside an exception for a part', item({ state: { state: 'open', beside: { decision: 'd' } }, until: '2027-12-31' }), 'Still open. An exception covers a part of it until 31 Dec 2027'],
-    ['open beside an exception for a part, without a last day', item({ state: { state: 'open', beside: { decision: 'd' } } }), 'Still open. An exception covers a part of it'],
+    ['open beside an exception for a part', item({ state: { state: 'open', beside: { decision: 'd' } }, until: '2027-12-31' }), 'Still open. The exception until 31 Dec 2027 does not, or may not, cover everything'],
+    ['open beside an exception for a part, without a last day', item({ state: { state: 'open', beside: { decision: 'd' } } }), 'Still open. The exception does not, or may not, cover everything'],
     ['accepted', item({ state: { state: 'accepted' }, until: '2027-06-30' }), 'Accepted as a risk until 30 Jun 2027'],
     ['under an exception', item({ state: { state: 'exception' }, until: '2027-06-30' }), 'Under an exception until 30 Jun 2027'],
     ['under an exception without a last day', item({ state: { state: 'exception' } }), 'Under an exception, with no last day'],
@@ -19,7 +19,7 @@ describe('how a question stands, in words', () => {
     ['not due before data', item({ state: { state: 'later' }, due: 'before_data' }), 'Counts as open once data collection or development starts'],
     ['not due before use', item({ state: { state: 'later' }, due: 'before_use' }), 'Counts as open once testing starts'],
     ['not due before the system is in use', item({ state: { state: 'later' }, due: 'in_use' }), 'Counts as open once the system is in use'],
-    ['settled', item({ state: { state: 'settled' } }), 'Answered since'],
+    ['settled', item({ state: { state: 'settled' } }), 'Closed by an answer'],
     ['ended', item({ state: { state: 'ended' } }), 'No longer applies'],
     ['listed by mistake', item({ state: { state: 'ended' }, mistake: true }), 'Listed by mistake'],
     ['withdrawn', item({ state: { state: 'withdrawn' } }), 'Answer withdrawn'],

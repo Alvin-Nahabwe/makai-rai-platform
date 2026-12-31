@@ -379,7 +379,7 @@ test('an answer from before the parts is marked until it is saved again, and its
   await lookAt(page, page.locator('#report-summary'), 'report');
   const { id } = await api<{ id: string }>(baseURL!, 'admin', `/projects/${project}/reviews`, { stage: 'in-processing', preparedFor: null });
   await page.goto(`/orgs/${org.slug}/projects/${project}/reviews/${id}/seal`);
-  await expect(stage).toContainText('Answers that report a concern: 1');
+  await expect(stage).toContainText('Answers that report a problem: 1');
   await expect(stage).toContainText('Results not recorded: 0');
 
   await actAsSeat(page, 'viewer');

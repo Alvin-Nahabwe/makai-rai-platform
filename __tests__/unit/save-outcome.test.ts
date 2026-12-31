@@ -93,10 +93,10 @@ describe('a decision that still stands under the saved answer', () => {
   const line = (http: 200 | 201, stands?: DecisionVersionView['stands']) => statusForOutcome({ kind: 'saved', status: http, body: body(stands) }, { viewerId: 'u-me', timeText: () => '10:42 EAT' });
 
   it.each([
-    ['M-03', 201, { kind: 'accepted', lastDay: '2027-06-30' }, 'This was accepted as a risk before, until 30 Jun 2027. That still stands.'],
-    ['M-04', 200, { kind: 'accepted', lastDay: null }, 'This was accepted as a risk before. That still stands.'],
-    ['M-03', 201, { kind: 'not_examining', lastDay: null }, 'Your team decided before not to examine this. That still stands.'],
-    ['M-04', 200, { kind: 'not_examining', lastDay: '2027-01-02' }, 'Your team decided before not to examine this, until 2 Jan 2027. That still stands.'],
+    ['M-03', 201, { kind: 'accepted', lastDay: '2027-06-30' }, 'This is already accepted as a risk until 30 Jun 2027. That still holds.'],
+    ['M-04', 200, { kind: 'accepted', lastDay: null }, 'This is already accepted as a risk. That still holds.'],
+    ['M-03', 201, { kind: 'not_examining', lastDay: null }, 'Your team already decided not to examine this. That still holds.'],
+    ['M-04', 200, { kind: 'not_examining', lastDay: '2027-01-02' }, 'Your team already decided not to examine this until 2 Jan 2027. That still holds.'],
   ] as const)('is named after the line of %s (%#)', (id, http, stands, sentence) => {
     expect(line(http, stands)).toMatchObject({ id, text: `${line(http).text} ${sentence}` });
   });

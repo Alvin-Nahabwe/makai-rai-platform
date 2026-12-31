@@ -44,7 +44,7 @@ describe('the parts in the form', () => {
     const user = userEvent.setup();
     render(<DecisionForm data={page('0.0.7-fixture')} />);
     const gone = part('0.0.5-fixture', 'result').choices!.find((c) => c.code === 'concern')!.label;
-    expect(document.querySelector('[data-changed-under]')?.textContent).toContain(`“${gone}”, was taken out when the question changed.`);
+    expect(document.querySelector('[data-changed-under]')?.textContent).toContain(`"${gone}", was taken out when the question changed.`);
     const group = screen.getByRole('group', { name: part('0.0.7-fixture', 'result').label });
     expect(within(group).getByText(/Choose the one that fits now/)).toBeTruthy();
     await user.click(within(group).getAllByRole('radio')[0]);

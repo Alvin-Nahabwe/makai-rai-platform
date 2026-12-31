@@ -1165,7 +1165,8 @@ function resolveMitigations(source: Extract<FieldSource, { kind: 'mitigations' }
     const [what, ...rest] = mitigationLines(m, sealed, snap, sources);
     const lines = [`${i + 1}. ${what}`, ...(plan ? [`Finding: ${findingTitle(finding, sealed, snap)}`] : []), ...rest];
     if (plan) sources.push(...titleSourceOf(finding));
-    return [...lines, ...doneLines(m, snap, sources), ...(plan ? [] : sinceWork(sf, m, sealed, snap, sources))].join('\n');
+    // In a plan whose findings have types, the finding above says what became of it.
+    return [...lines, ...doneLines(m, snap, sources), ...(plan && viewOf(sealed) !== null ? [] : sinceWork(sf, m, sealed, snap, sources))].join('\n');
   }).join('\n\n');
   return part({ text, sources, stageKeys: [stageKey(sealed)] });
 }
@@ -1306,23 +1307,25 @@ function noDecisionList(snap: DocumentSnapshot): ResolvedPart {
 }
 
 /** MP-08: the chosen seal's not applicable questions with the code's label and the reason, then those the scope answer made not applicable (SRS 7.5.6). */
-function notApplicableList(snap: DocumentSnapshot): ResolvedPart {
+/** `named`: with the question's text after its code, as every list of a plan whose findings have types prints it. */
+function notApplicableList(snap: DocumentSnapshot, named = false): ResolvedPart {
   const s = snap.chosen;
   const sources: RowRef[] = [];
   const provenance: string[] = [];
   const lines: string[] = [];
+  const nameOf = (id: string, content: LoadedContent | undefined): string => { const text = named ? content?.questions.get(id)?.text : undefined; return text === undefined ? `${id}:` : `${id}: ${text}`; };
   const decided = [...s.decisions.values()].filter((d) => d.row.status === 'not_applicable');
   for (const d of decided) {
     const content = snap.contents.get(d.row.contentVersionId);
     if (content === undefined) throw new Error(`documents: content ${d.row.contentVersionId} is not in the snapshot`);
-    lines.push(`${d.row.questionId}: ${notApplicableLine(d, content, s)}`);
+    lines.push(`${nameOf(d.row.questionId, content)} ${notApplicableLine(d, content, s)}`);
     provenance.push(provenanceOf(d));
     sources.push({ sourceTable: 'decision_versions', sourceId: d.row.id, field: 'reason' });
   }
   for (const [question, gate] of s.derived) {
     const from = [...s.decisions.values()].find((x) => x.row.id === gate);
     if (from === undefined) throw new Error(`documents: question ${question} is derived from decision version ${gate}, which the seal does not hold`);
-    lines.push(`${question}: ${GATE_DERIVED_NA}`);
+    lines.push(`${nameOf(question, snap.contents.get(from.row.contentVersionId))} ${GATE_DERIVED_NA}`);
     provenance.push(`${fromQuestion(from.row.questionId, from.row.versionNumber)}.`);
   }
   return part({
@@ -1456,7 +1459,7 @@ function stageTools(s: SnapshotStage, view: StageView, snap: DocumentSnapshot, m
       const done = m.status === 'done' ? doneLines(m, snap, rests) : [];
       return { m, what, status, overdue, whole: { lines: [`Mitigation ${i + 1}: ${what}`, ...rest, `Status: ${status}${overdue ? ' (overdue)' : ''}`], sources: text }, done: { lines: done, sources: rests }, source: text };
     }),
-    notApplicable: () => { const p = notApplicableList(snap); return p.text === null || p.text === NONE ? null : { lines: p.text.split('\n'), sources: p.sources }; },
+    notApplicable: () => { const p = notApplicableList(snap, true); return p.text === null || p.text === NONE ? null : { lines: p.text.split('\n'), sources: p.sources }; },
     areaPlace: (id) => (id === null || !areas.includes(id) ? areas.length : areas.indexOf(id)),
     tierOf: ({ source, sealed: { finding }, questions }) => {
       const standing = questions.filter((q) => q.over === null);

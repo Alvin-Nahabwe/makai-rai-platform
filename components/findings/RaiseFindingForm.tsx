@@ -71,6 +71,7 @@ export function RaiseFindingForm({ orgSlug, projectId, data }: RaiseFindingFormP
     <form method="post" id="raise" className="finding-form" onSubmit={(e) => { e.preventDefault(); void submit(); }} noValidate aria-labelledby={`${id}-h`}>
       <h2 id={`${id}-h`}>{C.heading}</h2>
       <ErrorSummary summary={C.summary(all.length)} errors={all} focusKey={attempt} />
+      <p>{C.notKept}</p>
       {linked ? <p>{C.aboutQuestion} <bdi>{prefill.questionText}</bdi></p> : null}
       <TextInput id="title" name="title" label={C.title} error={err('title') ?? undefined} value={v.title} onChange={(e) => set({ title: e.target.value })} />
       <Field id="description" label={C.description} error={err('description')} help={C.descriptionHelp}
@@ -103,7 +104,6 @@ export function RaiseFindingForm({ orgSlug, projectId, data }: RaiseFindingFormP
           )}
         </div>
       )}
-      <p>{C.notKept}</p>
       <div className="finding-actions">
         <Button variant="primary" type="submit" busy={w.phase !== 'idle'}>{C.submit}</Button>
       </div>

@@ -2,7 +2,7 @@
 export const DECIDE_OPEN_COPY = Object.freeze({
   /** The buttons, by the form they open. */
   open: Object.freeze({
-    accepted: 'Accept as a risk', again: 'Accept it again', not_examining: 'Go on without examining it', no_longer_applies: 'Say that it no longer applies',
+    accepted: 'Accept as a risk', again: 'Accept it again', not_examining: 'Go on without examining it', no_longer_applies: 'Record that it no longer applies, or was listed by mistake',
     exception: 'Record an exception', end: 'End this decision',
   }),
   /** What a button acts on, after its words, for a screen reader. */
@@ -10,7 +10,7 @@ export const DECIDE_OPEN_COPY = Object.freeze({
   loading: 'The form is loading.',
   notLoaded: (button: string): string => `The form did not load. Check your connection, then select ${button} again.`,
   saved: Object.freeze({
-    accepted: 'Saved. The risk is accepted until its last day.', not_examining: 'Saved. The decision not to examine is recorded.', no_longer_applies: 'Saved. It no longer applies.',
+    accepted: 'Saved. The risk is accepted.', not_examining: 'Saved. The decision not to examine is recorded.', no_longer_applies: 'Saved. This is off your list of open findings.',
     exception: 'Saved. The exception is recorded.', end: 'Saved. The decision has ended.',
   }),
 });

@@ -180,8 +180,8 @@ describe('recorder (spec 9.1, sketch home.png)', () => {
     const h = textOf(home({ ...RECORDER, since: { ...RECORDER.since!, groups: [
       group({ kind: 'ended', who: null, count: 1 }), group({ kind: 'ended', who: null, count: 2, stage: 'pre-processing' }), group({ kind: 'finding_decisions', count: 2 }), group({ kind: 'finding_decisions', count: 1, day: '2026-11-07' }),
     ] } }));
-    expect(h).toContain('A decision about a finding ended by itself in In-processing.');
-    expect(h).toContain('2 decisions about findings ended by themselves in Pre-processing.');
+    expect(h).toContain('A decision about a finding in In-processing ended: its last day passed, or the system came into use.');
+    expect(h).toContain('2 decisions about findings in Pre-processing ended: their last day passed, or the system came into use.');
     expect(h).toContain('Joseph Mugisha recorded or ended 2 decisions about findings in In-processing.');
     expect(h).toContain('Joseph Mugisha recorded or ended a decision about a finding in In-processing.');
   });
@@ -192,7 +192,7 @@ describe('recorder (spec 9.1, sketch home.png)', () => {
     const lead = { ...RECORDER_WITH_LEAD.lead!, toCheck: [row({ itemId: 'i2', kind: 'exception', until: null, ended: { kind: 'exception', how: 'last_day', at: '2026-11-09T21:00:00.000Z', day: '2026-11-09' } }), row()] };
     const h = home({ ...RECORDER_WITH_LEAD, lead });
     const part = h.slice(h.indexOf(HOME_COPY.leadToCheckHeading), h.indexOf(HOME_COPY.leadOverdueHeading));
-    expect(headings(h)).toContain('h2 Decisions to check again');
+    expect(headings(h)).toContain('h2 Decisions about findings to check again');
     expect(textOf(part)).toContain('Accepted as a risk until 20 Dec 2026');
     expect(textOf(part)).toContain('The exception ended after 9 Nov 2026, its last day.');
     expect((part.match(/class="home-row"/g) ?? []).length).toBe(2);

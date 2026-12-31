@@ -1,6 +1,6 @@
 import { QUESTION_CARD_COPY as CARD } from '@/lib/question/card/copy';
 
-const NEW_PARTS_PRINT = 'In the working report, and in documents from a new seal, a part left empty prints as “Not recorded”.';
+const NEW_PARTS_PRINT = 'In the working report, and in documents from a new seal, a part left empty prints as "Not recorded".';
 
 /**
  * The question page's own words: its navigation, its region headings, the earlier-wording disclosure, the current

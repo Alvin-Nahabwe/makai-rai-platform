@@ -104,10 +104,10 @@ describe('what shows', () => {
   it('optional is said once, with the document that prints an empty part', () => {
     const exam = html(IP04, { status: 'done' });
     expect(exam).toContain('<h3 id="answer-parts-heading" class="answer-parts__heading">What you found (optional)</h3>');
-    expect(exam).toContain('You can save at any point. A part left empty prints as “Not recorded” in the model card.');
+    expect(exam).toContain('You can save at any point. A part left empty prints as &quot;Not recorded&quot; in the model card.');
     expect(exam.match(/optional/g), 'the reason says it too').toHaveLength(2);
-    expect(html(panel('Q-PO-01'), { status: 'done' })).toContain('The next parts are optional. A part left empty prints as “Not recorded” in the model card.');
-    expect(html(panel('Q-PP-21', { notApplicablePrints: 'data_card' }), { status: 'done' })).toContain('The next part is optional. Left empty, it prints as “Not recorded” in the data card.');
+    expect(html(panel('Q-PO-01'), { status: 'done' })).toContain('The next parts are optional. A part left empty prints as &quot;Not recorded&quot; in the model card.');
+    expect(html(panel('Q-PP-21', { notApplicablePrints: 'data_card' }), { status: 'done' })).toContain('The next part is optional. Left empty, it prints as &quot;Not recorded&quot; in the data card.');
     expect(html(panel('Q-PP-21', { notApplicablePrints: 'both' }), { status: 'done' })).toContain('in the data card and the model card.');
   });
 
@@ -262,13 +262,13 @@ describe('what the browser keeps', () => {
       const data = later('Q-IP-04', '0.0.7-fixture');
       const back = reopened(draft(IP04, { status: 'done', parts: of({ result: 'concern' }, { threshold: '5 points' }) }), data);
       expect(back.parts).toEqual(of({}, { threshold: '5 points' }));
-      expect(form(data, back)).toContain(`The choice under “${labelOf('Q-IP-04', 'result', '0.0.7-fixture')}” was taken out when the question changed.`);
+      expect(form(data, back)).toContain(`The choice under &quot;${labelOf('Q-IP-04', 'result', '0.0.7-fixture')}&quot; was taken out when the question changed.`);
     });
 
     it('the group with the emptied choice says so until one is made, and the notice then drops it', () => {
       const data = later('Q-IP-04', '0.0.7-fixture', saved(of({ result: 'concern' })));
       const opened = draftFromCurrent(data, TODAY);
-      expect(group(data, opened)).toContain(`“${concern()}” was taken out when the question changed. Choose the one that fits now.`);
+      expect(group(data, opened)).toContain(`&quot;${concern()}&quot; was taken out when the question changed. Choose the one that fits now.`);
       const chosen = patchDraft(opened, { parts: of({ result: data.runningQuestion.answerParts!.find((p) => p.id === 'result')!.choices![0].code }) });
       expect(group(data, chosen)).not.toContain('taken out');
       expect(form(data, chosen)).toBe('');
@@ -313,7 +313,7 @@ describe('what the browser keeps', () => {
 
     it('a lost text is shown for an answer without parts too, and says that its box is there again', () => {
       const d = { ...draft(IP04, { status: 'not_yet' }), sinceTyped: { outdated: false, lost: [], lostParts: [{ id: 'threshold', part: labelOf('Q-IP-04', 'threshold'), text: 'Old words.', asked: true as const }, { id: 'result', code: 'concern', asked: true as const }] } };
-      expect(form(IP04, d)).toContain(`An earlier text of the box “${labelOf('Q-IP-04', 'threshold')}” is not part of this answer.`);
+      expect(form(IP04, d)).toContain(`An earlier text of the box &quot;${labelOf('Q-IP-04', 'threshold')}&quot; is not part of this answer.`);
       expect(form(IP04, d)).toContain('Old words.');
       expect(form(IP04, d)).not.toContain('The choice under');
     });
@@ -358,7 +358,7 @@ describe('what the browser keeps', () => {
       const data = later('Q-IP-04', '0.0.7-fixture', saved(of({})));
       const back = reopened(draft(IP04, { status: 'done', parts: of({ result: 'concern' }) }), data);
       const chosen = loaded('Q-IP-04').answerParts!.find((p) => p.id === 'result')!.choices!.find((c) => c.code === 'concern')!.label;
-      expect(form(data, back)).toContain(`“${chosen}”`);
+      expect(form(data, back)).toContain(`&quot;${chosen}&quot;`);
     });
 
     it('parts that the question still asks for come through as typed, and nothing is said', () => {

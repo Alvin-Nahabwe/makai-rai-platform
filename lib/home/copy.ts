@@ -39,7 +39,9 @@ export const HOME_COPY = Object.freeze({
   sinceFindingDecisions: (who: string, n: number, stage: string) => (n === 1
     ? `${who} recorded or ended a decision about a finding in ${stage}.` : `${who} recorded or ended ${n} decisions about findings in ${stage}.`),
   /** Nobody did it: a last day passed, or the system came into use. */
-  sinceEnded: (n: number, stage: string) => (n === 1 ? `A decision about a finding ended by itself in ${stage}.` : `${n} decisions about findings ended by themselves in ${stage}.`),
+  sinceEnded: (n: number, stage: string) => (n === 1
+    ? `A decision about a finding in ${stage} ended: its last day passed, or the system came into use.`
+    : `${n} decisions about findings in ${stage} ended: their last day passed, or the system came into use.`),
   sinceNone: 'Since then, nobody else has saved or withdrawn a decision, raised a finding or sealed a review in an active project.',
   sinceMore: 'Only the 10 newest rows are shown.',
   /** A person who left: the vocabulary's "former member", as the question page writes it. */
@@ -55,7 +57,7 @@ export const HOME_COPY = Object.freeze({
   nextFirstOf: (n: number) => (n === 1 ? 'the one question with no decision' : `the first of ${n} questions with no decision`),
   /** After the red word "Overdue" (red only on the word), the count in ink. */
   overdueCount: (n: number) => (n === 1 ? ': 1 mitigation' : `: ${n} mitigations`),
-  leadToCheckHeading: 'Decisions to check again',
+  leadToCheckHeading: 'Decisions about findings to check again',
   leadOverdueHeading: 'Overdue mitigations',
   leadNoMitigationHeading: 'Findings with no open mitigation',
   /** A lead row's owner, in ink; the reader's own item says "you". */

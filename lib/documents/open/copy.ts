@@ -19,11 +19,11 @@ export const OPEN_COPY = Object.freeze({
   noResult: 'Result: not recorded.',
   /** Over what a check with too little information said, where a later answer says nothing of a check. */
   lastCheck: (day: string): string => `The team last checked this on ${day}.`,
-  withdrawnOpen: (day: string): string => `The answer was withdrawn on ${day}. This stays open until the question is answered again.`,
+  withdrawnOpen: (day: string): string => `The answer was withdrawn on ${day}. This stays open until a new answer settles it.`,
   since: (day: string, because: 'stage' | 'no_stage' | 'data', stage: string | null): string => (because === 'no_stage'
-    ? `Counts as open since ${day}, because the project form gives no development stage since then.`
-    : because === 'data' ? `Counts as open since ${day}, when the project form said that data collection has started.`
-      : `Counts as open since ${day}, when the project form gave the stage "${stage}".`),
+    ? `Since ${day} the project form has given no development status, so this is not held back as not due yet.`
+    : because === 'data' ? `Its moment came on ${day}, when the project form said that data collection has started.`
+      : `Its moment came on ${day}, when the project form gave the development status "${stage}".`),
   see: (field: string): string => `See ${field}.`,
 
   // A decision that stands.
@@ -34,7 +34,7 @@ export const OPEN_COPY = Object.freeze({
   endsInUseSooner: 'It ends sooner if people start to use the system.',
   bearer: Object.freeze({ project: 'Affected if it goes wrong: the project itself.', other_people: 'Affected if it goes wrong: other people.' } satisfies Record<DecisionBearer, string>),
   inCharge: (who: string, whom: string, day: string | null): string =>
-    `Accepted for them by: ${who}, for ${whom}${day === null ? '' : `, on ${day}`}. This is the team's own entry. The platform does not record whether that person saw it.`,
+    `Accepted by: ${who}, on behalf of ${whom}${day === null ? '' : `, on ${day}`}. This is the team's own entry. The platform does not record whether that person saw it.`,
   inChargeErased: (day: string | null): string => `Accepted for other people${day === null ? '' : `, on ${day}`}.`,
   exception: (day: string | null, waiver: boolean): string => `Under ${waiver ? 'a waiver' : 'an exception'}${until(day)}.`,
   exceptionPart: (day: string | null, waiver: boolean, covers: Exclude<ExceptionCovers, 'all'>, due: boolean): string => (covers === 'part'
@@ -45,7 +45,8 @@ export const OPEN_COPY = Object.freeze({
   covers: (what: string): string => `It covers: ${what}`,
   toConfirm: (waiver: boolean): string => `To confirm: no letter is linked. Only the team's word stands for this ${waiver ? 'waiver' : 'exception'}.`,
   notExamining: (day: string | null): string => `The team decided not to examine this${day === null ? ' for now' : ` until ${day}`}.`,
-  endsInUse: 'It ends when people start to use the system.',
+  /** A decision that has a last day too ends sooner. */
+  endsInUse: (day: string | null): string => (day === null ? 'This decision ends when people start to use the system.' : 'This decision ends sooner if people start to use the system.'),
   until: (what: string): string => `Until then: ${what}`,
   bringBack: (what: string): string => `To be examined after all if: ${what}`,
   noLonger: (day: string, who: string): string => `No longer applies, recorded on ${day} by ${who}.`,
@@ -54,9 +55,9 @@ export const OPEN_COPY = Object.freeze({
   limit: (day: string): string => `The team recorded on ${day} that this cannot be found out any more.`,
   unknown: (what: string): string => `What stays unknown: ${what}`,
   goOn: Object.freeze({
-    gap_stated: 'What the team does now: it goes on, and says that this is not known.', replace: 'What the team does now: it replaces the system.', retire: 'What the team does now: it stops using the system.',
+    gap_stated: 'What the team will do: keep using the system, and say in its documents that this is not known.', replace: 'What the team will do: replace the system.', retire: 'What the team will do: stop using the system.',
   }),
-  checkOn: (day: string): string => `To be checked again on: ${day}`,
+  checkOn: (day: string): string => `The team will ask again on ${day} whether it can be found out.`,
   decidedBy: (who: string): string => `Decided by: ${who}`,
   recordedBy: (who: string, day: string): string => `Recorded by: ${who}, on ${day}`,
   reason: (text: string): string => `Reason: ${text}`,
@@ -75,7 +76,7 @@ export const OPEN_COPY = Object.freeze({
   ended: Object.freeze({
     last_day: (day: string): string => `That ended after ${day}, its last day.`,
     first_use: (day: string): string => `That ended on ${day}, when the project form said that the system is in use.`,
-    no_stage: 'That does not count at the moment, because the project form gives no development stage.',
+    no_stage: 'That does not count at the moment, because the project form gives no development status.',
     worse: (day: string): string => `That ended on ${day}, because the team said that the problem is, or may be, worse.`,
     not_all: (day: string): string => `That ended on ${day}, because the team said that it does not, or may not, cover everything still missing.`,
     person: (day: string): string => `The team ended that on ${day}.`,
@@ -91,14 +92,14 @@ export const OPEN_COPY = Object.freeze({
   coversNothing: (codes: string): string => `This acceptance no longer covers anything: ${codes}.`,
   coversLess: (codes: string): string => `This acceptance no longer covers ${codes}.`,
   stillCovers: (codes: string): string => `It still covers ${codes}.`,
-  acceptedNoDay: (day: string): string => `Accepted on ${day} with no last day. Nobody recorded who is affected if it goes wrong.`,
+  acceptedNoDay: (day: string): string => `Accepted on ${day} with no last day. The platform did not ask then who is affected if it goes wrong.`,
   dayPassed: 'That day has passed.',
 
   // A closed question.
   settled: (word: string, day: string): string => `Settled: the team answered "${word}" on ${day}.`,
   answered: (word: string, day: string): string => `The team answered "${word}" on ${day}.`,
   /** Under a decision that took the question off the list. */
-  answeredAgain: (word: string, day: string): string => `The team answered "${word}" on ${day}, so the question counts again.`,
+  answeredAgain: (word: string, day: string): string => `The team answered "${word}" on ${day}, so the earlier decision does not count any more.`,
   answeredProblem: (word: string, day: string): string => `The team answered "${word}" on ${day} and reported a problem.`,
   problem: (day: string): string => `The team reported a problem on ${day}.`,
   noLongerApplies: 'No longer applies.',
@@ -108,7 +109,7 @@ export const OPEN_COPY = Object.freeze({
   noRecord: 'The team reports this; no record is linked.',
   disputedNo: 'The team answered No to the personal data question, and the project form says that personal data is used. The two do not agree, so this question is still asked.',
   scope: 'Not asked any more: the team answered No to the personal data question.',
-  otherForm: (day: string, version: string): string => `On ${day} it was answered in another form (version ${version}).`,
+  otherForm: (day: string, version: string): string => `On ${day} it was answered when the question was of another kind (version ${version} of the questions).`,
   withdrawn: (day: string): string => `The answer was withdrawn on ${day}.`,
 
   /** Where a question of a finding stands after work on it was finished, after the question's code. */
@@ -126,7 +127,7 @@ export const OPEN_COPY = Object.freeze({
     found: 'a problem was found.',
     notApplicable: (word: string, day: string): string => `answered "${word}" on ${day}.`,
     scope: 'not asked any more.',
-    otherForm: (day: string): string => `answered in another form on ${day}.`,
+    otherForm: (day: string): string => `answered as another kind of question on ${day}.`,
     withdrawn: (day: string): string => `answer withdrawn on ${day}.`,
     noLonger: 'no longer applies.',
     byMistake: 'listed by mistake.',
@@ -140,22 +141,22 @@ export const OPEN_COPY = Object.freeze({
   notConfirmed: 'Not confirmed by a second person.',
 
   // The facts of the project's form that the states rest on.
-  stage: (word: string, day: string, name: string): string => `Development stage: ${word}, stated on ${day} by ${name}.`,
-  stageUnsigned: (word: string): string => `Development stage: ${word}, from the project form. Nobody recorded since when.`,
-  noStage: 'The project form gives no development stage, so no question is held back as not due yet.',
+  stage: (word: string, day: string, name: string): string => `Development status: ${word}, stated on ${day} by ${name}.`,
+  stageUnsigned: (word: string): string => `Development status: ${word}, from the project form. The platform did not keep since when.`,
+  noStage: 'The project form gives no development status, so no question can wait as not due yet.',
   setBack: (word: string): string => `It was set back from ${word}.`,
-  data: (started: boolean | null): string => `Data collection: ${started === null ? 'not stated' : started ? 'started' : 'not started'}.`,
+  data: (started: boolean | null): string => `Data collected or received: ${started === null ? 'not stated' : started ? 'yes' : 'not yet'}.`,
   archived: (day: string): string => `Archived on ${day}. Last days are read as of that day.`,
 });
 
 /** The headings of the open findings, in the order of the findings page, each with the sentence under it. */
 export const OPEN_HEADINGS = Object.freeze({
-  concern: { name: 'Problems found', what: 'The team reported each of these after a check, and no clean check stands since. Controls for a problem that was found are not written yet.' },
+  concern: { name: 'Problems found', what: 'The team reported each of these after a check, and no later check has cleared it. The platform does not suggest controls for problems that were found yet.' },
   required: { name: 'Not settled yet', what: 'The team cannot accept these as a risk. An exception, where one is possible, has to come from a body with the authority.' },
   not_in_place: { name: 'Not in place', what: 'These protections are missing or incomplete.' },
-  unknown: { name: 'Not examined, or no clear result', what: 'The team does not know yet whether something is wrong here.' },
+  unknown: { name: 'Not examined, or no clear result', what: 'The team does not know yet whether there is a problem here.' },
   general: { name: 'Not finished', what: 'Each question asks about several things together, and at least one is missing.' },
-  before: { name: 'Open findings from an earlier version', what: 'Listed before findings were sorted by what is the matter.' },
+  before: { name: 'Older open findings', what: 'Listed before version 5.4.0 of the questions, when findings were not grouped by kind.' },
   team: { name: 'Raised by the team', what: 'The team wrote these down itself.' },
 } satisfies Record<ItemType | 'before' | 'team', { name: string; what: string }>);
 
@@ -166,15 +167,15 @@ const count = (n: number, one: string, many: string): string => `${n} ${n === 1 
 /** The lists of the mitigation plan and what each says when it is empty. */
 export const PLAN_COPY = Object.freeze({
   open: (findings: number, questions: number): string => `${count(findings, 'open finding', 'open findings')}, ${count(questions, 'open question', 'open questions')}.`,
-  dueNoAnswer: (n: number): string => `Besides these, ${n === 1 ? '1 question that should be answered by now has no answer' : `${n} questions that should be answered by now have no answer`}.`,
+  dueNoAnswer: (n: number): string => (n === 0 ? 'No other question that should be answered by now is without an answer.' : `Besides these, ${n === 1 ? '1 question that should be answered by now has no answer' : `${n} questions that should be answered by now have no answer`}.`),
   notDue: (n: number): string => `${n === 1 ? '1 question is' : `${n} questions are`} not due yet.`,
-  toConfirm: (n: number): string => `${n === 1 ? '1 answer is' : `${n} answers are`} to confirm.`,
+  toConfirm: (n: number): string => `${n === 1 ? '1 answer still needs' : `${n} answers still need`} a result or a record.`,
   results: (n: number, of: number): string => `Of the ${count(of, 'question', 'questions')} in this stage that ${of === 1 ? 'asks' : 'ask'} what a check showed, ${n} ${n === 1 ? 'has' : 'have'} a result recorded.`,
   accepted: (n: number): string => `Accepted as a risk: ${n}.`,
   exception: (n: number): string => `Under an exception or a waiver: ${n}.`,
   notExamining: (n: number): string => `Decided not to examine: ${n}.`,
   /** Beside the numbers: they count something else than they did. */
-  counting: 'Since version 5.4.0 of the questions, findings are sorted by what is the matter. Do not compare their number with an older plan.',
+  counting: 'From version 5.4.0 of the questions on, findings are grouped by kind, so their number cannot be compared with that of an older plan.',
 
   noFinding: 'No open finding is recorded.',
   noProblem: 'No problem that a check found is open.',
@@ -182,7 +183,7 @@ export const PLAN_COPY = Object.freeze({
   mustHaves: 'Must-have questions',
   others: 'Other questions',
   question: (code: string, text: string): string => `${code}: ${text}`,
-  noneToConfirm: 'No answer is to confirm.',
+  noneToConfirm: 'No answer is waiting for a result or a record.',
   nobody: Object.freeze({
     exception: 'an exception or a waiver', not_examining: 'a check that the team decided not to make', limit: 'something that cannot be found out',
     line: (what: readonly string[]): string => `In this stage nobody recorded ${what.length < 3 ? what.join(', or ') : `${what.slice(0, -1).join(', ')}, or ${what.at(-1)}`}.`,
@@ -196,8 +197,8 @@ export const PLAN_COPY = Object.freeze({
 
   // What changed after the seal that the document is made of.
   sealedAs: (sealed: string, since: string, stage: string | null): string =>
-    `This document shows the record as it was sealed on ${sealed}. Since ${since} the project form ${stage === null ? 'gives no development stage' : `gives the stage "${stage}"`}.`,
-  inUseSince: (day: string): string => `The system came into use on ${day}, after the seal. Decisions that held only until then have ended.`,
+    `This document shows the record as it was sealed on ${sealed}. Since ${since} the project form ${stage === null ? 'gives no development status' : `gives the development status "${stage}"`}.`,
+  inUseSince: (day: string): string => `On ${day}, after the seal, the project form first said that the system is in use. Decisions that held only until people use the system have ended.`,
   newerSeal: (day: string): string => `A newer seal of this stage exists, made on ${day}.`,
 });
 
@@ -207,6 +208,8 @@ export const CARD_COPY = Object.freeze({
   accepted: 'Accepted as a risk', exception: 'Under an exception or a waiver', notExamining: 'Decided not to examine', limits: 'Cannot be found out any more',
   acceptedWhole: (day: string | null): string => (day === null ? 'Accepted as a risk.' : `Accepted as a risk until ${day}.`),
   dueNoAnswer: (n: number): string => `${n === 1 ? '1 question that should be answered by now has no answer' : `${n} questions that should be answered by now have no answer`}.`,
-  otherStageOlder: (stage: Stage): string => `Whether a check found a problem in the ${stage} stage cannot be said here: its seal is from before the record kept problems apart.`,
-  otherStage: (n: number, stage: Stage): string => `${n === 1 ? '1 open problem is' : `${n} open problems are`} recorded for the ${stage} stage. The mitigation plan of that stage lists ${n === 1 ? 'it' : 'them'}.`,
+  mustHavesAmong: 'Must-have questions among them:',
+  noMoment: (n: number): string => `${n === 1 ? '1 other question has no answer and no set moment' : `${n} other questions have no answer and no set moment`}.`,
+  otherStageOlder: (stage: Stage): string => `This document cannot say whether a check found a problem in the ${stage} stage. That stage was last sealed when the platform did not yet list problems separately.`,
+  otherStage: (n: number, stage: Stage): string => `${n === 1 ? '1 open problem is' : `${n} open problems are`} recorded for the ${stage} stage. See the mitigation plan of that stage, if one was made.`,
 });

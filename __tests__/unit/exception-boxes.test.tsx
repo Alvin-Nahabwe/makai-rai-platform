@@ -126,7 +126,7 @@ describe('an exception under "Partly" and "Not yet"', () => {
   });
   it('says what each reply about its extent does before one is chosen, and what the list will say', () => {
     show(SAFEGUARD, { status: 'partly', exception: { ...X, covers: '' } });
-    expect(screen.getAllByText('The question stays open, with this exception beside it.')).toHaveLength(2);
+    expect(screen.getAllByText('The question counts as before, with this exception beside it.')).toHaveLength(2);
     expect(document.querySelector('[data-exception-will]')).toBeNull();
     pick('Yes');
     expect(document.querySelector('[data-exception-will]')?.textContent).toBe('This will read "Under an exception until 31 Jan 2028". On 1 Feb 2028 the question is open again.');

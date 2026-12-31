@@ -126,9 +126,9 @@ describe('questions that should be answered by now', () => {
     const overview = async () => (await loadProjectOverview(ctxFor(fx, 'owner'), { orgSlug: fx.org.slug, projectId: p.id, today: '2026-12-30' }))!;
     const said = async () => text(renderToStaticMarkup(<ProjectPage data={await overview()} routes={await loadProjectRoutes(ctxFor(fx, 'owner'), { orgSlug: fx.org.slug, projectId: p.id })} />));
     expect((await page(POST)).mustHaves.length + (await page(POST)).alsoDue!.length).toBe(due(POST, ['before_data', 'before_use', 'in_use']).length);
-    expect(await said()).toContain('Your project form gives no development stage, so no question is kept back as not due yet.');
+    expect(await said()).toContain('Your project form gives no development status, so no question can wait as not due yet.');
     await stageIs(fx, p.id, 'concept');
-    expect(await said()).not.toContain('gives no development stage');
+    expect(await said()).not.toContain('gives no development status');
   });
 });
 

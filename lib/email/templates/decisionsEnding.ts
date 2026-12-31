@@ -15,7 +15,7 @@ export function decisionsEndingEmail({ orgName, projectName, ...i }: DecisionsEn
   const day = formatDay(i.lastDay);
   // A name is typed by a person: whatever it holds, it stays on its line and starts no other.
   const [project, organisation] = [projectName, orgName].map((s) => s.replace(/\s+/g, ' '));
-  const before = [(x: (s: string) => string) => C.intro(x(project), x(organisation), i.count, day), () => C.look(i.count)];
+  const before = [(x: (s: string) => string) => C.intro(x(project), x(organisation), i.count, day), () => C.look];
   return {
     subject: C.subject(project, i.count, day),
     text: [...before.map((p) => p((s) => s)), `${C.linkLead(i.count)}\n${i.findingsUrl}`, C.closing].join('\n\n'),

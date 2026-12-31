@@ -38,13 +38,13 @@ export function DecisionPanel({ d, orgSlug }: { d: ItemDecisionView; orgSlug: st
     say(P.all, d.covers === null ? null : P.coversWord[d.covers]);
     say(P.lastDay, d.lastDay === null ? P.noLastDay : formatDay(d.lastDay));
   }
-  if (d.kind === 'not_examining') { say(P.goOnWithout, text('goOnWithout')); say(P.bringBack, text('bringBack')); say(P.ends, P.endsInUse); }
+  if (d.kind === 'not_examining') { say(P.goOnWithout, text('goOnWithout')); say(P.bringBack, text('bringBack')); say(P.ends, d.lastDay === null ? P.endsInUse : P.endsBefore(formatDay(d.lastDay))); }
   if (d.kind === 'cannot_establish') { say(P.leavesOpen, text('leavesOpen')); say(P.lookAgain, d.lookAgainOn === null ? null : formatDay(d.lookAgainOn)); say(P.goOn, d.goOn === null ? null : P.goOnWord[d.goOn as keyof typeof P.goOnWord] ?? d.goOn); }
   if (d.kind === 'no_longer_applies') say(P.code, d.code === null ? null : P.codes[d.code as keyof typeof P.codes] ?? d.code);
-  if (d.decidedBy !== null) say(P.decidedBy, <><bdi>{deciderLabel(d.decidedBy, '', 'record')}</bdi>{accepterClause(d.decidedBy.kind, d.deciderRole)}{P.on('', formatDay(d.receivedAt))}</>);
+  if (d.decidedBy !== null) say(P.decidedBy, <><bdi>{deciderLabel(d.decidedBy, '', 'record')}</bdi>{accepterClause(d.decidedBy.kind, d.deciderRole)}{P.recordedOn(formatDay(d.receivedAt))}</>);
   say(P.why, text('reason'));
   say(P.reference, text('reference'));
-  if (d.kind === 'accepted' || d.kind === 'not_examining') say(P.lastDay, d.lastDay === null ? null : formatDay(d.lastDay));
+  if (d.kind === 'accepted') say(P.lastDay, d.lastDay === null ? null : formatDay(d.lastDay));
   if (d.evidence !== null) say(P.record, <VersionEvidenceList orgSlug={orgSlug} items={[d.evidence]} />);
   else if (d.kind === 'exception') say(P.toConfirm, P.noRecord);
   return (

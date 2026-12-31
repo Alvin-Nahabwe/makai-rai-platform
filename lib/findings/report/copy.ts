@@ -10,7 +10,7 @@ export const REPORT_FIELDS_COPY = Object.freeze({
 /** The boxes of the form that raises a finding. */
 export const REPORT_FORM_COPY = Object.freeze({
   outside: 'Somebody outside the team reported this',
-  by: 'Who reported it',
+  by: 'Who reported it (required)',
   byHint: "Give a role, for example a nurse at the clinic. Never write a person's name or a patient's details, here or in the description.",
   how: 'How it reached you (optional)',
   howHint: 'For example, by phone or at a meeting.',

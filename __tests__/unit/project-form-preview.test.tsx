@@ -44,9 +44,9 @@ describe('the project form', () => {
   it('speaks about the answer on personal data too', () => {
     show(preview);
     choose('processesPersonalData', 'true');
-    expect(said()).toBe('If you save this: 2 questions about personal data will come back on your list, because the project then uses personal data.');
+    expect(said()).toBe('If you save this: 2 questions about personal data will come back on your list, because the form then says that the system uses personal data.');
     choose('developmentStage', 'testing');
-    expect(said()).toBe('If you save this: 1 question about personal data will leave your list, because your team answered that the project uses none.');
+    expect(said()).toBe('If you save this: 1 question about personal data will leave your list, because your team then answers that the system uses none.');
     choose('developmentStage', 'development'); choose('processesPersonalData', 'false');
     expect(said()).toBe('This changes nothing on your list of findings.');
   });
@@ -67,7 +67,7 @@ describe('the project form', () => {
     expect(said()).toContain('1 decision will end, because the system is then in use. What it was about counts as open:');
     expect(screen.getByTestId('form-preview').querySelectorAll('li')).toHaveLength(1);
     choose('developmentStage', '');
-    expect(said()).toContain('1 decision will not count while the form gives no development stage. What it was about counts as open:');
+    expect(said()).toContain('1 decision will not count while the form gives no development status. What it was about counts as open:');
     expect(said()).toContain('Has the team checked for bias?');
   });
 

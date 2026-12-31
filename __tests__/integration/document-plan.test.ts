@@ -111,7 +111,7 @@ describe('what is open', () => {
     const lines = plan['MP-03'].split('\n');
     const at = (l: string) => { const i = lines.indexOf(l); if (i < 0) throw new Error(`no line "${l}" in\n${plan['MP-03']}`); return i; };
     expect(at('Problems found')).toBe(0);
-    expect(lines[1]).toBe('The team reported each of these after a check, and no clean check stands since. Controls for a problem that was found are not written yet.');
+    expect(lines[1]).toBe('The team reported each of these after a check, and no later check has cleared it. The platform does not suggest controls for problems that were found yet.');
     expect(at('Problems found')).toBeLessThan(at('Not settled yet'));
     expect(at('Not settled yet')).toBeLessThan(at('Not finished'));
     expect(lines[at('1. The check of Q-PP-04 found a problem (Q-PP-04). Good practice.') + 1]).toBe(`The team reported this problem on ${today()}.`);
@@ -193,11 +193,11 @@ describe('the numbers and the facts beneath them', () => {
     const lines = plan['MP-02'].split('\n');
     expect(lines[0]).toBe('1 open finding, 1 open question.');
     expect(lines[1]).toBe(`Besides these, ${view.unanswered.now.length} questions that should be answered by now have no answer.`);
-    expect(lines).toContain('2 answers are to confirm.');
+    expect(lines).toContain('2 answers still need a result or a record.');
     expect(lines.find((l) => l.startsWith('Of the '))).toMatch(/^Of the \d+ questions in this stage that ask what a check showed, 1 has a result recorded\.$/);
     expect(lines).toContain('Under an exception or a waiver: 1.');
     expect(plan['MP-02']).not.toMatch(/Accepted as a risk|not to examine/);
-    expect(lines).toContain('Since version 5.4.0 of the questions, findings are sorted by what is the matter. Do not compare their number with an older plan.');
+    expect(lines).toContain('From version 5.4.0 of the questions on, findings are grouped by kind, so their number cannot be compared with that of an older plan.');
     expect(lines.at(-1)).toMatch(/^Mitigations planned: 0/);
   });
   it('does not say that a system came into use after a seal that was taken in use', async () => {
@@ -211,14 +211,14 @@ describe('the numbers and the facts beneath them', () => {
     await stageIs(fx, p, 'testing');
     await answer(fx, p, Q.check, { status: 'done', result: 'concern' });
     const first = await seal('pre-processing');
-    expect((await sealed(first))['MP-01'].split('\n').slice(1)).toEqual(['Development stage: Testing, from the project form. Nobody recorded since when.', 'Data collection: not stated.']);
+    expect((await sealed(first))['MP-01'].split('\n').slice(1)).toEqual(['Development status: Testing, from the project form. The platform did not keep since when.', 'Data collected or received: not stated.']);
     await stageIs(fx, p, 'deployed');
     await stageIs(fx, p, 'development');
     await seal('pre-processing');
     const after = (await sealed(first))['MP-01'].split('\n').slice(3);
     expect(after).toEqual([
-      `This document shows the record as it was sealed on ${today()}. Since ${today()} the project form gives the stage "Development".`,
-      `The system came into use on ${today()}, after the seal. Decisions that held only until then have ended.`,
+      `This document shows the record as it was sealed on ${today()}. Since ${today()} the project form gives the development status "Development".`,
+      `On ${today()}, after the seal, the project form first said that the system is in use. Decisions that held only until people use the system have ended.`,
       `A newer seal of this stage exists, made on ${today()}.`,
     ]);
   });
@@ -255,7 +255,7 @@ describe('what was decided, and what is to confirm', () => {
   it('lists an older accepted finding with the accepted risks and nowhere else', async () => {
     await HISTORIES.find((x) => x.name === 'older, accepted with no day')!.run(fx, p);
     const { plan } = await draft('pre-processing');
-    expect(plan['MP-06']).toContain('with no last day. Nobody recorded who is affected if it goes wrong.');
+    expect(plan['MP-06']).toContain('with no last day. The platform did not ask then who is affected if it goes wrong.');
     expect(plan['MP-05']).toBe('None');
   });
   it('a closed question points to where its problem stands, accepted or open', async () => {
@@ -276,7 +276,7 @@ describe('what was decided, and what is to confirm', () => {
   });
   it('names in one line what nobody recorded, and leaves out the fields that would be empty', async () => {
     const { plan } = await draft('pre-processing');
-    expect(plan['MP-15']).toBe('No answer is to confirm.\nIn this stage nobody recorded an exception or a waiver, a check that the team decided not to make, or something that cannot be found out.');
+    expect(plan['MP-15']).toBe('No answer is waiting for a result or a record.\nIn this stage nobody recorded an exception or a waiver, a check that the team decided not to make, or something that cannot be found out.');
     expect(plan['MP-06']).toBe('None');
     expect(Object.keys(plan)).not.toEqual(expect.arrayContaining(['MP-12']));
   });

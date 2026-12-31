@@ -88,7 +88,7 @@ const FIELDS = Object.freeze({
   areaNeedsNewSave: 'This finding waits until a decision on one of its questions is saved again or withdrawn.',
   cancelledFinal: 'A cancelled mitigation cannot be changed.',
   nothingOpen: 'No question of this finding is open any more. Mark the mitigation done, or cancel it.',
-  allMoved: 'The questions of this finding are on newer findings now. Mark the mitigation done here, or cancel it, and add new ones there.',
+  allMoved: 'The questions that were still open are on newer findings now. Mark the mitigation done here, or cancel it, and add new ones there.',
   notStorable: 'This contains a character that cannot be stored. Remove it and try again.',
 } as const);
 
@@ -161,9 +161,9 @@ export const FINDINGS_COPY = Object.freeze({
     } satisfies Record<Exclude<ItemType, 'concern'>, string>)[type]}`,
     state: Object.freeze({
       accepted: 'Accepted as a risk', exception: 'Under an exception', not_examining: 'Decided not to examine', later: 'Not due yet',
-      settled: 'Answered since', ended: 'No longer applies, or listed by mistake', answer_withdrawn: 'Answer withdrawn',
+      settled: 'Closed by an answer', ended: 'No longer applies, or listed by mistake', answer_withdrawn: 'Answer withdrawn',
     } satisfies Record<Exclude<ItemFindingState, 'open'>, string>),
-    source: (n: number): string => `From ${n} ${n === 1 ? 'answer' : 'answers'}`,
+    source: (n: number): string => (n === 1 ? 'From the answer to 1 question' : `From the answers to ${n} questions`),
   }),
 
   /** M-26: "Only <roles> can <action>." The roles are read from the grants by lib/findings/messages.ts. */
@@ -210,9 +210,9 @@ export const FINDINGS_COPY = Object.freeze({
     /** 409 `finding_moved`: every question of a finding from before findings had types stands on a newer finding. */
     moved: 'Not saved. All questions of this finding have been answered again and are on newer findings now. Go on there.',
     /** 409 `accept_form_changed`: the form was opened before findings had types. */
-    acceptFormChanged: 'Not saved. Accepting a risk now also asks who is affected if it goes wrong, and for a last day. Reload this page and fill in the new form.',
+    acceptFormChanged: 'Not saved. Accepting a risk now also asks who is affected if it goes wrong, and for a last day. Copy your text, then reload this page and fill in the new form.',
     /** After 409 `item_over`, `answer_moved` or `decision_not_standing`: the page has loaded the new state, and the form keeps its text. */
-    changedMeanwhile: 'Not saved. Something about this finding changed while you were writing. The page now shows how things stand, and your text is still here. Read it, then save again or cancel.',
+    changedMeanwhile: 'Not saved. Something about this finding changed while you were writing. The page now shows how things stand, and your text is still here. Check the page, then save again or cancel.',
     /** 409 `finding_follows_items`: a finding of open items is closed and opened by its answers and decisions alone. */
     followsItems: 'Not saved. This finding is open while one of its questions is. Answer the question again, or record a decision on it.',
     areaAlreadyOpen: 'Not reopened. This risk area already has an open finding. Use that one instead.',
@@ -270,7 +270,7 @@ export const FINDINGS_COPY = Object.freeze({
     raised: 'Finding raised.',
     viewFinding: 'View the finding',
     /** After that link, where the form was changed while the finding was being saved. */
-    leftOver: 'What you typed while it was being saved is not in it. The form still holds the whole text.',
+    leftOver: 'The finding does not hold what you typed while it was being saved. The form still has the whole text.',
   }),
 
   /**
@@ -482,7 +482,7 @@ export const FINDINGS_COPY = Object.freeze({
     discardMine: 'Discard my version',
     saving: 'Saving...',
     slow: (kept: string): string => sentences('Still saving. No reply yet.', kept),
-    savedAs: (n: number, time: string): string => `Saved as version ${n} of this mitigation at ${time}.`,
+    savedAs: (n: number, time: string): string => `Mitigation saved as version ${n} at ${time}.`,
     newerFirst: 'A newer version was saved first. Reload this page.',
     replyNotShown: (kept: string): string => sentences('The reply could not be shown, so this may or may not be saved.', kept, 'Copy anything you typed, then reload the page to see.'),
     addHeading: 'Add a mitigation',

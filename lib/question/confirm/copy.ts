@@ -1,7 +1,7 @@
 /** The words for answers that the record does not back yet, and for unanswered questions that are due. Only server components, the PDF and tests import this module. */
 export const CONFIRM_COPY = Object.freeze({
   heading: 'To confirm',
-  lead: 'The record does not back these answers yet.',
+  lead: 'These answers have no result or no record behind them yet.',
   why: Object.freeze({
     result: 'No result is recorded.',
     record: 'No record is linked.',
@@ -22,6 +22,6 @@ export const DUE_COPY = Object.freeze({
   ahead: (n: number): string => (n === 1 ? 'One question here should be answered already:' : 'These questions should be answered already:'),
   /** After the number of questions with no decision (`all`), in a stage that the project has reached. */
   ofThem: (n: number, all: number): string => (n < all ? ` ${n} of them should be answered by now.` : all === 1 ? ' It should be answered by now.' : ' All of them should be answered by now.'),
-  noStage: 'Your project form gives no development stage, so no question is kept back as not due yet.',
-  chooseStage: 'Choose the stage in the project form',
+  noStage: 'Your project form gives no development status, so no question can wait as not due yet.',
+  chooseStage: 'Choose the development status in the project form',
 });

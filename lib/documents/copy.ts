@@ -57,7 +57,7 @@ export const draftReviewLine = (stageName: string, openReviewName: string | null
 export const draftLine = (takenAt: UtcInstant): string =>
   `Draft · from answers as of ${formatDay(takenAt, PLATFORM_ZONE)}, ${formatTime(takenAt, PLATFORM_ZONE)}`;
 /** A part of an answer that the questions its stage was sealed on did not ask for yet, where a field prints that part by itself. */
-export const PART_ASKED_LATER = 'This was answered before the platform asked for it.';
+export const PART_ASKED_LATER = 'The platform did not ask for this yet when the question was answered.';
 /** A question with no decision inside a field that has another value. */
 export const noDecisionLine = (questionId: string): string => `No decision is recorded for question ${questionId}.`;
 export const PROJECT_MARK = 'From the project details on the day of issue. Not part of the sealed record.'; // FR-DOC-02
@@ -361,12 +361,12 @@ export const DOCUMENTS_COPY = Object.freeze({
   list: Object.freeze({
     empty: 'No documents issued from this review yet.',
     /** The facts of one issued document, a description list in place of a line joined with " · ". */
-    facts: Object.freeze({ seal: 'From seal', issuedOn: 'Issued on', issuedBy: 'Issued by', fingerprint: 'Fingerprint', approved: 'Questions approved on' }),
+    facts: Object.freeze({ seal: 'From seal', issuedOn: 'Issued on', issuedBy: 'Issued by', fingerprint: 'Fingerprint', approved: 'Platform questions approved on' }),
     /** The stages stand beside the days where a document was made from questions approved on different days. */
     approvedOf: (day: string, stage: string): string => `${day} (${stage})`,
     answersChanged: 'Some answers in this document are out of date.',
     statesChanged: 'Open questions or decisions have changed since this document was made.',
-    answersUnknown: 'This document cannot be compared with the answers of today: a seal it was made from failed its check against the record.',
+    answersUnknown: 'This document cannot be compared with today\'s answers: a seal it was made from failed its check against the record.',
     olderSeal: 'Made from an older seal. A newer seal exists.',
     withdrawn: (day: string, reason: string): string => `Withdrawn on ${day}: ${reason}`,
     erased: (day: string): string => `File erased on ${day}`,
@@ -409,6 +409,7 @@ export const DOCUMENTS_COPY = Object.freeze({
     tooLong: (max: number): string => `Use at most ${max} characters.`,
     chooseEthics: 'Choose Approval granted, Submitted or Not required.',
     notOfState: 'This does not belong to the state you chose.',
+    noSuchDay: 'There is no such day in the calendar. Check the date.',
     chooseDocument: 'Choose a data card, a model card or a mitigation plan.',
     /** A body that is not a JSON object. The same words as HTTP_COPY.unreadable (lib/http/copy.ts). */
     unreadable: 'The request could not be read. Reload the page and try again.',

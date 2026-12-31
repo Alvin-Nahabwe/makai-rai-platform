@@ -88,8 +88,8 @@ describe('the mitigation form (FR-FND-03, FR-FND-04, UX-16, UX-26, UX-30)', () =
     expect(mitigationFormErrors(V, null)).toEqual([]);
   });
 
-  it('FR-FND-03: a saved mitigation version reads "Saved as version N of this mitigation at <time>."', () => {
-    expect(mitigationSavedText({ ...MV, versionNumber: 3 }, '10:42 EAT')).toBe(FINDINGS_COPY.mitigationForm.savedAs(3, '10:42 EAT'));
+  it('FR-FND-03: a saved mitigation version names itself, since its line can stand away from its card', () => {
+    expect(mitigationSavedText({ ...MV, versionNumber: 3 }, '10:42 EAT')).toBe('Mitigation saved as version 3 at 10:42 EAT.');
   });
 
   it('FR-FND-04 UX-16: Done with neither evidence nor the no-artefact box is a field error and nothing is sent', () => {

@@ -120,7 +120,7 @@ function holds(d: ItemDecisionView, p: Paper, state?: OpenQuestion['state']): st
       if (last === null || d.bearer === null) throw new Error(`documents: acceptance ${d.id} has no last day or does not say who is affected`);
       return sentences(C.accepted(last), d.bearer === 'project' && C.endsInUseSooner, passed);
     case 'exception': return sentences(d.covers === 'all' || d.covers === null ? C.exception(last, d.waiver === true) : C.exceptionPart(last, d.waiver === true, d.covers, state !== 'later'), passed);
-    case 'not_examining': return sentences(C.notExamining(last), C.endsInUse, passed);
+    case 'not_examining': return sentences(C.notExamining(last), C.endsInUse(last), passed);
     case 'cannot_establish': return C.limit(day(d.receivedAt));
     default: throw new Error(`documents: decision ${d.id} of the kind ${d.kind} does not stand for a time`);
   }

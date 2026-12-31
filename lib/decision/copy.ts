@@ -99,7 +99,7 @@ export const REASON_OPTIONAL = '(optional)';
 export const QUESTION_DOES_NOT_APPLY = 'Not saved. Your team answered No to the personal data question, so this question does not apply.';
 
 /** The refusal of "Does not apply" from someone who may answer but not switch this question off (403 `does_not_apply_by_owner`); the client shows it as sent. */
-export const DOES_NOT_APPLY_BY_OWNER = 'Not saved. Only an owner or admin can say that this question does not apply. Ask one of them, or choose another answer.';
+export const DOES_NOT_APPLY_BY_OWNER = 'Not saved. Only an Owner or Admin can say that this question does not apply. Ask one of them, or choose another answer.';
 
 /** In the order of `OUTSIDE_ROLES` (types/record.ts), FR-DEC-01's fixed list. */
 export const OUTSIDE_ROLE_LABELS: Readonly<Record<OutsideRole, string>> = Object.freeze({
@@ -179,10 +179,10 @@ export const PART_MESSAGES = Object.freeze({
   notStorable: (label: string) => `Your text under "${label}" contains a character that cannot be stored. Remove it and try again.`,
   /** `typed`: every number that was refused, as it was typed. */
   groupCases: (label: string, typed: readonly string[]) => {
-    const shown = typed.slice(0, 3).map((t) => `“${Array.from(t).length > 40 ? `${Array.from(t).slice(0, 40).join('')}…` : t}”`);
-    return `Under "${label}", type each number of cases in digits, such as 120, with at most nine digits, or type “fewer than 10”. You typed ${shown.join(', ')}${typed.length > 3 ? ` and ${count(typed.length - 3)} more` : ''}.`;
+    const shown = typed.slice(0, 3).map((t) => `"${Array.from(t).length > 40 ? `${Array.from(t).slice(0, 40).join('')}…` : t}"`);
+    return `Under "${label}", type each number of cases in digits, such as 120, with at most nine digits, or type "fewer than 10". You typed ${shown.join(', ')}${typed.length > 3 ? ` and ${count(typed.length - 3)} more` : ''}.`;
   },
-  onlyAfterTooLittle: (label: string) => `"${label}" goes only with the answer that there was too little information.`,
+  onlyAfterTooLittle: (label: string) => `"${label}" goes only with the answer that there was too little information. Clear it, or choose that answer.`,
 });
 
 /** How many problems a refused save has. All the summary says where a reload would lose any of what was typed, or nothing was typed. */

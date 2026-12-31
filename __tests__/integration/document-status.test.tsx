@@ -214,7 +214,7 @@ describe('the list of issued documents', () => {
   const list = async (): Promise<string> => renderToStaticMarkup(<IssuedDocumentsList orgSlug="o" documents={await listDocuments(ctxFor(fx, 'owner'), { projectId: project })} statuses={await statuses()} latestSealNumber={1} canWithdraw={false} />);
   it('names the day the questions were approved, by stage where the seals differ, and never a version number', async () => {
     await issue('in-processing', 'model_card');
-    expect(await list()).toContain('Questions approved on</dt><dd>1 Oct 2026</dd>'.replace('1 Oct 2026', await dayOf('fv_fixture_0_0_5')));
+    expect(await list()).toContain('questions approved on</dt><dd>1 Oct 2026</dd>'.replace('1 Oct 2026', await dayOf('fv_fixture_0_0_5')));
     content = (await switchContent('0.0.6-fixture')).contentVersionId;
     await testDb.$executeRaw`UPDATE framework_versions SET "publishedAt" = '2027-01-14T09:00:00Z' WHERE id = ${content}`;
     await sealStage('in-processing');
@@ -233,7 +233,7 @@ describe('the list of issued documents', () => {
     const now = await statuses();
     for (const line of [L.olderSeal, L.answersChanged]) expect(html(docs, now)).toContain(line);
     expect(html([{ ...docs[0], withdrawn: { on: '2026-12-30', reason: 'Wrong model.' } }], now)).not.toContain(L.answersChanged);
-    expect(html(docs, new Map([[id, { ...now.get(id)!, answersChanged: null }]]))).toContain(L.answersUnknown);
+    expect(html(docs, new Map([[id, { ...now.get(id)!, answersChanged: null }]]))).toContain(L.answersUnknown.replace('\'', '&#x27;'));
   });
 });
 

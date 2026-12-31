@@ -38,6 +38,15 @@ describe.each([['reopened', 'opened again'], ['withdrawn', 'withdrawn']] as cons
     expect(await field('model_card', 'MC-24')).toContain(`After this mitigation, the finding was ${words} on ${today()}.`);
   });
 });
+it('a plan says of finished work that its finding was opened again after it, and nothing of the work that closed it since', async () => {
+  const { id } = await addFinding(fx, p, { stage: STAGE, source: 'team', riskArea: 'IP-01' });
+  const work = { status: 'done', owner: 'owner', dueDate: '2027-01-15' } as const;
+  await addMitigationVersion(fx, id, work);
+  await addFindingEvent(fx, id, { kind: 'reopened' });
+  await addMitigationVersion(fx, id, work);
+  const blocks = (await field('mitigation_plan', 'MP-05')).split('\n\n').filter((b) => b.includes('\nFinding: '));
+  expect(blocks.map((b) => b.includes(`After this mitigation, the finding was opened again on ${today()}.`))).toEqual([true, false]);
+});
 it('an acceptance given after the finding was opened again says nothing of it', async () => {
   const { id } = await addFinding(fx, p, { stage: STAGE, source: 'team', riskArea: 'IP-01' });
   await addAcceptedRisk(fx, id, {});

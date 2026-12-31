@@ -119,7 +119,7 @@ describe('what is open', () => {
     for (const text of [plain(html), paper]) {
       const at = heads.map((h) => text.indexOf(h));
       expect(at.every((x, i) => x > (i === 0 ? -1 : at[i - 1]))).toBe(true);
-      expect(text).toContain('The team reported each of these after a check, and no clean check stands since.');
+      expect(text).toContain('The team reported each of these after a check, and no later check has cleared it.');
     }
     expect([...html.matchAll(/<h([3-6])/g)].map((m) => Number(m[1])).every((n, i, all) => i === 0 || n <= all[i - 1] + 1)).toBe(true);
   });
@@ -340,7 +340,7 @@ describe('each question in one place, once', () => {
     await stageIs(fx, p, 'concept');
     await answer(fx, p, 'Q-PP-04', { status: 'not_yet' });
     await stageIs(fx, p, 'testing');
-    expect(itemOf((await report()).summary, 'Q-PP-04')[0].facts?.join(' ')).not.toContain('Counts as open since');
+    expect(itemOf((await report()).summary, 'Q-PP-04')[0].facts?.join(' ')).not.toContain('Its moment came on');
     await answer(fx, p, 'Q-PP-04', { status: 'done', result: 'concern' });
     const { value: [d] } = await decide(fx, p, 'Q-PP-04', 'accepted');
     await testDb.$transaction(async (tx) => { await tx.$queryRaw`SELECT erase_text_field(${fx.org.id}, 'item_decisions', ${d.id}, 'texts', 'ER-1', 'INSTR-1')::text`; });

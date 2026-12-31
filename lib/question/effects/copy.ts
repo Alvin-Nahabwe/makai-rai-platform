@@ -34,7 +34,7 @@ export const EFFECTS_COPY = Object.freeze({
   settled: 'This takes the question off your list of findings.',
   none: 'This adds nothing to your list of findings.',
   /** A risk accepted before findings had types, under an answer that is no worse. */
-  stands: (day: string | null): string => `Your team accepted this risk before${day === null ? '' : `, until ${day}`}, and that still holds. The question does not go back on your list of findings.`,
+  stands: (day: string | null): string => `Your team has already accepted this risk${day === null ? '' : ` until ${day}`}, and that still holds. The question does not go back on your list of findings.`,
   /** After a sentence about a decision that stays: the question opens as well, because it became one of another kind. */
   also: (section: string): string => `The question also goes on your list of findings, under "${section}".`,
   alsoLater: (moment: string): string => `The question also goes on your list of findings, and waits until ${moment}.`,

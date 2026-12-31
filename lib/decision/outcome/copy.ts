@@ -28,8 +28,8 @@ export const DECISION_OUTCOME_COPY = Object.freeze({
   alreadySaved: (time: string, versionNumber: number): string => `This was already saved at ${time} (version ${versionNumber}).`,
   /** After M-03 and M-04: a decision made earlier still stands under the saved answer, until `day` where it has a last one. */
   stands: Object.freeze({
-    accepted: (day: string | null): string => `This was accepted as a risk before${day === null ? '' : `, until ${day}`}. That still stands.`,
-    not_examining: (day: string | null): string => `Your team decided before not to examine this${day === null ? '' : `, until ${day}`}. That still stands.`,
+    accepted: (day: string | null): string => `This is already accepted as a risk${day === null ? '' : ` until ${day}`}. That still holds.`,
+    not_examining: (day: string | null): string => `Your team already decided not to examine this${day === null ? '' : ` until ${day}`}. That still holds.`,
   }),
   gate: Object.freeze({
     terms: 'Not saved. You have terms or privacy texts to read and accept first. Copy what you typed before you go: this browser cannot keep it.',

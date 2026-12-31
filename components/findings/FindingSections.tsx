@@ -202,7 +202,7 @@ export function FindingSections({ d, moreHref }: { d: FindingsPageData; moreHref
           </section>
         );
       })}
-      {all.length === 0 ? null : <p className="finding-counting">{C.list.counting}</p>}
+      {all.every((f) => f.kind === 'item' || f.kind === 'team') ? null : <p className="finding-counting">{C.list.counting}</p>}
     </>
   );
 }

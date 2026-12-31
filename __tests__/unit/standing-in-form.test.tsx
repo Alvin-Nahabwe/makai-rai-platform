@@ -73,7 +73,7 @@ describe('saving while a decision stands', () => {
     open(false);
     await user.type(screen.getByRole('textbox', { name: /Reason|What/ }), ' More.');
     await save(user);
-    await waitFor(() => expect(document.body.textContent).toContain('This was accepted as a risk before, until 30 Jun 2027. That still stands.'));
+    await waitFor(() => expect(document.body.textContent).toContain('This is already accepted as a risk until 30 Jun 2027. That still holds.'));
     expect(mocks.push).not.toHaveBeenCalled();
     expect(mocks.refresh).toHaveBeenCalled();
   });

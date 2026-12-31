@@ -1,7 +1,7 @@
 /** The text of the reminder-emails setting on the account page (S-21; 7.4.2 row S-21; W-12). */
 export const REMINDER_SETTING_COPY = {
   label: 'Email me when a mitigation assigned to me is due or overdue',
-  note: 'This only turns the emails on or off. Your mitigations still show on Home. For an Owner or Admin it covers one more email: the one sent 30 days before the last day of a decision that your team made.',
+  note: 'This only turns the emails on or off. Your mitigations still show on Home. For an Owner or Admin it also covers the emails sent 30 days before a decision that has a last day ends.',
   saving: 'Saving...',
   turnedOff: 'Reminder emails turned off.',
   turnedOn: 'Reminder emails turned on.',

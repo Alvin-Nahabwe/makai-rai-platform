@@ -66,7 +66,7 @@ it('FR-FND-04: a confirmation waits for a writer who holds the finding', async (
     const c = { requestId: randomUUID(), versionNumber: v.versionNumber, evidenceId: null };
     sent = confirmAction(...as('reviewer'), { ...c, projectId: p, findingId, mitigationId: v.mitigationId }, requestDigest(c)).then(() => { confirmed = true; });
     // Until somebody waits for the lock, and not for a length of time: on a slow machine a confirmation that waits for nobody would pass as one that does.
-    const waiting = () => testDb.$queryRaw<Array<{ n: number }>>`SELECT count(*)::int AS n FROM pg_locks WHERE locktype = 'advisory' AND NOT granted`;
+    const waiting = () => testDb.$queryRaw<Array<{ n: number }>>`SELECT count(*)::int AS n FROM pg_locks WHERE locktype = 'advisory' AND NOT granted AND database = (SELECT oid FROM pg_database WHERE datname = current_database())`;
     while ((await waiting())[0].n === 0 && !confirmed) await new Promise((next) => { setTimeout(next, 20); });
     expect(confirmed).toBe(false);
   });

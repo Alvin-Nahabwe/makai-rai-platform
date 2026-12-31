@@ -302,8 +302,9 @@ function cardOf(s: SnapshotStage, v: StageView, since: SinceSeal | null, t: Stag
     })),
   ];
   const lead = leadOf(v, t);
+  const mustHaves = v.unanswered.now.filter((q) => q.tier === 'must-have');
   return apart([
     said(...factLines(v.project), ...sinceLines(s, v, since)), ...(lead.length === 0 ? [] : [said(...lead)]), ...open, ...decisions,
-    said(CARD_COPY.dueNoAnswer(v.unanswered.now.length), P.notDue(inState(v, 'later').length + v.unanswered.later.length), ...otherStageLines(t.otherStages)),
+    said(CARD_COPY.dueNoAnswer(v.unanswered.now.length), ...(mustHaves.length === 0 ? [] : [CARD_COPY.mustHavesAmong, ...mustHaves.map(questionLine)]), ...(v.unanswered.noMoment.length === 0 ? [] : [CARD_COPY.noMoment(v.unanswered.noMoment.length)]), P.notDue(inState(v, 'later').length + v.unanswered.later.length), ...otherStageLines(t.otherStages)),
   ]);
 }

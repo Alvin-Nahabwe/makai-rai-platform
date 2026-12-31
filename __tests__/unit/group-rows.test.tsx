@@ -54,10 +54,10 @@ describe('the groups that a check compared (FR-DEC-01)', () => {
     const refused = (groups: string) => parseParts({ codes: {}, texts: { groups } }, q, 'done');
     expect(refused('Women\t120\t0.8\nMen\tabout 40\t0.7\n\tmany\t')).toEqual({ errors: [
       { field: 'parts.groups', message: PART_MESSAGES.groupCases('Which groups did you compare?', ['about 40', 'many']) }] });
-    expect(PART_MESSAGES.groupCases('Groups', ['about 40', 'many'])).toBe('Under "Groups", type each number of cases in digits, such as 120, with at most nine digits, or type “fewer than 10”. You typed “about 40”, “many”.');
-    expect(PART_MESSAGES.groupCases('Groups', ['a', 'b', 'c', 'd', 'e'])).toMatch(/You typed “a”, “b”, “c” and 2 more\.$/);
-    expect(PART_MESSAGES.groupCases('Groups', ['x'.repeat(50)])).toContain(`“${'x'.repeat(40)}…”`);
-    expect(JSON.stringify(refused('All\t1 000 000 000\t'))).toContain('You typed “1 000 000 000”.');
+    expect(PART_MESSAGES.groupCases('Groups', ['about 40', 'many'])).toBe('Under "Groups", type each number of cases in digits, such as 120, with at most nine digits, or type "fewer than 10". You typed "about 40", "many".');
+    expect(PART_MESSAGES.groupCases('Groups', ['a', 'b', 'c', 'd', 'e'])).toMatch(/You typed "a", "b", "c" and 2 more\.$/);
+    expect(PART_MESSAGES.groupCases('Groups', ['x'.repeat(50)])).toContain(`"${'x'.repeat(40)}…"`);
+    expect(JSON.stringify(refused('All\t1 000 000 000\t'))).toContain('You typed \\"1 000 000 000\\".');
     expect(refused('Children\t<5\t')).toEqual({ parts: { codes: {}, texts: { groups: 'Children\tfewer than 5\t' } } });
   });
 

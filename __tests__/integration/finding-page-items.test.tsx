@@ -44,7 +44,7 @@ describe('a question on the page of its finding', () => {
     await answer(fx, p, 'Q-IP-21', { status: 'not_yet' });
     await stageIs(fx, p, 'testing');
     const t = text(await load({ q: 'Q-IP-21' }));
-    expect(t).toMatch(/What is in this finding .+ Open · Your team answered "[^"]+" on \d+ \w+ \d{4}\. It counts as open since \d+ \w+ \d{4}, when your project form gave the stage "Testing"\. This closes when the answer is "Yes" or "Not applicable"\./);
+    expect(t).toMatch(/What is in this finding .+ Open · Your team answered "[^"]+" on \d+ \w+ \d{4}\. Its moment came on \d+ \w+ \d{4}, when your project form gave the development status "Testing"\. This closes when the answer is "Yes" or "Not applicable"\./);
     expect(t).toContain('Answer again');
   });
   it('offers the controls of its area for a check not made, on the page and in the form, and none for a problem that was found', async () => {
@@ -73,7 +73,7 @@ describe('a question on the page of its finding', () => {
     expect(await said()).toContain(words);
     expect(await said()).not.toContain('Your team answered');
     await answer(fx, p, 'Q-PP-09', { status: 'not_yet' });
-    expect(await said()).toMatch(new RegExp(`${words} · Your team answered "[^"]+" on \\d+ \\w+ \\d{4}, so the question counts again\\.`));
+    expect(await said()).toMatch(new RegExp(`${words} · Your team answered "[^"]+" on \\d+ \\w+ \\d{4}, so the earlier decision does not count any more\\.`));
     await answer(fx, p, 'Q-PP-09', { status: 'withdrawn' });
     expect(await said()).toMatch(new RegExp(`${words} · The answer was withdrawn on `));
   });
@@ -83,7 +83,7 @@ describe('a question on the page of its finding', () => {
     const d = await load({ id: (await testDb.findingLine.findFirstOrThrow({ where: { projectId: p, type: 'concern' } })).areaFindingId });
     const t = text(d);
     expect(markup(d).split('finding-questions')[1].split('</ul>')[0]).not.toContain('<h3>');
-    expect(t).toMatch(/Found on \d+ \w+ \d{4}\. Your team answered "[^"]+" on .+? Not checked again since\. This closes when a new check finds nothing/);
+    expect(t).toMatch(/Found on \d+ \w+ \d{4}\. Your team answered "[^"]+" on .+? Not checked again since\. This closes when the answer is "Yes" and the result is that nothing concerns your team/);
   });
   it('a problem: a check with too little information is a check, whatever was answered after it', async () => {
     await answer(fx, p, 'Q-PP-04', { status: 'done', result: 'concern' });
@@ -96,7 +96,7 @@ describe('a question on the page of its finding', () => {
   it('without a stage: says that every question counts as open, and where to give the stage', async () => {
     await stageIs(fx, p, null);
     await answer(fx, p, 'Q-PO-03', { status: 'not_yet' });
-    expect(text(await load({ q: 'Q-PO-03' }))).toContain('Your project form gives no development stage, so no question is kept back as not due yet.');
+    expect(text(await load({ q: 'Q-PO-03' }))).toContain('Your project form gives no development status, so every question here counts as due now.');
   });
   it('has a place under the heading of the mitigations for the line of a save whose button left the page', async () => {
     await answer(fx, p, 'Q-PO-03', { status: 'not_yet' });
@@ -105,10 +105,10 @@ describe('a question on the page of its finding', () => {
   it('not examined: asks for a result only where the question asks for one', async () => {
     await answer(fx, p, 'Q-PP-09', { status: 'not_yet' });
     await answer(fx, p, 'Q-PP-01', { status: 'not_yet' });
-    expect(text(await load({ q: 'Q-PP-09' }))).toContain('"Yes" without a result leaves it open.');
+    expect(text(await load({ q: 'Q-PP-09' }))).toContain('With no result, or with too little information to say, it stays open.');
     const t = text(await load({ q: 'Q-PP-01' }));
     expect(t).toContain('This closes when the check is finished and the answer is "Yes", or when the answer is "Not applicable".');
-    expect(t).not.toContain('without a result');
+    expect(t).not.toContain('With no result');
   });
   it('that is not due says when it will count', async () => {
     await answer(fx, p, 'Q-PO-03', { status: 'not_yet' });
@@ -117,7 +117,7 @@ describe('a question on the page of its finding', () => {
   it('whose answer was withdrawn stays, and says so', async () => {
     await answer(fx, p, 'Q-PP-21', { status: 'not_yet' });
     await answer(fx, p, 'Q-PP-21', { status: 'withdrawn' });
-    expect(text(await load({ q: 'Q-PP-21' }))).toContain('The answer was withdrawn. The question stays here until it is answered again.');
+    expect(text(await load({ q: 'Q-PP-21' }))).toContain('The answer was withdrawn. The question stays here until a new answer settles it.');
   });
 });
 
@@ -137,7 +137,7 @@ describe('a decision on the page', () => {
     await decide(fx, p, 'Q-PP-04', 'accepted');
     const standing = (await testDb.itemDecision.findFirstOrThrow({ where: { projectId: p } })).id;
     await answer(fx, p, 'Q-PP-04', { status: 'done', result: 'concern' }, { by: 'assessor', extra: { standing: { decisionId: standing, reply: 'not_sure' } } });
-    expect(text(await load({ q: 'Q-PP-04' }))).toMatch(new RegExp(`It was accepted as a risk on .+?\\. That ended on .+?, when ${fx.members.assessor.name} answered that the problem is, or may be, worse than what was accepted\\.`));
+    expect(text(await load({ q: 'Q-PP-04' }))).toMatch(new RegExp(`It was recorded as an accepted risk on .+?\\. That ended on .+?, when ${fx.members.assessor.name} answered that the problem is, or may be, worse than what was accepted\\.`));
   });
   it('that ended with the answer it came with says that the answer was withdrawn', async () => {
     await answer(fx, p, 'Q-PP-13', { status: 'not_yet', waived: true });
@@ -162,7 +162,7 @@ describe('a decision on the page', () => {
     const d = await load({ q: 'Q-IP-21' });
     const i = d.items!.list[0];
     const erased = { ...i.decision!, texts: Object.fromEntries(Object.keys(i.decision!.texts!).map((k) => [k, null])), textsErased: { erasedOn: '2027-01-05T08:00:00.000Z' } } as unknown as typeof i.decision;
-    expect(text({ ...d, items: { ...d.items!, list: [{ ...i, decision: erased }] } })).toContain('Accepted for them by Text erased, on 1 Dec 2026');
+    expect(text({ ...d, items: { ...d.items!, list: [{ ...i, decision: erased }] } })).toContain('Accepted for them by (text erased), on 1 Dec 2026');
   });
   it('that somebody ended by hand gives the reason', async () => {
     await answer(fx, p, 'Q-IP-21', { status: 'not_yet' });
@@ -175,14 +175,14 @@ describe('a decision on the page', () => {
     await decide(fx, p, 'Q-PP-09', 'not_examining');
     await stageIs(fx, p, null);
     const d = await load({ q: 'Q-PP-09' });
-    expect(text(d)).toContain('It does not count at the moment, because your project form gives no development stage.');
+    expect(text(d)).toContain('It does not count at the moment, because your project form gives no development status.');
     expect(text(d)).toContain('End this decision:');
-    expect(markup(d).replace(/<details[\s\S]*?<\/details>/g, '')).toContain('What your team does until then');
+    expect(markup(d).replace(/<details[\s\S]*?<\/details>/g, '')).toContain('What your team does while this is not examined');
   });
   it('an exception for a part stands beside the open question, and says that no letter is linked', async () => {
     await answer(fx, p, 'Q-PP-21', { status: 'partly' }, { extra: { exception: { ...BOXES, covers: 'part' } } });
     const t = text(await load({ q: 'Q-PP-21' }));
-    expect(t).toContain('Still open. An exception covers a part of it');
+    expect(t).toContain('Still open. The exception does not, or may not, cover everything');
     expect(t).toContain('Covers everything still missing No, only a part');
     expect(t).toContain('No letter is linked. Only your team\'s word stands for this.');
   });
@@ -229,7 +229,7 @@ describe('what may be recorded instead', () => {
     expect(offers(d)).toEqual([]);
     expect(d.takesWork).toBe(false);
     const t = text(d);
-    expect(t).toContain('Answered since · Your team answered');
+    expect(t).toContain('Closed by an answer · Your team answered');
     expect(t).not.toContain('Record a decision instead');
     expect(t).not.toContain('Add a mitigation');
   });
@@ -238,7 +238,7 @@ describe('what may be recorded instead', () => {
     await testDb.project.update({ where: { id: p }, data: { archivedAt: new Date() } });
     const d = await load({ q: 'Q-IP-21' });
     expect(offers(d)).toEqual([]);
-    expect(text(d)).toContain('While the project is archived no decision can be recorded, and no last day is reached.');
+    expect(text(d)).toContain('While the project is archived, no decision can be recorded and none ends.');
   });
 });
 
@@ -297,13 +297,13 @@ describe('a finding from before findings had types', () => {
   it('says before the work what closing it does to a question that is still short', async () => {
     const id = await old('Q-PP-15', 'not_yet');
     const t = text(await load({ id }));
-    expect(t).toContain('A question that is still answered "Not yet" or "Partly" is then listed again in a new finding.');
+    expect(t).toContain('A question that is still answered "Not yet" or "Partly" can then be listed again in a new finding.');
     expect(t).toContain('Accept as a risk');
   });
   it('cannot be accepted while it holds a rule-bound question, and says why', async () => {
     const id = await old('Q-PP-21', 'not_yet');
     const t = text(await load({ id }));
-    expect(t).toContain('Such a question cannot be accepted as a risk.');
+    expect(t).toContain('cannot be accepted as a risk while it is not settled');
     expect(t).not.toContain('Accept as a risk');
   });
   it('that is accepted until a day shows the decision, takes work, and can be opened again', async () => {
@@ -317,7 +317,7 @@ describe('a finding from before findings had types', () => {
     expect(t).toContain('accepted it as a risk until 30 Jun 2099: this finding');
   });
   it('says that it is from before, beside a newer finding of the same area', async () => {
-    expect(text(await load({ id: await old('Q-PP-15', 'not_yet') }))).toContain('From before findings were sorted by what is the matter');
+    expect(text(await load({ id: await old('Q-PP-15', 'not_yet') }))).toContain('An older finding, from before findings were grouped by kind');
   });
   it('whose acceptance came to its end says so, and shows the decision', async () => {
     const id = await old('Q-PP-15', 'not_yet');
@@ -325,7 +325,7 @@ describe('a finding from before findings had types', () => {
     vi.useFakeTimers({ toFake: ['Date'], now: new Date('2099-07-02T09:00:00Z') });
     try {
       const t = text(await load({ id }));
-      expect(t).toMatch(/It was accepted as a risk on .+?\. That ended after 30 Jun 2099, its last day\./);
+      expect(t).toMatch(/It was recorded as an accepted risk on .+?\. That ended after 30 Jun 2099, its last day\./);
       expect(t).toContain('Accepted for them by');
       expect(t).not.toContain('does not count at the moment');
     } finally { vi.useRealTimers(); }
@@ -360,12 +360,12 @@ describe('a finding from before findings had types', () => {
     const free = await accepted('Q-PP-15', null);
     expect(text(await load({ id: free }))).toContain('It still counts as closed. Accept it again with a last day, or reopen it.');
     expect(text(await load({ id: free }, 'assessor'))).toContain('It still counts as closed. You can reopen it. An Owner or Admin can also accept it again with a last day.');
-    expect(text(await load({ id: free }, 'viewer'))).toContain('It still counts as closed. An Owner or Admin can accept it again with a last day, or reopen it.');
+    expect(text(await load({ id: free }, 'viewer'))).toContain('It still counts as closed. An Owner or Admin can accept it again with a last day. An Owner, Admin or Assessor can reopen it.');
     p = (await addProject(fx)).id;
     const bound = text(await load({ id: await accepted('Q-PP-21', null) }));
     expect(bound).toContain('It still counts as closed. You can reopen it.');
     expect(bound).not.toContain('Accept it again');
-    expect(bound).toContain('Such a question cannot be accepted as a risk.');
+    expect(bound).toContain('cannot be accepted as a risk while it is not settled');
     p = (await addProject(fx)).id;
     const due = await accepted('Q-PP-15', '2026-12-01');
     expect(text(await load({ id: due }))).toContain('to be checked again on 1 Dec 2026');
@@ -376,7 +376,7 @@ describe('a finding from before findings had types', () => {
   it('in an archived project says why nothing is offered', async () => {
     const id = await old('Q-PP-15', 'not_yet');
     await testDb.project.update({ where: { id: p }, data: { archivedAt: new Date() } });
-    expect(text(await load({ id })).split('Other ways to change this finding')[1]).toMatch(/^ While the project is archived no decision can be recorded/);
+    expect(text(await load({ id })).split('Other ways to change this finding')[1]).toMatch(/^ While the project is archived, no decision can be recorded/);
   });
   it('whose questions have moved names the newer finding and offers nothing', async () => {
     const id = await old('Q-PP-15', 'not_yet');

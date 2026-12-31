@@ -160,7 +160,7 @@ export function FindingsPageView({ data }: { data: FindingsPageData }): ReactEle
           {/* The lead line, under content that uses area findings. */}
           {d.sections !== null ? (
             <>
-              <p className="finding-lead">{FINDING_ITEMS_COPY.list.lead}</p>
+              {d.openCount.findings === 0 ? null : <p className="finding-lead">{FINDING_ITEMS_COPY.list.lead}</p>}
               {d.empty ? null : <p className="finding-lead">{d.openCount.findings === 0 ? FINDING_ITEMS_COPY.list.nothingOpen : FINDING_ITEMS_COPY.list.count(d.openCount.findings, d.openCount.questions)}</p>}
             </>
           ) : d.usesAreas ? <p className="finding-lead">{FINDINGS_COPY.areas.lead}</p> : null}

@@ -97,7 +97,7 @@ it.each([['not_done_any_more'], ['recorded_by_mistake']] as const)('the closed q
   const closed = async () => (await printed()).plan['MP-05'].split('\n');
   expect((await closed()).some((l) => l.startsWith(since))).toBe(false);
   await answer(fx, p, Q, { status: 'not_yet' });
-  expect((await closed()).some((l) => l.startsWith(since) && l.endsWith(', so the question counts again.'))).toBe(true);
+  expect((await closed()).some((l) => l.startsWith(since) && l.endsWith(', so the earlier decision does not count any more.'))).toBe(true);
 });
 
 it.each([['not_done_any_more', false], ['not_done_any_more', true], ['recorded_by_mistake', false], ['recorded_by_mistake', true]] as const)('the closed question of the plan names a withdrawal of the answer since (%s, answered in between: %s)', async (code, between) => {

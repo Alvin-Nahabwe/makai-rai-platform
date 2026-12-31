@@ -52,7 +52,7 @@ export function consequence(kind: DecisionFormKind, d: DecisionDraft, notDue = f
   switch (kind) {
     case 'end': return C.will.end;
     case 'no_longer_applies': return C.will.no_longer_applies;
-    case 'not_examining': return last === null ? C.will.not_examining : C.will.not_examiningUntil(dayAfter(last));
+    case 'not_examining': return last === null ? C.will.not_examining : C.will.not_examiningUntil(formatDay(last), dayAfter(last));
     case 'accepted': return last === null ? null : C.will[d.bearer === 'project' ? (notDue ? 'acceptedProjectLater' : 'acceptedProject') : notDue ? 'acceptedLater' : 'accepted'](formatDay(last), dayAfter(last));
     case 'exception': return exceptionWill(d, eatDate(new Date()), notDue);
   }

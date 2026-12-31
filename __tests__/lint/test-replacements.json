@@ -4830,5 +4830,13 @@
     "replacedBy": "__tests__/unit/document-resolve.test.ts::FR-DOC-03 (CG-10): the ethics review reads its sub-fields and prints each state",
     "property": "The ethics review prints its state and sub-fields. Its date reads like every other date of the documents, and a text that is no date prints as it was typed.",
     "proof": "The expected date changed from 2026-03-02 to 2 Mar 2026, and a case with a text that is no date was added. The test failed before lib/documents/resolve.ts formatted the date."
+  },
+  {
+    "task": "step 2, findings by type",
+    "kind": "wording",
+    "deleted": "__tests__/unit/finding-form-rules.test.ts::FR-FND-03: a saved mitigation version reads \"Saved as version N of this mitigation at <time>.\"",
+    "replacedBy": "__tests__/unit/finding-form-rules.test.ts::FR-FND-03: a saved mitigation version names itself, since its line can stand away from its card",
+    "property": "The line after a save of a mitigation says which version was saved and when.",
+    "proof": "The replacement compares the whole sentence with its text, \"Mitigation saved as version 3 at 10:42 EAT.\"; the old test compared it with the copy constant."
   }
 ]
