@@ -358,6 +358,8 @@ describe('loadHome', () => {
 
   it('an owner with no saved entry gets no next step and no "since"; the focus is the most recently updated active project', async () => {
     const older = await addProject(fx, { name: 'Older' });
+    // Two projects made in the same millisecond have no order.
+    await testDb.$executeRaw`update projects set "updatedAt" = "updatedAt" - interval '1 minute' where id = ${older.id}`;
     const newer = await addProject(fx, { name: 'Newer' });
     await save(fx, older.id, { stage: PP, questionId: 'Q-PP-01' });
     const data = await home('owner');
@@ -370,7 +372,9 @@ describe('loadHome', () => {
   });
 
   it('an assessor with no saved entry gets first-open of the most recently updated project, which is also the focus', async () => {
-    await addProject(fx, { name: 'Older' });
+    const older = await addProject(fx, { name: 'Older' });
+    // Two projects made in the same millisecond have no order.
+    await testDb.$executeRaw`update projects set "updatedAt" = "updatedAt" - interval '1 minute' where id = ${older.id}`;
     const newer = await addProject(fx, { name: 'Newer' });
     const data = await home('assessor');
     if (data.variant !== 'recorder') throw new Error(`expected recorder, got ${data.variant}`);
