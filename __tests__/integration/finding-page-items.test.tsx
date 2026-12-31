@@ -1,6 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { randomUUID } from 'node:crypto';
+import { runningContent } from '@/lib/content/loader';
 import type { OrgRole } from '@prisma/client';
 import type { Identity } from '@/lib/auth/identity';
 import { addMitigation, listFindings } from '@/lib/data/findings';
@@ -45,6 +46,24 @@ describe('a question on the page of its finding', () => {
     const t = text(await load({ q: 'Q-IP-21' }));
     expect(t).toMatch(/What is in this finding .+ Open · Your team answered "[^"]+" on \d+ \w+ \d{4}\. It counts as open since \d+ \w+ \d{4}, when your project form gave the stage "Testing"\. This closes when the answer is "Yes" or "Not applicable"\./);
     expect(t).toContain('Answer again');
+  });
+  it('offers the controls of its area for a check not made, on the page and in the form, and none for a problem that was found', async () => {
+    const area = (id: string) => runningContent().areas.get(id)!.controls!;
+    const plan = (findingId: string, followsControl: string) => {
+      const b = { requestId: randomUUID(), what: 'Follow it.', ownerUserId: fx.members.owner.userId, dueDate: '2099-01-01', status: 'planned' as const, followsControl, closureNote: null, cancelReason: null, evidenceIds: [] };
+      return addMitigation(ctxFor(fx, 'owner'), { userId: fx.members.owner.userId, role: 'owner' }, { ...b, projectId: p, findingId }, randomUUID());
+    };
+    await answer(fx, p, 'Q-PP-09', { status: 'not_yet' });
+    const open = await load({ q: 'Q-PP-09' });
+    const own = area(open.detail.riskArea!);
+    expect(open.controls.map((c) => c.id).sort()).toEqual([...own].sort());
+    expect(text(open)).toContain(open.controls[0].name);
+    await expect(plan(open.detail.id, own[0])).resolves.toMatchObject({ value: { followsControl: own[0] } });
+
+    await answer(fx, p, 'Q-PP-04', { status: 'done', result: 'concern' });
+    const problem = await load({ id: (await testDb.findingLine.findFirstOrThrow({ where: { projectId: p, type: 'concern' } })).areaFindingId });
+    expect(problem.controls).toEqual([]);
+    await expect(plan(problem.detail.id, area(problem.detail.riskArea!)[0])).rejects.toMatchObject({ status: 422, extra: { fields: [{ field: 'followsControl' }] } });
   });
   it.each([['not_done_any_more', 'No longer applies'], ['recorded_by_mistake', 'Listed by mistake']] as const)('one that was decided over (%s) says so, and then what the team answered since', async (code, words) => {
     await answer(fx, p, 'Q-PP-09', { status: 'done', result: 'concern' });
