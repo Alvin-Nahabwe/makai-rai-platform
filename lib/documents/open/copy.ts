@@ -27,7 +27,6 @@ export const OPEN_COPY = Object.freeze({
   see: (field: string): string => `See ${field}.`,
 
   // A decision that stands.
-  on: (day: string): string => `, on ${day}`,
   recordedOn: (day: string): string => `, recorded on ${day}`,
   decidedOn: (day: string): string => `Decided on ${day}.`,
   accepted: (day: string): string => `Accepted as a risk until ${day}.`,
@@ -147,7 +146,7 @@ export const OPEN_COPY = Object.freeze({
   noStage: 'The project form gives no development status, so no question can wait as not due yet.',
   setBack: (word: string): string => `It was set back from ${word}.`,
   data: (started: boolean | null): string => `Data collected or received: ${started === null ? 'not stated' : started ? 'yes' : 'not yet'}.`,
-  archived: (day: string): string => `Archived on ${day}. Last days are read as of that day.`,
+  archived: (day: string): string => `Archived on ${day}. A last day counts as passed only if it came before that day.`,
 });
 
 /** The headings of the open findings, in the order of the findings page, each with the sentence under it. */

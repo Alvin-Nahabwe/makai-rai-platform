@@ -278,7 +278,7 @@ describe('the facts that the states rest on', () => {
     await testDb.project.update({ where: { id: p }, data: { archivedAt: new Date() } });
     const { project } = await read('pre-processing');
     expect(factLines({ ...project, stage: { ...project.stage!, by: { userId: 'u', name: 'A. Person', formerMember: false } } })).toEqual([
-      `Development status: Development, stated on ${today()} by A. Person. It was set back from Testing.`, 'Data collected or received: not yet.', `Archived on ${today()}. Last days are read as of that day.`,
+      `Development status: Development, stated on ${today()} by A. Person. It was set back from Testing.`, 'Data collected or received: not yet.', `Archived on ${today()}. A last day counts as passed only if it came before that day.`,
     ]);
   });
 });

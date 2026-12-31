@@ -20,11 +20,11 @@ export const DECIDE_COPY = Object.freeze({
   affected: 'Who is affected if it goes wrong? (required)',
   project: 'Our own project', projectHint: 'For example, lost time or a model that has to be trained again. The acceptance ends when people start to use the system.',
   others: 'Other people', othersHint: 'For example, patients or the people in the data. Somebody in charge must already have accepted this risk.',
-  barredInUse: 'You cannot choose "Our own project": your project form says that the system is in use. Choose "Other people".',
-  barredNoStage: 'You cannot choose "Our own project": your project form gives no development status. Choose "Other people", or give the development status first.',
+  barredInUse: 'Your project form says that the system is in use, so this form can only record a risk for other people. Somebody in charge must already have accepted this risk.',
+  barredNoStage: 'Your project form gives no development status, so this form can only record a risk for other people. Somebody in charge must already have accepted this risk. To accept a risk for your own project alone, give the development status first.',
   projectForm: 'Open the project form',
   inCharge: 'Who accepted this risk for them? (required)', inChargeHint: 'The role of the person in charge, for example head of the district health office. Never a name.',
-  onBehalfOf: 'Which people? (required)', onBehalfOfHint: 'For example, the patients of the two clinics.',
+  onBehalfOf: 'Which people? (required)', onBehalfOfHint: "For example, the patients of the two clinics. Never a person's name.",
   acceptedOn: 'On which day did that person accept it? (required)',
   decidedBy: 'Who decided this for your project? (required)', choose: 'Choose who decided',
   you: (name: string): string => `You (${name})`, outsideGroup: 'Someone without a platform account', outside: (role: string): string => `${role} (no platform account)`,
@@ -39,7 +39,7 @@ export const DECIDE_COPY = Object.freeze({
   goOnWithout: 'What will your team do while this is not examined? (required)', goOnWithoutHint: 'For example, use the system only with test data.',
   bringBack: 'What would make you examine it after all? (required)',
   code: 'What happened? (required)',
-  stopped: 'Our project stopped doing what this question is about', mistake: 'It was listed by mistake', mistakeHint: 'For example, the answer was meant for another project.',
+  stopped: 'Our project stopped doing what this question is about', mistake: 'It was listed by mistake', mistakeHint: "For example, the answer was meant for another project. This does not change the answer: correct it on the question's page too.",
   /** What will happen, above the button. `reopens`: the first day on which the decision does not hold. */
   will: Object.freeze({
     accepted: (until: string, reopens: string): string => `This will read "Accepted as a risk until ${until}". On ${reopens} it is open again. Mitigations go on as they are.`,

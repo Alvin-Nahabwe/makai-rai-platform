@@ -60,7 +60,7 @@
     },
     {
       "fieldId": "MC-07",
-      "label": "Date",
+      "label": "Date the model was developed",
       "section": "Model details",
       "sources": [
         {"kind": "typed"}
@@ -264,7 +264,7 @@
     },
     {
       "fieldId": "MC-28",
-      "label": "Monitoring requirements and retraining triggers",
+      "label": "How the model is monitored in use, and what triggers retraining",
       "section": "Limitations and recommendations",
       "sources": [
         {"kind": "record", "questionId": "Q-PO-01", "parts": ["status", "reason"]},
@@ -338,7 +338,7 @@
     },
     {
       "fieldId": "MC-32",
-      "label": "Next review date",
+      "label": "When will this model and its card be reviewed next?",
       "section": "Stage record and seal",
       "sources": [
         {"kind": "typed"}

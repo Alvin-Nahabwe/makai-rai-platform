@@ -568,7 +568,7 @@ Stage of its own: pre-processing. Version of the template: 5.4.0.
 | DC-02 | Motivation | Dataset creators, and the project's institution and department | (1) what the team types when it makes the document (2) "Institution" from the project form, after the words "The project's institution:" (3) "Department" from the project form, after the words "The project's department:" | no | (1) typed (2) project; field "institution"; label "The project's institution" (3) project; field "department"; label "The project's department" |
 | DC-03 | Motivation | Project funding, and who paid for the dataset | "Funding source" from the project form | yes | project; field "fundingSource" |
 | DC-04 | Composition | What does one record in the dataset stand for? | what the team types when it makes the document | no | typed |
-| DC-05 | Composition | Total instance count | (1) what the team types when it makes the document (2) "Dataset size" from the project form, after the words "Size on the project form:" | no | (1) typed (2) project; field "datasetSize"; label "Size on the project form" |
+| DC-05 | Composition | How many records does the dataset hold? | (1) what the team types when it makes the document (2) "Dataset size" from the project form, after the words "Size on the project form:" | no | (1) typed (2) project; field "datasetSize"; label "Size on the project form" |
 | DC-06 | Composition | Data types included | "Dataset type" from the project form | yes | project; field "datasetType" |
 | DC-07 | Composition | Is this a sample or a full collection, how was it gathered, and who could be left out? | the answer to Q-PP-18 "Have you checked whether the way your data was collected could leave some people out?": the status, the reason | no | record; questionId "Q-PP-18"; parts status, reason |
 | DC-08 | Composition | Target variable / labels | what the team types when it makes the document | no | typed |
@@ -601,7 +601,7 @@ Stage of its own: pre-processing. Version of the template: 5.4.0.
 | DC-31 | Stage record and seal | Does the team keep its own datasheet? Where? | what the team types when it makes the document | no | typed |
 | DC-32 | Stage record and seal | Named by the team as deciding the answers above | the names or roles of those who gave the answers printed above | no | meta; item "deciders" |
 | DC-33 | Stage record and seal | Sealed by, seal number and date | the seals the document was made from: who sealed, the number and the date | no | meta; item "seals" |
-| DC-34 | Stage record and seal | Next review date | what the team types when it makes the document | no | typed |
+| DC-34 | Stage record and seal | When will this dataset and its card be reviewed next? | what the team types when it makes the document | no | typed |
 
 ### Model card
 
@@ -615,7 +615,7 @@ Stage of its own: in-processing. Version of the template: 5.4.0.
 | MC-04 | Model details | Architecture | (1) what the team types when it makes the document (2) the answer to Q-IP-01 "Have you written down why you chose this type of model for your problem and your data?": the status, the reason | no | (1) typed (2) record; questionId "Q-IP-01"; parts status, reason |
 | MC-05 | Model details | Software framework | what the team types when it makes the document | no | typed |
 | MC-06 | Model details | Developer(s) | what the team types when it makes the document | no | typed |
-| MC-07 | Model details | Date | what the team types when it makes the document | no | typed |
+| MC-07 | Model details | Date the model was developed | what the team types when it makes the document | no | typed |
 | MC-08 | Model details | Licence | what the team types when it makes the document | no | typed |
 | MC-09 | Intended use | Primary use case | the answer to Q-PP-02 "Have you defined the problem your system will solve, with its objectives and success measures?": the status, the reason | no | record; questionId "Q-PP-02"; parts status, reason |
 | MC-10 | Intended use | Intended users, others the system affects, and the sector | (1) the answer to Q-PP-03 "Have you listed the groups your system affects, directly or indirectly, and how it affects each of them?": the status, the reason (2) "Who the system is for" from the project form, after the words "Who the system is for:" (3) "Sector" from the project form, after the words "Sector:" | no | (1) record; questionId "Q-PP-03"; parts status, reason (2) project; field "targetPopulation"; label "Who the system is for" (3) project; field "deploymentSector"; label "Sector" |
@@ -636,7 +636,7 @@ Stage of its own: in-processing. Version of the template: 5.4.0.
 | MC-25 | Ethical considerations | Risks accepted on findings of the in-processing stage | the risks that were accepted, of questions and of whole findings (the in-processing stage) | no | stage; stage "in-processing"; show "accepted" |
 | MC-26 | Limitations and recommendations | Known limitations and conditions where the model should not be relied on | (1) only "See MC-11", where the answer to Q-IP-20 "Have you written down your model's known limits, the errors it makes and when it should not be used?" prints (2) the answer to Q-IP-08 "Have you tested your model on data that differs from its training data, such as noisy, incomplete or unusual inputs?": the status, the reason | no | (1) record; questionId "Q-IP-20"; parts reason (2) record; questionId "Q-IP-08"; parts status, reason |
 | MC-27 | Limitations and recommendations | What people were told about use and limits, and recommendations for use | the answer to Q-PO-15 "Have you told the people who decide on, run or rely on your system its intended use and limits?": the status, the reason | yes | record; questionId "Q-PO-15"; parts status, reason |
-| MC-28 | Limitations and recommendations | Monitoring requirements and retraining triggers | (1) the answer to Q-PO-01 "Once your system is in use, do you regularly check whether its performance or its input data have changed?": the status, the reason (2) the answer to Q-PO-02 "Have you set triggers for retraining your model, and written down the steps?": the status, the reason | no | (1) record; questionId "Q-PO-01"; parts status, reason (2) record; questionId "Q-PO-02"; parts status, reason |
+| MC-28 | Limitations and recommendations | How the model is monitored in use, and what triggers retraining | (1) the answer to Q-PO-01 "Once your system is in use, do you regularly check whether its performance or its input data have changed?": the status, the reason (2) the answer to Q-PO-02 "Have you set triggers for retraining your model, and written down the steps?": the status, the reason | no | (1) record; questionId "Q-PO-01"; parts status, reason (2) record; questionId "Q-PO-02"; parts status, reason |
 | MC-35 | Limitations and recommendations | Is it written down how to train the model again? | the answer to Q-IP-10 "Have you recorded everything needed to train the same model again, including its settings, random seeds, code and software versions?": the status | no | record; questionId "Q-IP-10"; parts status |
 | MC-36 | Limitations and recommendations | Is it written down how someone else can run the system? | the answer to Q-PO-10 "Have you written documentation that someone else could run your system from?": the status | no | record; questionId "Q-PO-10"; parts status |
 | MC-33 | Environmental impact | Environmental note: compute and energy | (1) the answer to Q-PP-07 "Have you estimated the energy your system needs, for training and for use?": the status, the reason (2) what the team types when it makes the document | no | (1) record; questionId "Q-PP-07"; parts status, reason (2) typed |
@@ -644,7 +644,7 @@ Stage of its own: in-processing. Version of the template: 5.4.0.
 | MC-29 | Stage record and seal | Does the team keep its own model card? Where? | the answer to Q-IP-12 "Have you written or updated a model card for your model?": the status | no | record; questionId "Q-IP-12"; parts status, evidence |
 | MC-30 | Stage record and seal | Named by the team as deciding the answers above | the names or roles of those who gave the answers printed above | no | meta; item "deciders" |
 | MC-31 | Stage record and seal | Sealed by, seal numbers and dates | the seals the document was made from: who sealed, the number and the date | no | meta; item "seals" |
-| MC-32 | Stage record and seal | Next review date | what the team types when it makes the document | no | typed |
+| MC-32 | Stage record and seal | When will this model and its card be reviewed next? | what the team types when it makes the document | no | typed |
 
 ### Mitigation plan
 
@@ -668,4 +668,4 @@ Stage of its own: review. Version of the template: 5.4.0.
 | MP-09 | Notes and stage seal | Team note to the reader | what the team types when it makes the document | no | typed |
 | MP-10 | Notes and stage seal | Sealed by, seal number and date | the seals the document was made from: who sealed, the number and the date | no | meta; item "seals" |
 
-Batch `other-content` sha256: `2e0074214fecbec76a571c59f02cfd155fc7b0a77768f5a4947c1a13109fa7d6`
+Batch `other-content` sha256: `a83b7734c28a8bb13b54c1887bf1c72eb61e558891f682dbb75abbc2c25647a3`

@@ -21,11 +21,11 @@ export const EFFECTS_COPY = Object.freeze({
   keeps: Object.freeze({
     accepted: (until: string): string => `The risk stays accepted until ${until}.`,
     exception: (until: string | null): string => (until === null ? 'The exception still holds.' : `The exception still holds until ${until}.`),
-    not_examining: 'Your decision not to examine it still holds.',
+    not_examining: "Your team's decision not to examine it still holds.",
   }),
   /** A decision that this answer ends. */
   ends: Object.freeze({
-    accepted: 'This ends the accepted risk.', exception: 'This ends the exception.', not_examining: 'This ends your decision not to examine it.',
+    accepted: 'This ends the accepted risk.', exception: 'This ends the exception.', not_examining: "This ends your team's decision not to examine it.",
   }),
   openAgain: 'The question counts as open again.',
   laterAgain: (moment: string): string => `The question counts as open once ${moment}.`,

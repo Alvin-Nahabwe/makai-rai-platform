@@ -215,7 +215,7 @@
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Marked as changed since 5.0.0 | for every answer: the question |
 | Kind (not on a page) | safeguard |
-| Source (not on a page) | Google, Site Reliability Workbook, Canarying Releases (sre.google/workbook/canarying-releases), on choosing metrics and defining acceptable behaviour for each. The guide does not say that the level must be set before the start; that part is the platform's own standard; NIST AI 100-1, AI Risk Management Framework 1.0, Core, MANAGE 1.1. |
+| Source (not on a page) | Google, Site Reliability Workbook, Canarying Releases (sre.google/workbook/canarying-releases), on choosing metrics and defining acceptable behaviour for each. The guide does not say that the level must be set before the start: that part is the platform's own standard. NIST AI 100-1, AI Risk Management Framework 1.0, Core, MANAGE 1.1. |
 | An open item can wait | until the system is in use |
 | Open item, not in place | No complete introduction in stages, with outcomes compared and a written target for going further. |
 | Evidence example 1 | the rollout plan |
@@ -397,7 +397,7 @@
 | Open item, not known yet | Not fully known yet: whether results differ across places, languages and kinds of user. |
 | Open item, a check found a problem | A check found that results are worse for some place, language or kind of user. |
 | Part result (choice), on the form | What did the comparison of places, languages and users show? |
-| Part result (choice), hint | If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose "Too little information to say". If all were dealt with, choose that. |
+| Part result (choice), hint | If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose "Too little information to say". Otherwise, if every problem was put right, choose the answer that says so. |
 | Part result (choice), where it is read | What the comparison of places, languages and users showed |
 | Part result (choice), choice `none` | No difference that concerns us |
 | Part result (choice), choice `none`, a document prints | The team saw no difference that concerns it between the places, languages or kinds of user it compared. |
@@ -527,8 +527,8 @@
 | Answer label, partly | Partly, more to check, record or act on |
 | Answer label, not_yet | Not yet checked |
 | Answer label, not_applicable | No check of the workflow applies |
-| Answer prompt, done | Describe any change found in users' work, how you found it and what you changed, naming staff by role. Say where this is recorded. |
-| Answer prompt, partly | Describe any change you found in users' work so far, and what is still to check, record or act on. Name staff by role. |
+| Answer prompt, done | Describe any change found in users' work, how you found it and what you changed, for groups of staff. Say where this is recorded. |
+| Answer prompt, partly | Describe any change you found in users' work so far, and what is still to check, record or act on. Describe groups, not individuals. |
 | Answer prompt, not_yet | Say how and when you will try your system in the real workflow. |
 | Answer prompt, not_applicable | Explain why no one uses your system as part of their work. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
@@ -538,7 +538,7 @@
 | Open item, not known yet | Not fully known yet: how the system changes the work of its users. |
 | Open item, a check found a problem | A check found a change in users' work that concerns the team. |
 | Part result (choice), on the form | What did the check on users' work show? |
-| Part result (choice), hint | If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose "Too little information to say". If all were dealt with, choose that. |
+| Part result (choice), hint | If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose "Too little information to say". Otherwise, if every problem was dealt with, choose the answer that says so. |
 | Part result (choice), where it is read | What the check on users' work showed |
 | Part result (choice), choice `none` | No change in their work that concerns us |
 | Part result (choice), choice `none`, a document prints | Among the users it looked at, the team saw no change in their work that concerns it. |
@@ -635,7 +635,7 @@
 | Open item, not known yet | Not fully known yet: who might be unable to reach or use the system. |
 | Open item, a check found a problem | A check found that some people cannot easily reach or use the system. |
 | Part result (choice), on the form | What did the check on access show? |
-| Part result (choice), hint | If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose "Too little information to say". If all were dealt with, choose that. |
+| Part result (choice), hint | If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose "Too little information to say". Otherwise, if every problem was put right or covered another way, choose the answer that says so. |
 | Part result (choice), where it is read | What the check on access showed |
 | Part result (choice), choice `none` | No gap in access that concerns us |
 | Part result (choice), choice `none`, a document prints | The team saw no gap in access that concerns it among the groups it checked. |
@@ -658,4 +658,4 @@
 | Evidence example 2 | notes from people with limited access, with names and identifying details taken out |
 | Evidence example 3 | a note on the changes made |
 
-Batch `post-processing` sha256: `cb04e7208646a01e345902702c25df6ab5861b4f1fa95175e9b266488d835d45`
+Batch `post-processing` sha256: `ce91bf6902b66e49696bbf0251e1259f56dfd9c45836826fca13a2298b5c02b0`

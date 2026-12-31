@@ -23,7 +23,6 @@ export const DECISION_FIELDS_COPY = Object.freeze({
   lastDay: 'Enter the last day it holds.',
   inCharge: 'Write the role of the person in charge who accepted it, never a name.',
   onBehalfOf: 'Write on whose behalf they accepted it.',
-  reference: 'A reference has at most 200 characters.',
   letterNotLinked: 'This letter is not one of the records linked to this answer. Link it to the answer first, or choose none.',
   goOnWithout: 'Write what your team will do while this is not examined.',
   bringBack: 'Write what would make you examine it after all.',

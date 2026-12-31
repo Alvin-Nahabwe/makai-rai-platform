@@ -43,7 +43,7 @@
     },
     {
       "fieldId": "DC-05",
-      "label": "Total instance count",
+      "label": "How many records does the dataset hold?",
       "section": "Composition",
       "sources": [
         {"kind": "typed"},
@@ -350,7 +350,7 @@
     },
     {
       "fieldId": "DC-34",
-      "label": "Next review date",
+      "label": "When will this dataset and its card be reviewed next?",
       "section": "Stage record and seal",
       "sources": [
         {"kind": "typed"}

@@ -279,7 +279,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the assessment of effects on groups show?",
-                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". If all were dealt with, choose that.",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". Otherwise, if every problem was dealt with, choose the answer that says so.",
                   "readingLabel": "What the assessment of effects on groups showed",
                   "choices": [
                     {
@@ -397,7 +397,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the assessment of rights show?",
-                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". If all were dealt with, choose that.",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". Otherwise, if every problem was dealt with, choose the answer that says so.",
                   "readingLabel": "What the assessment of rights showed",
                   "choices": [
                     {
@@ -567,7 +567,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the energy estimate show?",
-                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". If all were dealt with, choose that.",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". Otherwise, if every problem was dealt with, choose the answer that says so.",
                   "readingLabel": "What the energy estimate showed",
                   "choices": [
                     {
@@ -814,7 +814,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the comparison of groups show?",
-                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". If all were dealt with, choose that.",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". Otherwise, if every problem was dealt with, choose the answer that says so.",
                   "readingLabel": "What the comparison of groups showed",
                   "choices": [
                     {
@@ -937,7 +937,7 @@
               "expectedPractice": "Your team checks which inputs could stand in for a sensitive attribute in its setting, such as village for ethnicity or phone type for income. Where it has the data, it tests how strongly they are linked. It writes down what it decides for each: keep, remove or monitor.",
               "whyAsked": "Removing a sensitive attribute does not stop your model using it when another variable, such as place, language or name, carries the same information.",
               "evidenceExamples": [
-                "the output of a check on links between inputs and sensitive attributes",
+                "the output of a check on links between inputs and sensitive attributes, with no rows about single people",
                 "a decision note listing possible stand-in variables and choices",
                 "the feature list with notes"
               ],
@@ -968,7 +968,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the check of the inputs show?",
-                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". If all were dealt with, choose that.",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". Otherwise, if every problem was dealt with, choose the answer that says so.",
                   "readingLabel": "What the check of the inputs showed",
                   "choices": [
                     {
@@ -1067,7 +1067,7 @@
               "heldParts": [
                 {
                   "part": "groups",
-                  "sentence": "This document has no table of the inputs checked; the team's reason may name them."
+                  "sentence": "This document has no table of the inputs checked."
                 }
               ],
               "findingSentences": {
@@ -1103,8 +1103,8 @@
                 "not_applicable": "No label check applies"
               },
               "answerPrompts": {
-                "done": "Say who assigned the labels, by role, and how, then how you checked them and any problem you found; this prints in the data card. Attach the agreement results.",
-                "partly": "Say how labels were assigned and by whom, by role, which checks are done, any problem found and which checks remain; this prints in the data card. Attach any agreement results you have.",
+                "done": "Say who assigned the labels, by role, and how, then how you checked them and any problem you found; this prints in the data card. Attach the agreement results, as totals.",
+                "partly": "Say how labels were assigned and by whom, by role, which checks are done, any problem found and which checks remain; this prints in the data card. Attach any agreement results you have, as totals.",
                 "not_yet": "Say how labels were assigned, by role, and when you will check them. This prints in the data card.",
                 "not_applicable": "Explain why your data carries no labels, for example because neither training nor testing uses any."
               },
@@ -1140,7 +1140,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the check of the labels show?",
-                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". If all were dealt with, choose that.",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". Otherwise, if every problem was dealt with, choose the answer that says so.",
                   "readingLabel": "What the check of the labels showed",
                   "choices": [
                     {
@@ -1399,7 +1399,7 @@
               },
               "answerPrompts": {
                 "done": "Say how you checked whether others, without the key, could tell who someone is, and what it showed; if so, answer Partly. This prints in the data card; never describe a person or give a linking key.",
-                "partly": "Say which identifiers remain, and whether you checked for people who could be singled out; this prints in the data card. Never give a linking key itself.",
+                "partly": "Say which identifiers remain, whether you checked if others could tell who someone is, and what it showed; this prints in the data card. Never describe a person or give a linking key.",
                 "not_yet": "Say which identifiers the data holds and when you will remove or replace them. This prints in the data card.",
                 "not_applicable": "Explain why no detail in your data, alone or combined with others, could identify a person."
               },
@@ -1583,7 +1583,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the quality checks show?",
-                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". If all were dealt with, choose that.",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". Otherwise, if every problem was dealt with, choose the answer that says so.",
                   "readingLabel": "What the quality checks showed",
                   "choices": [
                     {
@@ -1794,7 +1794,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the bias checks show?",
-                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". If all were dealt with, choose that.",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". Otherwise, if every problem was dealt with, choose the answer that says so.",
                   "readingLabel": "What the bias checks showed",
                   "choices": [
                     {
@@ -1948,7 +1948,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the check of who is left out show?",
-                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". If all were dealt with, choose that.",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". Otherwise, if every problem was dealt with, choose the answer that says so.",
                   "readingLabel": "What the check of who is left out showed",
                   "choices": [
                     {
@@ -2101,7 +2101,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the check of past decisions show?",
-                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". If all were dealt with, choose that.",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". Otherwise, if every problem was dealt with, choose the answer that says so.",
                   "readingLabel": "What the check of past decisions showed",
                   "choices": [
                     {
@@ -2256,7 +2256,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the check of the data's age show?",
-                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". If all were dealt with, choose that.",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". Otherwise, if every problem was dealt with, choose the answer that says so.",
                   "readingLabel": "What the check of the data's age showed",
                   "choices": [
                     {
@@ -2493,7 +2493,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the count of rare cases show?",
-                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". If all were dealt with, choose that.",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". Otherwise, if every problem was dealt with, choose the answer that says so.",
                   "readingLabel": "What the count of rare cases showed",
                   "choices": [
                     {
@@ -2648,7 +2648,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the expert review show?",
-                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". If all were dealt with, choose that.",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". Otherwise, if every problem was dealt with, choose the answer that says so.",
                   "readingLabel": "What the expert review showed",
                   "choices": [
                     {
@@ -2878,7 +2878,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the check of the data sets show?",
-                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". If all were dealt with, choose that.",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". Otherwise, if every problem was dealt with, choose the answer that says so.",
                   "readingLabel": "What the check of the data sets showed",
                   "choices": [
                     {
@@ -3191,7 +3191,7 @@
                 "a summary of the evaluation by group, with confidence intervals where you have them, small counts grouped or left out"
               ],
               "kind": "examination",
-              "source": "Area IP-01. Asiedu et al. (2024), The Case for Globalizing Fairness, arXiv:2403.03357, Table 1; Mitchell et al. (2019), Model Cards for Model Reporting, arXiv:1810.03993, section 4.3.1 (choose groups from the intended use).",
+              "source": "Area IP-01. Asiedu et al. (2024), The Case for Globalizing Fairness, arXiv:2403.03357, Table 1; Mitchell et al. (2019), Model Cards for Model Reporting, arXiv:1810.03993, sections 4.3.1 (choose groups from the intended use) and 4.7 (report results by group).",
               "due": "before_use",
               "answerParts": [
                 {
@@ -3694,7 +3694,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the tests on other inputs show?",
-                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". If all were dealt with, choose that.",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". Otherwise, if every problem was dealt with, choose the answer that says so.",
                   "readingLabel": "What the tests on other inputs showed",
                   "choices": [
                     {
@@ -3944,7 +3944,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the check for shortcuts show?",
-                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". If all were dealt with, choose that.",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". Otherwise, if every problem was dealt with, choose the answer that says so.",
                   "readingLabel": "What the check for shortcuts showed",
                   "choices": [
                     {
@@ -4056,7 +4056,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the check of the model's confidence show?",
-                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". If all were dealt with, choose that.",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". Otherwise, if every problem was dealt with, choose the answer that says so.",
                   "readingLabel": "What the check of confidence showed",
                   "choices": [
                     {
@@ -4214,7 +4214,7 @@
                 "the environment file listing package versions"
               ],
               "kind": "record",
-              "source": "Kapoor et al. (2024), REFORMS, arXiv:2308.07832, Table 2, items 2a, 2b, 2c, 4c and 5e; PyTorch 2.16 documentation, Reproducibility; scikit-learn user guide, Common pitfalls, section 12.3.3.1."
+              "source": "Area IP-06. Kapoor et al. (2024), REFORMS, arXiv:2308.07832, Table 2, items 2a, 2b, 2c, 4c and 5e; PyTorch 2.16 documentation, Reproducibility; scikit-learn user guide, Common pitfalls, section 12.3.3.1."
             },
             {
               "id": "Q-IP-11",
@@ -4262,7 +4262,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the checks of the data steps show?",
-                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". If all were dealt with, choose that.",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". Otherwise, if every problem was dealt with, choose the answer that says so.",
                   "readingLabel": "What the checks of the data steps showed",
                   "choices": [
                     {
@@ -4530,7 +4530,7 @@
                 "the summary file from the stratified model evaluation notebook (C-16)"
               ],
               "kind": "examination",
-              "source": "Area IP-04. Raschka (2018), Model Evaluation, Model Selection, and Algorithm Selection in Machine Learning, arXiv:1811.12808, sections 1.7, 2.4 and 4.15; scikit-learn user guide, Probability calibration. No opened source ranks these methods for all projects.",
+              "source": "Area IP-04. Raschka (2018), Model Evaluation, Model Selection, and Algorithm Selection in Machine Learning, arXiv:1811.12808, sections 1.7, 2.4 and 4.14; scikit-learn user guide, Probability calibration. No opened source ranks these methods for all projects.",
               "due": "before_use",
               "answerParts": [
                 {
@@ -4694,7 +4694,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the comparison of the pooled populations show?",
-                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". If all were dealt with, choose that.",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". Otherwise, if every problem was dealt with, choose the answer that says so.",
                   "readingLabel": "What the comparison of populations showed",
                   "choices": [
                     {
@@ -4810,7 +4810,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the check of tuning by group show?",
-                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". If all were dealt with, choose that.",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". Otherwise, if every problem was dealt with, choose the answer that says so.",
                   "readingLabel": "What the check of tuning by group showed",
                   "choices": [
                     {
@@ -5165,7 +5165,7 @@
                 "the data version record"
               ],
               "kind": "safeguard",
-              "source": "MLflow documentation, Model Registry; DVC documentation, Versioning data and models; Sculley et al. (2015), Hidden Technical Debt in Machine Learning Systems, data dependencies (keep a versioned copy of a changing input).",
+              "source": "Area IP-06. MLflow documentation, Model Registry; DVC documentation, Versioning data and models; Sculley et al. (2015), Hidden Technical Debt in Machine Learning Systems, data dependencies (keep a versioned copy of a changing input).",
               "due": "before_data",
               "findingSentences": {
                 "not_in_place": "No complete history of changes to the code, data processing and trained models."
@@ -5234,7 +5234,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the attempts to trick the model show?",
-                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". If all were dealt with, choose that.",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". Otherwise, if every problem was dealt with, choose the answer that says so.",
                   "readingLabel": "What the attempts to trick the model showed",
                   "choices": [
                     {
@@ -5267,7 +5267,7 @@
                   "id": "missing",
                   "type": "text",
                   "label": "What was missing for a firm answer?",
-                  "hint": "For example, only a few inputs were tried by hand, by one person. Never write names or case details.",
+                  "hint": "For example, only a few inputs were tried by hand, by one person. Do not write down the steps of an attack that works. Never write names or case details.",
                   "readingLabel": "What was missing",
                   "showsAfter": {
                     "part": "result",
@@ -5842,7 +5842,7 @@
                 "the decision note to expand or to stop"
               ],
               "kind": "safeguard",
-              "source": "Google, Site Reliability Workbook, Canarying Releases (sre.google/workbook/canarying-releases), on choosing metrics and defining acceptable behaviour for each. The guide does not say that the level must be set before the start; that part is the platform's own standard; NIST AI 100-1, AI Risk Management Framework 1.0, Core, MANAGE 1.1.",
+              "source": "Google, Site Reliability Workbook, Canarying Releases (sre.google/workbook/canarying-releases), on choosing metrics and defining acceptable behaviour for each. The guide does not say that the level must be set before the start: that part is the platform's own standard. NIST AI 100-1, AI Risk Management Framework 1.0, Core, MANAGE 1.1.",
               "due": "in_use",
               "findingSentences": {
                 "not_in_place": "No complete introduction in stages, with outcomes compared and a written target for going further."
@@ -6294,7 +6294,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the comparison of places, languages and users show?",
-                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". If all were dealt with, choose that.",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". Otherwise, if every problem was put right, choose the answer that says so.",
                   "readingLabel": "What the comparison of places, languages and users showed",
                   "choices": [
                     {
@@ -6575,8 +6575,8 @@
                 "not_applicable": "No check of the workflow applies"
               },
               "answerPrompts": {
-                "done": "Describe any change found in users' work, how you found it and what you changed, naming staff by role. Say where this is recorded.",
-                "partly": "Describe any change you found in users' work so far, and what is still to check, record or act on. Name staff by role.",
+                "done": "Describe any change found in users' work, how you found it and what you changed, for groups of staff. Say where this is recorded.",
+                "partly": "Describe any change you found in users' work so far, and what is still to check, record or act on. Describe groups, not individuals.",
                 "not_yet": "Say how and when you will try your system in the real workflow.",
                 "not_applicable": "Explain why no one uses your system as part of their work."
               },
@@ -6600,7 +6600,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the check on users' work show?",
-                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". If all were dealt with, choose that.",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". Otherwise, if every problem was dealt with, choose the answer that says so.",
                   "readingLabel": "What the check on users' work showed",
                   "choices": [
                     {
@@ -6815,7 +6815,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the check on access show?",
-                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". If all were dealt with, choose that.",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". Otherwise, if every problem was put right or covered another way, choose the answer that says so.",
                   "readingLabel": "What the check on access showed",
                   "choices": [
                     {

@@ -13,7 +13,7 @@ export const REPORT_FORM_COPY = Object.freeze({
   by: 'Who reported it (required)',
   byHint: "Give a role, for example a nurse at the clinic. Never write a person's name or a patient's details, here or in the description.",
   how: 'How it reached you (optional)',
-  howHint: 'For example, by phone or at a meeting.',
+  howHint: 'For example, by phone or at a meeting. Never a name.',
   on: 'Day it reached you (optional)',
 } as const);
 
