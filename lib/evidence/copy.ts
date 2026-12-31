@@ -72,7 +72,7 @@ export const EVIDENCE_COPY = Object.freeze({
     /** NFR-PERF-06, for a file over 2 MB. */
     largeFile: (megabytes: string): string => `This file is large (${megabytes} MB) and may upload slowly. You can add a link to it instead.`,
   }),
-  /** The link's field messages: the server's (lib/evidence/link.ts) and the browser's (lib/client/evidenceLink.ts). */
+  /** The link's field messages: the server's (lib/evidence/linkBody.ts) and the browser's (lib/client/evidenceLink.ts). */
   link: Object.freeze({
     address: 'Enter a web address that starts with http:// or https:// and has at most 2,048 characters.',
     nameTooLong: (max: number): string => `Use ${max} characters or fewer for the name.`,

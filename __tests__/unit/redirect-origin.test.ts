@@ -234,7 +234,7 @@ const ALLOWED: Record<string, Record<string, number>> = {
   'lib/http/sameOrigin.ts': { [L.host]: 1 },
   'lib/content/validate.ts': { [L.url]: 1 },
   'lib/content/signoffs.ts': { [L.url]: 2 },
-  'lib/evidence/link.ts': { [L.url]: 4 },
+  'lib/evidence/linkBody.ts': { [L.url]: 4 },
   'lib/data/evidence.ts': { [L.url]: 1 },
   'lib/client/evidenceUpload.ts': { [L.url]: 2 },
   'lib/question/draft.ts': { [L.url]: 3 },

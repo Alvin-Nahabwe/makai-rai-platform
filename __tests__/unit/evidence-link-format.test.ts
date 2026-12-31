@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { EVIDENCE_COPY } from '@/lib/evidence/copy';
-import { isHttpUrl, LINK_URL_MAX, parseLinkEvidenceBody } from '@/lib/evidence/link';
+import { isHttpUrl, LINK_URL_MAX } from '@/lib/evidence/link';
+import { parseLinkEvidenceBody } from '@/lib/evidence/linkBody';
 import { formatMbPair, stripBidiControls, evidenceKind, normaliseFileName } from '@/lib/evidence/format';
 
 const R = '3f1c7a52-9b7e-4c55-8c1e-0d9f6f0a1b11';
