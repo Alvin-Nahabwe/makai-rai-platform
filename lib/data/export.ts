@@ -190,7 +190,8 @@ export async function readExportSnapshot(tx: TenantTx, scope: { projectId: strin
   const itemDecisions = await tx.itemDecision.findMany({ where: inScope, orderBy: { id: 'asc' } });
   const projectFacts = await tx.projectFact.findMany({ where: inScope, orderBy: [{ projectId: 'asc' }, { fact: 'asc' }, { number: 'asc' }] });
   const actionConfirmations = await tx.actionConfirmation.findMany({ where: { version: { finding: inScope } }, orderBy: { id: 'asc' } });
-  const endNotices = await tx.endNoticeLog.findMany({ where: inScope, orderBy: { id: 'asc' } });
+  // A notice that a person turned off was not sent, and the choice is theirs: their own export has it.
+  const endNotices = await tx.endNoticeLog.findMany({ where: { ...inScope, outcome: { not: 'opted_out' } }, orderBy: { id: 'asc' } });
   const stageReviews = await tx.stageReview.findMany({ where: inScope, orderBy: { id: 'asc' } });
   const seals = await tx.seal.findMany({ where: { stageReview: inScope }, orderBy: { id: 'asc' } });
   const issuedDocuments = await tx.issuedDocument.findMany({ where: inScope, omit: { pdf: true }, orderBy: { id: 'asc' } });

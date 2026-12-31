@@ -73,6 +73,8 @@ describe('makrai.team-export/4', () => {
       heldBy: 'The ethics committee', askedOn: day('2026-12-02'), enteredById: owner.userId, enteredByRole: owner.role, findingSeq: 1, ...request() } });
     await testDb.actionConfirmation.create({ data: { orgId: fx.org.id, versionId: m.id, confirmedById: fx.members.reviewer.userId, confirmedByRole: 'reviewer', ...request() } });
     await testDb.endNoticeLog.create({ data: { orgId: fx.org.id, projectId, lastDay: day('2027-06-30'), userId: owner.userId, attempt: 1, outcome: 'sent' } });
+    // Whether a person turned the emails off is theirs: no notice was sent, and the file is for the organisation's administrators.
+    await testDb.endNoticeLog.create({ data: { orgId: fx.org.id, projectId, lastDay: day('2027-06-30'), userId: fx.members.admin.userId, attempt: 1, outcome: 'opted_out' } });
     const json = await snapshot();
     const validate = new Ajv({ allErrors: true }).compile(JSON.parse(readFileSync('docs/formats/team-export-4.json', 'utf8')));
     expect(validate(json), JSON.stringify(validate.errors)).toBe(true);
