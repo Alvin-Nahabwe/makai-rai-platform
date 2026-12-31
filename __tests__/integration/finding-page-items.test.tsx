@@ -178,7 +178,7 @@ describe('a decision on the page', () => {
     const t = text(await load({ q: 'Q-PP-21' }));
     expect(t).toContain('Still open. An exception covers a part of it');
     expect(t).toContain('Covers everything still missing No, only a part');
-    expect(t).toContain('No letter is linked. Only your team\'s word stands for this exception.');
+    expect(t).toContain('No letter is linked. Only your team\'s word stands for this.');
   });
 });
 

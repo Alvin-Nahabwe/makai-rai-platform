@@ -5,7 +5,7 @@ export const CONFIRM_COPY = Object.freeze({
   why: Object.freeze({
     result: 'No result is recorded.',
     record: 'No record is linked.',
-    letter: 'No letter is linked to the exception.',
+    letter: 'No letter is linked.',
   }),
   /** The same on a question's row. The other two reasons have their own words there. */
   letterOnRow: 'no letter linked',

@@ -88,6 +88,8 @@ test('the project form says what the choice does, and the project, the stage and
 test('while the project form says that personal data is used, a "No" to the question about it leaves the consent questions asked, sealed and printed', async ({ page, baseURL }) => {
   test.setTimeout(120_000);
   const GATE = 'Q-PP-GATE-SENSITIVE', CONSENT = 'Q-PP-13';
+  // What the plan and the report say of the question while it is open. A question that does not apply is named without it.
+  const OPEN = 'Not settled yet: what Q-PP-13 asks for';
   const project = await newProject(baseURL!, 'Form and answer differ');
   await api(baseURL!, 'owner', 'patch', `/projects/${project}`, { name: 'Form and answer differ', processesPersonalData: true, dataCollectionStarted: true });
   await actAsSeat(page, 'owner');
@@ -114,10 +116,9 @@ test('while the project form says that personal data is used, a "No" to the ques
   await page.getByRole('radio', { name: 'Mitigation plan' }).check();
   await page.getByRole('button', { name: DOCUMENTS_COPY.form.previewButton }).click();
   const preview = page.locator('.document-preview');
-  await expect(preview).toContainText(CONSENT);
-  await expect(preview).toContainText('Not settled');
+  await expect(preview).toContainText(`${OPEN} (${CONSENT})`);
   await page.goto(`${base(project)}/report`);
-  await expect(page.locator('main')).toContainText(CONSENT);
+  await expect(page.locator('[data-open-item]').filter({ hasText: OPEN })).toHaveCount(1);
 });
 
 test('a mitigation that depends on somebody outside is planned, done, and confirmed by a second person', async ({ page, baseURL }) => {

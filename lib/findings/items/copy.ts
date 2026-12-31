@@ -98,7 +98,7 @@ export const FINDING_ITEMS_COPY = Object.freeze({
       decidedBy: 'Decided by', why: 'Why', lastDay: 'Last day', noLastDay: 'None', reference: 'Reference', record: 'Linked record',
       grantedBy: 'Granted by', covers: 'It covers', all: 'Covers everything still missing',
       coversWord: Object.freeze({ all: 'Yes', part: 'No, only a part', not_sure: 'Not sure' }),
-      toConfirm: 'To confirm', noRecord: 'No letter is linked. Only your team\'s word stands for this exception.',
+      toConfirm: 'To confirm', noRecord: 'No letter is linked. Only your team\'s word stands for this.',
       goOnWithout: 'What your team does until then', bringBack: 'Look at it again if', ends: 'Ends', endsInUse: 'When people start to use the system',
       leavesOpen: 'What your team does not know because of this', lookAgain: 'Check again on', goOn: 'What your team does with the system',
       goOnWord: Object.freeze({ gap_stated: 'Your team goes on, and says that this is not known', replace: 'Your team replaces the system', retire: 'Your team stops using it' }),

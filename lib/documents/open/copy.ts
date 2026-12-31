@@ -167,7 +167,7 @@ export const PLAN_COPY = Object.freeze({
   toConfirm: (n: number): string => `${n === 1 ? '1 answer is' : `${n} answers are`} to confirm.`,
   results: (n: number, of: number): string => `Of the ${count(of, 'question', 'questions')} in this stage that ${of === 1 ? 'asks' : 'ask'} what a check showed, ${n} ${n === 1 ? 'has' : 'have'} a result recorded.`,
   accepted: (n: number): string => `Accepted as a risk: ${n}.`,
-  exception: (n: number): string => `Under an exception: ${n}.`,
+  exception: (n: number): string => `Under an exception or a waiver: ${n}.`,
   notExamining: (n: number): string => `Decided not to examine: ${n}.`,
   /** Beside the numbers: they count something else than they did. */
   counting: 'Since version 5.4.0 of the questions, findings are sorted by what is the matter. Do not compare their number with an older plan.',
@@ -200,7 +200,7 @@ export const PLAN_COPY = Object.freeze({
 /** The field of a card that holds everything open and decided in its own stage, beside the fields that print the answers. */
 export const CARD_COPY = Object.freeze({
   open: 'Still open.',
-  accepted: 'Accepted as a risk', exception: 'Under an exception', notExamining: 'Decided not to examine', limits: 'Cannot be found out any more',
+  accepted: 'Accepted as a risk', exception: 'Under an exception or a waiver', notExamining: 'Decided not to examine', limits: 'Cannot be found out any more',
   acceptedWhole: (day: string | null): string => (day === null ? 'Accepted as a risk.' : `Accepted as a risk until ${day}.`),
   dueNoAnswer: (n: number): string => `${n === 1 ? '1 question that should be answered by now has no answer' : `${n} questions that should be answered by now have no answer`}.`,
   otherStageOlder: (stage: Stage): string => `Whether a check found a problem in the ${stage} stage cannot be said here: its seal is from before the record kept problems apart.`,

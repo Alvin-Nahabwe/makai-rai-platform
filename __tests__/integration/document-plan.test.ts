@@ -195,7 +195,7 @@ describe('the numbers and the facts beneath them', () => {
     expect(lines[1]).toBe(`Besides these, ${view.unanswered.now.length} questions that should be answered by now have no answer.`);
     expect(lines).toContain('2 answers are to confirm.');
     expect(lines.find((l) => l.startsWith('Of the '))).toMatch(/^Of the \d+ questions in this stage that ask what a check showed, 1 has a result recorded\.$/);
-    expect(lines).toContain('Under an exception: 1.');
+    expect(lines).toContain('Under an exception or a waiver: 1.');
     expect(plan['MP-02']).not.toMatch(/Accepted as a risk|not to examine/);
     expect(lines).toContain('Since version 5.4.0 of the questions, findings are sorted by what is the matter. Do not compare their number with an older plan.');
     expect(lines.at(-1)).toMatch(/^Mitigations planned: 0/);

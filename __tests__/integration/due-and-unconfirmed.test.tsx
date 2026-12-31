@@ -145,7 +145,7 @@ describe('answers to confirm', () => {
     expect(await why()).toEqual({ 'Q-PP-05': 'result', 'Q-PP-21': 'record', 'Q-PP-14': 'letter' });
     const t = await endText(PRE);
     expect(t).toContain('To confirm');
-    for (const words of ['No result is recorded.', 'No record is linked.', 'No letter is linked to the exception.']) expect(t).toContain(words);
+    for (const words of ['No result is recorded.', 'No record is linked.', 'No letter is linked.']) expect(t).toContain(words);
     expect(await stageText(PRE)).toContain('no letter linked');
 
     const e = await addEvidence(fx, p.id, { kind: 'file' });
