@@ -24,6 +24,17 @@ const ADDED: Record<string, string[]> = {
 const TABLES = ['itemDecision', 'projectFact', 'actionConfirmation', 'endNotice'];
 
 describe('makrai.team-export/4', () => {
+  it('the README sends whoever asks what was open to a sealed document or the pages, names rows that exist, and gives no rule', () => {
+    const part = README_TEXT.split('Which questions were open')[1].split('How to check a seal')[0];
+    expect(part).toContain('does not say which questions were open');
+    expect(part).toMatch(/a document made from a seal of that day, or the pages of the platform/);
+    expect(part).toContain('do not work out the result from the rows alone');
+    const { definitions } = read(4);
+    expect(definitions.project.required).toEqual(expect.arrayContaining(['findingLines', 'itemDecisions', 'projectFacts'].filter((n) => part.includes(n))));
+    expect(['findingLines', 'itemDecisions', 'projectFacts', 'decisionVersionId'].filter((n) => !part.includes(n))).toEqual([]);
+    expect(Object.keys(definitions.findingLine.properties)).toContain('decisionVersionId');
+  });
+
   it('the export and its README name version 4, and version 4\'s file names it', () => {
     expect(TEAM_EXPORT_FORMAT).toBe('makrai.team-export/4');
     expect([read(4).title, read(4).properties.format.const]).toEqual([TEAM_EXPORT_FORMAT, TEAM_EXPORT_FORMAT]);
