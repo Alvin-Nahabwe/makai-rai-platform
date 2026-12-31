@@ -1,10 +1,10 @@
-import { beforeNumbers, smallBeside } from '@/lib/decision/groupSmall';
+import { beforeNumbers, withholdsFigure } from '@/lib/decision/groupSmall';
 import { isSmall, readGroups, writeGroups } from '@/lib/decision/groupRows';
 import { groupWords } from '@/lib/decision/groupWords';
 import { hadNoThreshold } from '@/lib/decision/parts';
 import type { AnswerPart, LoadedQuestion, PartId } from '@/types/content';
 import type { CalendarDate, DecisionVersionRow } from '@/types/record';
-import { SMALL_GROUP, NOT_RECORDED, PART_ASKED_LATER, partTextsErasedLine } from './copy';
+import { FIGURE_WITHHELD, NOT_RECORDED, PART_ASKED_LATER, partTextsErasedLine } from './copy';
 
 /**
  * The parts of one answer as a document prints them (FR-DOC-02). Two versions of the question speak: `own`, the one the answer was
@@ -20,13 +20,13 @@ type ById = Readonly<Partial<Record<PartId, string>>>;
 const line = (p: Pick<AnswerPart, 'readingLabel'>, value: string): string => `${p.readingLabel}: ${value}`;
 
 /**
- * The groups in words, a line for each. Where a small number may be the group's number of cases, neither it nor the figure prints; where one
- * is, in its own box, the name prints without what is said of it there.
+ * The groups in words, a line for each. A figure prints only beside a number of cases of 10 or more. Beside a smaller number, or none, the
+ * name prints without what is said there of either.
  */
 const printedGroups = (groups: string): string => readGroups(groups).map((r) => {
-  if (smallBeside(r) !== null) return SMALL_GROUP(beforeNumbers(r.group, ''), false);
+  if (withholdsFigure(r)) return FIGURE_WITHHELD(beforeNumbers(r.group, ''), 'number of cases not recorded');
   const name = isSmall(r.cases) ? beforeNumbers(r.group, r.cases) : r.group;
-  return name.length < r.group.trim().length ? SMALL_GROUP(name, true) : groupWords(writeGroups([r]), true);
+  return name.length < r.group.trim().length ? FIGURE_WITHHELD(name, 'fewer than 10 cases') : groupWords(writeGroups([r]), true);
 }).filter((l) => l !== '').join('\n');
 
 /** What the answer holds of a part, as its own version words it, or null. A code or a text that version does not define is a broken row. */

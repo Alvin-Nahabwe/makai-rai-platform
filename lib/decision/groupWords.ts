@@ -2,8 +2,8 @@ import { isCount, isSmall, readGroups, tidyGroups } from '@/lib/decision/groupRo
 
 /**
  * The groups of an answer in words, a line for each. `printed`: for a document, which leaves the organisation. There a figure prints
- * only beside a number of 10 or more, or beside none: a smaller group has neither its number nor its figure, and nor has one whose
- * number cannot be read. The team's own screens show what was typed. Empty where no row is filled.
+ * only beside a number of 10 or more: a smaller group has neither its number nor its figure, and one without a number, or with one that
+ * cannot be read, has no figure. The team's own screens show what was typed. Empty where no row is filled.
  */
 export function groupWords(text: string, printed: boolean): string {
   const filled = tidyGroups(text);
@@ -11,7 +11,7 @@ export function groupWords(text: string, printed: boolean): string {
     const unread = printed && cases !== '' && !isCount(cases);
     const small = printed && isSmall(cases);
     const size = cases === '' ? 'number of cases not recorded' : unread ? 'number of cases cannot be read' : small ? 'fewer than 10 cases' : `${cases} ${cases === '1' ? 'case' : 'cases'}`;
-    return `${group === '' ? 'Group not named' : group} (${size}): ${(small || unread) && figure !== '' ? 'figure not printed' : figure === '' ? 'no figure recorded' : figure}`;
+    return `${group === '' ? 'Group not named' : group} (${size}): ${printed && (small || unread || cases === '') && figure !== '' ? 'figure not printed' : figure === '' ? 'no figure recorded' : figure}`;
   }).join('\n');
 }
 

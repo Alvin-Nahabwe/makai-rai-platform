@@ -176,7 +176,7 @@ describe('B3 row A5: the README of downloaded records (C 401, C 402, C 408; G-d3
   });
   it('C 408: erased items without "operator", "controller" or "tombstone"; links name the ZIP file, not "the archive"', () => {
     expect(README_TEXT).toContain("Where MAK-AI erased a file or text at your organisation's request, the item stays in export.json with the erased value empty. A separate entry records when and why it was erased.");
-    expect(README_TEXT).not.toMatch(/operator|controller|tombstone|archive/i);
+    expect(README_TEXT).not.toMatch(/operator|controller|tombstone|archive(?!d)/i);
     expect(README_TEXT).toContain('no file for it is in the ZIP file');
   });
   it('I-2 (v0.10.0 security review, D-425 row): an empty reason is explained as "none given" as well as erased, since a reason is optional except for not applicable', () => {

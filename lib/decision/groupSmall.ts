@@ -1,8 +1,8 @@
 import { isSmall, type GroupRow } from '@/lib/decision/groupRows';
 
 /**
- * Whether a group may be a small one although its box for the number of cases is empty: a number under 10 stands beside it that can be that
- * number. It cannot be told apart from a part of the name ("Grade 3, 4"), so whoever uses this says "may", and a number in the box ends it.
+ * What a document may print of a group without a number of cases of 10 or more in its box: its name, without a figure or a number of cases
+ * that was typed beside it. A figure prints only beside such a number, so nothing here has to tell how large a group is.
  */
 
 /** A whole number, as "1200", "1 200" or "1,200". */
@@ -14,8 +14,6 @@ const SAID = new RegExp(String.raw`(?<!\d|\d\.)(?:${N}) ?(?:out of|of|kwa|/) ?($
 const isSmallSaid = (m: RegExpMatchArray): boolean => isSmall(m[1] ?? m[2] ?? m[3]);
 /** A number under 10 that stands alone between two marks, with or without a word for people or cases behind it. Behind a comma three digits are thousands, but not where a comma without a space stands on both sides. A dash behind one digit makes a range, "5 - 9". */
 const ALONE = /(?:[,;:([] ?|(?<!(?<!\d)\d) [-–—] )([1-9])(?: (?:cases?|people|persons|patients|participants|adults|children|girls|boys|babies|women|men|users|farmers|speakers|students|records|images|recordings))?(?= ?(?:[;:)\]]|,(?!(?<=\d,)(?!100(?:\.0| ?%))\d{3}(?!\d))|$)|(?<=,[1-9]),\d)/i;
-/** In a figure any number under 10 can be one of cases, but for a percentage, a part of a longer number and a part of a word. */
-const DIGIT = /(?<![\p{L}\d./])(?<!(?<!\.\d{0,19})\d,)[1-9](?![\p{L}\d/]|\.\d|,\d{1,9}(?![\d.])| ?%)/u;
 /** Behind such a word a decimal number is a dose, a size or an age, and no result. */
 const UNIT = String.raw`(?!\d| ?(?:mg|mcg|g|kg|ml|l|cm|mm|m|km|years?|months?|weeks?|days?|hours?)\b)`;
 /** A result behind a mark: a percentage, or a number with a decimal point or comma. "1,200", "2024,2025" and "18.5 - 25.5" are none. */
@@ -24,30 +22,24 @@ const RESULT = new RegExp(String.raw`(?:[,;:([] ?| [-–—] )\d+(?:[.,]\d+)? ?%
 const FIGURE = new RegExp(String.raw`(?<![\p{L}\d.,])\d+(?:[.,]\d+)? ?%|(?<![\p{L}\d.,])\d+[.,]\d+${UNIT}`, 'iu');
 const tidy = (s: string): string => s.replace(/\s+/g, ' ').trim();
 
-/** Such a number as it is written, and the box that it stands in; null where there is none. */
-export function smallBeside(row: GroupRow): { at: 'group' | 'figure'; number: string } | null {
-  if (row.cases.trim() !== '') return null;
-  const [group, figure] = [tidy(row.group), tidy(row.figure)];
-  const said = (s: string): string | undefined => [...s.matchAll(SAID)].find(isSmallSaid)?.[0];
-  const named = said(group) ?? ALONE.exec(group)?.[1];
-  if (named !== undefined) return { at: 'group', number: named };
-  // One number is the figure itself.
-  const beside = /^\d$/.test(figure) ? undefined : said(figure) ?? DIGIT.exec(figure.replace(SAID, ' '))?.[0];
-  return beside === undefined ? null : { at: 'figure', number: beside };
-}
+/** A figure that no mark parts from the name. "18.5 - 25.5", "18.5 to 25" and "over 18.5" are bounds, and part of it; "1,200" is a number of thousands. */
+const FIGURE_IN_NAME = new RegExp(String.raw`(?<!(?:over|under|above|below|than|least|most|to|[<>≤≥=–—-]) ?)(?![1-9]\d{0,2}(?:,\d{3})+(?!\d))(?:${FIGURE.source})(?! ?(?:to|[–—-]) ?\d)`, 'iu');
+
+/** Whether the row holds a figure, in its box or in the name, that a document leaves out until the number of cases is typed. */
+export const withholdsFigure = (row: GroupRow): boolean =>
+  row.cases.trim() === '' && (row.figure.trim() !== '' || beforeNumbers(row.group, '').length < tidy(row.group).length);
 
 /**
- * The name of a group up to the first small number of cases or the first figure in it. `cases` is what stands in the box for them: nothing,
- * or a small number, and then a number that stands alone counts only where it is the same, and a figure behind a mark is the group's result.
+ * The name of a group up to the first number of cases or figure in it. `cases` is what stands in the box for them: nothing, or a small
+ * number, and then a number that stands alone counts only where it is the same, and a figure only behind a mark.
  */
 export function beforeNumbers(name: string, cases: string): string {
   const text = tidy(name);
-  const said = [...text.matchAll(SAID)].find(isSmallSaid)?.index;
   const typed = cases.trim();
+  const said = [...text.matchAll(SAID)].find((m) => typed === '' || isSmallSaid(m))?.index;
   const alone = [...text.matchAll(new RegExp(ALONE, 'gi'))].find((m) => !/^\d$/.test(typed) || m[1] === typed)?.index;
-  const result = RESULT.exec(text)?.index;
-  const cuts = [said, alone, typed === '' ? undefined : result].filter((x) => x !== undefined);
+  const cuts = [said, alone, RESULT.exec(text)?.index, typed === '' ? FIGURE_IN_NAME.exec(text)?.index : undefined].filter((x) => x !== undefined);
   if (cuts.length === 0) return text;
-  const kept = text.slice(0, Math.min(...cuts, FIGURE.exec(text)?.index ?? Infinity, result ?? Infinity)).replace(/(?<![\s,;:([–—-])[\s,;:([–—-]+$/, '');
+  const kept = text.slice(0, Math.min(...cuts, FIGURE.exec(text)?.index ?? Infinity)).replace(/(?<![\s,;:([–—-])[\s,;:([–—-]+$/, '');
   return kept.lastIndexOf('(') > kept.lastIndexOf(')') ? `${kept})` : kept;
 }
