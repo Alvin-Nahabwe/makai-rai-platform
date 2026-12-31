@@ -125,9 +125,9 @@ test('a project says that nobody uses the system: the questions that need a user
 
   await actAsSeat(page, 'owner');
   const review = await api<{ id: string }>(baseURL!, 'owner', 'post', `/projects/${project}/reviews`, { stage: 'post-processing', preparedFor: null });
-  await page.goto(`${base(project)}/reviews/${review.id}`);
+  await page.goto(`${base(project)}/reviews/${review.id}/seal`);
   await expect(page.getByText(/Questions that do not apply because the project form says that nobody has used the system and nobody will: [1-9]/)).toBeVisible();
-  await sound(page, 'review-no-use');
+  await sound(page, 'seal-no-use');
 
   await page.goto(`${base(project)}/edit`);
   await page.getByLabel(PROJECT_FORM_COPY.labels.developmentStage).selectOption('deployed');

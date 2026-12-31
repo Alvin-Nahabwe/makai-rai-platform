@@ -190,7 +190,7 @@ export async function loadQuestionPanel(
   const stillAsked = isGate ? shownAnswer !== scopeThatCounts(running, shownAnswer, formSays) : runningQuestion.condition !== undefined && gateAnswer !== recorded;
 
   return {
-    personalDataDiffers, stillAsked, notAsked: current === null && read.noUse.has(p.questionId), inUseBeside: usesTypedFindings(running) && current !== null && studyOnlyInUse(current, read.formDetails?.developmentStage ?? null), standing: about?.standing ?? null, limit: about?.limit ?? null,
+    personalDataDiffers, stillAsked, notAsked: read.noUse.has(p.questionId), inUseBeside: usesTypedFindings(running) && current !== null && studyOnlyInUse(current, read.formDetails?.developmentStage ?? null), standing: about?.standing ?? null, limit: about?.limit ?? null,
     orgSlug: read.project.org.slug, projectId: p.projectId, projectName: read.project.name, projectArchived: archived, stage: p.stage,
     question: answeredAgainst === undefined ? shown : panelQuestion(answeredAgainst), runningQuestion: shown,
     position: { index: inStage.findIndex((q) => q.id === p.questionId), total: inStage.length, previousId: ordered[at - 1]?.id ?? null, nextId: ordered[at + 1]?.id ?? null },

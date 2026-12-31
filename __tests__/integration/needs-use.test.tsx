@@ -7,7 +7,7 @@ import { questionsInStage, runningContent } from '@/lib/content/loader';
 import { documentStatuses } from '@/lib/data/documentStatus';
 import { draftSnapshot, issueDocument, listDocuments, previewDocument, readDraftRecord } from '@/lib/data/documents';
 import { requestDigest } from '@/lib/data/idempotency';
-import { questionsNotAsked } from '@/lib/data/needsUse';
+import { formOnUse, questionsNotAsked } from '@/lib/data/needsUse';
 import { loadProjectOverview, stageView } from '@/lib/data/projects';
 import { changedSinceSeal, sealPreview } from '@/lib/data/reviews';
 import { withOrg } from '@/lib/data/tenant';
@@ -155,6 +155,23 @@ describe('nobody has used the system and nobody will', () => {
     const old = (await addProject(fx)).id;
     await stageIs(fx, old, 'retired'); await statesUse(fx, old, 'nobody');
     expect((await withOrg(ctxFor(fx, 'owner'), (tx) => questionsNotAsked(tx, [old]))).get(old) ?? new Set()).toEqual(new Set());
+  });
+
+  it('counts for a system that a person says was retired without ever being in use', async () => {
+    const DETAILS = 'app/api/v1/orgs/[slug]/projects/[id]/route.ts';
+    const never = (await addProject(fx)).id;
+    sessionAs(fx.members.owner.userId);
+    expect((await callRoute(DETAILS, 'PATCH', { slug: fx.org.slug, params: { id: never }, body: { requestId: randomUUID(), developmentStage: 'retired', useOfSystem: 'nobody' } })).status).toBe(200);
+    expect([...(await withOrg(ctxFor(fx, 'owner'), (tx) => questionsNotAsked(tx, [never]))).get(never)!].sort()).toEqual(needing().sort());
+  });
+
+  it('is asked by the form only under questions that depend on it, with whether the system was in use before', async () => {
+    const asked = (id: string | null) => withOrg(ctxFor(fx, 'owner'), (tx) => formOnUse(tx, id));
+    expect([await asked(null), await asked(p)]).toEqual([{ everInUse: false }, { everInUse: false }]);
+    await stageIs(fx, p, 'deployed'); await stageIs(fx, p, 'testing');
+    expect(await asked(p)).toEqual({ everInUse: true });
+    await publishFixtureContent('0.0.7-fixture');
+    expect([await asked(null), await asked(p)]).toEqual([undefined, undefined]);
   });
 
   it('comes and goes with the statement, and an update of it alone is kept as a fact', async () => {

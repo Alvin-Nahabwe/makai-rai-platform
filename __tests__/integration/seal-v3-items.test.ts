@@ -523,10 +523,10 @@ describe('damage and erasure after the seal', () => {
       };
       expect(await run()).toEqual([0, 'seals=1 valid=1 mismatched=0 erased_fields=0 erased_files=0', '']);
       await withTriggersDisabled('project_facts', async () => { await testDb.$executeRaw`UPDATE project_facts SET value = 'testing' WHERE "projectId" = ${p} AND fact = 'development_stage'`; });
-      const id = s.manifest.facts[0]!.id;
+      const { id, value } = s.manifest.facts.find((f) => f.fact === 'development_stage')!;
       expect(await run()).toEqual([1, `seals=1 valid=0 mismatched=1 erased_fields=0 erased_files=0\nseal=${s.row.id} result=mismatch first_difference=facts[${id}].value`, '']);
       await withTriggersDisabled('project_facts', async () => {
-        await testDb.$executeRaw`UPDATE project_facts SET value = ${s.manifest.facts[0]!.value} WHERE id = ${id}`;
+        await testDb.$executeRaw`UPDATE project_facts SET value = ${value} WHERE id = ${id}`;
         await testDb.$executeRaw`UPDATE project_facts SET value = 'yes' WHERE "projectId" = ${p} AND fact = 'use_of_system' AND number = 1`;
       });
       expect(await run()).toEqual([1, `seals=1 valid=0 mismatched=1 erased_fields=0 erased_files=0\nseal=${s.row.id} result=mismatch first_difference=facts[${use[0]!.id}].value`, '']);

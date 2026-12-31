@@ -41,7 +41,7 @@ export function InUseBeside({ canWrite }: { canWrite: boolean }): ReactElement {
 /** Above a question that needs a user, where nobody uses the system. The form below still takes an answer. */
 export function NotNeeded({ canWrite, projectHref }: { canWrite: boolean; projectHref: string }): ReactElement {
   return (
-    <div data-not-needed>
+    <div className="not-needed" data-not-needed>
       <Callout kind="note"><p>{SCOPE_COPY.notNeeded(canWrite)} <ListLink href={projectHref}>{PROJECT_COPY.personalDataDiffers.seeProjectPage}</ListLink></p></Callout>
     </div>
   );

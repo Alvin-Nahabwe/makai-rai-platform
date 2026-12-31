@@ -1,10 +1,12 @@
-/* Step 0 R7: the caution stands clear of the line above it (the question's code line, the project's facts). */
-.personal-data-differs {
+/* The caution, and the note that a question does not have to be answered, stand clear of the line above it (the question's code line, the project's facts). */
+.personal-data-differs,
+.not-needed {
   margin-block-start: var(--space-3);
 }
 
 /* The link is a target of at least 24 by 24 CSS px (SC 2.5.8) though it stands in a line of words. */
-.personal-data-differs a {
+.personal-data-differs a,
+.not-needed a {
   display: inline-block;
   min-block-size: 1.5rem;
 }
