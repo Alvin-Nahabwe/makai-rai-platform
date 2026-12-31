@@ -70,8 +70,8 @@ export function MitigationFormToggle(p: MitigationFormProps & { label: 'Add a mi
   const [savedCount, setSavedCount] = useState(0);
   // When this button leaves the page, what its last save said stays there without it.
   const keep = useKeptLine();
-  const last = useRef<ReactNode>('');
-  useEffect(() => () => { if (last.current !== '') keep(last.current); }, [keep]);
+  const last = useRef<{ save: number; line: ReactNode } | null>(null);
+  useEffect(() => () => { if (last.current !== null) keep.leave(last.current.save, last.current.line); }, [keep]);
   useEffect(() => {
     if (savedCount > 0) trigger.current?.focus();
   }, [savedCount]);
@@ -101,7 +101,7 @@ export function MitigationFormToggle(p: MitigationFormProps & { label: 'Add a mi
   return (
     <div ref={box}>
       {open && Fetched !== null ? (
-        <Fetched key={formKey} {...p} onSaved={(t) => { last.current = t; keep(''); setSaved(t); setOpen(false); setSavedCount((n) => n + 1); }} onClose={() => { setOpen(false); requestAnimationFrame(() => trigger.current?.focus()); }} />
+        <Fetched key={formKey} {...p} onSaved={(t) => { last.current = { save: keep.saved(), line: t }; setSaved(t); setOpen(false); setSavedCount((n) => n + 1); }} onClose={() => { setOpen(false); requestAnimationFrame(() => trigger.current?.focus()); }} />
       ) : (
         <Button variant="secondary" ref={triggerRef} busy={code === 'loading'} onClick={() => { void show(true); }}>{p.label}</Button>
       )}

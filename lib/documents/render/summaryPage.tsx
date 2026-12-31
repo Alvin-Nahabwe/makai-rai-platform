@@ -19,9 +19,8 @@ import { footerLinesOf, framedPage, newPrinter, pageHead, ROOM_UNDER, styles } f
  */
 
 const local = StyleSheet.create({
-  group: { fontSize: 11.5, lineHeight: 1.35, marginTop: 8, marginBottom: 4 },
-  area: { fontSize: 10.5, color: '#333333', marginTop: 6, marginBottom: 3 },
-  item: { marginBottom: 7 },
+  group: { fontSize: 11.5, lineHeight: 1.35, marginBottom: 4 },
+  area: { fontSize: 10.5, color: '#333333', marginBottom: 3 },
   fact: { fontSize: 10, marginTop: 1 },
   control: { fontSize: 10, marginTop: 1, marginLeft: 10 },
   // An area's list, as on screen, is a block of its own under its own heading. Paper has no lighter surface than the page,
@@ -128,6 +127,37 @@ function blocksOf(s: WorkingReportPageOne): Block[] {
   return blocks;
 }
 
+/**
+ * About how high a text is on paper, in points, and for ordinary text not less than it is: 84 letters to a line. It only decides how much
+ * has to stand under a heading, so a guess that is too high costs a few empty lines, and one that is too low lets an entry break.
+ */
+const heightOf = (text: string): number => text.split('\n').reduce((sum, part) => sum + Math.max(1, Math.ceil(part.length / 84)), 0) * 16;
+const controlTexts = (controls: readonly ControlLine[]): string[] => controls.map((c) => `${c.label}${c.notebookUrl === null ? '' : `, ${W.hasNotebook} (${c.notebookUrl})`}`);
+/** An entry up to this height stands whole on one page. A higher one goes on over the page's end: a box that must not break and is higher than the page is drawn over itself. */
+const WHOLE_UP_TO = 260;
+
+/** The room that a heading or an entry's first line needs under it, so that it does not stand alone at the foot of the page (`minPresenceAhead`). */
+function roomUnder(blocks: readonly Block[], at: number): number {
+  const b = blocks[at];
+  if (b.kind === 'item') {
+    const under = [...b.facts, ...(b.controls === undefined || b.controls.length === 0 ? [] : [W.controls, ...controlTexts(b.controls)]), ...(b.place === '' ? [] : [b.place])];
+    const whole = under.reduce((sum, text) => sum + heightOf(text), 0);
+    return heightOf(b.label) + whole <= WHOLE_UP_TO ? whole : ROOM_UNDER.label;
+  }
+  let room = 0;
+  for (const [n, next] of blocks.slice(at + 1).entries()) {
+    const after = blocks[at + 2 + n]?.kind;
+    switch (next.kind) {
+      case 'section': case 'group': case 'area': room += heightOf(next.text) + 12; break;
+      // A line between a heading and an entry explains the heading.
+      case 'note': case 'line': room += heightOf(next.text); if (after !== 'item' && after !== 'area') return room; break;
+      case 'item': return room + 7 + heightOf(next.label) + roomUnder([next], 0);
+      case 'controls': return room + ROOM_UNDER.section;
+    }
+  }
+  return room;
+}
+
 /** Page 1 as a page and its plain-text copy. Always a draft: its footer and header read the time its answers were read. */
 export function summaryPage(s: WorkingReportPageOne, meta: { organisationName: string; projectName: string }): { page: ReactElement; plainText: string } {
   const printer = newPrinter();
@@ -136,38 +166,35 @@ export function summaryPage(s: WorkingReportPageOne, meta: { organisationName: s
   // Page 1 prints its own omitted line among its blocks (above), so the frame prints none: omitted 0 here.
   const stamp = { kind: 'draft', takenAt: s.takenAt, omitted: 0 } as const;
 
-  const body = blocks.map((b, n): ReactElement => {
+  // Every part is a child of the page itself: react-pdf keeps room under a text only where something stands above it in the same container.
+  const controlsOf = (controls: readonly ControlLine[], n: number): ReactElement[] => controls.map((c, k) => (
+    <Text key={`${n}c${k}`} style={local.control}>
+      {print(c.label)}
+      {c.notebookUrl === null ? null : <>{', '}<Link src={c.notebookUrl}>{W.hasNotebook}</Link>{` (${c.notebookUrl})`}</>}
+    </Text>
+  ));
+  const body = blocks.flatMap((b, n): ReactElement[] => {
+    // What follows an entry stands 7 points further from it.
+    const spaced = (own: number): { marginTop: number } => ({ marginTop: own + (blocks[n - 1]?.kind === 'item' ? 7 : 0) });
     switch (b.kind) {
-      case 'section': return <Text key={n} style={styles.section} minPresenceAhead={ROOM_UNDER.section}>{print(b.text)}</Text>;
-      case 'group': return <Text key={n} style={local.group} minPresenceAhead={ROOM_UNDER.section}>{print(b.text)}</Text>;
-      case 'area': return <Text key={n} style={local.area} minPresenceAhead={ROOM_UNDER.section}>{print(b.text)}</Text>;
-      case 'note': return <Text key={n} style={styles.note}>{print(b.text)}</Text>;
-      case 'line': return <Text key={n} style={styles.text}>{print(b.text)}</Text>;
-      case 'controls': return (
-        <View key={n} style={local.areaControls} wrap={false}>
+      case 'section': return [<Text key={n} style={[styles.section, spaced(16)]} minPresenceAhead={roomUnder(blocks, n)}>{print(b.text)}</Text>];
+      case 'group': return [<Text key={n} style={[local.group, spaced(8)]} minPresenceAhead={roomUnder(blocks, n)}>{print(b.text)}</Text>];
+      case 'area': return [<Text key={n} style={[local.area, spaced(6)]} minPresenceAhead={roomUnder(blocks, n)}>{print(b.text)}</Text>];
+      case 'note': return [<Text key={n} style={[styles.note, spaced(6)]}>{print(b.text)}</Text>];
+      case 'line': return [<Text key={n} style={styles.text}>{print(b.text)}</Text>];
+      case 'controls': return [
+        <View key={n} style={[local.areaControls, spaced(0)]} wrap={false}>
           <Text style={local.ways}>{print(FINDINGS_COPY.finding.ways)}</Text>
-          {b.controls.map((c, k) => (
-            <Text key={`c${k}`} style={local.control}>
-              {print(c.label)}
-              {c.notebookUrl === null ? null : <>{', '}<Link src={c.notebookUrl}>{W.hasNotebook}</Link>{` (${c.notebookUrl})`}</>}
-            </Text>
-          ))}
-        </View>
-      );
-      case 'item': return (
-        <View key={n} style={local.item} wrap={false}>
-          <Text style={styles.label}>{print(b.label)}</Text>
-          {b.facts.map((f, k) => <Text key={k} style={local.fact}>{print(f)}</Text>)}
-          {b.controls === undefined || b.controls.length === 0 ? null : <Text style={local.fact}>{`${W.controls}:`}</Text>}
-          {(b.controls ?? []).map((c, k) => (
-            <Text key={`c${k}`} style={local.control}>
-              {print(c.label)}
-              {c.notebookUrl === null ? null : <>{', '}<Link src={c.notebookUrl}>{W.hasNotebook}</Link>{` (${c.notebookUrl})`}</>}
-            </Text>
-          ))}
-          {b.place === '' ? null : <Text style={styles.provenance}>{print(b.place)}</Text>}
-        </View>
-      );
+          {controlsOf(b.controls, n)}
+        </View>,
+      ];
+      case 'item': return [
+        <Text key={n} style={[styles.label, spaced(0)]} minPresenceAhead={roomUnder(blocks, n)}>{print(b.label)}</Text>,
+        ...b.facts.map((f, k) => <Text key={`${n}f${k}`} style={local.fact}>{print(f)}</Text>),
+        ...(b.controls === undefined || b.controls.length === 0 ? [] : [<Text key={`${n}w`} style={local.fact}>{`${W.controls}:`}</Text>]),
+        ...controlsOf(b.controls ?? [], n),
+        ...(b.place === '' ? [] : [<Text key={`${n}p`} style={styles.provenance}>{print(b.place)}</Text>]),
+      ];
     }
   });
   const { page, header } = framedPage(stamp, WORKING_REPORT_TITLE, [...pageHead(W.title, meta, printer), ...body]);

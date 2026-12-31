@@ -33,6 +33,23 @@ it('stays on the page when the button that it came from leaves, and goes at the 
   expect(box.textContent).toContain('Saved 2');
   expect(box.textContent).not.toContain('Saved 1');
 });
+
+it.each([[[1, 0]], [[0, 1]]])('is the line of the last save when both buttons leave together (saved in the order %j)', async (order) => {
+  await draw(['a', 'b']);
+  for (const at of order) await save(at);
+  await draw([]);
+  expect(kept()).toBe('Saved 2');
+});
+
+it('is not replaced by the line of an older save whose button leaves later', async () => {
+  await draw(['a', 'b']);
+  await save(1);
+  await save(0);
+  await draw(['b']);
+  await draw([]);
+  expect(kept()).toBe('Saved 2');
+});
+
 it('says nothing when a button leaves without a save', async () => {
   await draw(['a']);
   await draw([]);
