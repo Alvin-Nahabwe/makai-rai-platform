@@ -21,6 +21,8 @@ import { questionsNeedingUse } from '@/lib/question/needsUse';
 import { loadNextUnanswered } from '@/lib/question/nextUnanswered';
 import { loadQuestionPanel } from '@/lib/question/panel';
 import { nextApplyingId } from '@/lib/question/route';
+import { PROJECT_FORM_COPY } from '@/lib/project/form/copy';
+import { USE_COPY } from '@/lib/question/use/copy';
 import { loadStagePage } from '@/lib/question/stagePage';
 import { notAskedInSeal } from '@/lib/seal/needsUse';
 import { loadShellProject } from '@/lib/shell/project';
@@ -216,9 +218,16 @@ describe('nobody has used the system and nobody will', () => {
     const { default: Edit } = await import('@/app/(authenticated)/orgs/[slug]/projects/[id]/edit/page');
     expect(renderToStaticMarkup(await Edit({ params: Promise.resolve({ slug: fx.org.slug, id: p }) }))).toContain('id="useOfSystem"');
     await statesUse(fx, p, 'nobody');
+    await stageIs(fx, p, 'deployed'); await stageIs(fx, p, 'testing');
+    const again = renderToStaticMarkup(await Edit({ params: Promise.resolve({ slug: fx.org.slug, id: p }) }));
+    expect(again).toMatch(/<option value="nobody" selected="">/);
+    expect(again).toContain(PROJECT_FORM_COPY.preview.noEffect.replaceAll('"', '&quot;'));
+    p = (await addProject(fx)).id; await stageIs(fx, p, 'testing'); await statesUse(fx, p, 'nobody');
     const { default: Question } = await import('@/app/(authenticated)/orgs/[slug]/projects/[id]/stages/[stage]/questions/[questionId]/page');
     const says = async (questionId: string) => renderToStaticMarkup(await Question({ params: Promise.resolve({ slug: fx.org.slug, id: p, stage: POST, questionId }), searchParams: Promise.resolve({}) })).includes('data-not-needed');
-    expect([await says(Q), await says('Q-PO-03')]).toEqual([true, false]);
+    for (const q of questionsInStage(runningContent(), POST)) expect([q.id, await says(q.id)]).toEqual([q.id, needing().includes(q.id)]);
+    sessionFor(fx.members.viewer.userId);
+    expect(renderToStaticMarkup(await Question({ params: Promise.resolve({ slug: fx.org.slug, id: p, stage: POST, questionId: Q }), searchParams: Promise.resolve({}) }))).toContain(USE_COPY.notNeeded(false));
   });
 
   it('comes and goes with the statement, and an update of it alone is kept as a fact', async () => {
