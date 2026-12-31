@@ -59,6 +59,8 @@ describe('review text', () => {
     expect(lines).toContain(REVIEW_COPY.sealPage.sealingAs('Grace A.', 'Reviewer'));
     expect(previewLines({ ...PREVIEW, enteredByPeople: 1, scopeAnswer: null }, LABELS)).toContain('Decisions entered by 1 person');
     expect(previewLines({ ...PREVIEW, scopeAnswer: null }, LABELS).some((l) => l.startsWith(REVIEW_COPY.sealPage.gateAnswer('')))).toBe(false);
+    expect(lines.join()).not.toContain('nobody has used the system');
+    expect(previewLines({ ...PREVIEW, notAsked: ['Q-PO-01', 'Q-PO-06'] }, LABELS)).toContain('Questions that do not apply because the project form says that nobody has used the system and nobody will: 2');
   });
 
   it('UX-18 (7.4.2 S-16 / S-17): the sealing states, the lost-connection line and the path to the next seal read as the SRS', () => {

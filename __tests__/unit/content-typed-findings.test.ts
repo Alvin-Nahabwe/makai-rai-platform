@@ -77,6 +77,8 @@ describe('the content check', () => {
     expect(problems('Q-PO-01', (x) => { delete x.findingSentences; delete x.needsUse; }, false)).toEqual(['has due, and no question of this version has findingSentences']);
     expect(problems('Q-PP-GATE-SENSITIVE')).toEqual([]);
     expect(problems('Q-PP-GATE-SENSITIVE', (x) => { x.due = 'in_use'; })).toEqual(['the gate has no due']);
+    expect(problems('Q-PP-GATE-SENSITIVE', (x) => { x.needsUse = true; })).toContain('the gate has no needsUse');
+    expect(problems('Q-PO-01', (x) => { delete x.findingSentences; delete x.due; }, false)).toEqual(['has needsUse, and no question of this version has findingSentences']);
   });
   it('asks for all or none: one question without its sentences is named by the check of the whole version', () => {
     const root = mkdtempSync(join(tmpdir(), 'cnt-typed-'));

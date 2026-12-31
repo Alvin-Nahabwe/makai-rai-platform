@@ -63,8 +63,8 @@ export type Lateness = 'overdue' | 'passed_since' | null;
 export const PASSED_SINCE = 'The due date has passed since the stage was sealed.';
 /** After the status of a mitigation. */
 export const LATE = Object.freeze({ overdue: ' (overdue)', passed_since: `. ${PASSED_SINCE}`, none: '' });
-/** After the numbers of mitigations. */
-export const morePassedSince = (n: number): string => (n === 1 ? '1 other mitigation has passed its due date since the stage was sealed.' : `${n} other mitigations have passed their due dates since the stage was sealed.`);
+/** After the numbers of mitigations, beside those that were overdue on the day of the seal. */
+export const morePassedSince = (n: number): string => `Due date passed since the stage was sealed: ${n}.`;
 /** The first line of the text copy of a document that was withdrawn, before its marking. */
 export const textCopyWithdrawn = (at: UtcInstant): string => `This document was withdrawn on ${formatUtcDay(at)}.`;
 /** A part of an answer that the questions its stage was sealed on did not ask for yet, where a field prints that part by itself. */

@@ -28,5 +28,5 @@ export const GROUPS_COPY = Object.freeze({
   removeOf: (group: string): string => `Remove this group: ${group}`,
   small: (group: string): string => `${group}: a group of fewer than 10 can point to people. Consider merging it with another group. Documents print "fewer than 10" and leave the figure out. Your team's own screens and export still show both.`,
   /** Where a figure stands beside an empty box for the number. */
-  noCases: (group: string): string => `${group}: type the number of cases. Until then, documents leave out this group's figures, also one in its name. A group of fewer than 10 can point to people. Your team's own screens and export still show them.`,
+  noCases: (group: string): string => `${group}: type the number of cases. Documents print a figure only beside a number of 10 or more, because a smaller group can point to people. Without it they leave out this group's figures, also a figure typed with its name. Your team's own screens and export still show them.`,
 });

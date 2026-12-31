@@ -25,7 +25,7 @@ export async function formOnUse(tx: TenantTx, projectId: string | null): Promise
 /**
  * By project, the questions of the running content that nobody has to answer because nobody uses the system (`notAskedForUse`). Recorded on a
  * question is an answer, one that was withdrawn too, a decision about it, and a finding that names it. A seal reads the same from its own
- * lists (`recordedIn`). `needing`: other questions, for a comparison with a seal. Every read that counts or lists questions without an answer calls it in the transaction in which it reads the answers.
+ * lists (`recordedIn`). `needing`: other questions, for a comparison with a seal. A page that reads it apart from the answers can be wrong for one load, after a save in between.
  */
 export async function questionsNotAsked(
   tx: TenantTx, projectIds: readonly string[], needing: readonly string[] = questionsNeedingUse(runningContent()),

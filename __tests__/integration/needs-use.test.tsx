@@ -167,6 +167,24 @@ describe('nobody has used the system and nobody will', () => {
     const old = (await addProject(fx)).id;
     await stageIs(fx, old, 'retired'); await statesUse(fx, old, 'nobody');
     expect((await withOrg(ctxFor(fx, 'owner'), (tx) => questionsNotAsked(tx, [old]))).get(old) ?? new Set()).toEqual(new Set());
+    const review = await addStageReview(fx, old, { stage: POST });
+    expect(notAskedInSeal(await manifestOf((await sealFixture(fx, review.id, { projectId: old })).id))).toEqual(new Set());
+  });
+
+  it('takes one of the three answers and nothing else', async () => {
+    sessionAs(fx.members.owner.userId);
+    const said = async (useOfSystem: unknown) => (await callRoute('app/api/v1/orgs/[slug]/projects/[id]/route.ts', 'PATCH', { slug: fx.org.slug, params: { id: p }, body: { requestId: randomUUID(), useOfSystem } })).status;
+    expect([await said('maybe'), await said(true), await said('undecided')]).toEqual([422, 422, 200]);
+  });
+
+  it('is worked out for each project from its own records', async () => {
+    const other = (await addProject(fx)).id;
+    await stageIs(fx, other, 'testing');
+    await answer(fx, other, Q, { status: 'done' });
+    await statesUse(fx, p, 'nobody'); await statesUse(fx, other, 'nobody');
+    const of = await withOrg(ctxFor(fx, 'owner'), (tx) => questionsNotAsked(tx, [p, other]));
+    expect([of.get(p)!.has(Q), of.get(other)!.has(Q)]).toEqual([true, false]);
+    expect(of.get(other)!.size).toBe(needing().length - 1);
   });
 
   it('counts for a system that a person says was retired without ever being in use', async () => {
@@ -213,6 +231,7 @@ const RECORDS: ReadonlyArray<readonly [string, () => Promise<unknown>]> = [
   ['a record that it cannot be found out', () => decide(fx, p, Q, 'cannot_establish')],
   ['such a record that was ended', async () => { const d = await decide(fx, p, Q, 'cannot_establish'); await end(fx, p, idOf(d)); }],
 ];
+const manifestOf = async (sealId: string) => JSON.parse(Buffer.from((await testDb.seal.findUniqueOrThrow({ where: { id: sealId } })).manifest).toString('utf8')) as SealManifest;
 const idOf = (d: unknown): string => { const v = (d as { value: { id: string } | Array<{ id: string }> }).value; return Array.isArray(v) ? v[0].id : v.id; };
 
 describe('a question on which something was recorded stays asked', () => {
@@ -222,8 +241,12 @@ describe('a question on which something was recorded stays asked', () => {
     expect(await notAsked()).toEqual(needing().filter((id) => id !== Q).sort());
     const review = await addStageReview(fx, p, { stage: POST });
     const seal = await sealFixture(fx, review.id, { projectId: p });
-    const manifest = JSON.parse(Buffer.from((await testDb.seal.findUniqueOrThrow({ where: { id: seal.id } })).manifest).toString('utf8')) as SealManifest;
-    expect([...notAskedInSeal(manifest)].sort()).toEqual(await notAsked());
+    expect([...notAskedInSeal(await manifestOf(seal.id))].sort()).toEqual(await notAsked());
+  });
+  it('and the seal of another stage names none of them', async () => {
+    await statesUse(fx, p, 'nobody');
+    const review = await addStageReview(fx, p, { stage: 'in-processing' });
+    expect([...notAskedInSeal(await manifestOf((await sealFixture(fx, review.id, { projectId: p })).id))]).toEqual([]);
   });
 });
 
@@ -238,6 +261,15 @@ describe('a document', () => {
     const { text } = await previewDocument(ctxFor(fx, 'owner'), owner(), { projectId: p, reviewId: review.id, sealId: seal.id, documentType: 'mitigation_plan', typedFields: {} });
     expect(text).toMatch(new RegExp(`^${Q}: .*Does not apply: when this stage was sealed on \\d+ \\w+ \\d{4}, the project form said that nobody has used the system and nobody will\\.`, 'm'));
     expect(text).toMatch(/Use: nobody has used the system and nobody will, stated on \d+ \w+ \d{4} by Fixture /);
+  });
+
+  it('prints each of the three answers, and nothing where none was given', async () => {
+    const line = async () => /Use: [^\n]*?\./.exec(await planText())?.[0] ?? null;
+    expect(await line()).toBeNull();
+    for (const [use, words] of [['yes', 'somebody has used the system or will'], ['undecided', 'the team has not decided yet whether anybody will use the system'], ['nobody', 'nobody has used the system and nobody will']] as const) {
+      await statesUse(fx, p, use);
+      expect(await line()).toBe(`Use: ${words}.`);
+    }
   });
 
   it('says that the stage was not asked in a draft', async () => {
@@ -305,6 +337,30 @@ describe('after a stage was sealed', () => {
     await statesUse(fx, p, 'nobody');
     expect([await stale(s.plan), await stale(s.card)]).toEqual([true, true]);
     expect(await changed(s.review)).toEqual([...needing()].sort());
+  });
+
+  it('a question that needs a user only in a later version is no change of the sealed stage', async () => {
+    const s = await setUp();
+    const sealed = needing();
+    await publishFixtureContent('0.0.9-fixture');
+    expect(needing()).toEqual(expect.arrayContaining([...sealed, 'Q-PO-02']));
+    const before = await changed(s.review);
+    await statesUse(fx, p, 'nobody');
+    expect((await changed(s.review)).filter((id) => !before.includes(id)).sort()).toEqual([...sealed].sort());
+  });
+
+  it('a question that is no longer in the questions is not named, whatever the statement says', async () => {
+    const s = await setUp();
+    await publishFixtureContent('0.0.9-fixture');
+    const { questions } = runningContent() as unknown as { questions: Map<string, unknown> };
+    const gone = questions.get(Q);
+    questions.delete(Q);
+    try {
+      await statesUse(fx, p, 'nobody');
+      const named = await changed(s.review);
+      expect(named).toContain('Q-PO-01');
+      expect(named).not.toContain(Q);
+    } finally { questions.set(Q, gone); }
   });
 
   it('a statement that a seal holds goes with the seal, and taking it back is a change', async () => {

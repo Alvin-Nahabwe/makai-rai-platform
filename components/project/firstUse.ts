@@ -33,8 +33,10 @@ export type FirstUses = {
   nothingLeft?: { reviewId: string; done: boolean; mitigation: boolean };
 };
 
-/** The defined status words, in the tally's order. */
-const STATUS_WORDS: readonly DefinedTallyKind[] = ['done', 'partly', 'not_yet', 'not_applicable', 'does_not_apply'];
+/** The defined status words, in the tally's order, each with the first of the words that its definition covers: "does not apply" has one, for two grounds. */
+const STATUS_WORDS: Readonly<Record<DefinedTallyKind, DefinedTallyKind>> = {
+  done: 'done', partly: 'partly', not_yet: 'not_yet', not_applicable: 'not_applicable', does_not_apply: 'does_not_apply', no_use: 'does_not_apply',
+};
 
 /** Whether a stage's "Still open" holds a list (else it reads "Nothing is open in this stage."). */
 export const hasOpenWork = (c: StageCounts): boolean => c.noDecision + c.openFindings + c.overdueMitigations + c.openMitigations > 0;
@@ -61,7 +63,10 @@ export function firstUses(i: {
       }
     }
     // Recorded so far follows Still open in a stage; its tally's words are the first status words a reader sees there.
-    for (const kind of STATUS_WORDS) if (!(kind === 'done' && out.nothingLeft?.done) && out.statusWords[kind] === undefined && (i.tallies[stage][kind] ?? 0) > 0) out.statusWords[kind] = stage;
+    for (const kind of Object.keys(STATUS_WORDS) as DefinedTallyKind[]) {
+      const met = Object.keys(out.statusWords).some((k) => STATUS_WORDS[k as DefinedTallyKind] === STATUS_WORDS[kind]);
+      if (!(kind === 'done' && out.nothingLeft?.done) && !met && (i.tallies[stage][kind] ?? 0) > 0) out.statusWords[kind] = stage;
+    }
     if (out.acceptedRisk === null && c.acceptedRisks + c.documentsIssued > 0) out.acceptedRisk = stage;
     const reviews = i.reviews[stage];
     const unsealed = reviews.find((r) => r.latestSeal === null);

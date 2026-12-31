@@ -147,8 +147,8 @@ describe('the mitigation plan resolvers', () => {
     // Due on the day of the seal, or later, and still to come when the plan is made.
     expect(said('2026-11-01', '2026-11-01')).toEqual(['overdue: 0.', 'Status: Planned']);
     expect(said('2026-11-20', '2026-11-20')).toEqual(['overdue: 0.', 'Status: Planned']);
-    expect(said('2026-11-01', '2026-11-02')).toEqual(['overdue: 0. 1 other mitigation has passed its due date since the stage was sealed.', `Status: Planned. ${since}`]);
-    expect(said('2026-11-19', '2026-11-20', 'in_progress')).toEqual(['overdue: 0. 1 other mitigation has passed its due date since the stage was sealed.', `Status: In progress. ${since}`]);
+    expect(said('2026-11-01', '2026-11-02')).toEqual(['overdue: 0. Due date passed since the stage was sealed: 1.', `Status: Planned. ${since}`]);
+    expect(said('2026-11-19', '2026-11-20', 'in_progress')).toEqual(['overdue: 0. Due date passed since the stage was sealed: 1.', `Status: In progress. ${since}`]);
     expect(said('2026-10-31', '2026-11-20', 'done')[0]).toBe('overdue: 0.');
     // Sealed at one in the morning of 2 November in East Africa, while it was still 1 November in UTC.
     expect(text(resolve({ sealedAt: '2026-11-01T22:00:00.000Z', today: '2026-11-02', findings: [{ mitigations: [{ status: 'planned', due: '2026-11-01' }] }] }), 'MP-02')).toContain('overdue: 1.');

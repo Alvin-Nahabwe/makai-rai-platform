@@ -51,7 +51,7 @@ export const PROJECT_FORM_COPY = Object.freeze({
   /** Under a field whose text other pages and a document show, and under the question on use. */
   help: Object.freeze({
     targetPopulation: 'Name the languages and places too. The model card can print this, so name no group so small that people could be recognised.',
-    useOfSystem: 'A trial counts as use, also a trial by your own team. Giving the model or the software to others counts too. If nobody has and nobody will, questions that need a user and have no answer yet are marked "Does not apply".',
+    useOfSystem: 'A trial counts as use, also a trial by your own team. So does a system that acts by itself, and giving the model or the software to others. If nobody has and nobody will, questions that need a user and have nothing recorded on them are marked "Does not apply".',
   }),
   /** The first option of every select, with the empty value. */
   notChosen: 'Not chosen',
@@ -88,12 +88,14 @@ export const PROJECT_FORM_COPY = Object.freeze({
     back: (n: number): string => (n === 1 ? '1 decision will count again, so what it is about will not be open.' : `${n} decisions will count again, so what they are about will not be open.`),
     /** Then what each decision was about, one under the other. */
     endInUse: (n: number): string => `${decisions(n)} will end, because the system is then in use. ${listed(n)}`,
-    noUse: 'Questions that need a user and have no answer yet will be marked "Does not apply".',
+    noUse: 'Questions that need a user and have nothing recorded on them will be marked "Does not apply".',
     askedAgain: 'Questions that need a user will be asked again.',
     /** Beside the development status "Deployed", which no later status undoes. */
     forGood: 'This stays so, also if you change the development status back.',
-    /** True of "Deployed" and of a system that was already "Retired" when the platform began to keep the status. */
-    inUse: 'The development status shows, or showed before, that the system was used. So the questions that need a user are asked.',
+    /** The first "Deployed" beside no answer, or one that is not decided yet. */
+    fromThenOn: 'From then on, questions that need a user are always asked, also if you change the development status back.',
+    /** Beside "nobody", before the save and after it. True of "Deployed" and of a system that was already "Retired" when the platform began to keep the status. */
+    noEffect: 'This answer has no effect: the development status shows, or showed before, that the system was used. So the questions that need a user are asked.',
     endNoStage: (n: number): string => `${decisions(n)} will not count while the form gives no development status. ${listed(n)}`,
   }),
   /** The form's own check before it sends anything. */

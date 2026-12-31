@@ -142,16 +142,18 @@ const PREVIEW_ID = 'project-form-preview';
 /** The choices that the preview is about, as the form holds them. */
 type Choices = Record<'developmentStage' | 'dataCollectionStarted' | 'processesPersonalData', string> & { useOfSystem?: string };
 
-/** What the statement on use does, before the save. It counts while the system was never in use, as the server's rule has it (lib/question/needsUse.ts). */
-function linesOnUse(now: Choices, saved: Choices, everInUse: boolean): string[] {
+/** What the statement on use does, before the save, and that it does nothing where the system was in use. It counts while the system was never in use, as the server's rule has it (lib/question/needsUse.ts). */
+function onUse(now: Choices, saved: Choices, everInUse: boolean): { lines: string[]; note: string[] } {
   const W = C.preview;
   const inUse = everInUse || now.developmentStage === 'deployed';
   const [was, is] = [saved.useOfSystem === 'nobody' && !everInUse, now.useOfSystem === 'nobody' && !inUse];
   // The first "Deployed" is what cannot be taken back.
-  const forGood = !everInUse && inUse && now.useOfSystem === 'nobody' ? [W.forGood] : [];
-  if (is && !was) return [W.noUse];
-  if (was && !is) return [W.askedAgain, ...forGood];
-  return now.useOfSystem === 'nobody' && inUse && saved.useOfSystem !== 'nobody' ? [W.inUse, ...forGood] : [];
+  const first = !everInUse && inUse;
+  const forGood = first && now.useOfSystem === 'nobody' ? [W.forGood] : [];
+  if (is && !was) return { lines: [W.noUse], note: [] };
+  if (was && !is) return { lines: [W.askedAgain, ...forGood], note: [] };
+  if (now.useOfSystem === 'nobody' && inUse) return { lines: [], note: [W.noEffect, ...forGood] };
+  return { lines: first && (now.useOfSystem === '' || now.useOfSystem === 'undecided') ? [W.fromThenOn] : [], note: [] };
 }
 
 /** What the choices do to the list of findings and to the questions, before the save. The region is there from the start, so that a change is announced. */
@@ -165,11 +167,13 @@ function Preview({ preview, now, saved, everInUse }: { preview?: FormPreview; no
     ...(e.opens > 0 ? [W.opens(e.opens)] : []), ...(e.waits > 0 ? [W.waits(e.waits)] : []), ...(e.back > 0 ? [W.back(e.back)] : []),
     ...(n > 0 ? [now.developmentStage === '' ? W.endNoStage(n) : W.endInUse(n)] : []),
   ];
-  const all = [...linesOnUse(now, saved, everInUse), ...lines];
+  const use = onUse(now, saved, everInUse);
+  const all = [...use.lines, ...lines];
   const changed = (Object.keys(now) as Array<keyof Choices>).some((k) => now[k] !== saved[k]);
   return (
     <div role="status" id={PREVIEW_ID} className="project-form__preview" data-testid="form-preview">
       {all.length > 0 ? <p>{[W.lead, ...all].join(' ')}</p> : changed && preview !== undefined ? <p>{W.nothing}</p> : null}
+      {use.note.length === 0 ? null : <p>{use.note.join(' ')}</p>}
       {n === 0 ? null : <ul>{ends.map((name, i) => <li key={i}>{name}</li>)}</ul>}
     </div>
   );

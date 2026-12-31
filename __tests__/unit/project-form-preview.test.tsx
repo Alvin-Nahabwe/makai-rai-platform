@@ -83,8 +83,9 @@ describe('the project form', () => {
   describe('asks whether anybody uses the system', () => {
     const CHOICES = ['Not chosen', 'Yes', 'No, nobody has and nobody will', 'Not decided yet'];
     const ask = (initial: Record<string, string>, everInUse = false) => render(<ProjectForm mode="edit" projectId="p1" initial={{ name: 'P', description: '', ...initial }} preview={{}} use={{ everInUse }} />);
-    const [MARKED, AGAIN, STAYS, IN_USE] = ['Questions that need a user and have no answer yet will be marked "Does not apply".', 'Questions that need a user will be asked again.',
-      'This stays so, also if you change the development status back.', 'The development status shows, or showed before, that the system was used. So the questions that need a user are asked.'];
+    const [MARKED, AGAIN, STAYS, NO_EFFECT, FROM_THEN] = ['Questions that need a user and have nothing recorded on them will be marked "Does not apply".', 'Questions that need a user will be asked again.',
+      'This stays so, also if you change the development status back.', 'This answer has no effect: the development status shows, or showed before, that the system was used. So the questions that need a user are asked.',
+      'From then on, questions that need a user are always asked, also if you change the development status back.'];
 
     it('only where the questions in use depend on it', () => {
       show(preview);
@@ -93,7 +94,7 @@ describe('the project form', () => {
       expect([...document.querySelectorAll<HTMLOptionElement>('#useOfSystem option')].map((o) => o.textContent)).toEqual(CHOICES);
       const described = document.getElementById('useOfSystem')!.getAttribute('aria-describedby')!.split(' ');
       expect(described).toEqual(['useOfSystem-hint', screen.getByTestId('form-preview').id]);
-      expect(document.getElementById('useOfSystem-hint')!.textContent).toContain('A trial counts as use');
+      expect(document.getElementById('useOfSystem-hint')!.textContent).toBe('A trial counts as use, also a trial by your own team. So does a system that acts by itself, and giving the model or the software to others. If nobody has and nobody will, questions that need a user and have nothing recorded on them are marked "Does not apply".');
     });
 
     it('and says before the save what the answer does, as far as the development status allows', () => {
@@ -101,8 +102,12 @@ describe('the project form', () => {
       choose('useOfSystem', 'nobody');
       expect(said()).toBe(`If you save this: ${MARKED}`);
       choose('developmentStage', 'deployed');
-      expect(said()).toBe(`If you save this: ${IN_USE} ${STAYS}`);
+      expect(said()).toBe(`This changes nothing on your list of findings.${NO_EFFECT} ${STAYS}`);
       choose('developmentStage', 'testing'); choose('useOfSystem', 'undecided');
+      expect(said()).toBe('This changes nothing on your list of findings.');
+      // It did not count before, so nothing comes back.
+      cleanup(); ask({ developmentStage: 'testing', useOfSystem: 'nobody' }, true);
+      choose('useOfSystem', 'yes');
       expect(said()).toBe('This changes nothing on your list of findings.');
       cleanup(); ask({ developmentStage: 'testing', useOfSystem: 'nobody' });
       expect(said()).toBe('');
@@ -112,7 +117,28 @@ describe('the project form', () => {
       expect(said()).toBe(`If you save this: ${AGAIN} ${STAYS}`);
       cleanup(); ask({ developmentStage: 'testing' }, true);
       choose('useOfSystem', 'nobody');
-      expect(said()).toBe(`If you save this: ${IN_USE}`);
+      expect(said()).toBe(`This changes nothing on your list of findings.${NO_EFFECT}`);
+    });
+
+    it('says that a saved "nobody" has no effect as long as that is so, and not on any other answer', () => {
+      ask({ developmentStage: 'testing', useOfSystem: 'nobody' }, true);
+      expect(said()).toBe(NO_EFFECT);
+      choose('dataCollectionStarted', 'true');
+      expect(said()).toBe(`This changes nothing on your list of findings.${NO_EFFECT}`);
+      cleanup(); ask({ developmentStage: 'testing', useOfSystem: 'undecided' }, true);
+      expect(said()).toBe('');
+    });
+
+    it.each([[''], ['undecided']])('says of the first "Deployed" that it is for good, with the answer "%s"', (use) => {
+      ask({ developmentStage: 'testing', useOfSystem: use });
+      choose('developmentStage', 'deployed');
+      expect(said()).toBe(`If you save this: ${FROM_THEN}`);
+      cleanup(); ask({ developmentStage: 'testing', useOfSystem: use }, true);
+      choose('developmentStage', 'deployed');
+      expect(said()).toBe('This changes nothing on your list of findings.');
+      cleanup(); ask({ developmentStage: 'testing', useOfSystem: 'yes' });
+      choose('developmentStage', 'deployed');
+      expect(said()).toBe('This changes nothing on your list of findings.');
     });
 
     it('in a new project too, and sends the answer only where it is asked', () => {
