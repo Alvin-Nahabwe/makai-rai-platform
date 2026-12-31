@@ -20,6 +20,11 @@ describe('evidence link and name helpers', () => {
     expect(() => parseLinkEvidenceBody({ requestId: R, kind: 'link', url: 'https://e.org/' + 'a'.repeat(2035), label: null })).toThrow(expect.objectContaining({ status: 422 }));
     expect(() => parseLinkEvidenceBody({ requestId: R, kind: 'link', url: 'https://e.org/', label: 'x'.repeat(201) })).toThrow(expect.objectContaining({ status: 422 }));
   });
+  it('a request that does not say it is a link is refused', () => {
+    for (const kind of ['file', undefined])
+      expect(() => parseLinkEvidenceBody({ requestId: R, kind, url: 'https://e.org/', label: null }))
+        .toThrow(expect.objectContaining({ status: 422, extra: { fields: [{ field: 'kind', message: EVIDENCE_COPY.link.chooseKind }] } }));
+  });
   it('the web address line names the limit the server holds, printed in English', () => {
     expect(EVIDENCE_COPY.link.address).toContain(` at most ${LINK_URL_MAX.toLocaleString('en-GB')} characters`);
   });

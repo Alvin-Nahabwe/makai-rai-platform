@@ -319,6 +319,7 @@ describe('a stored value that no correct row holds', () => {
   it.each<[string, (r: Rows) => Rows, (p: ManifestPlan) => ManifestPlan]>([
     ['an answer', (r) => without(r, 'decision_versions', 'Q-1/2'), (p) => ({ ...p, answers: p.answers!.filter((a) => a.id !== 'Q-1/2') })],
     ['a stage of the project', (r) => without(r, 'project_facts', 'development_stage/1'), (p) => p],
+    ['an earlier statement on use', (r) => ({ ...r, project_facts: [...r.project_facts, fact('use_of_system', 2, 'yes', 5)] }), (p) => ({ ...p, ids: { ...p.ids, facts: [...p.ids.facts!, 'use_of_system/2'] } })],
     ['the first item of its kind', (r) => change(r, 'finding_lines', 'i-4', { number: 2 }), (p) => p],
     ['the first decision on an item', (r) => change(r, 'item_decisions', 'd-1', { number: 2 }), (p) => p],
   ])('%s that was missing before the seal was taken: a gap in the numbers is refused', (_what, damage, narrow) => {

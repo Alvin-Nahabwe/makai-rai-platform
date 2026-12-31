@@ -124,6 +124,13 @@ describe('nobody has used the system and nobody will', () => {
     expect(await inMenu()).toMatch(/^\d+ questions · \d+ with no decision$/);
   });
 
+  it('is counted in the menu only for the stage that holds the questions', async () => {
+    await statesUse(fx, p, 'nobody');
+    await answer(fx, p, 'Q-IP-01', { status: 'not_yet' });
+    const stages = (await loadShellProject(who(), { slug: fx.org.slug, id: p }))!.stages;
+    expect(stages.map((s) => [s.stage, stageStateLine(s, false) === 'No decisions'])).toEqual([['pre-processing', true], ['in-processing', false], [POST, true]]);
+  });
+
   it('leaves a question that needs a user unasked on every surface, with that reason, also in a project that uses personal data', async () => {
     await gate(fx, p, 'yes');
     const asked = await saidOf(Q);
@@ -287,6 +294,15 @@ describe('the fields of a document that print a question or list what has no ans
     expect(await monitored()).not.toContain('nobody will');
     await statesUse(fx, p, 'nobody');
     expect(await monitored()).toContain('Does not apply: the project form says that nobody has used the system and nobody will.');
+  });
+
+  it('a second field that prints the same question points to the first', async () => {
+    await statesUse(fx, p, 'nobody');
+    const map = loadFieldMapOf('model_card', '0.0.8-fixture');
+    const again = { ...map, fields: [...map.fields, { ...map.fields.find((f) => f.fieldId === 'MC-28')!, fieldId: 'MC-99' }] };
+    const text = resolveFields(again, draftSnapshot(await record(), 'model_card', 'in-processing'), {}).fields.find((f) => f.fieldId === 'MC-99')!.text ?? '';
+    expect(text).toContain('See MC-28');
+    expect(text).not.toContain('nobody will');
   });
 
   it.each([['retired'], ['testing']] as const)('the plan names each once, as not asked, and counts it nowhere, for a system in the stage "%s"', async (stage) => {

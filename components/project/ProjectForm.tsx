@@ -147,7 +147,7 @@ function onUse(now: Choices, saved: Choices, everInUse: boolean): { lines: strin
   const W = C.preview;
   const inUse = everInUse || now.developmentStage === 'deployed';
   const [was, is] = [saved.useOfSystem === 'nobody' && !everInUse, now.useOfSystem === 'nobody' && !inUse];
-  // The first "Deployed" is what cannot be taken back.
+  // The first "Deployed" is what cannot be taken back. Beside "Yes" nothing is said of it: the team has said that there is a user.
   const first = !everInUse && inUse;
   const forGood = !first || now.useOfSystem === undefined || now.useOfSystem === 'yes' ? [] : [now.useOfSystem === 'nobody' ? W.forGood : W.fromThenOn];
   if (is && !was) return { lines: [W.noUse], note: [] };

@@ -3,7 +3,7 @@ import { isHttpUrl, LINK_LABEL_MAX, LINK_URL_MAX, LINK_URL_MESSAGE } from '@/lib
 import { ValidationFailed } from '@/lib/http/errors';
 import type { CreateLinkEvidenceRequest } from '@/types/api';
 
-/** Shape-checks the JSON body of a link evidence request. Throws ValidationFailed naming `url` or `label`. */
+/** Shape-checks the JSON body of a link evidence request. Throws ValidationFailed naming the first field that is wrong. */
 export function parseLinkEvidenceBody(body: unknown): CreateLinkEvidenceRequest {
   const b = (typeof body === 'object' && body !== null ? body : {}) as Record<string, unknown>;
   if (typeof b.requestId !== 'string' || b.requestId.length === 0) {
