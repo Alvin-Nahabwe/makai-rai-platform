@@ -46,6 +46,6 @@ export const DECISION_FIELDS_COPY = Object.freeze({
 export const DECISION_REFUSALS = Object.freeze({
   itemOver: 'Not saved. This question is not open any more. Reload the page to see what became of it.',
   answerMoved: 'Not saved. This question was answered again after you opened the page. Reload the page to see the new answer.',
-  notStanding: 'Not saved. What is recorded about this question has changed since you opened the page. Reload the page to see how things stand.',
+  notStanding: 'Not saved. What is recorded about this question or finding has changed since you opened the page. Reload the page to see how things stand.',
   kindNotForItem: 'This decision is not possible for this question. The page of its finding shows what can be recorded.',
 });

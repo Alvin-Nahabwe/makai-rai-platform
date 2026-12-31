@@ -59,6 +59,13 @@ describe('makrai.team-export/4', () => {
     expect(description).toContain('A part that was asked and left empty is null; a part that was not asked is absent.');
     expect(description).toContain('partTextsErasedAt');
     expect(description).toContain('What became of an item is not stored; the file gives the rows it follows from');
+    // A notice has a row for each step of an attempt, and only a person who ends a decision leaves an entry.
+    expect(description).toContain('endNotices each attempt to email a person before a decision ends');
+    expect(README_TEXT).toMatch(/An attempt has a row with the outcome claimed, written before the email goes out, and as a rule a second one with sent or failed\./);
+    expect(README_TEXT).toContain('an end that came about in another way has no entry');
+    expect(README_TEXT).toContain('on the answer to the personal data question,');
+    // The reason of an answer is erased apart from its parts.
+    expect(README_TEXT).toContain('every text under parts of that answer is then empty. The choices stay. The reason is not one of these texts and is erased separately.');
     for (const t of ADDED.project) expect(README_TEXT).toContain(`(${t})`);
   });
 });

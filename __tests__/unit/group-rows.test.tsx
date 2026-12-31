@@ -127,10 +127,10 @@ describe('the groups that a check compared (FR-DEC-01)', () => {
     const q = { id: 'Q', answerParts: [{ id: 'groups', type: 'text', readingLabel: 'Groups compared' }] } as unknown as LoadedQuestion;
     const lines = (groups: string) => allPartLines({ row: { id: 'v', status: 'done', partCodes: {}, partTexts: JSON.stringify({ groups }) } as unknown as DecisionVersionRow, own: q, asked: q, textsErasedOn: null }).lines;
     expect(lines('Women, 71 of 100\t\t\nUnder 5s, 3 of 4\t\t\nTwins\t\t75% (3/4)\nGrade 3, 4\t\t0.8\nMen\t530\t0.88\nBoys\t7\t0.9\nUnder 5s, 3 of 4\t4\t\nTwins (n = 4), 75%\t4\t0.75\nGrade 3, 4\t4\t0.8\nGrade 3, 4\t40\t0.8\n3 of 4\t\t')).toEqual([[
-      'Groups compared:', 'Women, 71 of 100 (number of cases not recorded): no figure recorded', 'Under 5s (may have fewer than 10 cases): figure not printed', 'Twins (may have fewer than 10 cases): figure not printed',
-      'Grade 3 (may have fewer than 10 cases): figure not printed', 'Men (530 cases): 0.88', 'Boys (fewer than 10 cases): figure not printed',
+      'Groups compared:', 'Women, 71 of 100 (number of cases not recorded): no figure recorded', 'Under 5s (may have fewer than 10 cases): no figure printed', 'Twins (may have fewer than 10 cases): no figure printed',
+      'Grade 3 (may have fewer than 10 cases): no figure printed', 'Men (530 cases): 0.88', 'Boys (fewer than 10 cases): figure not printed',
       // The number stands in its own box now, and small: neither it nor a figure stays in the name.
-      'Under 5s (fewer than 10 cases): no figure recorded', 'Twins (fewer than 10 cases): figure not printed', 'Grade 3, 4 (fewer than 10 cases): figure not printed', 'Grade 3, 4 (40 cases): 0.8', 'Group not named (may have fewer than 10 cases): figure not printed',
+      'Under 5s (fewer than 10 cases): no figure recorded', 'Twins (fewer than 10 cases): figure not printed', 'Grade 3, 4 (fewer than 10 cases): figure not printed', 'Grade 3, 4 (40 cases): 0.8', 'Group not named (may have fewer than 10 cases): no figure printed',
     ].join('\n')]);
   });
 

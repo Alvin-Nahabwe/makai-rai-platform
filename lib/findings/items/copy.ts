@@ -100,7 +100,7 @@ export const FINDING_ITEMS_COPY = Object.freeze({
     /** The panel that shows a decision. */
     decision: Object.freeze({
       affected: 'Who is affected if it goes wrong', project: 'Our own project. The acceptance ends when people start to use the system.',
-      ownEntry: 'This is the team\'s own entry. The platform does not record whether that person saw it.',
+      ownEntry: 'This is the team\'s own entry. The platform does not record whether the person in charge saw it.',
       others: 'Other people', inCharge: 'Accepted for them by', behalf: 'For whom', on: (what: string, day: string): string => `${what}, on ${day}`, recordedOn: (day: string): string => `, recorded on ${day}`,
       decidedBy: 'Decided by', why: 'Why', lastDay: 'Last day', noLastDay: 'None', reference: 'Reference', record: 'Linked record',
       grantedBy: 'Granted by', covers: 'It covers', all: 'Covers everything still missing',
@@ -164,7 +164,7 @@ export const FINDING_ITEMS_COPY = Object.freeze({
       renewReopenAsk: 'You can reopen it. An Owner or Admin can also accept it again with a last day.',
       renewAsk: 'An Owner or Admin can accept it again with a last day. An Owner, Admin or Assessor can reopen it.',
       /** After the sentence that the finding cannot be accepted. */
-      ruleQuestions: (texts: readonly string[]): string => `${texts.length === 1 ? 'It is about this question' : 'It is about these questions'}: ${texts.map((t) => `"${t}"`).join(' ')}`,
+      ruleQuestions: (texts: readonly string[]): string => `${texts.length === 1 ? 'It is about this question' : 'This is true of each of these questions'}: ${texts.map((t) => `"${t}"`).join(' ')}`,
       before: 'An older finding, from before findings were grouped by kind',
       waits: 'This risk was accepted, but the acceptance does not count at the moment, because your project form gives no development status. Choose the development status in the project form.',
     }),

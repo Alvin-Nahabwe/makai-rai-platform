@@ -1,3 +1,4 @@
+import { FINDING_ITEMS_COPY } from '@/lib/findings/items/copy';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { DecisionPanel } from '@/components/findings/DecisionPanel';
@@ -24,12 +25,17 @@ describe('the panel of a decision', () => {
   });
   it('says of an acceptance for other people that it is the team\'s own entry, and of one for the project nothing of the kind', () => {
     const html = (bearer: 'other_people' | 'project') => renderToStaticMarkup(<DecisionPanel d={decision({ kind: 'accepted', bearer, lastDay: '2027-06-30', texts: { reason: 'R', inCharge: 'Head' } })} orgSlug="o" />);
-    const words = 'This is the team&#x27;s own entry. The platform does not record whether that person saw it.';
+    const words = 'This is the team&#x27;s own entry. The platform does not record whether the person in charge saw it.';
     expect(html('other_people')).toContain(words);
     expect(html('project')).not.toContain(words);
   });
   it('says of an erased text that it is erased, beside the day that the decision has', () => {
     const d = decision({ kind: 'accepted', bearer: 'other_people', lastDay: '2027-06-30', decidedOn: '2027-01-02', texts: null, textsErased: { erasedOn: '2027-03-02' } as ItemDecisionView['textsErased'] });
     expect(rows(d).map(([, text]) => text)).toContain('(text erased), on 2 Jan 2027');
+  });
+  it('names the questions behind a finding that cannot be accepted, and says so of each of several', () => {
+    const { ruleQuestions } = FINDING_ITEMS_COPY.page.old;
+    expect(ruleQuestions(['One?'])).toBe('It is about this question: "One?"');
+    expect(ruleQuestions(['One?', 'Two?'])).toBe('This is true of each of these questions: "One?" "Two?"');
   });
 });
