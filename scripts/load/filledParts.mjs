@@ -24,3 +24,20 @@ export function filledParts(question, status) {
   }
   return { codes, texts };
 }
+
+/**
+ * The first answer to a question of a new project, as the report burst saves it, with every box of the question filled.
+ *
+ * @param {{ requestId: string, stage: string, question: Pick<import('../../types/content').LoadedQuestion, 'id' | 'type' | 'options' | 'answerParts'>, contentSemver: string, status: 'done' | 'partly' | 'not_yet' | null, n: number }} a
+ */
+export function firstDecisionBody({ requestId, stage, question, contentSemver, status, n }) {
+  const parts = filledParts(question, status);
+  return {
+    requestId, stage, questionId: question.id, baseVersionNumber: null, contentSemver, status, scopeAnswer: question.type === 'gate' ? 'yes' : null,
+    optionsInPlace: question.type === 'checklist' ? (question.options ?? []).slice(0, 2) : [],
+    reasonCode: status === 'not_yet' ? 'ny_planned_later' : null,
+    reason: `Load measurement reason ${n} for ${question.id}: what was done, where it is kept, and who can confirm it.`,
+    decidedBy: { kind: 'outside_role', role: 'principal_investigator' }, declaredDate: '2026-10-30', evidenceIds: [],
+    ...(parts === undefined ? {} : { parts }),
+  };
+}

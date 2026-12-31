@@ -152,6 +152,8 @@ function nextSave(current, { stage, questionId, contentSemver }) {
   const { status, reason, decidedBy, declaredDate } = current;
   // A gate question's decision has status null and a scope answer; it can be saved again like any other.
   if (status === 'withdrawn' || typeof reason !== 'string') return null;
+  // A waiver is saved with its body and its last day, which the read does not give back in that form.
+  if (current.waived === true) return null;
   if (typeof declaredDate !== 'string' || !isObject(decidedBy)) return null;
   /** @type {Record<string, unknown> | null} */
   let decider = null;

@@ -444,7 +444,8 @@ export function renderReport(s, { allowPending = false, only = null } = {}) {
  * What one save sends. The `reason` carries the virtual user and its sequence (`load u<i> #<n>`): a save equal to the
  * current version is refused with 422, so a repeated body would be refused after a user's first, and two users on one
  * question must not send the same text either. `parts` holds the boxes that the question's answer had when the seat read it
- * (an empty set for none), because a question that has boxes refuses a save without them.
+ * (an empty set for none), because a question that has boxes refuses a save without them. A question that nobody has answered
+ * says nothing about boxes, so its saves are refused where it has some: name questions that have an answer, as the seeder leaves them.
  * @param {{ requestId: string, stage: string, questionId: string, baseVersion: number | null, contentSemver: string | undefined, userId: string, i: number, n: number, today: string, parts?: unknown }} a
  */
 export function saveDecisionBody({ requestId, stage, questionId, baseVersion, contentSemver, userId, i, n, today, parts }) {

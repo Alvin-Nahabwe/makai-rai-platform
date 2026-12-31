@@ -1781,7 +1781,8 @@ with the missing field filled in. Seen on staging on 2026-12-18: a first decisio
 written reason made the journey stop at `not_saveable`, and once it was saved again with one the
 next run passed. Where the question asks for boxes under "Yes" or "Partly", as most checks do from
 content 5.4.0 on, fill them in once: the journey sends back what the answer holds, so each hourly
-save covers them. Then put root's crontab back exactly as step 6 saved it, which is what Pre-check A of the synthetic install compares by hash (`ops/host/README.md`,
+save covers them. Record no decision about this question (an accepted risk, a waiver or an
+exception): it can make every later save fail. Then put root's crontab back exactly as step 6 saved it, which is what Pre-check A of the synthetic install compares by hash (`ops/host/README.md`,
 "Hourly synthetic journey (Task 20b)"). Run the restore and the install chain together, outside
 the minutes :05 to :12: the restore brings the old 7-past line back, and until the new script is
 installed that line would run the old journey against v0.6.0 and send `/fail`.

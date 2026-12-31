@@ -253,6 +253,12 @@ describe('runJourney', () => {
     expect(JSON.parse(fake.log.find((r) => r.method === 'POST' && r.path === SAVE_PATH)!.body).parts).toEqual(sent);
   });
 
+  it('FR-OPS-01: a waiver is not saved again, because its save needs the boxes of the waiver', async () => {
+    const fake = makeFake({ current: { ...structuredClone(CURRENT_V3), status: 'not_yet', waived: true } });
+    expect(await runJourney(journeyArgs(fake.fetchImpl))).toMatchObject({ ok: false, reason: 'not_saveable' });
+    expect(fake.log.filter((r) => r.path === SAVE_PATH)).toEqual([]);
+  });
+
   it('FR-OPS-01: against a release whose read names no boxes, the save names none', async () => {
     const fake = makeFake();
     await runJourney(journeyArgs(fake.fetchImpl));
