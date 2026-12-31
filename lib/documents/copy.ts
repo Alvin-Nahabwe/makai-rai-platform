@@ -56,8 +56,8 @@ export const draftReviewLine = (stageName: string, openReviewName: string | null
 /** The line on every page of a draft: when its answers were read, in the platform's zone, which formatTime names. */
 export const draftLine = (takenAt: UtcInstant): string =>
   `Draft · from answers as of ${formatDay(takenAt, PLATFORM_ZONE)}, ${formatTime(takenAt, PLATFORM_ZONE)}`;
-/** A group beside which a number under 10 stands that may be its number of cases. The document prints neither that number nor the figure. */
-export const MAY_BE_SMALL = (group: string): string => `${group === '' ? 'Group not named' : group} (may have fewer than 10 cases): no figure printed`;
+/** A group beside which a number under 10 stands: it is the number of cases (`sure`) or may be. The document prints neither that number nor the figure. */
+export const SMALL_GROUP = (group: string, sure: boolean): string => `${group === '' ? 'Group not named' : group} (${sure ? '' : 'may have '}fewer than 10 cases): no figure printed`;
 /** A part of an answer that the questions its stage was sealed on did not ask for yet, where a field prints that part by itself. */
 export const PART_ASKED_LATER = 'The platform did not ask for this yet when the question was answered.';
 /** A question with no decision inside a field that has another value. */

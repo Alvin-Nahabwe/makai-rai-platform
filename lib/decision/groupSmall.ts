@@ -6,16 +6,18 @@ import { isSmall, type GroupRow } from '@/lib/decision/groupRows';
  */
 
 /** A whole number, as "1200", "1 200" or "1,200". */
-const N = String.raw`\d{1,3}(?:[ ,]\d{3})+(?!\d)|\d+`;
+const N = String.raw`\d{1,3}(?:[ ,]\d{3})+(?!\d|\.\d| ?%)|\d+`;
 /** The number ends here. A comma and a digit behind it can be the next column of a file, but for three digits. */
-const END = String.raw`(?!\d|\.\d|,\d{3}(?!\d))`;
+const END = String.raw`(?!\d|\.\d|,\d{3}(?!\d|\.\d| ?%))`;
 /** The ways in which a text says a number of cases: "3 of 4", "3/4", "n = 4", "fewer than 10". The last number is the one that counts. */
-const SAID = new RegExp(String.raw`(?<!\d|\d[.,])(?:${N}) ?(?:out of|of|kwa|/) ?(${N})${END}|\bn ?= ?(${N})${END}|\b((?:fewer|less) than (?:10|[1-9]))${END}`, 'gi');
+const SAID = new RegExp(String.raw`(?<!\d|\d\.)(?:${N}) ?(?:out of|of|kwa|/) ?(${N})${END}|\bn ?= ?(${N})${END}|\b((?:fewer|less) than (?:10|[1-9]))${END}`, 'gi');
 const isSmallSaid = (m: RegExpMatchArray): boolean => isSmall(m[1] ?? m[2] ?? m[3]);
-/** A number under 10 that stands alone between two marks, with or without a word for people or cases behind it; between two commas without a space also before three digits. */
-const ALONE = /(?:,(?=[1-9],\d)|[,;:([] ?)([1-9])(?: (?:cases?|people|persons|patients|participants|adults|children|girls|boys|babies|women|men|users|farmers|speakers|students|records|images|recordings))?(?= ?(?:[;:)\]]|,(?!\d{3}(?!\d))|$)|(?<=,[1-9]),\d)/i;
+/** A number under 10 that stands alone between two marks, with or without a word for people or cases behind it. Behind a comma three digits are thousands, but not where a comma without a space stands on both sides. */
+const ALONE = /(?:[,;:([] ?|(?<!\d) [-–—] )([1-9])(?: (?:cases?|people|persons|patients|participants|adults|children|girls|boys|babies|women|men|users|farmers|speakers|students|records|images|recordings))?(?= ?(?:[;:)\]]|,(?!\d{3}(?!\d|\.\d| ?%))|$)|(?<=,[1-9]),\d)/i;
 /** In a figure any number under 10 can be one of cases, but for a percentage, a part of a longer number and a part of a word. */
-const DIGIT = /(?<![\p{L}\d./])(?<!(?<!\.\d{0,9})\d,)[1-9](?![\p{L}\d/]|\.\d|,\d{1,9}(?![\d.])| ?%)/u;
+const DIGIT = /(?<![\p{L}\d./])(?<!(?<!\.\d{0,19})\d,)[1-9](?![\p{L}\d/]|\.\d|,\d{1,9}(?![\d.])| ?%)/u;
+/** A result behind a mark: a percentage, or a number with a decimal point or comma and no unit. "1,200" is neither. */
+const RESULT = /(?:[,;:([] ?|(?<!\d) [-–—] )\d+(?:(?:[.,]\d+)? ?%|(?:\.|,(?!\d{3}(?!\d)))\d+(?!\d| ?(?:mg|mcg|g|kg|ml|l|cm|mm|m|km|years?|months?|weeks?|days?|hours?)\b))/i;
 const tidy = (s: string): string => s.replace(/\s+/g, ' ').trim();
 
 /** Such a number as it is written, and the box that it stands in; null where there is none. */
@@ -37,12 +39,12 @@ export function smallBeside(row: GroupRow): { at: 'group' | 'figure'; number: st
 export function beforeNumbers(name: string, cases: string): string {
   const text = tidy(name);
   const said = [...text.matchAll(SAID)].find(isSmallSaid)?.index;
-  const alone = ALONE.exec(text);
-  const own = /^\d$/.test(cases.trim()) ? alone?.[1] === cases.trim() : true;
-  const result = cases.trim() === '' ? undefined : /[,;:([] ?\d+(?:[.,]\d+)? ?%|[,;:([] ?\d+\.\d+(?!\d)/.exec(text)?.index;
-  const cuts = [said, own ? alone?.index : undefined, result].filter((x) => x !== undefined);
+  const typed = cases.trim();
+  const alone = [...text.matchAll(new RegExp(ALONE, 'gi'))].find((m) => !/^\d$/.test(typed) || m[1] === typed)?.index;
+  const result = RESULT.exec(text)?.index;
+  const cuts = [said, alone, typed === '' ? undefined : result].filter((x) => x !== undefined);
   if (cuts.length === 0) return text;
   const figure = /(?<![\p{L}\d.,])\d+(?:[.,]\d+)? ?%|(?<![\p{L}\d.,])\d+[.,]\d+(?!\d)/u.exec(text)?.index;
-  const kept = text.slice(0, Math.min(...cuts, figure ?? Infinity)).replace(/(?<![\s,;:([–—-])[\s,;:([–—-]+$/, '');
+  const kept = text.slice(0, Math.min(...cuts, figure ?? Infinity, result ?? Infinity)).replace(/(?<![\s,;:([–—-])[\s,;:([–—-]+$/, '');
   return kept.lastIndexOf('(') > kept.lastIndexOf(')') ? `${kept})` : kept;
 }
