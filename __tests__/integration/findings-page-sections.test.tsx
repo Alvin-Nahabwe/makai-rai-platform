@@ -132,6 +132,15 @@ describe('the findings page, sorted by what is the matter', () => {
     expect(t).toContain('Nothing is open now.');
     expect(t).toContain('Closed (1)');
   });
+  it('with only a finding that a person raised, says nothing of answering a question or of older numbers', async () => {
+    const raised = await addProject(fx);
+    await addFinding(fx, raised.id, { stage: 'pre-processing', source: 'team', riskArea: 'PP-05' });
+    const t = text(markup(await load({ projectId: raised.id })));
+    expect(t).toContain('1 open finding.');
+    expect(t).toContain('Open a finding to see what closes it.');
+    expect(t).not.toContain('answer the question again');
+    expect(t).not.toContain('so their number cannot be compared');
+  });
   it('says that work is done while the question has not been answered again', async () => {
     const [f] = (await listFindings(ctxFor(fx, 'owner'), p.id)).filter((x) => x.riskArea === 'IP-06');
     const b = { requestId: randomUUID(), what: 'Keep a log.', ownerUserId: fx.members.owner.userId, dueDate: '2099-01-01', status: 'done' as const, followsControl: null, closureNote: 'Kept in the repository.', cancelReason: null, evidenceIds: [] };

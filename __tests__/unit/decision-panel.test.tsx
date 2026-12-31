@@ -20,7 +20,7 @@ describe('the panel of a decision', () => {
     expect(ends('2027-06-30')).toEqual([['Ends', 'After 30 Jun 2027, or earlier when people start to use the system']]);
   });
   it('gives the day a decision was recorded as that, and not as the day it was taken', () => {
-    expect(rows(decision({})).find(([, text]) => text.startsWith('Amina'))?.[1]).toMatch(/, recorded on 4 Jan 2027$/);
+    for (const decidedOn of [null, '2026-12-01']) expect(rows(decision({ decidedOn })).find(([, text]) => text.startsWith('Amina'))?.[1], String(decidedOn)).toMatch(/, recorded on 4 Jan 2027$/);
   });
   it('says of an erased text that it is erased, beside the day that the decision has', () => {
     const d = decision({ kind: 'accepted', bearer: 'other_people', lastDay: '2027-06-30', decidedOn: '2027-01-02', texts: null, textsErased: { erasedOn: '2027-03-02' } as ItemDecisionView['textsErased'] });

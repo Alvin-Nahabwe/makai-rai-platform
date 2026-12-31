@@ -152,7 +152,8 @@ function roomUnder(blocks: readonly Block[], at: number): number {
       // A line between a heading and an entry explains the heading.
       case 'note': case 'line': room += heightOf(next.text); if (after !== 'item' && after !== 'area') return room; break;
       case 'item': return room + 7 + heightOf(next.label) + roomUnder([next], 0);
-      case 'controls': return room + ROOM_UNDER.section;
+      // An area's controls stand after its items, so no heading meets them first.
+      case 'controls': return room;
     }
   }
   return room;

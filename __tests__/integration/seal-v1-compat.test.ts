@@ -180,11 +180,13 @@ function expectedPages(o: Seal1Output, changes: ReadonlyArray<{ was: string; is:
 
 /**
  * The first line of each PDF page of the other documents with changed fields, so that where their pages break is still held. A longer field
- * moves the breaks after it: v0.12.0 started page 3 of the data card and of the model card on another line. Keyed as `output` above.
+ * moves the breaks after it, and so does the room that a field's name now keeps for the start of its text. Keyed as `output` above.
  */
 const PAGE_STARTS: Readonly<Record<number, readonly string[]>> = {
+  0: ['Mitigation plan', 'Consultation', 'Q-PP-10: Have you analyzed the demographic distribution of your data across relevant subgroups?'],
   1: ['Data card', 'DC-15 Ethics review', 'Risk area: Data Scarcity & Availability Bias (PP-02)'],
-  2: ['Model card', 'MC-11 Out-of-scope uses', 'Description: Fixture description 12', 'entered by 1 person. Fingerprint 7581 9907 116c ae6b 5bf4 2811 f7c8 0464 43e0 1cc3 1cca c6c4 0aef f1b7 9d15 '],
+  2: ['Model card', 'MC-11 Out-of-scope uses', 'Status: Closed by a mitigation', 'MC-32 Next review date'],
+  3: ['Mitigation plan', 'Due: 2 Nov 2026', 'Notes and stage seal'],
 };
 
 const fx = readSeal1Fixture();
@@ -314,9 +316,9 @@ describe.each<FixtureSemver>(['0.0.1-fixture', '0.0.3-fixture'])('a v0.12.0 /1 s
       expect(got.resolved, at).toEqual(expected.resolved);
       expect(got.plainText, at).toBe(expected.plainText);
       if (changes.length === 0) expect(got.pages, at).toEqual(o.pages);
-      else if (CHANGED_LINES[i] !== undefined) expect(got.pages, at).toEqual(expectedPages(o, CHANGED_LINES[i]));
       else {
-        expect(pdfWords(got.pages), at).toEqual(expectedPdfWords(o, changes));
+        const lines = CHANGED_LINES[i];
+        expect(pdfWords(got.pages), at).toEqual(lines === undefined ? expectedPdfWords(o, changes) : pdfWords(expectedPages(o, lines)));
         expect(got.pages.map((page) => page[0]), `${at}: the first line of each page`).toEqual(PAGE_STARTS[i]);
       }
       expect(withoutIssuedAt(got.previewText), at).toBe(withoutIssuedAt(expected.previewText));
