@@ -3157,7 +3157,7 @@
               "primaryArea": "IP-01",
               "tier": "must-have",
               "gapSentence": "No complete performance results for each group that matters.",
-              "expectedPractice": "Your team reports the model's main performance measures separately for each group that matters where it will be used, such as sex, age group, district, language, or rural and urban, and any the data under-represents. Each result gives the number of cases and, if possible, its uncertainty. It names any group too small to estimate reliably, or not identified in the data, and does not leave it out.",
+              "expectedPractice": "Your team reports the model's main performance measures separately for each group that matters where it will be used, such as sex, age group, district, language, or rural and urban, and any the data under-represents. Each result gives the number of cases (\"fewer than 10\" for a smaller group) and, if possible, its uncertainty. It still names any group too small to estimate reliably, or not identified in the data.",
               "whyAsked": "A model can look good on average and still work badly for one group, and the people in that group carry the cost of its errors.",
               "answerLabels": {
                 "done": "Yes, we measured results by group",

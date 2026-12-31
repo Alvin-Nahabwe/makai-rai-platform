@@ -38,3 +38,9 @@ it('the sentence of a result says what the result means', () => {
   expect(choices.filter((x) => x.meaning !== 'too_little' && SAYS.too_little.test(x.sentence))).toEqual([]);
   expect(choices.filter((x) => x.meaning !== 'fixed' && SAYS.fixed.test(x.sentence))).toEqual([]);
 });
+
+it('a practice that asks for the number of cases of each group keeps small groups out, as its box does', () => {
+  const asks = questions.filter((q) => q.expectedPractice.includes('gives the number of cases'));
+  expect(asks.map((q) => q.id)).toEqual(['Q-IP-04']);
+  for (const q of asks) expect(q.expectedPractice, q.id).toContain('"fewer than 10" for a smaller group');
+});
