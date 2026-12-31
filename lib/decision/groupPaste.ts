@@ -17,15 +17,41 @@ function listed(lines: readonly string[]): string[][] | null {
   return null;
 }
 
+/** A number of cases as people write it behind a name: "71 of 100", "n = 4", "fewer than 10"; `plain`: also "4" alone. Null for anything else. */
+function numbers(s: string, plain: boolean): { cases: string; figure: string } | null {
+  const of = /^\d{1,9} ?(?:of|out of|\/) ?(\d{1,9})$/i.exec(s);
+  if (of !== null) return { cases: of[1], figure: s };
+  const n = /^n ?= ?(\d{1,9})$/i.exec(s);
+  if (n !== null) return { cases: n[1], figure: '' };
+  return /^(?:fewer|less) than (?:10|[1-9])$/i.test(s) || (plain && /^\d{1,9}$/.test(s)) ? { cases: s, figure: '' } : null;
+}
+
+/**
+ * A row whose numbers all stand in the box of its name ("Under 5s, 3 of 4"), with each in its own box; any other row as it is. A number alone
+ * counts behind a comma or a semicolon only, because "Grade: 4" and "Grade (4)" are names.
+ */
+export function withOwnNumbers(row: GroupRow): GroupRow {
+  if (row.cases.trim() !== '') return row;
+  const text = row.group.replace(/\s+/g, ' ').trim().replace(/ ?\(([^()]*)\)$/, ': $1');
+  for (const mark of text.matchAll(/([,;:]) /g)) {
+    const [piece, ...rest] = text.slice(mark.index + 2).split(/[,;] /);
+    const [group, found] = [text.slice(0, mark.index).trim(), numbers(piece, mark[1] !== ':')];
+    if (group !== '' && found !== null) return { group, cases: found.cases, figure: [found.figure, ...rest, row.figure].filter((x) => x !== '').join(', ') };
+  }
+  return row;
+}
+const parted = (line: string): string[] => { const { group, cases, figure } = withOwnNumbers({ group: line, cases: '', figure: '' }); return cases === '' ? [line] : [group, cases, figure]; };
+
 /**
  * Lines or columns pasted into the box `box` of row `at`, as from a spreadsheet: a line for each row, from that box to the right. They
  * fill the boxes there when all of these are empty, and are new rows below when one is not, so that nothing typed is replaced. What has
  * no box stays in the last one. Null for a single value, which the browser pastes. `last` is the last row that was filled. Lines without
- * a tab are columns too where a semicolon, or a comma and a space, stands before a number in each of them (`listed`).
+ * a tab are columns too where a semicolon, or a comma and a space, stands before a number in each of them (`listed`); otherwise each line
+ * that says its own numbers is parted (`withOwnNumbers`).
  */
 export function pasteRows(rows: readonly GroupRow[], at: number, box: (typeof BOXES)[number], text: string): { rows: GroupRow[]; last: number } | null {
   const raw = text.replace(/\r\n?/g, '\n').replace(/\n+$/, '').split('\n');
-  const lines = (box === 'group' && !text.includes('\t') ? listed(raw) : null) ?? raw.map((l) => l.split('\t'));
+  const lines = box !== 'group' || text.includes('\t') ? raw.map((l) => l.split('\t')) : listed(raw) ?? raw.map((l) => (raw.length === 1 ? [l] : parted(l)));
   if (text.trim() === '' || (lines.length === 1 && lines[0].length === 1)) return null;
   const from = BOXES.indexOf(box);
   const boxOf = (column: number): (typeof BOXES)[number] => BOXES[Math.min(from + column, BOXES.length - 1)];

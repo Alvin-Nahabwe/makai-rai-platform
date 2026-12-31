@@ -7,7 +7,7 @@ import { AnswerPartFields } from '@/components/decision/AnswerPartFields';
 import { fieldTarget } from '@/components/decision/DecisionFields';
 import { GroupRows } from '@/components/decision/GroupRows';
 import { exportAnswerParts } from '@/lib/export/answerParts';
-import { pasteRows } from '@/lib/decision/groupPaste';
+import { pasteRows, withOwnNumbers } from '@/lib/decision/groupPaste';
 import { isSmall, readGroups, tidyGroups } from '@/lib/decision/groupRows';
 import { groupWords } from '@/lib/decision/groupWords';
 import { PART_MESSAGES, reasonCount } from '@/lib/decision/copy';
@@ -16,6 +16,7 @@ import { parseParts, partsToSend } from '@/lib/decision/parts';
 import { allPartLines, onePartLine } from '@/lib/documents/answerParts';
 import { loadContent } from '@/lib/content/loader';
 import { partRows } from '@/lib/question/partRows';
+import type { LoadedQuestion } from '@/types/content';
 import type { DecisionVersionRow } from '@/types/record';
 
 const C = DECISION_FORM_COPY.groups;
@@ -99,6 +100,24 @@ describe('the groups that a check compared (FR-DEC-01)', () => {
     cleanup();
   });
 
+  it('are read from one box where the numbers stand behind the name, and only there', () => {
+    const read = (group: string, cases = '', figure = '') => { const r = withOwnNumbers({ group, cases, figure }); return [r.group, r.cases, r.figure]; };
+    for (const [typed, row] of [
+      ['Under 5s, 3 of 4', ['Under 5s', '4', '3 of 4']], ['Under 5s: 3 out of 4', ['Under 5s', '4', '3 out of 4']], ['Under 5s (3/4)', ['Under 5s', '4', '3/4']], ['Under 5s (n = 4)', ['Under 5s', '4', '']],
+      ['Twins, fewer than 10', ['Twins', 'fewer than 10', '']], ['Women, rural, 7, 0.42', ['Women, rural', '7', '0.42']], ['Women, 71 of 100', ['Women', '100', '71 of 100']],
+    ] as const) expect(read(typed), typed).toEqual(row);
+    for (const name of ['Women, rural', 'Children, under 5', 'Children, <5', 'Site 2 of 3', 'Grade: 4', 'Grade (4)', 'Refugees, 1,200', 'Women, 0,42', 'Women, 71%', ', 4', '', 'People over 60']) expect(read(name), name).toEqual([name, '', '']);
+    expect(read('Under 5s, 3 of 4', '40', '0.8')).toEqual(['Under 5s, 3 of 4', '40', '0.8']);
+    expect(read('Under 5s, 4', '', '0.75')).toEqual(['Under 5s', '4', '0.75']);
+  });
+  it('print in a document without the number of a small group that stands behind its name', () => {
+    const q = { id: 'Q', answerParts: [{ id: 'groups', type: 'text', readingLabel: 'Groups compared' }] } as unknown as LoadedQuestion;
+    const row = { id: 'v', status: 'done', partCodes: {}, partTexts: JSON.stringify({ groups: 'Women, 71 of 100\t\t\nUnder 5s, 3 of 4\t\t\nMen\t530\t0.88' }) } as unknown as DecisionVersionRow;
+    expect(allPartLines({ row, own: q, asked: q, textsErasedOn: null }).lines).toEqual([
+      'Groups compared:\nWomen, 71 of 100 (number of cases not recorded): no figure recorded\nUnder 5s (fewer than 10 cases): figure not printed\nMen (530 cases): 0.88',
+    ]);
+  });
+
   it('pasted from a spreadsheet fill the boxes from where they were pasted, and replace nothing', () => {
     const none = readGroups('');
     expect(pasteRows(none, 0, 'group', 'Women\t412\t0.91\r\nMen\t530\t0.88\r\n')).toEqual({ rows: readGroups('Women\t412\t0.91\nMen\t530\t0.88'), last: 1 });
@@ -113,6 +132,8 @@ describe('the groups that a check compared (FR-DEC-01)', () => {
     }
     expect(pasteRows(none, 0, 'group', 'Refugees, 7, 0,42\nHosts, 530, 0,88')).toEqual({ rows: readGroups('Refugees\t7\t0,42\nHosts\t530\t0,88'), last: 1 });
     expect(pasteRows(none, 0, 'group', 'Women, rural\nWomen, urban')).toEqual({ rows: readGroups('Women, rural\t\t\nWomen, urban\t\t'), last: 1 });
+    // Lines that differ: each is parted that says its numbers, and the others stay whole.
+    expect(pasteRows(none, 0, 'group', 'Women, 71 of 100\nRefugees, 1,200\nUnder 5s, 3 of 4\nTwins, fewer than 10')).toEqual({ rows: readGroups('Women\t100\t71 of 100\nRefugees, 1,200\t\t\nUnder 5s\t4\t3 of 4\nTwins\tfewer than 10\t'), last: 3 });
     // A box in the way: new rows, below the one it was pasted in.
     expect(pasteRows(readGroups('Women\t412\t\nMen\t530\t'), 0, 'group', 'Boys\t12\nGirls\t14')).toEqual({ rows: readGroups('Women\t412\t\nBoys\t12\t\nGirls\t14\t\nMen\t530\t'), last: 2 });
     // More columns than boxes: nothing is dropped.
@@ -164,6 +185,20 @@ describe('the rows of groups in the form', () => {
     expect(said()).toBe(C.small('Women'));
     expect(document.getElementById(box(1, C.cases).getAttribute('aria-describedby') ?? '')?.textContent).toBe(C.small('Women'));
     expect(last).toBe('Women\t7\t0.8');
+  });
+
+  it('say the same of a small group whose number stands behind its name, once the box is left', () => {
+    render(<Held start="" />);
+    const said = () => row(1).getByRole('status').textContent;
+    fireEvent.change(box(1, C.group), { target: { value: 'Under 5s, 3 of 4' } });
+    expect(said()).toBe('');
+    fireEvent.blur(box(1, C.group));
+    expect(said()).toBe(C.small('Under 5s'));
+    expect(document.getElementById(box(1, C.group).getAttribute('aria-describedby') ?? '')?.textContent).toBe(C.small('Under 5s'));
+    expect(last).toBe('Under 5s, 3 of 4\t\t');
+    fireEvent.change(box(1, C.cases), { target: { value: '40' } });
+    fireEvent.blur(box(1, C.cases));
+    expect(said()).toBe('');
   });
 
   it('remove the row that was asked for and leave the others as they are', () => {

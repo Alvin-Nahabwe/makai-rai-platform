@@ -1,3 +1,5 @@
+import { withOwnNumbers } from '@/lib/decision/groupPaste';
+import { isSmall, readGroups, writeGroups } from '@/lib/decision/groupRows';
 import { groupWords } from '@/lib/decision/groupWords';
 import { hadNoThreshold } from '@/lib/decision/parts';
 import type { AnswerPart, LoadedQuestion, PartId } from '@/types/content';
@@ -17,6 +19,9 @@ export interface PartLines { lines: string[]; texts: boolean; gap: boolean }
 type ById = Readonly<Partial<Record<PartId, string>>>;
 const line = (p: Pick<AnswerPart, 'readingLabel'>, value: string): string => `${p.readingLabel}: ${value}`;
 
+/** The groups, with the number of a small one in its own box where it was typed behind the name, so that it prints as any other small one. */
+const smallApart = (groups: string): string => writeGroups(readGroups(groups).map((r) => { const read = withOwnNumbers(r); return isSmall(read.cases) ? read : r; }));
+
 /** What the answer holds of a part, as its own version words it, or null. A code or a text that version does not define is a broken row. */
 function held(a: PrintedAnswer, texts: ById, id: PartId): string | null {
   const codes: ById = a.row.partCodes ?? {};
@@ -27,7 +32,7 @@ function held(a: PrintedAnswer, texts: ById, id: PartId): string | null {
   const value = code === undefined ? text : part?.choices?.find((c) => c.code === code)?.sentence;
   if (part === undefined || value === undefined) throw new Error(`documents: the version ${a.row.id} was saved under does not define its part "${id}"`);
   // The groups are a line each under their label, and a small one has no figure here.
-  return id === 'groups' ? `${part.readingLabel}:\n${groupWords(value, true)}` : line(part, value);
+  return id === 'groups' ? `${part.readingLabel}:\n${groupWords(smallApart(value), true)}` : line(part, value);
 }
 
 const textsOf = (a: PrintedAnswer): ById => (a.row.partTexts === null ? {} : (JSON.parse(a.row.partTexts) as ById));
