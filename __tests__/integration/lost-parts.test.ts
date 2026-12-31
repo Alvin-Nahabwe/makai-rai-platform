@@ -10,6 +10,7 @@ import { useFixtureContent } from '../helpers/content';
 import { resetDb, testDb } from '../helpers/db';
 import { addProject, addStageReview, buildOrg, ctxFor, type OrgFixture } from '../helpers/recordFixture';
 import { sealFixture } from '../helpers/sealFixture';
+import { withTriggersDisabled } from '../helpers/triggers';
 
 /** An answer recorded under later questions, with an earlier version of them running (FR-DEC-01, FR-REV-02). */
 vi.setConfig({ testTimeout: 60_000 });
@@ -102,6 +103,19 @@ describe('an earlier version of the questions running', () => {
     await expect(seal('pre-processing')).rejects.toMatchObject({ code: 'parts_not_held' });
     await save('Q-PP-GATE-SENSITIVE', undefined, { status: null, scopeAnswer: 'no' });
     await seal('pre-processing');
+  });
+
+  it.each([[true, false], [false, true], [null, true]] as const)('a "No" to personal data that the project form contradicts switches nothing off: the form says %s, sealed %s', async (form, sealed) => {
+    await switchContent('0.0.8-fixture');
+    await switchContent('0.0.9-fixture');
+    await save('Q-PP-GATE-SENSITIVE', undefined, { status: null, scopeAnswer: 'yes' });
+    const id = await save('Q-PP-14', undefined, { status: 'not_yet', reasonCode: 'ny_planned_later' });
+    await withTriggersDisabled('decision_versions', () => testDb.decisionVersion.updateMany({ where: { id }, data: { partCodes: { of_a_later_version: 'x' } } }));
+    await save('Q-PP-GATE-SENSITIVE', undefined, { status: null, scopeAnswer: 'no' });
+    if (form !== null) await testDb.projectMetadata.create({ data: { orgId: fx.org.id, projectId: project, processesPersonalData: form } });
+    await switchContent('0.0.8-fixture');
+    if (sealed) await seal('pre-processing');
+    else await expect(seal('pre-processing')).rejects.toMatchObject({ code: 'parts_not_held', message: PARTS_NOT_HELD.stage([textOf('Q-PP-14')]) });
   });
 
   it('back by one small version, only what that version cannot hold is refused', async () => {

@@ -52,6 +52,14 @@ it.each([['deployed', true], ['retired', false], ['testing', false], [null, fals
   for (const l of printed) expect(l.endsWith(stands ? `Reason: '${REASON}' ${SYSTEM_IN_USE}` : `Reason: '${REASON}'`), l).toBe(true);
 });
 
+it.each([[['testing', 'deployed'], true], [['deployed', 'testing'], false]] as const)('the form gave %j one after the other: the last one decides (%s)', async (given, stands) => {
+  for (const stage of given) await stageIs(fx, p, stage);
+  await says('na_no_deployment');
+  const printed = await lines();
+  expect(printed).toHaveLength(3);
+  expect(printed.map((l) => l.includes(SYSTEM_IN_USE))).toEqual([stands, stands, stands]);
+});
+
 it('stands beside no other reason, and not after the answer changed or was withdrawn', async () => {
   await stageIs(fx, p, 'deployed');
   await says('na_not_this_kind_of_system');

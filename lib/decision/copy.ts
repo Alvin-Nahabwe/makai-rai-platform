@@ -109,7 +109,7 @@ export const OUTSIDE_ROLE_LABELS: Readonly<Record<OutsideRole, string>> = Object
   data_access_committee: 'Data-access committee',
   institutional_dpo: 'Institutional data-protection officer',
   funder: 'Funder',
-  other: 'Other',
+  other: 'Another person or body',
 });
 
 export const WITHDRAWAL_CODE_LABELS: Readonly<Record<WithdrawalCode, string>> = Object.freeze({

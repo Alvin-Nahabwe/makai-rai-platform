@@ -73,7 +73,7 @@ describe('lib/decision/copy.ts', () => {
       .toBe('Saved at 10:42 EAT as version 1. Decided by: Ethics committee.');
     expect(savedLine('10:42 EAT', 2, null)).toBe('Saved at 10:42 EAT as version 2.');
     expect(Object.values(OUTSIDE_ROLE_LABELS)).toEqual(['Principal investigator', 'Supervisor', 'Ethics committee',
-      'Data-access committee', 'Institutional data-protection officer', 'Funder', 'Other']);
+      'Data-access committee', 'Institutional data-protection officer', 'Funder', 'Another person or body']);
     expect(deciderLabel({ kind: 'outside_role', role: 'principal_investigator' }, ME, 'record')).toBe('Principal investigator (no platform account)');
     expect(deciderLabel({ kind: 'member', user: { userId: 'u2', name: 'Grace A.', formerMember: true } }, ME, 'record')).toBe('Grace A. (former member)');
     expect(deciderLabel({ kind: 'member', user: { userId: ME, name: 'Amina K.', formerMember: false } }, ME, 'confirmation')).toBe('you');

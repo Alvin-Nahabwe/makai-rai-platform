@@ -19,6 +19,7 @@ import { FINDING_ITEMS_COPY } from '@/lib/findings/items/copy';
 import { DECIDE_COPY } from '@/lib/findings/items/form/copy';
 import { historyOf } from '@/components/findings/findingHistory';
 import { FormRequestLine } from '@/components/findings/FormRequestLine';
+import { KeptLine } from '@/components/findings/KeptLine';
 import { FocusAcceptOnArrival } from '@/components/findings/FocusAcceptOnArrival';
 import type { FormRequest } from '@/lib/findings/formRequest';
 import { TierWord } from '@/components/findings/TierWord';
@@ -368,6 +369,7 @@ export function FindingPageView({ data, request = { kind: 'none' } }: { data: Fi
       {d.kind === 'team' ? null : ways}
       <section aria-labelledby={MITIGATIONS_HEADING} className="finding-section">
         <h2 id={MITIGATIONS_HEADING} tabIndex={-1}>{F.mitigations}</h2>
+        <KeptLine>
         <FormRequestLine refusal={request.kind === 'refused' ? { control: request.control, reason: request.reason } : null}
           opener={request.kind === 'none' ? null : `${request.kind}:${request.control ?? ''}`} />
         {d.whole === null || f.state !== 'open' || f.source === 'team' ? null : <p>{FINDING_ITEMS_COPY.page.old.closes}</p>}
@@ -379,6 +381,7 @@ export function FindingPageView({ data, request = { kind: 'none' } }: { data: Fi
         )}
         {d.canMitigate && d.takesWork ? <MitigationFormToggle label={F.addMitigation} {...formProps(d)} base={null}
           openOnArrival={opener !== null} initialControl={opener?.control ?? null} /> : null}
+        </KeptLine>
       </section>
       {d.kind === 'team' ? ways : null}
       {/* No person closes a finding of open items or opens it again: its answers do. */}

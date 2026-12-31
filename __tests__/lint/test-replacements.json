@@ -4806,5 +4806,29 @@
     "replacedBy": "__tests__/unit/question-frame.test.tsx::the question as the page is given it, without the texts that no part of the page shows > still names its risk areas, each with a link to its card",
     "property": "The guidance is given the question's risk areas. The page reads them from the running content by the question's id, because its own copy of the question no longer holds the fields that name them.",
     "proof": "The case expected none for a made-up Q-PP-01 that names none; it now expects the one area that Q-PP-01 has in 0.0.1-fixture, with its link. Before the mend the replacing test fails: the page of a question as the loader gives it shows no risk area."
+  },
+  {
+    "task": "step 2, findings by type",
+    "kind": "wording",
+    "changed": "__tests__/unit/document-resolve.test.ts::FR-DOC-02 (round 10): a dataset size band prints its words, never the enum value",
+    "replacedBy": "__tests__/unit/document-resolve.test.ts::FR-DOC-02 (round 10): a dataset size band prints its words, never the enum value",
+    "property": "Each dataset size band prints its display words in a new document, with the project mark, and never its enum value. The second band ends at 99,999 records, so that a dataset of exactly 100,000 fits one band and not two.",
+    "proof": "Only the literal of that band changed. The loop still requires the words and the mark, and refuses the enum value. The test failed before lib/project/labels.ts had the new words."
+  },
+  {
+    "task": "step 2, findings by type",
+    "kind": "wording",
+    "changed": "__tests__/unit/document-resolve.test.ts::FR-DOC-02 (B37, R12-1): the project resolver takes its display words from lib/project/labels.ts and holds none of them",
+    "replacedBy": "__tests__/unit/document-resolve.test.ts::FR-DOC-02 (B37, R12-1): the project resolver takes its display words from lib/project/labels.ts and holds none of them",
+    "property": "The resolver holds none of the display words of the project's form.",
+    "proof": "Only the literal of the second band changed, to the words that lib/project/labels.ts has now."
+  },
+  {
+    "task": "step 2, findings by type",
+    "kind": "wording",
+    "changed": "__tests__/unit/document-resolve.test.ts::FR-DOC-03 (CG-10): the ethics review reads its sub-fields and prints each state",
+    "replacedBy": "__tests__/unit/document-resolve.test.ts::FR-DOC-03 (CG-10): the ethics review reads its sub-fields and prints each state",
+    "property": "The ethics review prints its state and sub-fields. Its date reads like every other date of the documents, and a text that is no date prints as it was typed.",
+    "proof": "The expected date changed from 2026-03-02 to 2 Mar 2026, and a case with a text that is no date was added. The test failed before lib/documents/resolve.ts formatted the date."
   }
 ]

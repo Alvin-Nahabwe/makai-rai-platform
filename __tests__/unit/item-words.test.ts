@@ -21,6 +21,7 @@ describe('how a question stands, in words', () => {
     ['not due before the system is in use', item({ state: { state: 'later' }, due: 'in_use' }), 'Counts as open once the system is in use'],
     ['settled', item({ state: { state: 'settled' } }), 'Answered since'],
     ['ended', item({ state: { state: 'ended' } }), 'No longer applies'],
+    ['listed by mistake', item({ state: { state: 'ended' }, mistake: true }), 'Listed by mistake'],
     ['withdrawn', item({ state: { state: 'withdrawn' } }), 'Answer withdrawn'],
   ])('%s', (_n, i, want) => { expect(stateWords(i)).toBe(want); });
   it('refuses an earlier item, which no page lists', () => { expect(() => stateWords(item({ state: { state: 'earlier' } }))).toThrow(/earlier/); });

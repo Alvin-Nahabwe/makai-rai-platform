@@ -103,6 +103,7 @@ export function RaiseFindingForm({ orgSlug, projectId, data }: RaiseFindingFormP
           )}
         </div>
       )}
+      <p>{C.notKept}</p>
       <div className="finding-actions">
         <Button variant="primary" type="submit" busy={w.phase !== 'idle'}>{C.submit}</Button>
       </div>

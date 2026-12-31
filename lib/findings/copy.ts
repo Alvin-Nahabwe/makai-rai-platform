@@ -262,6 +262,8 @@ export const FINDINGS_COPY = Object.freeze({
     optional: '(optional)',
     noRiskArea: 'No risk area',
     areaOption: (id: string, name: string): string => `${name} (${id})`,
+    /** Above the button: this form keeps no copy in the browser, as the answer's and the mitigation's do. */
+    notKept: 'This form keeps no copy of your text. If you leave the page before you raise the finding, you lose what you typed.',
     submit: 'Raise finding',
     raising: 'Raising...',
     slow: 'Still saving. No reply yet. What you typed is still in the form.',

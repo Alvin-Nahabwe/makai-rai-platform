@@ -309,7 +309,7 @@ describe('project, typed and meta fields', () => {
   });
 
   it('FR-DOC-02 (round 10): a dataset size band prints its words, never the enum value', () => {
-    const words: Array<[string, string]> = [['small_lt1k', 'Under 1,000 records'], ['medium_1k_100k', '1,000 to 100,000 records'], ['large_100k_1m', '100,000 to 1 million records'], ['very_large_gt1m', 'Over 1 million records'], ['unknown', 'Not known']];
+    const words: Array<[string, string]> = [['small_lt1k', 'Under 1,000 records'], ['medium_1k_100k', '1,000 to 99,999 records'], ['large_100k_1m', '100,000 to 1 million records'], ['very_large_gt1m', 'Over 1 million records'], ['unknown', 'Not known']];
     for (const [band, word] of words) {
       const p = part('project', { kind: 'project', field: 'datasetSize' }, snapWith({}, { metadata: { datasetSize: band } }));
       expect(p.text).toContain(word);
@@ -341,7 +341,8 @@ describe('project, typed and meta fields', () => {
 
   it('FR-DOC-03 (CG-10): the ethics review reads its sub-fields and prints each state', () => {
     const at = (typed: Record<string, string>) => text(resolveFields(dataCardMap, snapWith({}), typed), 'DC-15');
-    expect(at({ 'DC-15:state': 'approved', 'DC-15:committee': 'MakREC', 'DC-15:reference': 'REC-1', 'DC-15:date': '2026-03-02' })).toContain('Approved (committee: MakREC; reference: REC-1; date: 2026-03-02)');
+    expect(at({ 'DC-15:state': 'approved', 'DC-15:committee': 'MakREC', 'DC-15:reference': 'REC-1', 'DC-15:date': '2026-03-02' })).toContain('Approved (committee: MakREC; reference: REC-1; date: 2 Mar 2026)');
+    expect(at({ 'DC-15:state': 'approved', 'DC-15:date': 'in March' })).toContain('date: in March)');
     expect(at({ 'DC-15:state': 'submitted' })).toContain('Submitted, awaiting decision');
     expect(at({ 'DC-15:state': 'not_required', 'DC-15:why': 'No people', 'DC-15:decidedBy': 'Supervisor' })).toContain('Not required (why: No people; decided by: Supervisor)');
     expect(at({ 'DC-15:state': 'approved', 'DC-15:committee': 'MakREC' })).toContain(`reference: ${NOT_RECORDED}`);
@@ -591,7 +592,7 @@ describe('boundaries', () => {
     const src = readFileSync('lib/documents/resolve.ts', 'utf8');
     expect(src).toMatch(/import\s*\{[^}]*\bDATASET_SIZE_WORDS\b[^}]*\}\s*from\s*'[^']*project\/labels'/);
     expect(src).toMatch(/import\s*\{[^}]*\bPERSONAL_DATA_WORDS\b[^}]*\}\s*from\s*'[^']*project\/labels'/);
-    expect(src).not.toMatch(/Under 1,000|Over 1 million|1,000 to 100,000/);
+    expect(src).not.toMatch(/Under 1,000|Over 1 million|1,000 to 99,999/);
     expect(existsSync('lib/project/labels.ts')).toBe(true);
   });
 

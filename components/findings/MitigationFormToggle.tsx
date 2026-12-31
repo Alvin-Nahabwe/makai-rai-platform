@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { StatusLine } from '@/components/findings/FindingActions';
+import { useKeptLine } from '@/components/findings/KeptLine';
 import type { MitigationFormProps } from '@/components/findings/MitigationForm';
 import { Button } from '@/components/ui/Button';
 import { openDraftStore } from '@/lib/client/drafts';
@@ -67,6 +68,10 @@ export function MitigationFormToggle(p: MitigationFormProps & { label: 'Add a mi
   // A save answers outside any event, so React may render the button after the next frame: focus goes to it in an
   // effect, once it is there. A frame callback found no button on a production build, two runs in three.
   const [savedCount, setSavedCount] = useState(0);
+  // When this button leaves the page, what its last save said stays there without it.
+  const keep = useKeptLine();
+  const last = useRef<ReactNode>('');
+  useEffect(() => () => { if (last.current !== '') keep(last.current); }, [keep]);
   useEffect(() => {
     if (savedCount > 0) trigger.current?.focus();
   }, [savedCount]);
@@ -96,7 +101,7 @@ export function MitigationFormToggle(p: MitigationFormProps & { label: 'Add a mi
   return (
     <div ref={box}>
       {open && Fetched !== null ? (
-        <Fetched key={formKey} {...p} onSaved={(t) => { setSaved(t); setOpen(false); setSavedCount((n) => n + 1); }} onClose={() => { setOpen(false); requestAnimationFrame(() => trigger.current?.focus()); }} />
+        <Fetched key={formKey} {...p} onSaved={(t) => { last.current = t; keep(''); setSaved(t); setOpen(false); setSavedCount((n) => n + 1); }} onClose={() => { setOpen(false); requestAnimationFrame(() => trigger.current?.focus()); }} />
       ) : (
         <Button variant="secondary" ref={triggerRef} busy={code === 'loading'} onClick={() => { void show(true); }}>{p.label}</Button>
       )}

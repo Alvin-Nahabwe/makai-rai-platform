@@ -247,6 +247,10 @@ describe('what was decided, and what is to confirm', () => {
       const waits = at >= 0 ? plan['MP-11'].split('\n').slice(at, at + 2).join(' ') : all.filter((l) => l.includes(q)).join(' ');
       expect(waits, q).toContain('See MP-13.');
     }
+    // The questions without an answer that nobody decided about.
+    const others = all.filter((l) => /Q-PP-\d+/.test(l) && !/Q-PP-1[08]\b/.test(l));
+    expect(others.length).toBeGreaterThan(10);
+    expect(others.filter((l) => l.includes('See MP-13.'))).toEqual([]);
   });
   it('lists an older accepted finding with the accepted risks and nowhere else', async () => {
     await HISTORIES.find((x) => x.name === 'older, accepted with no day')!.run(fx, p);

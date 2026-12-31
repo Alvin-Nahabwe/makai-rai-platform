@@ -103,7 +103,7 @@ describe('item 2: a gap beside a value (the owner\'s decision of 14 November 202
 
   it('DC-05 [typed, project]: an empty typed box beside the project value prints nothing and the field does not count', () => {
     const r = resolveFields(dataCardMap, snapshot({}, { metadata: { datasetSize: 'medium_1k_100k' } }), {});
-    expect(text(r, 'DC-05')).toBe(projectMark('1,000 to 100,000 records'));
+    expect(text(r, 'DC-05')).toBe(projectMark('1,000 to 99,999 records'));
     expect(r.notRecordedFields).not.toContain('DC-05');
     // An empty project part beside a typed value prints nothing either.
     const typedOnly = resolveFields(dataCardMap, snapshot({}), { 'DC-05': '12,400 visits' });

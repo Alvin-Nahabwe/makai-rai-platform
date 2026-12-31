@@ -38,7 +38,7 @@ describe('finding labels (7.5.6, 7.5.8)', () => {
 
   it('FR-DEC-01: the outside roles are FR-DEC-01\'s list', () => {
     expect(Object.values(OUTSIDE_ROLE_LABELS)).toEqual(['Principal investigator', 'Supervisor', 'Ethics committee', 'Data-access committee',
-      'Institutional data-protection officer', 'Funder', 'Other']);
+      'Institutional data-protection officer', 'Funder', 'Another person or body']);
   });
 
   it('UX-07 UX-06 (R13-7, R13-9): the stage heading carries a whole-number count with the singular for one, and the overdue phrase comes in two parts', () => {
