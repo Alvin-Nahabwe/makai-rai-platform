@@ -62,7 +62,7 @@
     },
     {
       "fieldId": "DC-07",
-      "label": "Who could be left out of the data, and how was the sample chosen?",
+      "label": "Is this a sample or a full collection, how was it gathered, and who could be left out?",
       "section": "Composition",
       "sources": [
         {"kind": "record", "questionId": "Q-PP-18", "parts": ["status", "reason"]}
@@ -83,7 +83,7 @@
       "label": "What is known about missing data? Which data quality checks does the team report?",
       "section": "Composition",
       "sources": [
-        {"kind": "record_option", "questionId": "Q-PP-16", "option": "Missing data analysis", "status": true}
+        {"kind": "record", "questionId": "Q-PP-16", "parts": ["status", "reason", "options", "evidence"]}
       ],
       "typedAddition": true
     },
@@ -159,7 +159,7 @@
       "section": "Collection process",
       "sources": [
         {"kind": "record", "questionId": "Q-PP-GATE-SENSITIVE", "parts": ["scope"]},
-        {"kind": "project", "field": "processesPersonalData", "label": "Does the system use personal data?"},
+        {"kind": "project", "field": "processesPersonalData", "label": "The system uses personal data"},
         {"kind": "record", "questionId": "Q-PP-14", "parts": ["status", "reason"]}
       ],
       "typedAddition": false
@@ -184,19 +184,18 @@
     },
     {
       "fieldId": "DC-19",
-      "label": "How were labels assigned? By whom?",
+      "label": "How were labels assigned and by whom, and how were they checked?",
       "section": "Preprocessing and labelling",
       "sources": [
-        {"kind": "typed"}
+        {"kind": "record", "questionId": "Q-PP-12", "parts": ["status", "reason", "evidence"]}
       ],
       "typedAddition": false
     },
     {
       "fieldId": "DC-20",
-      "label": "What quality checks were applied to labels?",
+      "label": "What did experts say about the quality and relevance of the data?",
       "section": "Preprocessing and labelling",
       "sources": [
-        {"kind": "record", "questionId": "Q-PP-12", "parts": ["status", "reason", "evidence"]},
         {"kind": "record", "questionId": "Q-PP-23", "parts": ["status", "reason", "evidence"]}
       ],
       "typedAddition": false

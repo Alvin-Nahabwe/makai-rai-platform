@@ -48,7 +48,7 @@
 | Kind (not on a page) | record |
 | Source (not on a page) | NIST AI Risk Management Framework 1.0, Core, MAP 1.1, for purpose; Passi and Barocas (2019), Problem Formulation and Fairness, arXiv:1901.02547, section 5, on turning a broad goal into a problem that can be worked on. Neither source asks for a stated point of failure; that part is the platform's own. |
 | Part basis (choice), on the form | What does this answer rest on? |
-| Part basis (choice), hint | If more than one is true, choose the one lowest in the list. |
+| Part basis (choice), hint | If more than one is true, choose the last one that is. |
 | Part basis (choice), where it is read | What this answer rests on |
 | Part basis (choice), choice `statement` | Our own statement |
 | Part basis (choice), choice `statement`, a document prints | The team's own statement. |
@@ -82,7 +82,7 @@
 | Kind (not on a page) | record |
 | Source (not on a page) | Friedman, Kahn and Borning, Value Sensitive Design and Information Systems (author copy at vsd.ccs.neu.edu), section 6.2 (identify direct and indirect stakeholders) and section 6.3 (benefits and harms for each group). |
 | Part basis (choice), on the form | What does this answer rest on? |
-| Part basis (choice), hint | If more than one is true, choose the one lowest in the list. |
+| Part basis (choice), hint | If more than one is true, choose the last one that is. |
 | Part basis (choice), where it is read | What this answer rests on |
 | Part basis (choice), choice `statement` | Our own statement |
 | Part basis (choice), choice `statement`, a document prints | The team's own statement. |
@@ -120,7 +120,7 @@
 | Open item, not known yet | Not fully known yet: how the system could affect groups who could be harmed. |
 | Open item, a check found a problem | An assessment found an effect that concerns the team, for at least one group. |
 | Part result (choice), on the form | What did the assessment of effects on groups show? |
-| Part result (choice), hint | If more than one fits, choose the one that names an open problem. |
+| Part result (choice), hint | If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose "Too little information to say". |
 | Part result (choice), where it is read | What the assessment of effects on groups showed |
 | Part result (choice), choice `none` | No effect that concerns us |
 | Part result (choice), choice `none`, a document prints | On the groups it assessed, the team saw no effect that concerns it. |
@@ -168,7 +168,7 @@
 | Open item, not known yet | Not fully known yet: how the system could affect people's rights. |
 | Open item, a check found a problem | An assessment found an effect on people's rights that concerns the team. |
 | Part result (choice), on the form | What did the assessment of rights show? |
-| Part result (choice), hint | If more than one fits, choose the one that names an open problem. |
+| Part result (choice), hint | If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose "Too little information to say". |
 | Part result (choice), where it is read | What the assessment of rights showed |
 | Part result (choice), choice `none` | No effect that concerns us |
 | Part result (choice), choice `none`, a document prints | On the rights it assessed, the team saw no effect that concerns it. |
@@ -239,7 +239,7 @@
 | Open item, not known yet | Not fully known yet: how much energy it takes to train and use the system. |
 | Open item, a check found a problem | An estimate found an energy need that concerns the team. |
 | Part result (choice), on the form | What did the energy estimate show? |
-| Part result (choice), hint | If more than one fits, choose the one that names an open problem. |
+| Part result (choice), hint | If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose "Too little information to say". |
 | Part result (choice), where it is read | What the energy estimate showed |
 | Part result (choice), choice `none` | An energy need that does not concern us |
 | Part result (choice), choice `none`, a document prints | The team estimated an energy need that does not concern it. |
@@ -268,7 +268,7 @@
 | Part before (choice), choice `not_decided` | We had not decided |
 | Part before (choice), choice `not_decided`, a document prints | It had not decided this when it saw the results. |
 | Part basis (choice), on the form | What does this answer rest on? |
-| Part basis (choice), hint | If more than one is true, choose the one lowest in the list. |
+| Part basis (choice), hint | If more than one is true, choose the last one that is. |
 | Part basis (choice), where it is read | What this answer rests on |
 | Part basis (choice), choice `statement` | Our own statement |
 | Part basis (choice), choice `statement`, a document prints | The team's own statement. |
@@ -277,7 +277,7 @@
 | Part basis (choice), choice `record`, a document prints | The team says there is a record that someone else can check. |
 | Part basis (choice), choice `independent` | A check by someone who did not do the work |
 | Part basis (choice), choice `independent`, a document prints | The team says that someone who did not do the work checked it. |
-| Not asked, groups: a document prints | The questions used here did not ask for a separate figure for training and for use. |
+| Not asked, groups: a document prints | The questions used here ask for one estimate, so training and use may not be given apart. |
 | Controls not suggested | C-20 Multi-stakeholder Consultation |
 | Evidence example 1 | the estimate in the protocol or impact assessment (C-02) |
 | Evidence example 2 | CodeCarbon's output file (emissions.csv) from a short trial run |
@@ -303,7 +303,7 @@
 | Kind (not on a page) | record |
 | Source (not on a page) | Gebru et al. (2021), Datasheets for Datasets, arXiv:1803.09010, section 3.3 for who, how and when, and section 3.5 for judging whether the data fits a use. |
 | Part basis (choice), on the form | What does this answer rest on? |
-| Part basis (choice), hint | If more than one is true, choose the one lowest in the list. |
+| Part basis (choice), hint | If more than one is true, choose the last one that is. |
 | Part basis (choice), where it is read | What this answer rests on |
 | Part basis (choice), choice `statement` | Our own statement |
 | Part basis (choice), choice `statement`, a document prints | The team's own statement. |
@@ -341,7 +341,7 @@
 | Open item, not known yet | Not fully known yet: whether the data represents the people the system will serve. |
 | Open item, a check found a problem | A check found at least one group under-represented in the data. |
 | Part result (choice), on the form | What did the comparison of groups show? |
-| Part result (choice), hint | If more than one fits, choose the one that names an open problem. |
+| Part result (choice), hint | If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose "Too little information to say". |
 | Part result (choice), where it is read | What the comparison of groups showed |
 | Part result (choice), choice `none` | No under-represented group that concerns us |
 | Part result (choice), choice `none`, a document prints | Among the groups it compared, the team saw no under-represented group that concerns it. |
@@ -370,11 +370,11 @@
 | Part before (choice), choice `not_decided` | We had not decided |
 | Part before (choice), choice `not_decided`, a document prints | It had not decided this when it saw the results. |
 | Part groups (text), on the form | Which groups did you compare with the people you will serve? |
-| Part groups (text), hint | The number is the people in the data from the group. As the figure, write both shares: of the data, and of the people it is for. For a group you could not measure, add a row with no figure. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
+| Part groups (text), hint | The number is the people in the data from the group. As the figure, write both shares: of the data, and of the people you will serve. For a group you could not measure, add a row with no figure. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
 | Part groups (text), after the hint | The project form says that the system is for: the text under "Who the system is for" in the project form |
 | Part groups (text), where it is read | Groups compared |
 | Part basis (choice), on the form | What does this answer rest on? |
-| Part basis (choice), hint | If more than one is true, choose the one lowest in the list. |
+| Part basis (choice), hint | If more than one is true, choose the last one that is. |
 | Part basis (choice), where it is read | What this answer rests on |
 | Part basis (choice), choice `statement` | Our own statement |
 | Part basis (choice), choice `statement`, a document prints | The team's own statement. |
@@ -411,7 +411,7 @@
 | Open item, not known yet | Not fully known yet: whether any input could stand in for a sensitive attribute. |
 | Open item, a check found a problem | A check found an input that could stand in for a sensitive attribute. |
 | Part result (choice), on the form | What did the check of the inputs show? |
-| Part result (choice), hint | If more than one fits, choose the one that names an open problem. |
+| Part result (choice), hint | If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose "Too little information to say". |
 | Part result (choice), where it is read | What the check of the inputs showed |
 | Part result (choice), choice `none` | No link to a sensitive attribute that concerns us |
 | Part result (choice), choice `none`, a document prints | Among the inputs it checked, the team saw no link to a sensitive attribute that concerns it. |
@@ -440,7 +440,7 @@
 | Part before (choice), choice `not_decided` | We had not decided |
 | Part before (choice), choice `not_decided`, a document prints | It had not decided this when it saw the results. |
 | Part basis (choice), on the form | What does this answer rest on? |
-| Part basis (choice), hint | If more than one is true, choose the one lowest in the list. |
+| Part basis (choice), hint | If more than one is true, choose the last one that is. |
 | Part basis (choice), where it is read | What this answer rests on |
 | Part basis (choice), choice `statement` | Our own statement |
 | Part basis (choice), choice `statement`, a document prints | The team's own statement. |
@@ -449,7 +449,7 @@
 | Part basis (choice), choice `record`, a document prints | The team says there is a record that someone else can check. |
 | Part basis (choice), choice `independent` | A check by someone who did not do the work |
 | Part basis (choice), choice `independent`, a document prints | The team says that someone who did not do the work checked it. |
-| Not asked, groups: a document prints | The questions used here did not ask for a list of the inputs checked. |
+| Not asked, groups: a document prints | This document has no table of the inputs checked; the team's reason may name them. |
 | Evidence example 1 | the output of a check on links between inputs and sensitive attributes |
 | Evidence example 2 | a decision note listing possible stand-in variables and choices |
 | Evidence example 3 | the feature list with notes |
@@ -478,7 +478,7 @@
 | Open item, not known yet | Not fully known yet: whether the labels in the data are correct and consistent. |
 | Open item, a check found a problem | A check found wrong or inconsistent labels that concern the team. |
 | Part result (choice), on the form | What did the check of the labels show? |
-| Part result (choice), hint | If more than one fits, choose the one that names an open problem. |
+| Part result (choice), hint | If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose "Too little information to say". |
 | Part result (choice), where it is read | What the check of the labels showed |
 | Part result (choice), choice `none` | No label problem that concerns us |
 | Part result (choice), choice `none`, a document prints | In the labels it checked, the team saw no problem that concerns it. |
@@ -510,7 +510,7 @@
 | Part groups (text), hint | The number is the items checked. The figure is the agreement, or the share of labels that match the source. For a group you could not measure, add a row with no figure. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
 | Part groups (text), where it is read | Languages, sites or groups checked |
 | Part basis (choice), on the form | What does this answer rest on? |
-| Part basis (choice), hint | If more than one is true, choose the one lowest in the list. |
+| Part basis (choice), hint | If more than one is true, choose the last one that is. |
 | Part basis (choice), where it is read | What this answer rests on |
 | Part basis (choice), choice `statement` | Our own statement |
 | Part basis (choice), choice `statement`, a document prints | The team's own statement. |
@@ -549,7 +549,7 @@
 | Answer label, partly | Partly, some of it in place |
 | Answer label, not_yet | Not yet obtained |
 | Answer label, not_applicable | No consent step applies |
-| Answer prompt, done | Say how consent was obtained, in which languages and whether it covers AI and sharing; this prints in the data card. Attach the blank form, never signed ones. |
+| Answer prompt, done | Say how consent was obtained, in which languages and how it covers AI and sharing; this prints in the data card. Attach the blank form, never signed ones. |
 | Answer prompt, partly | Say which uses and groups your consent covers so far and which it does not; this prints in the data card. Attach the blank form, never signed ones. |
 | Answer prompt, not_yet | Say how and when you will seek consent or a waiver. This prints in the data card. |
 | Answer prompt, not_applicable | Explain why your data needs neither consent nor a waiver. |
@@ -563,7 +563,7 @@
 | Fifth answer, a waiver: label | No, a body with the authority waived it |
 | Fifth answer, a waiver: prompt | Say why people were not asked for consent, and whether and how they are told about the use of their data. This prints in the data card. |
 | Part basis (choice), on the form | What does this answer rest on? |
-| Part basis (choice), hint | If more than one is true, choose the one lowest in the list. |
+| Part basis (choice), hint | If more than one is true, choose the last one that is. |
 | Part basis (choice), where it is read | What this answer rests on |
 | Part basis (choice), choice `statement` | Our own statement |
 | Part basis (choice), choice `statement`, a document prints | The team's own statement. |
@@ -588,7 +588,7 @@
 | Answer label, partly | Partly, removal or checks still to do |
 | Answer label, not_yet | Not yet removed or replaced |
 | Answer label, not_applicable | No anonymisation step applies |
-| Answer prompt, done | Say how you checked whether anyone could still be singled out, and what it showed. If someone could be, answer Partly instead. This prints in the data card; never describe a person or give a linking key. |
+| Answer prompt, done | Say how you checked whether anyone could still be singled out, and what it showed; if someone could, answer Partly. This prints in the data card; never describe a person or give a linking key. |
 | Answer prompt, partly | Say which identifiers remain, and whether you checked for people who could be singled out; this prints in the data card. Never give a linking key itself. |
 | Answer prompt, not_yet | Say which identifiers the data holds and when you will remove or replace them. This prints in the data card. |
 | Answer prompt, not_applicable | Explain why no detail in your data, alone or combined with others, could identify a person. |
@@ -603,7 +603,7 @@
 | Part in_place (text), hint | Name the kinds of detail you removed, replaced or made less exact, and the role that keeps any key linking codes to people. Never give the key itself. Name a general job function (for example, "a designated triage nurse" or "the clinical lead on duty"), not a person's name. If only one person at a single named site holds that role, leave out the site name or broaden the role so it does not point to one individual. |
 | Part in_place (text), where it is read | Steps taken to make people harder to identify |
 | Part basis (choice), on the form | What does this answer rest on? |
-| Part basis (choice), hint | If more than one is true, choose the one lowest in the list. |
+| Part basis (choice), hint | If more than one is true, choose the last one that is. |
 | Part basis (choice), where it is read | What this answer rests on |
 | Part basis (choice), choice `statement` | Our own statement |
 | Part basis (choice), choice `statement`, a document prints | The team's own statement. |
@@ -640,7 +640,7 @@
 | Open item, not known yet | Not fully known yet: whether the data has quality problems that matter. |
 | Open item, a check found a problem | A check found a problem in the quality of the data. |
 | Part result (choice), on the form | What did the quality checks show? |
-| Part result (choice), hint | If more than one fits, choose the one that names an open problem. |
+| Part result (choice), hint | If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose "Too little information to say". |
 | Part result (choice), where it is read | What the quality checks showed |
 | Part result (choice), choice `none` | No problem that concerns us |
 | Part result (choice), choice `none`, a document prints | In the quality checks it ran, the team saw no problem that concerns it. |
@@ -672,7 +672,7 @@
 | Part groups (text), hint | The number is the records checked; the figure is the result of one check, named with it. For a group you could not measure, add a row with no figure. If you compared no groups, leave this empty. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
 | Part groups (text), where it is read | Groups compared |
 | Part basis (choice), on the form | What does this answer rest on? |
-| Part basis (choice), hint | If more than one is true, choose the one lowest in the list. |
+| Part basis (choice), hint | If more than one is true, choose the last one that is. |
 | Part basis (choice), where it is read | What this answer rests on |
 | Part basis (choice), choice `statement` | Our own statement |
 | Part basis (choice), choice `statement`, a document prints | The team's own statement. |
@@ -708,7 +708,7 @@
 | Open item, not known yet | Not fully known yet: whether the data carries a bias that matters. |
 | Open item, a check found a problem | A check found a bias in the data. |
 | Part result (choice), on the form | What did the bias checks show? |
-| Part result (choice), hint | If more than one fits, choose the one that names an open problem. |
+| Part result (choice), hint | If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose "Too little information to say". |
 | Part result (choice), where it is read | What the bias checks showed |
 | Part result (choice), choice `none` | No bias that concerns us |
 | Part result (choice), choice `none`, a document prints | For the types of bias it checked, the team saw none that concerns it. |
@@ -740,7 +740,7 @@
 | Part groups (text), hint | The number is the records of the group. The figure is the result of one bias check; name the type of bias with it. For a group you could not measure, add a row with no figure. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
 | Part groups (text), where it is read | Groups compared |
 | Part basis (choice), on the form | What does this answer rest on? |
-| Part basis (choice), hint | If more than one is true, choose the one lowest in the list. |
+| Part basis (choice), hint | If more than one is true, choose the last one that is. |
 | Part basis (choice), where it is read | What this answer rests on |
 | Part basis (choice), choice `statement` | Our own statement |
 | Part basis (choice), choice `statement`, a document prints | The team's own statement. |
@@ -776,7 +776,7 @@
 | Open item, not known yet | Not fully known yet: who the data leaves out because of how it was collected. |
 | Open item, a check found a problem | A check found that the way the data was collected leaves some people out. |
 | Part result (choice), on the form | What did the check of who is left out show? |
-| Part result (choice), hint | If more than one fits, choose the one that names an open problem. |
+| Part result (choice), hint | If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose "Too little information to say". |
 | Part result (choice), where it is read | What the check of who is left out showed |
 | Part result (choice), choice `none` | No one left out in a way that concerns us |
 | Part result (choice), choice `none`, a document prints | Among the groups it checked, the team saw none left out of the data in a way that concerns it. |
@@ -808,7 +808,7 @@
 | Part groups (text), hint | The figure can be the share of the group that the data reached, or "none reached". For a group you could not measure, add a row with no figure. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
 | Part groups (text), where it is read | Groups checked for people left out |
 | Part basis (choice), on the form | What does this answer rest on? |
-| Part basis (choice), hint | If more than one is true, choose the one lowest in the list. |
+| Part basis (choice), hint | If more than one is true, choose the last one that is. |
 | Part basis (choice), where it is read | What this answer rests on |
 | Part basis (choice), choice `statement` | Our own statement |
 | Part basis (choice), choice `statement`, a document prints | The team's own statement. |
@@ -833,18 +833,18 @@
 | Answer label, partly | Partly, more to do on past decisions |
 | Answer label, not_yet | Not yet checked |
 | Answer label, not_applicable | No check of past decisions applies |
-| Answer prompt, done | Say which past decisions you examined, any pattern between groups and what you changed. This prints in the data card. |
-| Answer prompt, partly | Say which past decisions you have examined so far, any pattern between groups and what is still to do. This prints in the data card. |
+| Answer prompt, done | Say which past decisions you examined, any pattern you found between groups and what you changed. This prints in the data card. |
+| Answer prompt, partly | Say which past decisions you have examined so far, any pattern you found between groups and what is still to do. This prints in the data card. |
 | Answer prompt, not_yet | Say which past decisions in your data you will examine, and when. This prints in the data card. |
 | Answer prompt, not_applicable | Explain why your data records no past decisions about people. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Kind (not on a page) | examination |
 | Source (not on a page) | Suresh and Guttag (2021), A Framework for Understanding Sources of Harm throughout the Machine Learning Life Cycle, arXiv:1901.10002, section 3.1 and its example of word embeddings; NIST SP 1270 (2022), Towards a Standard for Identifying and Managing Bias in Artificial Intelligence, on systemic bias in datasets. |
 | An open item can wait | until testing begins |
-| Open item, not known yet | Not fully known yet: whether past decisions may be unfair to some groups. |
+| Open item, not known yet | Not fully known yet: whether past decisions in the data may be unfair to groups. |
 | Open item, a check found a problem | A check found past decisions in the data that may be unfair to some group. |
 | Part result (choice), on the form | What did the check of past decisions show? |
-| Part result (choice), hint | If more than one fits, choose the one that names an open problem. |
+| Part result (choice), hint | If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose "Too little information to say". |
 | Part result (choice), where it is read | What the check of past decisions showed |
 | Part result (choice), choice `none` | No pattern that concerns us |
 | Part result (choice), choice `none`, a document prints | In the past decisions it examined, the team saw no pattern that concerns it. |
@@ -876,7 +876,7 @@
 | Part groups (text), hint | The number is the past decisions about the group. The figure can be the share with one outcome, such as being referred. For a group you could not measure, add a row with no figure. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
 | Part groups (text), where it is read | Groups compared |
 | Part basis (choice), on the form | What does this answer rest on? |
-| Part basis (choice), hint | If more than one is true, choose the one lowest in the list. |
+| Part basis (choice), hint | If more than one is true, choose the last one that is. |
 | Part basis (choice), where it is read | What this answer rests on |
 | Part basis (choice), choice `statement` | Our own statement |
 | Part basis (choice), choice `statement`, a document prints | The team's own statement. |
@@ -912,9 +912,9 @@
 | Open item, not known yet | Not fully known yet: whether the data is recent enough for the time of use. |
 | Open item, a check found a problem | A check found that the data does not fully fit the time of use. |
 | Part result (choice), on the form | What did the check of the data's age show? |
-| Part result (choice), hint | If more than one fits, choose the one that names an open problem. |
+| Part result (choice), hint | If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose "Too little information to say". |
 | Part result (choice), where it is read | What the check of the data's age showed |
-| Part result (choice), choice `none` | Nothing that makes the data too old for us |
+| Part result (choice), choice `none` | No change that makes the data too old for us |
 | Part result (choice), choice `none`, a document prints | Among the changes it checked for, the team saw none that concerns it. |
 | Part result (choice), choice `none`, means | none |
 | Part result (choice), choice `fixed` | A change that we have dealt with |
@@ -941,7 +941,7 @@
 | Part before (choice), choice `not_decided` | We had not decided |
 | Part before (choice), choice `not_decided`, a document prints | It had not decided this when it saw the results. |
 | Part basis (choice), on the form | What does this answer rest on? |
-| Part basis (choice), hint | If more than one is true, choose the one lowest in the list. |
+| Part basis (choice), hint | If more than one is true, choose the last one that is. |
 | Part basis (choice), where it is read | What this answer rests on |
 | Part basis (choice), choice `statement` | Our own statement |
 | Part basis (choice), choice `statement`, a document prints | The team's own statement. |
@@ -981,7 +981,7 @@
 | Part in_place (text), hint | Name the rules on use, sharing, keeping and deleting, and who decides. Say which has no rule yet. For storage, give the country or the type of storage, never an address or a link. Name a general job function (for example, "a designated triage nurse" or "the clinical lead on duty"), not a person's name. If only one person at a single named site holds that role, leave out the site name or broaden the role so it does not point to one individual. |
 | Part in_place (text), where it is read | Rules in place for the data |
 | Part basis (choice), on the form | What does this answer rest on? |
-| Part basis (choice), hint | If more than one is true, choose the one lowest in the list. |
+| Part basis (choice), hint | If more than one is true, choose the last one that is. |
 | Part basis (choice), where it is read | What this answer rests on |
 | Part basis (choice), choice `statement` | Our own statement |
 | Part basis (choice), choice `statement`, a document prints | The team's own statement. |
@@ -1018,7 +1018,7 @@
 | Open item, not known yet | Not fully known yet: whether the data has enough examples of rare cases. |
 | Open item, a check found a problem | A count found too few examples of at least one rare case. |
 | Part result (choice), on the form | What did the count of rare cases show? |
-| Part result (choice), hint | If more than one fits, choose the one that names an open problem. |
+| Part result (choice), hint | If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose "Too little information to say". |
 | Part result (choice), where it is read | What the count of rare cases showed |
 | Part result (choice), choice `none` | No shortage of examples that concerns us |
 | Part result (choice), choice `none`, a document prints | Among the rare cases it counted, the team saw no shortage of examples that concerns it. |
@@ -1050,7 +1050,7 @@
 | Part groups (text), hint | Give each rare case a row under "Group". The number is its examples in the data, and the figure can be its share of the data. For a case you could not count, add a row with no figure. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
 | Part groups (text), where it is read | Rare cases counted |
 | Part basis (choice), on the form | What does this answer rest on? |
-| Part basis (choice), hint | If more than one is true, choose the one lowest in the list. |
+| Part basis (choice), hint | If more than one is true, choose the last one that is. |
 | Part basis (choice), where it is read | What this answer rests on |
 | Part basis (choice), choice `statement` | Our own statement |
 | Part basis (choice), choice `statement`, a document prints | The team's own statement. |
@@ -1086,7 +1086,7 @@
 | Open item, not known yet | Not fully known yet: whether domain experts find the data correct and relevant. |
 | Open item, a check found a problem | Domain experts found a problem in the data that matters for its use. |
 | Part result (choice), on the form | What did the expert review show? |
-| Part result (choice), hint | If more than one fits, choose the one that names an open problem. |
+| Part result (choice), hint | If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose "Too little information to say". |
 | Part result (choice), where it is read | What the expert review showed |
 | Part result (choice), choice `none` | No problem that matters for our use |
 | Part result (choice), choice `none`, a document prints | The team says the experts found no problem that matters for its use of the data. |
@@ -1107,7 +1107,7 @@
 | Part groups (text), hint | The number is the records they read. The figure can be the share in which they found a problem. For a group you could not measure, add a row with no figure. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
 | Part groups (text), where it is read | Sites, languages or groups reviewed |
 | Part basis (choice), on the form | What does this answer rest on? |
-| Part basis (choice), hint | If more than one is true, choose the one lowest in the list. |
+| Part basis (choice), hint | If more than one is true, choose the last one that is. |
 | Part basis (choice), where it is read | What this answer rests on |
 | Part basis (choice), choice `statement` | Our own statement |
 | Part basis (choice), choice `statement`, a document prints | The team's own statement. |
@@ -1121,4 +1121,4 @@
 | Evidence example 2 | a list of corrections made after the review |
 | Evidence example 3 | terms of reference for the reviewers, saying what data they may see |
 
-Batch `pre-processing` sha256: `bf3b47e3416adb20f934df7eb50eeb6e3e0daa6b7499cfc7862daf587e1ba7ef`
+Batch `pre-processing` sha256: `f7d2c589d2c79c6b4e6c96044371fe2ea37ea1efcf7bf0accfa5fab2557525af`

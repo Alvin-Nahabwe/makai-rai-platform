@@ -274,10 +274,18 @@
     },
     {
       "fieldId": "MC-35",
-      "label": "What is written down to train the model again and to run the system",
+      "label": "Is it written down how to train the model again?",
       "section": "Limitations and recommendations",
       "sources": [
-        {"kind": "record", "questionId": "Q-IP-10", "parts": ["status"]},
+        {"kind": "record", "questionId": "Q-IP-10", "parts": ["status"]}
+      ],
+      "typedAddition": false
+    },
+    {
+      "fieldId": "MC-36",
+      "label": "Is it written down how someone else can run the system?",
+      "section": "Limitations and recommendations",
+      "sources": [
         {"kind": "record", "questionId": "Q-PO-10", "parts": ["status"]}
       ],
       "typedAddition": false

@@ -54,14 +54,15 @@ const CHANGED: string[] = [
   'DC-04 typedAddition: true -> false',
   'DC-04 sources: project: datasetDescription -> typed',
   'DC-05 sources: typed; project: datasetSize -> typed; project: datasetSize, called "Size on the project form"',
-  'DC-07 label: Is this a sample or complete collection? How was the sample chosen? -> Who could be left out of the data, and how was the sample chosen?',
-  "DC-09 sources: Q-PP-16 option 'Missing data analysis' -> Q-PP-16 status, option 'Missing data analysis'",
+  'DC-07 label: Is this a sample or complete collection? How was the sample chosen? -> Is this a sample or a full collection, how was it gathered, and who could be left out?',
+  "DC-09 sources: Q-PP-16 option 'Missing data analysis' -> Q-PP-16 status, reason, options, evidence",
   'DC-11 sources: Q-PP-08 reason, evidence -> typed; Q-PP-08 reason, evidence',
-  'DC-35 sources: Q-PP-GATE-SENSITIVE scope; project: processesPersonalData; Q-PP-14 status, reason -> Q-PP-GATE-SENSITIVE scope; project: processesPersonalData, called "Does the system use personal data?"; Q-PP-14 status, reason',
+  'DC-35 sources: Q-PP-GATE-SENSITIVE scope; project: processesPersonalData; Q-PP-14 status, reason -> Q-PP-GATE-SENSITIVE scope; project: processesPersonalData, called "The system uses personal data"; Q-PP-14 status, reason',
   'DC-17 sources: typed; Q-PP-14 status, reason; Q-PP-16 options -> typed',
-  'DC-19 sources: Q-PP-12 reason -> typed',
-  'DC-20 label: What quality checks were applied to labels? Which bias types does the team report assessing? -> What quality checks were applied to labels?',
-  "DC-20 sources: Q-PP-12 status, evidence; Q-PP-23 status, reason, evidence; Q-PP-17 option 'Labeling bias' -> Q-PP-12 status, reason, evidence; Q-PP-23 status, reason, evidence",
+  'DC-19 label: How were labels assigned? By whom? -> How were labels assigned and by whom, and how were they checked?',
+  'DC-19 sources: Q-PP-12 reason -> Q-PP-12 status, reason, evidence',
+  'DC-20 label: What quality checks were applied to labels? Which bias types does the team report assessing? -> What did experts say about the quality and relevance of the data?',
+  "DC-20 sources: Q-PP-12 status, evidence; Q-PP-23 status, reason, evidence; Q-PP-17 option 'Labeling bias' -> Q-PP-23 status, reason, evidence",
   'DC-23 sources: Q-PP-09 status, reason; Q-PP-19 status, reason; Q-PP-22 status, reason; Q-PP-17 options; findings (pre-processing, all, PP-02, PP-03, PP-04, PP-05, PP-07) -> Q-PP-09 status, reason; Q-PP-19 status, reason; Q-PP-22 status, reason; Q-PP-17 status, reason, options, evidence',
   'DC-29 typedAddition: true -> false',
   "DC-29 sources: Q-PP-21 reason; Q-PP-16 option 'Data lineage/provenance tracking' -> typed; Q-PP-21 reason",
@@ -79,7 +80,8 @@ const CHANGED: string[] = [
   'MC-25 sources: accepted risks (in-processing) -> open questions and decisions (in-processing, accepted)',
   'MC-27 label: Deployment recommendations -> What people were told about use and limits, and recommendations for use',
   'MC-30 label: Decisions above were made by -> Named by the team as deciding the answers above',
-  'MC-35: new, What is written down to train the model again and to run the system: Q-IP-10 status; Q-PO-10 status',
+  'MC-35: new, Is it written down how to train the model again?: Q-IP-10 status',
+  'MC-36: new, Is it written down how someone else can run the system?: Q-PO-10 status',
   'MC-34: new, What is open about how this model was built and tested, and what the team decided: open questions and decisions (in-processing, card)',
   'mitigation_plan templateVersion: 5.1.0 -> 5.4.0',
   'MP-01 sources: meta: review -> meta: review; open questions and decisions (review, facts)',
@@ -173,7 +175,7 @@ describe('"What each document prints", the sheet that is signed', () => {
   const rows = DOCUMENT_TYPES.flatMap((t) => mapOf(t).fields.map((f) => ({ t, f }))).filter(({ f }) => f.sources.some(answers));
 
   it('says of every field that reads an answer what the document prints for it', () => {
-    expect(rows).toHaveLength(31);
+    expect(rows).toHaveLength(33);
     for (const t of DOCUMENT_TYPES) {
       const map = mapOf(t);
       const printed = resolveFields(withoutLists(map), everything(t), {}).fields;

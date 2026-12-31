@@ -1,6 +1,9 @@
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { expect, it } from 'vitest';
 import { buildLoadedContent } from '@/lib/content/loader';
+import { validateContentVersion } from '@/lib/content/validate';
 
 /**
  * FR-CNT-01: the kind, the moment and the rule of every question of 5.4.0, written down apart from the bank. The signed sheets are made from
@@ -20,7 +23,7 @@ const KINDS: ReadonlyArray<[kind: string, due: string, rule: string, ids: string
   ['-', '-', '-', 'Q-PP-24 Q-IP-09 Q-PO-04 Q-PO-06 Q-PO-07 Q-PO-15 Q-PO-20 Q-PO-23'],
 ];
 /** What the sentence of each result has to say, so that two sentences that changed places are seen. */
-const SAYS = { none: /\b(no|not|none|every|enough|never)\b|justifies/, fixed: /dealt with|no longer concerns|put them right/, concern: /\bfound\b|concern/, too_little: /too little information/ } as const;
+const SAYS = { none: /\b(no|not|none|every|enough|never)\b|justifies/, fixed: /dealt with|no longer concerns|put (them|this) right/, concern: /\bfound\b|concern/, too_little: /too little information/ } as const;
 const c = buildLoadedContent('5.4.0', (f) => readFileSync(`data/content/5.4.0/${f}`));
 const questions = [...c.questions.values()].filter((q) => q.type !== 'gate');
 
@@ -43,4 +46,15 @@ it('a practice that asks for the number of cases of each group keeps small group
   const asks = questions.filter((q) => q.expectedPractice.includes('gives the number of cases'));
   expect(asks.map((q) => q.id)).toEqual(['Q-IP-04']);
   for (const q of asks) expect(q.expectedPractice, q.id).toContain('"fewer than 10" for a smaller group');
+});
+
+it('a version that nobody has signed yet keeps every limit that signing asks for', () => {
+  // Read as if the question set were approved: whether it is, is a person's to say, in the file itself.
+  const dir = mkdtempSync(join(tmpdir(), 'proposal-'));
+  const proposalFile = join(dir, 'proposal.json');
+  writeFileSync(proposalFile, JSON.stringify({ ...JSON.parse(readFileSync('docs/content/question-set-5.4.0/proposal.json', 'utf8')), status: 'approved' }));
+  const problems = validateContentVersion('data/content/5.4.0', { baselineDir: 'data', proposalFile, completeness: true });
+  rmSync(dir, { recursive: true });
+  // What is left is a person's: the signatures, and the hash that the release writes.
+  expect(problems.filter((p) => !/: sign-off [a-z:-]+: no record$|: field maps: index\.json holds no hash for them/.test(p))).toEqual([]);
 });

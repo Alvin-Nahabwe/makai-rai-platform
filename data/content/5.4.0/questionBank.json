@@ -108,7 +108,7 @@
                   "id": "basis",
                   "type": "choice",
                   "label": "What does this answer rest on?",
-                  "hint": "If more than one is true, choose the one lowest in the list.",
+                  "hint": "If more than one is true, choose the last one that is.",
                   "readingLabel": "What this answer rests on",
                   "choices": [
                     {
@@ -193,7 +193,7 @@
                   "id": "basis",
                   "type": "choice",
                   "label": "What does this answer rest on?",
-                  "hint": "If more than one is true, choose the one lowest in the list.",
+                  "hint": "If more than one is true, choose the last one that is.",
                   "readingLabel": "What this answer rests on",
                   "choices": [
                     {
@@ -279,7 +279,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the assessment of effects on groups show?",
-                  "hint": "If more than one fits, choose the one that names an open problem.",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose \"Too little information to say\".",
                   "readingLabel": "What the assessment of effects on groups showed",
                   "choices": [
                     {
@@ -397,7 +397,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the assessment of rights show?",
-                  "hint": "If more than one fits, choose the one that names an open problem.",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose \"Too little information to say\".",
                   "readingLabel": "What the assessment of rights showed",
                   "choices": [
                     {
@@ -567,7 +567,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the energy estimate show?",
-                  "hint": "If more than one fits, choose the one that names an open problem.",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose \"Too little information to say\".",
                   "readingLabel": "What the energy estimate showed",
                   "choices": [
                     {
@@ -641,7 +641,7 @@
                   "id": "basis",
                   "type": "choice",
                   "label": "What does this answer rest on?",
-                  "hint": "If more than one is true, choose the one lowest in the list.",
+                  "hint": "If more than one is true, choose the last one that is.",
                   "readingLabel": "What this answer rests on",
                   "choices": [
                     {
@@ -666,7 +666,7 @@
               "heldParts": [
                 {
                   "part": "groups",
-                  "sentence": "The questions used here did not ask for a separate figure for training and for use."
+                  "sentence": "The questions used here ask for one estimate, so training and use may not be given apart."
                 }
               ],
               "findingSentences": {
@@ -741,7 +741,7 @@
                   "id": "basis",
                   "type": "choice",
                   "label": "What does this answer rest on?",
-                  "hint": "If more than one is true, choose the one lowest in the list.",
+                  "hint": "If more than one is true, choose the last one that is.",
                   "readingLabel": "What this answer rests on",
                   "choices": [
                     {
@@ -814,7 +814,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the comparison of groups show?",
-                  "hint": "If more than one fits, choose the one that names an open problem.",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose \"Too little information to say\".",
                   "readingLabel": "What the comparison of groups showed",
                   "choices": [
                     {
@@ -888,7 +888,7 @@
                   "id": "groups",
                   "type": "text",
                   "label": "Which groups did you compare with the people you will serve?",
-                  "hint": "The number is the people in the data from the group. As the figure, write both shares: of the data, and of the people it is for. For a group you could not measure, add a row with no figure. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write \"fewer than 10\" without giving a rate or a total from which the exact number can be worked out. Never write names or case details.",
+                  "hint": "The number is the people in the data from the group. As the figure, write both shares: of the data, and of the people you will serve. For a group you could not measure, add a row with no figure. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write \"fewer than 10\" without giving a rate or a total from which the exact number can be worked out. Never write names or case details.",
                   "readingLabel": "Groups compared",
                   "besideForm": "targetPopulation"
                 },
@@ -896,7 +896,7 @@
                   "id": "basis",
                   "type": "choice",
                   "label": "What does this answer rest on?",
-                  "hint": "If more than one is true, choose the one lowest in the list.",
+                  "hint": "If more than one is true, choose the last one that is.",
                   "readingLabel": "What this answer rests on",
                   "choices": [
                     {
@@ -968,7 +968,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the check of the inputs show?",
-                  "hint": "If more than one fits, choose the one that names an open problem.",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose \"Too little information to say\".",
                   "readingLabel": "What the check of the inputs showed",
                   "choices": [
                     {
@@ -1042,7 +1042,7 @@
                   "id": "basis",
                   "type": "choice",
                   "label": "What does this answer rest on?",
-                  "hint": "If more than one is true, choose the one lowest in the list.",
+                  "hint": "If more than one is true, choose the last one that is.",
                   "readingLabel": "What this answer rests on",
                   "choices": [
                     {
@@ -1067,7 +1067,7 @@
               "heldParts": [
                 {
                   "part": "groups",
-                  "sentence": "The questions used here did not ask for a list of the inputs checked."
+                  "sentence": "This document has no table of the inputs checked; the team's reason may name them."
                 }
               ],
               "findingSentences": {
@@ -1140,7 +1140,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the check of the labels show?",
-                  "hint": "If more than one fits, choose the one that names an open problem.",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose \"Too little information to say\".",
                   "readingLabel": "What the check of the labels showed",
                   "choices": [
                     {
@@ -1221,7 +1221,7 @@
                   "id": "basis",
                   "type": "choice",
                   "label": "What does this answer rest on?",
-                  "hint": "If more than one is true, choose the one lowest in the list.",
+                  "hint": "If more than one is true, choose the last one that is.",
                   "readingLabel": "What this answer rests on",
                   "choices": [
                     {
@@ -1298,7 +1298,7 @@
                 "not_applicable": "No consent step applies"
               },
               "answerPrompts": {
-                "done": "Say how consent was obtained, in which languages and whether it covers AI and sharing; this prints in the data card. Attach the blank form, never signed ones.",
+                "done": "Say how consent was obtained, in which languages and how it covers AI and sharing; this prints in the data card. Attach the blank form, never signed ones.",
                 "partly": "Say which uses and groups your consent covers so far and which it does not; this prints in the data card. Attach the blank form, never signed ones.",
                 "not_yet": "Say how and when you will seek consent or a waiver. This prints in the data card.",
                 "not_applicable": "Explain why your data needs neither consent nor a waiver."
@@ -1336,7 +1336,7 @@
                   "id": "basis",
                   "type": "choice",
                   "label": "What does this answer rest on?",
-                  "hint": "If more than one is true, choose the one lowest in the list.",
+                  "hint": "If more than one is true, choose the last one that is.",
                   "readingLabel": "What this answer rests on",
                   "choices": [
                     {
@@ -1398,7 +1398,7 @@
                 "not_applicable": "No anonymisation step applies"
               },
               "answerPrompts": {
-                "done": "Say how you checked whether anyone could still be singled out, and what it showed. If someone could be, answer Partly instead. This prints in the data card; never describe a person or give a linking key.",
+                "done": "Say how you checked whether anyone could still be singled out, and what it showed; if someone could, answer Partly. This prints in the data card; never describe a person or give a linking key.",
                 "partly": "Say which identifiers remain, and whether you checked for people who could be singled out; this prints in the data card. Never give a linking key itself.",
                 "not_yet": "Say which identifiers the data holds and when you will remove or replace them. This prints in the data card.",
                 "not_applicable": "Explain why no detail in your data, alone or combined with others, could identify a person."
@@ -1443,7 +1443,7 @@
                   "id": "basis",
                   "type": "choice",
                   "label": "What does this answer rest on?",
-                  "hint": "If more than one is true, choose the one lowest in the list.",
+                  "hint": "If more than one is true, choose the last one that is.",
                   "readingLabel": "What this answer rests on",
                   "choices": [
                     {
@@ -1583,7 +1583,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the quality checks show?",
-                  "hint": "If more than one fits, choose the one that names an open problem.",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose \"Too little information to say\".",
                   "readingLabel": "What the quality checks showed",
                   "choices": [
                     {
@@ -1664,7 +1664,7 @@
                   "id": "basis",
                   "type": "choice",
                   "label": "What does this answer rest on?",
-                  "hint": "If more than one is true, choose the one lowest in the list.",
+                  "hint": "If more than one is true, choose the last one that is.",
                   "readingLabel": "What this answer rests on",
                   "choices": [
                     {
@@ -1794,7 +1794,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the bias checks show?",
-                  "hint": "If more than one fits, choose the one that names an open problem.",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose \"Too little information to say\".",
                   "readingLabel": "What the bias checks showed",
                   "choices": [
                     {
@@ -1875,7 +1875,7 @@
                   "id": "basis",
                   "type": "choice",
                   "label": "What does this answer rest on?",
-                  "hint": "If more than one is true, choose the one lowest in the list.",
+                  "hint": "If more than one is true, choose the last one that is.",
                   "readingLabel": "What this answer rests on",
                   "choices": [
                     {
@@ -1948,7 +1948,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the check of who is left out show?",
-                  "hint": "If more than one fits, choose the one that names an open problem.",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose \"Too little information to say\".",
                   "readingLabel": "What the check of who is left out showed",
                   "choices": [
                     {
@@ -2029,7 +2029,7 @@
                   "id": "basis",
                   "type": "choice",
                   "label": "What does this answer rest on?",
-                  "hint": "If more than one is true, choose the one lowest in the list.",
+                  "hint": "If more than one is true, choose the last one that is.",
                   "readingLabel": "What this answer rests on",
                   "choices": [
                     {
@@ -2081,8 +2081,8 @@
                 "not_applicable": "No check of past decisions applies"
               },
               "answerPrompts": {
-                "done": "Say which past decisions you examined, any pattern between groups and what you changed. This prints in the data card.",
-                "partly": "Say which past decisions you have examined so far, any pattern between groups and what is still to do. This prints in the data card.",
+                "done": "Say which past decisions you examined, any pattern you found between groups and what you changed. This prints in the data card.",
+                "partly": "Say which past decisions you have examined so far, any pattern you found between groups and what is still to do. This prints in the data card.",
                 "not_yet": "Say which past decisions in your data you will examine, and when. This prints in the data card.",
                 "not_applicable": "Explain why your data records no past decisions about people."
               },
@@ -2101,7 +2101,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the check of past decisions show?",
-                  "hint": "If more than one fits, choose the one that names an open problem.",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose \"Too little information to say\".",
                   "readingLabel": "What the check of past decisions showed",
                   "choices": [
                     {
@@ -2182,7 +2182,7 @@
                   "id": "basis",
                   "type": "choice",
                   "label": "What does this answer rest on?",
-                  "hint": "If more than one is true, choose the one lowest in the list.",
+                  "hint": "If more than one is true, choose the last one that is.",
                   "readingLabel": "What this answer rests on",
                   "choices": [
                     {
@@ -2205,7 +2205,7 @@
                 }
               ],
               "findingSentences": {
-                "unknown": "Not fully known yet: whether past decisions may be unfair to some groups.",
+                "unknown": "Not fully known yet: whether past decisions in the data may be unfair to groups.",
                 "concern": "A check found past decisions in the data that may be unfair to some group."
               }
             },
@@ -2256,13 +2256,13 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the check of the data's age show?",
-                  "hint": "If more than one fits, choose the one that names an open problem.",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose \"Too little information to say\".",
                   "readingLabel": "What the check of the data's age showed",
                   "choices": [
                     {
                       "code": "none",
                       "meaning": "none",
-                      "label": "Nothing that makes the data too old for us",
+                      "label": "No change that makes the data too old for us",
                       "sentence": "Among the changes it checked for, the team saw none that concerns it."
                     },
                     {
@@ -2330,7 +2330,7 @@
                   "id": "basis",
                   "type": "choice",
                   "label": "What does this answer rest on?",
-                  "hint": "If more than one is true, choose the one lowest in the list.",
+                  "hint": "If more than one is true, choose the last one that is.",
                   "readingLabel": "What this answer rests on",
                   "choices": [
                     {
@@ -2420,7 +2420,7 @@
                   "id": "basis",
                   "type": "choice",
                   "label": "What does this answer rest on?",
-                  "hint": "If more than one is true, choose the one lowest in the list.",
+                  "hint": "If more than one is true, choose the last one that is.",
                   "readingLabel": "What this answer rests on",
                   "choices": [
                     {
@@ -2493,7 +2493,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the count of rare cases show?",
-                  "hint": "If more than one fits, choose the one that names an open problem.",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose \"Too little information to say\".",
                   "readingLabel": "What the count of rare cases showed",
                   "choices": [
                     {
@@ -2574,7 +2574,7 @@
                   "id": "basis",
                   "type": "choice",
                   "label": "What does this answer rest on?",
-                  "hint": "If more than one is true, choose the one lowest in the list.",
+                  "hint": "If more than one is true, choose the last one that is.",
                   "readingLabel": "What this answer rests on",
                   "choices": [
                     {
@@ -2648,7 +2648,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the expert review show?",
-                  "hint": "If more than one fits, choose the one that names an open problem.",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose \"Too little information to say\".",
                   "readingLabel": "What the expert review showed",
                   "choices": [
                     {
@@ -2699,7 +2699,7 @@
                   "id": "basis",
                   "type": "choice",
                   "label": "What does this answer rest on?",
-                  "hint": "If more than one is true, choose the one lowest in the list.",
+                  "hint": "If more than one is true, choose the last one that is.",
                   "readingLabel": "What this answer rests on",
                   "choices": [
                     {
@@ -2794,7 +2794,7 @@
                   "id": "basis",
                   "type": "choice",
                   "label": "What does this answer rest on?",
-                  "hint": "If more than one is true, choose the one lowest in the list.",
+                  "hint": "If more than one is true, choose the last one that is.",
                   "readingLabel": "What this answer rests on",
                   "choices": [
                     {
@@ -2878,7 +2878,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the check of the data sets show?",
-                  "hint": "If more than one fits, choose the one that names an open problem.",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose \"Too little information to say\".",
                   "readingLabel": "What the check of the data sets showed",
                   "choices": [
                     {
@@ -2959,7 +2959,7 @@
                   "id": "basis",
                   "type": "choice",
                   "label": "What does this answer rest on?",
-                  "hint": "If more than one is true, choose the one lowest in the list.",
+                  "hint": "If more than one is true, choose the last one that is.",
                   "readingLabel": "What this answer rests on",
                   "choices": [
                     {
@@ -3042,7 +3042,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the measures of error show?",
-                  "hint": "If more than one fits, choose the one that names an open problem.",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose \"Too little information to say\".",
                   "readingLabel": "What the measures of error showed",
                   "choices": [
                     {
@@ -3117,7 +3117,7 @@
                   "id": "basis",
                   "type": "choice",
                   "label": "What does this answer rest on?",
-                  "hint": "If more than one is true, choose the one lowest in the list.",
+                  "hint": "If more than one is true, choose the last one that is.",
                   "readingLabel": "What this answer rests on",
                   "choices": [
                     {
@@ -3157,7 +3157,7 @@
               "primaryArea": "IP-01",
               "tier": "must-have",
               "gapSentence": "No complete performance results for each group that matters.",
-              "expectedPractice": "Your team reports the model's main performance measures separately for each group that matters where it will be used, such as sex, age group, district, language, or rural and urban, and any the data under-represents. Each result gives the number of cases (\"fewer than 10\" for a smaller group) and, if possible, its uncertainty. It still names any group too small to estimate reliably, or not identified in the data.",
+              "expectedPractice": "Your team reports the model's main performance measures for each group that matters where it will be used, such as sex, age group, district, language, or rural and urban, and any the data under-represents. Each result gives the number of cases (\"fewer than 10\" for a smaller group) and, if possible, its uncertainty. Groups too small to estimate reliably, or not identified in the data, are named.",
               "whyAsked": "A model can look good on average and still work badly for one group, and the people in that group carry the cost of its errors.",
               "answerLabels": {
                 "done": "Yes, we measured results by group",
@@ -3188,7 +3188,7 @@
               ],
               "evidenceExamples": [
                 "the summary file from the disaggregated performance notebook (C-14)",
-                "a summary output of the evaluation by group, with confidence intervals where you have them, small counts grouped or left out"
+                "a summary of the evaluation by group, with confidence intervals where you have them, small counts grouped or left out"
               ],
               "kind": "examination",
               "source": "Area IP-01. Asiedu et al. (2024), The Case for Globalizing Fairness, arXiv:2403.03357, Table 1; Mitchell et al. (2019), Model Cards for Model Reporting, arXiv:1810.03993, section 4.3.1 (choose groups from the intended use).",
@@ -3198,7 +3198,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the comparison by group show?",
-                  "hint": "If more than one fits, choose the one that names an open problem.",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose \"Too little information to say\".",
                   "readingLabel": "What the comparison by group showed",
                   "choices": [
                     {
@@ -3274,7 +3274,7 @@
                   "id": "basis",
                   "type": "choice",
                   "label": "What does this answer rest on?",
-                  "hint": "If more than one is true, choose the one lowest in the list.",
+                  "hint": "If more than one is true, choose the last one that is.",
                   "readingLabel": "What this answer rests on",
                   "choices": [
                     {
@@ -3451,7 +3451,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the fairness measures show?",
-                  "hint": "If more than one fits, choose the one that names an open problem.",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose \"Too little information to say\".",
                   "readingLabel": "What the fairness measures showed",
                   "choices": [
                     {
@@ -3526,7 +3526,7 @@
                   "id": "basis",
                   "type": "choice",
                   "label": "What does this answer rest on?",
-                  "hint": "If more than one is true, choose the one lowest in the list.",
+                  "hint": "If more than one is true, choose the last one that is.",
                   "readingLabel": "What this answer rests on",
                   "choices": [
                     {
@@ -3598,7 +3598,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the explanations show?",
-                  "hint": "If more than one fits, choose the one that names an open problem.",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose \"Too little information to say\".",
                   "readingLabel": "What the explanations showed",
                   "choices": [
                     {
@@ -3684,7 +3684,7 @@
               "evidenceExamples": [
                 "the summary file from the perturbation part of the explainability analysis notebook (C-18)",
                 "a report of the tests on changed inputs",
-                "a summary output for a held-out site or device, small counts grouped or left out"
+                "a summary of the results for a held-out site or device, small counts grouped or left out"
               ],
               "kind": "examination",
               "source": "Area IP-05. Koh et al. (2021), WILDS, arXiv:2012.07421, sections 1 and 5; Hendrycks and Dietterich (2019), Benchmarking Neural Network Robustness to Common Corruptions and Perturbations, arXiv:1903.12261, section 3; Adversarial Robustness Toolbox documentation, front page.",
@@ -3694,7 +3694,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the tests on other inputs show?",
-                  "hint": "If more than one fits, choose the one that names an open problem.",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose \"Too little information to say\".",
                   "readingLabel": "What the tests on other inputs showed",
                   "choices": [
                     {
@@ -3768,14 +3768,14 @@
                   "id": "groups",
                   "type": "text",
                   "label": "Which kinds of input did you compare?",
-                  "hint": "Give the usual test data one row, and each kind of input one row, such as noisy recordings. Write the measure with the figure. For a kind you could not measure, give no figure. For rows about people: Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write \"fewer than 10\" without giving a rate or a total from which the exact number can be worked out. Never write names or case details.",
+                  "hint": "Give the usual test data one row, and each kind of input one row, such as noisy recordings. Write the measure with the figure. For a kind you could not measure, add a row with no figure. Rows on people: Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write \"fewer than 10\" without giving a rate or a total from which the exact number can be worked out. Never write names or case details.",
                   "readingLabel": "Kinds of input compared"
                 },
                 {
                   "id": "basis",
                   "type": "choice",
                   "label": "What does this answer rest on?",
-                  "hint": "If more than one is true, choose the one lowest in the list.",
+                  "hint": "If more than one is true, choose the last one that is.",
                   "readingLabel": "What this answer rests on",
                   "choices": [
                     {
@@ -3848,7 +3848,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the comparison with the baseline show?",
-                  "hint": "If more than one fits, choose the one that names an open problem.",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose \"Too little information to say\".",
                   "readingLabel": "What the comparison with the baseline showed",
                   "choices": [
                     {
@@ -3944,7 +3944,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the check for shortcuts show?",
-                  "hint": "If more than one fits, choose the one that names an open problem.",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose \"Too little information to say\".",
                   "readingLabel": "What the check for shortcuts showed",
                   "choices": [
                     {
@@ -4056,7 +4056,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the check of the model's confidence show?",
-                  "hint": "If more than one fits, choose the one that names an open problem.",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose \"Too little information to say\".",
                   "readingLabel": "What the check of confidence showed",
                   "choices": [
                     {
@@ -4262,7 +4262,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the checks of the data steps show?",
-                  "hint": "If more than one fits, choose the one that names an open problem.",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose \"Too little information to say\".",
                   "readingLabel": "What the checks of the data steps showed",
                   "choices": [
                     {
@@ -4363,7 +4363,7 @@
                   "id": "basis",
                   "type": "choice",
                   "label": "What does this answer rest on?",
-                  "hint": "If more than one is true, choose the one lowest in the list.",
+                  "hint": "If more than one is true, choose the last one that is.",
                   "readingLabel": "What this answer rests on",
                   "choices": [
                     {
@@ -4537,7 +4537,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did these evaluation methods show?",
-                  "hint": "If more than one fits, choose the one that names an open problem.",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose \"Too little information to say\".",
                   "readingLabel": "What the evaluation methods showed",
                   "choices": [
                     {
@@ -4612,7 +4612,7 @@
                   "id": "basis",
                   "type": "choice",
                   "label": "What does this answer rest on?",
-                  "hint": "If more than one is true, choose the one lowest in the list.",
+                  "hint": "If more than one is true, choose the last one that is.",
                   "readingLabel": "What this answer rests on",
                   "choices": [
                     {
@@ -4694,7 +4694,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the comparison of the pooled populations show?",
-                  "hint": "If more than one fits, choose the one that names an open problem.",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose \"Too little information to say\".",
                   "readingLabel": "What the comparison of populations showed",
                   "choices": [
                     {
@@ -4742,12 +4742,12 @@
                 },
                 {
                   "part": "groups",
-                  "sentence": "This document does not list the groups that were compared."
+                  "sentence": "This document does not list the populations that were compared."
                 }
               ],
               "findingSentences": {
                 "unknown": "Not fully known yet: whether pooling the data hides differences between populations.",
-                "concern": "A comparison found a difference between the pooled populations that concerns the team."
+                "concern": "A comparison found a difference in results between the pooled populations that concerns the team."
               }
             },
             {
@@ -4810,7 +4810,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the check of tuning by group show?",
-                  "hint": "If more than one fits, choose the one that names an open problem.",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose \"Too little information to say\".",
                   "readingLabel": "What the check of tuning by group showed",
                   "choices": [
                     {
@@ -4891,7 +4891,7 @@
                   "id": "basis",
                   "type": "choice",
                   "label": "What does this answer rest on?",
-                  "hint": "If more than one is true, choose the one lowest in the list.",
+                  "hint": "If more than one is true, choose the last one that is.",
                   "readingLabel": "What this answer rests on",
                   "choices": [
                     {
@@ -4946,7 +4946,7 @@
               },
               "practiceSameAs": [],
               "evidenceExamples": [
-                "a summary output of the error rates by group, small counts grouped or left out",
+                "a summary of the error rates by group, small counts grouped or left out",
                 "a written note on the consequences of each kind of error",
                 "the summary file from the disaggregated performance notebook (C-14)"
               ],
@@ -4958,7 +4958,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the assessment of harm show?",
-                  "hint": "If more than one fits, choose the one that names an open problem.",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose \"Too little information to say\".",
                   "readingLabel": "What the assessment of harm showed",
                   "choices": [
                     {
@@ -5033,7 +5033,7 @@
                   "id": "basis",
                   "type": "choice",
                   "label": "What does this answer rest on?",
-                  "hint": "If more than one is true, choose the one lowest in the list.",
+                  "hint": "If more than one is true, choose the last one that is.",
                   "readingLabel": "What this answer rests on",
                   "choices": [
                     {
@@ -5104,7 +5104,7 @@
                   "id": "basis",
                   "type": "choice",
                   "label": "What does this answer rest on?",
-                  "hint": "If more than one is true, choose the one lowest in the list.",
+                  "hint": "If more than one is true, choose the last one that is.",
                   "readingLabel": "What this answer rests on",
                   "choices": [
                     {
@@ -5234,7 +5234,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the attempts to trick the model show?",
-                  "hint": "If more than one fits, choose the one that names an open problem.",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose \"Too little information to say\".",
                   "readingLabel": "What the attempts to trick the model showed",
                   "choices": [
                     {
@@ -5346,7 +5346,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the test on later data show?",
-                  "hint": "If more than one fits, choose the one that names an open problem.",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose \"Too little information to say\".",
                   "readingLabel": "What the test on later data showed",
                   "choices": [
                     {
@@ -5467,7 +5467,7 @@
                   "id": "basis",
                   "type": "choice",
                   "label": "What does this answer rest on?",
-                  "hint": "If more than one is true, choose the one lowest in the list.",
+                  "hint": "If more than one is true, choose the last one that is.",
                   "readingLabel": "What this answer rests on",
                   "choices": [
                     {
@@ -5545,7 +5545,7 @@
                   "id": "basis",
                   "type": "choice",
                   "label": "What does this answer rest on?",
-                  "hint": "If more than one is true, choose the one lowest in the list.",
+                  "hint": "If more than one is true, choose the last one that is.",
                   "readingLabel": "What this answer rests on",
                   "choices": [
                     {
@@ -5845,7 +5845,7 @@
               "source": "Google, Site Reliability Workbook, Canarying Releases (sre.google/workbook/canarying-releases), on choosing metrics and defining acceptable behaviour for each. The guide does not say that the level must be set before the start; that part is the platform's own standard; NIST AI 100-1, AI Risk Management Framework 1.0, Core, MANAGE 1.1.",
               "due": "in_use",
               "findingSentences": {
-                "not_in_place": "No complete introduction in stages, with outcomes compared and a written result to reach."
+                "not_in_place": "No complete introduction in stages: outcomes compared, and a written result needed to go further."
               }
             },
             {
@@ -6287,14 +6287,14 @@
                 "results of testing with users in each language, without names, small counts grouped or left out"
               ],
               "kind": "examination",
-              "source": "Mitchell et al., Model Cards for Model Reporting, arXiv:1810.03993, sections 4.3.2 (devices) and 4.3.3 (conditions such as light and humidity). AfriSpeech-200, arXiv:2310.00274, sections 5.7 to 6, for accents. Wilson et al. 2024, npj Digital Medicine 7:173, a systematic review, https://doi.org/10.1038/s41746-024-01177-7, for digital literacy and schooling.",
+              "source": "Mitchell et al., Model Cards for Model Reporting, arXiv:1810.03993, sections 4.3.2 (devices) and 4.3.3 (conditions such as light and humidity). AfriSpeech-200, arXiv:2310.00274, sections 5.7 to 6, for accents. Wilson et al. 2024, a systematic review, https://doi.org/10.1038/s41746-024-01177-7, for digital literacy and schooling. Zech et al. 2018, https://doi.org/10.1371/journal.pmed.1002683, for results that can be worse at another hospital.",
               "due": "in_use",
               "answerParts": [
                 {
                   "id": "result",
                   "type": "choice",
                   "label": "What did the comparison of places, languages and users show?",
-                  "hint": "If more than one fits, choose the one that names an open problem.",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose \"Too little information to say\".",
                   "readingLabel": "What the comparison of places, languages and users showed",
                   "choices": [
                     {
@@ -6600,7 +6600,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the check on users' work show?",
-                  "hint": "If more than one fits, choose the one that names an open problem.",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose \"Too little information to say\".",
                   "readingLabel": "What the check on users' work showed",
                   "choices": [
                     {
@@ -6711,7 +6711,7 @@
               "ruleBehind": "no_exception",
               "due": "before_data",
               "findingSentences": {
-                "required": "Not settled yet: which data protection, ethics and sector approvals apply and are held."
+                "required": "Not settled yet: the approvals and registrations that data protection, ethics and sector rules require."
               }
             },
             {
@@ -6815,7 +6815,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the check on access show?",
-                  "hint": "If more than one fits, choose the one that names an open problem.",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose \"Too little information to say\".",
                   "readingLabel": "What the check on access showed",
                   "choices": [
                     {
@@ -6827,8 +6827,8 @@
                     {
                       "code": "fixed",
                       "meaning": "fixed",
-                      "label": "A gap in access that we have dealt with",
-                      "sentence": "The team found that some people could not easily reach or use the system and says it has dealt with this."
+                      "label": "A gap in access, now put right",
+                      "sentence": "The team found that some people could not easily reach or use the system and says that it has put this right."
                     },
                     {
                       "code": "concern",

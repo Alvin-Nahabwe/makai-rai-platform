@@ -27,7 +27,7 @@
 | Part in_place (text), hint | Say what is checked, how often, the threshold for each check, which role runs it, and which role acts when a threshold is crossed. Name a general job function (for example, "a designated triage nurse" or "the clinical lead on duty"), not a person's name. If only one person at a single named site holds that role, leave out the site name or broaden the role so it does not point to one individual. |
 | Part in_place (text), where it is read | Checks in place, and who runs them |
 | Part basis (choice), on the form | What does this answer rest on? |
-| Part basis (choice), hint | If more than one is true, choose the one lowest in the list. |
+| Part basis (choice), hint | If more than one is true, choose the last one that is. |
 | Part basis (choice), where it is read | What this answer rests on |
 | Part basis (choice), choice `statement` | Our own statement |
 | Part basis (choice), choice `statement`, a document prints | The team's own statement. |
@@ -66,7 +66,7 @@
 | Part in_place (text), hint | Name the written steps, and how the new model is checked before it is used. If no such check is planned, say so. Name a general job function (for example, "a designated triage nurse" or "the clinical lead on duty"), not a person's name. If only one person at a single named site holds that role, leave out the site name or broaden the role so it does not point to one individual. |
 | Part in_place (text), where it is read | Steps for retraining, and who decides |
 | Part basis (choice), on the form | What does this answer rest on? |
-| Part basis (choice), hint | If more than one is true, choose the one lowest in the list. |
+| Part basis (choice), hint | If more than one is true, choose the last one that is. |
 | Part basis (choice), where it is read | What this answer rests on |
 | Part basis (choice), choice `statement` | Our own statement |
 | Part basis (choice), choice `statement`, a document prints | The team's own statement. |
@@ -217,7 +217,7 @@
 | Kind (not on a page) | safeguard |
 | Source (not on a page) | Google, Site Reliability Workbook, Canarying Releases (sre.google/workbook/canarying-releases), on choosing metrics and defining acceptable behaviour for each. The guide does not say that the level must be set before the start; that part is the platform's own standard; NIST AI 100-1, AI Risk Management Framework 1.0, Core, MANAGE 1.1. |
 | An open item can wait | until the system is in use |
-| Open item, not in place | No complete introduction in stages, with outcomes compared and a written result to reach. |
+| Open item, not in place | No complete introduction in stages: outcomes compared, and a written result needed to go further. |
 | Evidence example 1 | the rollout plan |
 | Evidence example 2 | results from the first site, small counts grouped or left out |
 | Evidence example 3 | the decision note to expand or to stop |
@@ -392,12 +392,12 @@
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Marked as changed since 5.0.0, 5.1.0 | for every answer: the question |
 | Kind (not on a page) | examination |
-| Source (not on a page) | Mitchell et al., Model Cards for Model Reporting, arXiv:1810.03993, sections 4.3.2 (devices) and 4.3.3 (conditions such as light and humidity). AfriSpeech-200, arXiv:2310.00274, sections 5.7 to 6, for accents. Wilson et al. 2024, npj Digital Medicine 7:173, a systematic review, https://doi.org/10.1038/s41746-024-01177-7, for digital literacy and schooling. |
+| Source (not on a page) | Mitchell et al., Model Cards for Model Reporting, arXiv:1810.03993, sections 4.3.2 (devices) and 4.3.3 (conditions such as light and humidity). AfriSpeech-200, arXiv:2310.00274, sections 5.7 to 6, for accents. Wilson et al. 2024, a systematic review, https://doi.org/10.1038/s41746-024-01177-7, for digital literacy and schooling. Zech et al. 2018, https://doi.org/10.1371/journal.pmed.1002683, for results that can be worse at another hospital. |
 | An open item can wait | until the system is in use |
 | Open item, not known yet | Not fully known yet: whether results differ across places, languages and kinds of user. |
 | Open item, a check found a problem | A check found that results are worse for some place, language or kind of user. |
 | Part result (choice), on the form | What did the comparison of places, languages and users show? |
-| Part result (choice), hint | If more than one fits, choose the one that names an open problem. |
+| Part result (choice), hint | If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose "Too little information to say". |
 | Part result (choice), where it is read | What the comparison of places, languages and users showed |
 | Part result (choice), choice `none` | No difference that concerns us |
 | Part result (choice), choice `none`, a document prints | The team saw no difference that concerns it between the places, languages or kinds of user it compared. |
@@ -538,7 +538,7 @@
 | Open item, not known yet | Not fully known yet: how the system changes the work of its users. |
 | Open item, a check found a problem | A check found a change in users' work that concerns the team. |
 | Part result (choice), on the form | What did the check on users' work show? |
-| Part result (choice), hint | If more than one fits, choose the one that names an open problem. |
+| Part result (choice), hint | If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose "Too little information to say". |
 | Part result (choice), where it is read | What the check on users' work showed |
 | Part result (choice), choice `none` | No change in their work that concerns us |
 | Part result (choice), choice `none`, a document prints | Among the users it looked at, the team saw no change in their work that concerns it. |
@@ -583,7 +583,7 @@
 | Source (not on a page) | Uganda National Council for Science and Technology, National Guidelines for Research involving Humans as Research Participants, September 2025, sections 3.2 and 3.5.1; Uganda, Data Protection and Privacy Act, Cap. 97, section 29; UNESCO, Recommendation on the Ethics of Artificial Intelligence, paragraphs 32 to 34 on data protection. |
 | A rule stands behind it (not on a page) | yes, and nobody can grant an exception |
 | An open item can wait | until data collection has started or development begins |
-| Open item, a rule stands behind it and it is not settled | Not settled yet: which data protection, ethics and sector approvals apply and are held. |
+| Open item, a rule stands behind it and it is not settled | Not settled yet: the approvals and registrations that data protection, ethics and sector rules require. |
 | Evidence example 1 | approval letters, with private contact details taken out |
 | Evidence example 2 | registration documents |
 | Evidence example 3 | a data protection impact assessment |
@@ -635,13 +635,13 @@
 | Open item, not known yet | Not fully known yet: who might be unable to reach or use the system. |
 | Open item, a check found a problem | A check found that some people cannot easily reach or use the system. |
 | Part result (choice), on the form | What did the check on access show? |
-| Part result (choice), hint | If more than one fits, choose the one that names an open problem. |
+| Part result (choice), hint | If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose "Too little information to say". |
 | Part result (choice), where it is read | What the check on access showed |
 | Part result (choice), choice `none` | No gap in access that concerns us |
 | Part result (choice), choice `none`, a document prints | The team saw no gap in access that concerns it among the groups it checked. |
 | Part result (choice), choice `none`, means | none |
-| Part result (choice), choice `fixed` | A gap in access that we have dealt with |
-| Part result (choice), choice `fixed`, a document prints | The team found that some people could not easily reach or use the system and says it has dealt with this. |
+| Part result (choice), choice `fixed` | A gap in access, now put right |
+| Part result (choice), choice `fixed`, a document prints | The team found that some people could not easily reach or use the system and says that it has put this right. |
 | Part result (choice), choice `fixed`, means | fixed |
 | Part result (choice), choice `concern` | Some people cannot easily use it, and that concerns us |
 | Part result (choice), choice `concern`, a document prints | The team found that some people cannot easily reach or use the system, and this concerns it. |
@@ -658,4 +658,4 @@
 | Evidence example 2 | notes from people with limited access, with names and identifying details taken out |
 | Evidence example 3 | a note on the changes made |
 
-Batch `post-processing` sha256: `dc68faab927e7d432b96328dfa868df5882542c00cfe0c36f2ab07f6ad85eac0`
+Batch `post-processing` sha256: `13648ad0746d3652d30420f7988a601893254b35a9b594b1875b69058598ee79`
