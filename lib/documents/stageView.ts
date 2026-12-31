@@ -98,7 +98,7 @@ export interface StageView {
   /** By what is the matter, then must-haves first, then as the content orders them. */
   questions: OpenQuestion[];
   findings: PaperFinding[];
-  /** By question: the records that something cannot be found out, that stand. */
+  /** By question: the records that something cannot be found out, that stand. One about a question that does not apply counts for nothing until it does again. */
   limits: ReadonlyMap<string, ItemDecisionView>;
   /** The questions with no answer that are not on the list: those that should have one by now (must-haves first), those not due yet, and those with no set moment. */
   unanswered: { now: LoadedQuestion[]; later: LoadedQuestion[]; noMoment: LoadedQuestion[] };
@@ -129,7 +129,7 @@ export function stageView(s: SnapshotStage): StageView | null {
   const answers = Map.groupBy(m.answers.map((a) => ({ ...a, paper: paperAnswer(record, a.id, a.at, a.result) })).sort((x, y) => x.number - y.number), (a) => a.question);
   const decision = (id: string) => get(record.decisions, id, 'decision');
   const rule = ruleDecision;
-  const limits = new Map([...standingLimits(m)].map(([question, id]) => [question, decision(id)]));
+  const limits = new Map([...standingLimits(m)].filter(([question]) => !s.derived.has(question)).map(([question, id]) => [question, decision(id)]));
 
   const place = new Map(questionsInStage(record.own, s.stage).map((q, i) => [q.id, i]));
   const questions = m.items.filter((i) => i.state.state !== 'earlier').map((i) => {

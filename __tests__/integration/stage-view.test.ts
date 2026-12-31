@@ -11,7 +11,7 @@ import { loadStagePage } from '@/lib/question/stagePage';
 import type { Stage } from '@/types/record';
 import { useFixtureContent as publishFixtureContent } from '../helpers/content';
 import { resetDb, testDb } from '../helpers/db';
-import { answer, decide, stageIs } from '../helpers/itemSave';
+import { answer, decide, gate, stageIs } from '../helpers/itemSave';
 import { HISTORIES, Q } from '../helpers/paperHistories';
 import { addFindingEvent, addProject, addStageReview, buildOrg, ctxFor, type OrgFixture } from '../helpers/recordFixture';
 
@@ -58,8 +58,8 @@ describe('every history reads the same from a draft, from a seal and on the page
       expect(q).toMatchObject({ questionId: i.questionId, state: i.state, ruleBehind: i.ruleBehind, due: i.due });
       // The page calls a question that is over by its own words, and a found problem always by its sentence, as the documents do.
       expect(i.sentence).toBe(q.over !== null && q.type !== 'concern' ? wordsOf(q) : q.sentence);
-      expect({ ...q.raised }).toMatchObject(i.raised);
-      expect(q.latest.withdrawn ? null : { number: q.latest.number, at: q.latest.at, word: q.latest.word }).toEqual(i.latest);
+      expect(q.raised).toMatchObject({ number: i.raised.number, at: i.raised.at, word: i.raised.word });
+      expect(q.latest.withdrawn ? null : { number: q.latest.number, at: q.latest.at, word: q.latest.word }).toEqual(i.latest === null ? null : { number: i.latest.number, at: i.latest.at, word: i.latest.word });
       expect(q.found === null ? null : { first: q.found.first.at, last: q.found.last.at }).toEqual(i.found);
       expect([q.unfinished, q.since]).toEqual([i.unfinished, i.state === 'settled' || i.state === 'ended' || i.state === 'withdrawn' ? q.since : i.dueSince]);
       expect([q.decision, q.part]).toEqual([i.state === 'ended' ? null : i.decision, i.beside]);
@@ -148,6 +148,16 @@ describe('what cannot be found out', () => {
     expect([...(await run('the same about a record')).limits.keys()]).toEqual([Q.record]);
     p = (await addProject(fx)).id;
     expect((await run('the same, and then a full answer')).limits.size).toBe(0);
+  });
+  it('a record that something cannot be found out counts for nothing while its question does not apply, and stands again after', async () => {
+    await gate(fx, p, 'yes');
+    await decide(fx, p, 'Q-PP-13', 'cannot_establish');
+    const views = async () => [await fromDraft('pre-processing'), await fromSeal('pre-processing')].map((v) => [...v.limits.keys()]);
+    expect(await views()).toEqual([['Q-PP-13'], ['Q-PP-13']]);
+    await gate(fx, p, 'no');
+    expect(await views()).toEqual([[], []]);
+    await gate(fx, p, 'yes');
+    expect(await views()).toEqual([['Q-PP-13'], ['Q-PP-13']]);
   });
 });
 

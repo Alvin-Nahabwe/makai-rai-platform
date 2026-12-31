@@ -750,6 +750,13 @@ export function parseDocumentRequest(body: unknown, keyed: boolean): PreviewDocu
 
 /** "A value over its length limit": each typed value is at most this many characters. */
 export const TYPED_VALUE_MAX = 2000;
+/** A date written in figures that is no day of the calendar: not in the order year, month, day, nor, with the year last, in either order of the other two. */
+function noDayInFigures(text: string): boolean {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(text)) return !isCalendarDate(text);
+  const [, a, b, year] = /^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/.exec(text) ?? [];
+  const day = (month: string, d: string) => isCalendarDate(`${year}-${month.padStart(2, '0')}-${d.padStart(2, '0')}`);
+  return year !== undefined && !day(b, a) && !day(a, b);
+}
 const ETHICS_STATE_VALUES: readonly string[] = ETHICS_STATES.map(([value]) => value);
 
 const typedKeys = (map: FieldMap): ReadonlySet<string> => new Set(typedEntries(map).flatMap((e) => (e.structured === 'ethics_approval' ? ethicsFieldIds(e.fieldId) : [e.fieldId])));
@@ -786,7 +793,7 @@ function checkTyped(map: FieldMap, typedFields: unknown): Record<string, string>
       if (state === '') errors.push({ field: `typedFields.${e.fieldId}:state`, message: DOCUMENTS_COPY.fieldMessages.chooseEthics });
       else if (!usedBy[state].includes(sub)) errors.push({ field: `typedFields.${id}`, message: DOCUMENTS_COPY.fieldMessages.notOfState });
       // The date may be typed in words. One written in figures has to be a day, because the document prints it as one.
-      else if (sub === 'date' && /^\d{4}-\d{2}-\d{2}$/.test(kept[id].trim()) && !isCalendarDate(kept[id].trim())) errors.push({ field: `typedFields.${id}`, message: DOCUMENTS_COPY.fieldMessages.noSuchDay });
+      else if (sub === 'date' && noDayInFigures(kept[id].trim())) errors.push({ field: `typedFields.${id}`, message: DOCUMENTS_COPY.fieldMessages.noSuchDay });
     }
   }
   if (errors.length > 0) throw new ValidationFailed(errors);
