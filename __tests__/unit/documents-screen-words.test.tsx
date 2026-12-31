@@ -57,6 +57,15 @@ describe('S-18 words (plan 1A Task 18c (c))', () => {
     expect(DOCUMENTS_COPY.preview.nothingSaved).toBe('Nothing is saved until you select Issue this document.');
   });
 
+  it('a box in whose field an answer prints with its groups says what to type, and no other box does', () => {
+    const base = form();
+    const html = renderToStaticMarkup(<GenerateDocumentForm {...base} documents={[{ ...base.documents[0], typedFields: [{ fieldId: 'MC-19', label: 'Performance for each group', groupsPrint: true }, { fieldId: 'MC-08', label: 'Licence' }] }]} />);
+    expect(html).toContain('<p id="typed-hint-MC-19" class="ui-field__hint">The team&#x27;s answers about this print in this field too, with the groups they list. Type only what the answers do not say.</p>');
+    expect(html).toMatch(/<input[^>]*id="typed-MC-19"[^>]*aria-describedby="typed-mark-data_card typed-hint-MC-19"/);
+    expect(html).toMatch(/<input[^>]*id="typed-MC-08"[^>]*aria-describedby="typed-mark-data_card"/);
+    expect(html.split('typed-hint-').length - 1).toBe(2);
+  });
+
   it('a seal that cannot be used is explained beside the list of seals, and the list points to the words', () => {
     const said = (bytesMatch: boolean) => renderToStaticMarkup(<GenerateDocumentForm {...form({ seals: [seal(2, { latest: true }), seal(1, { bytesMatch })] })} />);
     expect(said(false)).toContain('Seal 1 failed its check against the record, so it cannot be used. Contact MAK-AI through Help and contact.');

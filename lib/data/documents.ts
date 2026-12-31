@@ -19,7 +19,7 @@ import { isSerializationFailure, isUniqueViolation, uniqueViolationIndex } from 
 import { loadFieldMapOf, ownStageOf } from '@/lib/documents/fieldMaps';
 // Types only: the renderer (React PDF, fonts) is loaded on the issue path alone (`rendererFor`), so a page that reads drafts never pulls it in.
 import type { RenderInput, Renderer } from '@/lib/documents/render';
-import { ethicsFieldIds, layoutStage, resolveFields, typedEntries } from '@/lib/documents/resolve';
+import { ethicsFieldIds, layoutStage, resolveFields, typedBoxes, typedEntries } from '@/lib/documents/resolve';
 import { contentRefById, resolveRunningContentVersion } from '@/lib/data/framework';
 import { erasedMark, erasureDates, evidenceViews, userRefs } from '@/lib/data/views';
 import { ANSWER_SELECT, readSinceSeal, readStageRecord, toDecisionRow, type AnswerRow } from '@/lib/data/stageRecord';
@@ -1095,7 +1095,7 @@ export async function documentDraft(ctx: OrgContext, projectId: string, type: Do
 }
 
 /** A field that a person types into for a document (FR-DOC-03), in the order of its map: S-18 shows these inputs. */
-export type TypedField = { fieldId: string; label: string; structured?: 'ethics_approval' };
+export type TypedField = ReturnType<typeof typedBoxes>[number];
 /** `typedFields` and the figures follow the map that the document would take from this seal. */
 export type DocumentSummary = { fields: number; questions: number; notRecorded: number; neverSealedStages: Stage[]; typedFields: TypedField[] };
 
@@ -1122,7 +1122,7 @@ export async function documentSummaries(
     for (const e of map.fields) for (const s of e.sources) if ('stage' in s && s.stage !== undefined) needed.add(s.stage === 'review' ? snap.reviewStage : s.stage);
     out[type] = {
       fields: map.fields.length, questions: questions.size, notRecorded: resolved.notRecordedFields.length,
-      neverSealedStages: STAGES.filter((st) => needed.has(st) && snap.stages[st] === null), typedFields: typedEntries(map),
+      neverSealedStages: STAGES.filter((st) => needed.has(st) && snap.stages[st] === null), typedFields: typedBoxes(map, content),
     };
   }
   return out;

@@ -4,6 +4,9 @@ import { join } from 'node:path';
 import { expect, it } from 'vitest';
 import { buildLoadedContent } from '@/lib/content/loader';
 import { validateContentVersion } from '@/lib/content/validate';
+import { parseFieldMap } from '@/lib/documents/fieldMaps';
+import { typedBoxes } from '@/lib/documents/resolve';
+import { DOCUMENT_TYPES } from '@/types/record';
 
 /**
  * FR-CNT-01: the kind, the moment and the rule of every question of 5.4.0, written down apart from the bank. The signed sheets are made from
@@ -69,4 +72,10 @@ it('a version that nobody has signed yet keeps every limit that signing asks for
   rmSync(dir, { recursive: true });
   // What is left is a person's: the signatures, and the hash that the release writes.
   expect(problems.filter((p) => !/: sign-off [a-z:-]+: no record$|: field maps: index\.json holds no hash for them/.test(p))).toEqual([]);
+});
+
+it('FR-DOC-03: a box to type in is marked where an answer with groups prints in the same field', () => {
+  const marked = (from: string, content = c) => DOCUMENT_TYPES.flatMap((t) => typedBoxes(parseFieldMap(JSON.parse(readFileSync(`${from}/${t}.json`, 'utf8')), content), content).filter((f) => f.groupsPrint).map((f) => f.fieldId)).sort();
+  expect(marked('data/content/5.4.0/fieldmaps')).toEqual(['DC-09', 'DC-23', 'MC-15', 'MC-17', 'MC-18', 'MC-19', 'MC-20']);
+  expect(marked('data/fieldmaps', buildLoadedContent('5.3.0', (f) => readFileSync(`data/content/5.3.0/${f}`)))).toEqual([]);
 });

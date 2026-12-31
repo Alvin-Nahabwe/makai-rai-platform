@@ -329,6 +329,8 @@ export const DOCUMENTS_COPY = Object.freeze({
     olderSeal: (chosen: number, latest: number): string => `Seal ${latest} is newer. This document will list seal ${chosen} as its source.`,
     typedHeading: (title: string): string => `${title}: fields to type in`,
     typedNote: `Type these for this document only. They are not part of the sealed record. When you issue the document, the platform keeps what you typed and fills it in next time. If you leave a field empty, the document prints what the record or the project details hold for it, or "${NOT_RECORDED}".`,
+    /** Under a box in whose field an answer prints with the groups it compared. */
+    groupsPrint: "The team's answers about this print in this field too, with the groups they list. Type only what the answers do not say.",
     printNotRecorded: `Print "${NOT_RECORDED}"`,
     committee: 'Committee',
     reference: 'Reference',

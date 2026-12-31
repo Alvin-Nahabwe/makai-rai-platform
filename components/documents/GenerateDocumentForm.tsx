@@ -114,7 +114,8 @@ export type GenerateFormSeal = SealRef & { sealedAt: UtcInstant; latest: boolean
 /** What the form shows of a document by the questions its seal was made on: another version may have other fields. */
 export type GenerateFormLayout = {
   neverSealedStages: Stage[];
-  typedFields: Array<{ fieldId: string; label: string; structured?: 'ethics_approval' }>;
+  /** `groupsPrint` where an answer prints in the same field with the groups it compared. */
+  typedFields: Array<{ fieldId: string; label: string; structured?: 'ethics_approval'; groupsPrint?: boolean }>;
   /** Null while the document has no generator yet. `sealNumber` where the figures are of another seal than the newest usable one. */
   fromRecord: { fields: number; questions: number; notRecorded: number; sealNumber?: number } | null;
 };
@@ -129,11 +130,12 @@ export type GenerateDocumentFormProps = { orgSlug: string; projectId: string; re
 
 export function TypedGroup({ doc, values, set, hidden, refused }: { doc: Pick<GenerateFormDocument, 'type' | 'title' | 'typedFields'>; values: Record<string, string>; set: (id: string, v: string) => void; hidden: boolean; refused: Map<string, string> }): ReactElement {
   const markId = `typed-mark-${doc.type}`;
-  const input = (id: string, label: string) => (
+  const input = (id: string, label: string, hint?: string) => (
     <div className="ui-field" key={id}>
       <label className="ui-field__label" htmlFor={`typed-${id}`}>{label}</label>
       <input className={refused.has(id) ? 'ui-input ui-input--invalid' : 'ui-input'} id={`typed-${id}`} type="text" value={values[id] ?? ''} onChange={(e) => set(id, e.target.value)} autoComplete="off"
-        aria-invalid={refused.has(id) ? true : undefined} aria-describedby={refused.has(id) ? `${markId} typed-error-${id}` : markId} />
+        aria-invalid={refused.has(id) ? true : undefined} aria-describedby={[markId, ...(hint === undefined ? [] : [`typed-hint-${id}`]), ...(refused.has(id) ? [`typed-error-${id}`] : [])].join(' ')} />
+      {hint === undefined ? null : <p id={`typed-hint-${id}`} className="ui-field__hint">{hint}</p>}
       {refused.has(id) ? <p id={`typed-error-${id}`} className="field-error">{refused.get(id)}</p> : null}
     </div>
   );
@@ -142,7 +144,7 @@ export function TypedGroup({ doc, values, set, hidden, refused }: { doc: Pick<Ge
       <h3 id={`typed-heading-${doc.type}`}>{C.form.typedHeading(doc.title)}</h3>
       <p id={markId}>{C.form.typedNote}</p>
       {doc.typedFields.map((f) => {
-        if (f.structured !== 'ethics_approval') return input(f.fieldId, f.label);
+        if (f.structured !== 'ethics_approval') return input(f.fieldId, f.label, f.groupsPrint ? C.form.groupsPrint : undefined);
         const state = values[`${f.fieldId}:state`] ?? '';
         return (
           <div key={f.fieldId}>
