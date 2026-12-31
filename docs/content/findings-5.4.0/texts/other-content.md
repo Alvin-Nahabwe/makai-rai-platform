@@ -310,7 +310,7 @@ Stage: in-processing. Principle: Fairness & Non-discrimination.
 | Reference 1 | Suresh, H., & Guttag, J. (2021). A Framework for Understanding Sources of Harm throughout the Machine Learning Life Cycle. EAAMO '21. |
 | Reference 1: DOI | 10.1145/3465416.3483305 |
 | Reference 1: link | https://doi.org/10.1145/3465416.3483305 |
-| Reference 1: why it is here | Formally defines aggregation bias as a distinct harm type where pooling heterogeneous data masks subgroup differences. |
+| Reference 1: why it is here | Describes aggregation bias, where one model is used for groups that differ and may fit none of them well. |
 | Reference 2 | Mehrabi, N., Morstatter, F., Saxena, N., Lerman, K., & Galstyan, A. (2019). A Survey on Bias and Fairness in Machine Learning. arXiv:1908.09635. |
 | Reference 2: DOI | 10.48550/arXiv.1908.09635 |
 | Reference 2: link | https://arxiv.org/abs/1908.09635 |
@@ -426,7 +426,7 @@ Stage: post-processing. Principle: Reproducibility & Accountability.
 | Reference 1 | Lu, J., et al. (2019). Learning under Concept Drift: A Review. IEEE TKDE, 31(12). |
 | Reference 1: DOI | 10.1109/TKDE.2018.2876857 |
 | Reference 1: link | https://doi.org/10.1109/TKDE.2018.2876857 |
-| Reference 1: why it is here | Most comprehensive concept drift review covering detection methods, understanding framework, and adaptation strategies. |
+| Reference 1: why it is here | A review of research on learning when patterns in the data change over time. |
 | Reference 2 | Lazaridou, A., Kuncoro, A., Gribovskaya, E., et al. (2021). Mind the Gap: Assessing Temporal Generalization in Neural Language Models. Advances in Neural Information Processing Systems 34 (NeurIPS 2021). arXiv:2102.01951. |
 | Reference 2: DOI | 10.48550/arXiv.2102.01951 |
 | Reference 2: link | https://arxiv.org/abs/2102.01951 |
@@ -466,7 +466,7 @@ Stage: post-processing. Principle: Reproducibility & Accountability.
 | Reference 1 | Raji, I. D., et al. (2020). Closing the AI Accountability Gap: Defining an End-to-End Framework for Internal Algorithmic Auditing. FAT* '20. |
 | Reference 1: DOI | 10.1145/3351095.3372873 |
 | Reference 1: link | https://doi.org/10.1145/3351095.3372873 |
-| Reference 1: why it is here | Introduced SMACTR framework for end-to-end internal algorithmic auditing. Explains what the accountability gap looks like and provides a framework for closing it. |
+| Reference 1: why it is here | Sets out a framework for an organisation to check its own AI systems from start to end. |
 | Reference 2 | National Institute of Standards and Technology (2023). Artificial Intelligence Risk Management Framework (AI RMF 1.0). NIST AI 100-1. |
 | Reference 2: DOI | 10.6028/NIST.AI.100-1 |
 | Reference 2: link | https://doi.org/10.6028/NIST.AI.100-1 |
@@ -486,7 +486,7 @@ Stage: post-processing. Principle: Awareness & Literacy.
 | Reference 1 | Long, D., & Magerko, B. (2020). What is AI Literacy? Competencies and Design Considerations. CHI '20. |
 | Reference 1: DOI | 10.1145/3313831.3376727 |
 | Reference 1: link | https://doi.org/10.1145/3313831.3376727 |
-| Reference 1: why it is here | Definitive AI literacy framework identifying 17 competencies across 5 themes with 16 design considerations. |
+| Reference 1: why it is here | Sets out competencies and design considerations for AI literacy. |
 | Reference 2 | Lee, M. H., Choo, S. X. Y., & Thilarajah, S. D/O (2024). Improving Health Professionals' Onboarding with AI and XAI for Trustworthy Human-AI Collaborative Decision Making. arXiv:2405.16424. |
 | Reference 2: DOI | 10.48550/arXiv.2405.16424 |
 | Reference 2: link | https://arxiv.org/abs/2405.16424 |
@@ -523,10 +523,10 @@ Stage: post-processing. Principle: Multi-stakeholder Collaboration.
 | Introduced (not on a page) | When the system is designed without asking how people will report problems, who will answer them, and how their views can change the design. |
 | Exposed (not on a page) | Talking to users and the people affected can bring up problems that never reached the team. |
 | Mitigated (not on a page) | Ways to report that suit the people concerned, a person in a set role who replies, a simple way to ask for a review, and communities involved from the design stage. |
-| Reference 1 | Alfrink, K., et al. (2022). Contestable AI by Design: Towards a Framework. Minds and Machines, 33(4). |
+| Reference 1 | Alfrink, K., et al. (2023; online 2022). Contestable AI by Design: Towards a Framework. Minds and Machines, 33(4), 613-639. |
 | Reference 1: DOI | 10.1007/s11023-022-09611-z |
 | Reference 1: link | https://doi.org/10.1007/s11023-022-09611-z |
-| Reference 1: why it is here | Most comprehensive design framework for building contestability into AI systems. Explains what feedback loops should look like and how to design them. |
+| Reference 1: why it is here | Works towards a framework for designing AI systems that people can contest. |
 | Reference 2 | Lyons, H., Velloso, E., & Miller, T. (2021). Conceptualising Contestability: Perspectives on Contesting Algorithmic Decisions. arXiv:2103.01774. |
 | Reference 2: DOI | 10.48550/arXiv.2103.01774 |
 | Reference 2: link | https://arxiv.org/abs/2103.01774 |
@@ -546,7 +546,7 @@ Stage: post-processing. Principle: Transparency & Explainability.
 | Reference 1 | Mitchell, M., et al. (2019). Model Cards for Model Reporting. FAT* '19. |
 | Reference 1: DOI | 10.1145/3287560.3287596 |
 | Reference 1: link | https://doi.org/10.1145/3287560.3287596 |
-| Reference 1: why it is here | Most widely adopted AI documentation standard covering intended use, performance metrics, limitations, and ethical considerations. |
+| Reference 1: why it is here | Proposes model cards: short documents that say what a model is for and how well it works in different conditions and for different groups. |
 | Reference 2 | Gebru, T., Morgenstern, J., Vecchione, B., et al. (2021). Datasheets for Datasets. Communications of the ACM, December 2021. |
 | Reference 2: DOI | 10.48550/arXiv.1803.09010 |
 | Reference 2: link | https://arxiv.org/abs/1803.09010 |
@@ -668,4 +668,4 @@ Stage of its own: review. Version of the template: 5.4.0.
 | MP-09 | Notes and stage seal | Team note to the reader | what the team types when it makes the document | no | typed |
 | MP-10 | Notes and stage seal | Sealed by, seal number and date | the seals the document was made from: who sealed, the number and the date | no | meta; item "seals" |
 
-Batch `other-content` sha256: `a83b7734c28a8bb13b54c1887bf1c72eb61e558891f682dbb75abbc2c25647a3`
+Batch `other-content` sha256: `3570c1241b283691f64bb139aabd843f93d4aefde3828cb97d04f83150ad83b5`

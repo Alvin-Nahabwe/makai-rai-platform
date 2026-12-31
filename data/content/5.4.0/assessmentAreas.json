@@ -298,7 +298,7 @@
           "citation": "Suresh, H., & Guttag, J. (2021). A Framework for Understanding Sources of Harm throughout the Machine Learning Life Cycle. EAAMO '21.",
           "doi": "10.1145/3465416.3483305",
           "url": "https://doi.org/10.1145/3465416.3483305",
-          "relevance": "Formally defines aggregation bias as a distinct harm type where pooling heterogeneous data masks subgroup differences."
+          "relevance": "Describes aggregation bias, where one model is used for groups that differ and may fit none of them well."
         },
         {
           "citation": "Mehrabi, N., Morstatter, F., Saxena, N., Lerman, K., & Galstyan, A. (2019). A Survey on Bias and Fairness in Machine Learning. arXiv:1908.09635.",
@@ -469,7 +469,7 @@
           "citation": "Lu, J., et al. (2019). Learning under Concept Drift: A Review. IEEE TKDE, 31(12).",
           "doi": "10.1109/TKDE.2018.2876857",
           "url": "https://doi.org/10.1109/TKDE.2018.2876857",
-          "relevance": "Most comprehensive concept drift review covering detection methods, understanding framework, and adaptation strategies."
+          "relevance": "A review of research on learning when patterns in the data change over time."
         },
         {
           "citation": "Lazaridou, A., Kuncoro, A., Gribovskaya, E., et al. (2021). Mind the Gap: Assessing Temporal Generalization in Neural Language Models. Advances in Neural Information Processing Systems 34 (NeurIPS 2021). arXiv:2102.01951.",
@@ -527,7 +527,7 @@
           "citation": "Raji, I. D., et al. (2020). Closing the AI Accountability Gap: Defining an End-to-End Framework for Internal Algorithmic Auditing. FAT* '20.",
           "doi": "10.1145/3351095.3372873",
           "url": "https://doi.org/10.1145/3351095.3372873",
-          "relevance": "Introduced SMACTR framework for end-to-end internal algorithmic auditing. Explains what the accountability gap looks like and provides a framework for closing it."
+          "relevance": "Sets out a framework for an organisation to check its own AI systems from start to end."
         },
         {
           "citation": "National Institute of Standards and Technology (2023). Artificial Intelligence Risk Management Framework (AI RMF 1.0). NIST AI 100-1.",
@@ -556,7 +556,7 @@
           "citation": "Long, D., & Magerko, B. (2020). What is AI Literacy? Competencies and Design Considerations. CHI '20.",
           "doi": "10.1145/3313831.3376727",
           "url": "https://doi.org/10.1145/3313831.3376727",
-          "relevance": "Definitive AI literacy framework identifying 17 competencies across 5 themes with 16 design considerations."
+          "relevance": "Sets out competencies and design considerations for AI literacy."
         },
         {
           "citation": "Lee, M. H., Choo, S. X. Y., & Thilarajah, S. D/O (2024). Improving Health Professionals' Onboarding with AI and XAI for Trustworthy Human-AI Collaborative Decision Making. arXiv:2405.16424.",
@@ -612,10 +612,10 @@
       ],
       "references": [
         {
-          "citation": "Alfrink, K., et al. (2022). Contestable AI by Design: Towards a Framework. Minds and Machines, 33(4).",
+          "citation": "Alfrink, K., et al. (2023; online 2022). Contestable AI by Design: Towards a Framework. Minds and Machines, 33(4), 613-639.",
           "doi": "10.1007/s11023-022-09611-z",
           "url": "https://doi.org/10.1007/s11023-022-09611-z",
-          "relevance": "Most comprehensive design framework for building contestability into AI systems. Explains what feedback loops should look like and how to design them."
+          "relevance": "Works towards a framework for designing AI systems that people can contest."
         },
         {
           "citation": "Lyons, H., Velloso, E., & Miller, T. (2021). Conceptualising Contestability: Perspectives on Contesting Algorithmic Decisions. arXiv:2103.01774.",
@@ -645,7 +645,7 @@
           "citation": "Mitchell, M., et al. (2019). Model Cards for Model Reporting. FAT* '19.",
           "doi": "10.1145/3287560.3287596",
           "url": "https://doi.org/10.1145/3287560.3287596",
-          "relevance": "Most widely adopted AI documentation standard covering intended use, performance metrics, limitations, and ethical considerations."
+          "relevance": "Proposes model cards: short documents that say what a model is for and how well it works in different conditions and for different groups."
         },
         {
           "citation": "Gebru, T., Morgenstern, J., Vecchione, B., et al. (2021). Datasheets for Datasets. Communications of the ACM, December 2021.",
