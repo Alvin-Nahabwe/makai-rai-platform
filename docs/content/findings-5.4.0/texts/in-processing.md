@@ -173,7 +173,7 @@
 
 | Text | Wording |
 |---|---|
-| Expected practice | Your team reports the model's main performance measures separately for each group that matters where it will be used, such as sex, age group, district, language, or rural and urban, and any the data under-represents. Each result gives the number of cases and, if possible, its uncertainty. It names any group too small to estimate reliably, or not identified in the data, and does not leave it out. |
+| Expected practice | Your team reports the model's main performance measures separately for each group that matters where it will be used, such as sex, age group, district, language, or rural and urban, and any the data under-represents. Each result gives the number of cases ("fewer than 10" for a smaller group) and, if possible, its uncertainty. It names any group too small to estimate reliably, or not identified in the data, and does not leave it out. |
 | Why this is asked | A model can look good on average and still work badly for one group, and the people in that group carry the cost of its errors. |
 | Answer label, done | Yes, we measured results by group |
 | Answer label, partly | Partly, results by group not complete |
@@ -1061,4 +1061,4 @@
 | Evidence example 1 | results by time period, small counts grouped or left out |
 | Evidence example 2 | the evaluation report with a split by time, small counts grouped or left out |
 
-Batch `in-processing` sha256: `83ed600fcd8c80c71176e4da16459549cdda9e8eea62a8b9d8b1734c5481ebd3`
+Batch `in-processing` sha256: `14f73ed09620cab77e37d440b471370f6505500cdce8d7655893d1fb39cd8ee6`
