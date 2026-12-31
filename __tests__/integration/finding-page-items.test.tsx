@@ -17,13 +17,20 @@ import { addAcceptedRisk, addFinding, addProject, buildOrg, ctxFor, type OrgFixt
 vi.mock('next/navigation', async (original) => ({
   ...(await original<typeof import('next/navigation')>()), useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }), usePathname: () => '/x',
 }));
+/** What the running content lists of a question as asked otherwise since a version: no fixture lists any. */
+const listed = vi.hoisted(() => ({ entries: {} as Record<string, unknown> }));
+vi.mock('@/lib/question/changedSince', async (original) => {
+  const real = await original<typeof import('@/lib/question/changedSince')>();
+  const askedOtherwise: typeof real.askedOtherwise = (now, ...rest) => real.askedOtherwise({ askedOtherwise: (listed.entries[(now as { id?: string }).id ?? ''] ?? now.askedOtherwise) as typeof now.askedOtherwise }, ...rest);
+  return { ...real, askedOtherwise };
+});
 const { FindingPageView } = await import('@/components/findings/FindingPageView');
 
 /** The page of one finding of open questions (FR-FND-01, FR-FND-05), from what the team saved. */
 let fx: OrgFixture;
 let p: string;
 beforeAll(async () => { await resetDb(); fx = await buildOrg(); });
-beforeEach(async () => { await publishFixtureContent('0.0.8-fixture'); p = (await addProject(fx)).id; await stageIs(fx, p, 'testing'); });
+beforeEach(async () => { listed.entries = {}; await publishFixtureContent('0.0.8-fixture'); p = (await addProject(fx)).id; await stageIs(fx, p, 'testing'); });
 
 const identity = (role: OrgRole): Identity => ({ userId: fx.members[role].userId, email: fx.members[role].email, name: fx.members[role].name, platformRole: 'assessor', mustChangePassword: false });
 async function load(at: { q?: string; id?: string }, role: OrgRole = 'owner'): Promise<FindingPageData> {
@@ -108,14 +115,32 @@ describe('a question on the page of its finding', () => {
     await answer(fx, p, 'Q-PP-04', { status: 'not_yet' });
     expect(text(await load({ id })).split(' History ')[0]).not.toContain('Result: "');
   });
+  it('says what a check showed beside the answer that settled the question, and beside one given after a decision', async () => {
+    const label = (id: string, meaning: string) => runningContent().questions.get(id)!.answerParts!.find((x) => x.id === 'result')!.choices!.find((c) => c.meaning === meaning)!.label;
+    await answer(fx, p, 'Q-PP-04', { status: 'done', result: 'concern' });
+    await answer(fx, p, 'Q-PP-04', { status: 'done', result: 'none' });
+    const { areaFindingId: id } = await testDb.findingLine.findFirstOrThrow({ where: { projectId: p, questionId: 'Q-PP-04', type: 'concern' } });
+    expect(text(await load({ id })).split(' History ')[0]).toContain(`Result: "${label('Q-PP-04', 'none')}".`);
+    await answer(fx, p, 'Q-PP-09', { status: 'done', result: 'concern' });
+    const { areaFindingId: over } = await testDb.findingLine.findFirstOrThrow({ where: { projectId: p, questionId: 'Q-PP-09', type: 'concern' } });
+    await decide(fx, p, 'Q-PP-09', 'no_longer_applies', { code: 'recorded_by_mistake' });
+    await answer(fx, p, 'Q-PP-09', { status: 'done', result: 'too_little' });
+    expect(text(await load({ id: over })).split(' History ')[0]).toMatch(new RegExp(`after this was recorded\\. Result: "${label('Q-PP-09', 'too_little').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"\\.`));
+  });
   it('says of an answer that its question changed after it, and nothing where it did not', async () => {
     await answer(fx, p, 'Q-IP-21', { status: 'not_yet' });
-    const d = await load({ q: 'Q-IP-21' });
-    const [i] = d.items!.list;
-    expect(i.latest).toMatchObject({ changed: false });
-    const words = 'This question changed after that answer.';
-    expect(text(d)).not.toContain(words);
-    expect(text({ ...d, items: { ...d.items!, list: [{ ...i, latest: { ...i.latest!, changed: true } }] } })).toContain(words);
+    const said = async () => text(await load({ q: 'Q-IP-21' })).includes('This question changed after your team answered it.');
+    expect(await said()).toBe(false);
+    const entry = { in: ['0.0.8-fixture'], changed: ['text'] };
+    for (const [entries, expected] of [[[{ ...entry, answers: ['not_yet'] }], true], [[entry], true], [[{ ...entry, answers: ['done'] }], false], [[{ ...entry, in: ['0.0.7-fixture'] }], false]] as const) {
+      listed.entries = { 'Q-IP-21': entries };
+      expect(await said(), JSON.stringify(entries)).toBe(expected);
+    }
+    listed.entries = { 'Q-IP-21': [{ ...entry, answers: ['partly'] }] };
+    await answer(fx, p, 'Q-IP-21', { status: 'partly' });
+    expect(await said(), 'by the answer that was given').toBe(true);
+    listed.entries = { 'Q-IP-18': [entry] };
+    expect(await said(), 'another question').toBe(false);
   });
   it('a problem: a check with too little information is a check, whatever was answered after it', async () => {
     await answer(fx, p, 'Q-PP-04', { status: 'done', result: 'concern' });

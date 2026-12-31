@@ -74,7 +74,7 @@ export const FINDING_ITEMS_COPY = Object.freeze({
     answeredAgain: (word: string, day: string): string => `Your team answered "${word}" on ${day}, after this was recorded.`,
     /** What the check behind that answer showed, in the words of the choice. */
     result: (label: string): string => `Result: "${label}".`,
-    changedSince: 'This question changed after that answer.',
+    changedSince: 'This question changed after your team answered it.',
     notCheckedSince: 'Not checked again since.',
     unfinished: 'The check is not finished: your team answered "Partly".',
     /** When the moment of a question came, by what the project's form said. It says nothing of a decision that held in between. */

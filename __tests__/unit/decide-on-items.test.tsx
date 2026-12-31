@@ -150,7 +150,10 @@ describe('accepting', () => {
     await open('accepted');
     fillAccept();
     expect(screen.getByText(C.will.acceptedProjectLater('30 Sep 2099', '1 Oct 2099'))).toBeTruthy();
+    expect(screen.getByLabelText('Reference (optional)')).toBeTruthy();
     fireEvent.click(screen.getByRole('radio', { name: C.others }));
+    expect(screen.getByLabelText('Where is this recorded? (required)')).toBeTruthy();
+    expect(screen.queryByLabelText('Reference (optional)')).toBeNull();
     expect(screen.getByText(C.will.acceptedLater('30 Sep 2099', '1 Oct 2099'))).toBeTruthy();
   });
   it('of questions of which one is not due promises for none that it is open on that day', async () => {
