@@ -1,4 +1,4 @@
-import { ownNumbers } from '@/lib/decision/groupPaste';
+import { beforeNumbers, smallBeside } from '@/lib/decision/groupSmall';
 import { isSmall, readGroups, writeGroups } from '@/lib/decision/groupRows';
 import { groupWords } from '@/lib/decision/groupWords';
 import { hadNoThreshold } from '@/lib/decision/parts';
@@ -19,10 +19,13 @@ export interface PartLines { lines: string[]; texts: boolean; gap: boolean }
 type ById = Readonly<Partial<Record<PartId, string>>>;
 const line = (p: Pick<AnswerPart, 'readingLabel'>, value: string): string => `${p.readingLabel}: ${value}`;
 
-/** The groups in words, a line for each. Where a small number stands beside a group and not in its own box, neither it nor the figure prints. */
+/**
+ * The groups in words, a line for each. Where a small number may be the group's number of cases, neither it nor the figure prints; where one
+ * is, in its own box, the name prints without what is said of it there.
+ */
 const printedGroups = (groups: string): string => readGroups(groups).map((r) => {
-  const { row, from } = ownNumbers(r);
-  return from !== 'cases' && isSmall(row.cases) ? MAY_BE_SMALL(row.group.trim()) : groupWords(writeGroups([r]), true);
+  if (smallBeside(r) !== null) return MAY_BE_SMALL(beforeNumbers(r.group, true));
+  return groupWords(writeGroups([isSmall(r.cases) ? { ...r, group: beforeNumbers(r.group, false) } : r]), true);
 }).filter((l) => l !== '').join('\n');
 
 /** What the answer holds of a part, as its own version words it, or null. A code or a text that version does not define is a broken row. */

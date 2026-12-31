@@ -5,8 +5,9 @@ import { describedBy, FieldError, FieldHint, FieldLabel } from '@/components/ui/
 import { reasonCount } from '@/lib/decision/copy';
 import { GROUPS_COPY } from '@/lib/decision/form/parts/copy';
 import { groupBoxId } from '@/lib/decision/form/partTarget';
-import { BOXES, EMPTY, ownNumbers, pasteRows } from '@/lib/decision/groupPaste';
+import { BOXES, EMPTY, pasteRows } from '@/lib/decision/groupPaste';
 import { type GroupRow, isSmall, isWrong, oneLine, readGroups, tidyGroups, writeGroups } from '@/lib/decision/groupRows';
+import { beforeNumbers, smallBeside } from '@/lib/decision/groupSmall';
 import { REASON_MAX, reasonLength } from '@/lib/decision/rules';
 import '@/components/question/workspaceStyles';
 
@@ -31,8 +32,9 @@ export function GroupRows({ id, label, hint, error, value, disabled, onChange }:
       {hint === undefined ? null : <FieldHint id={`${id}-hint`}>{hint}</FieldHint>}
       {error === undefined ? null : <FieldError id={`${id}-error`} message={error} />}
       {rows.map((r, i) => {
-        const { row: read, from } = ownNumbers(r);
-        const small = typing !== `${i} ${from}` && isSmall(read.cases);
+        /** The box that a small number stands in: its own, or beside it where it may be the number of cases. */
+        const from = isSmall(r.cases) ? 'cases' : smallBeside(r);
+        const small = from !== null && typing !== `${i} ${from}`;
         const name = r.group.trim() || C.row(i + 1);
         return (
           <div key={i} className="group-rows__row" role="group" aria-label={C.row(i + 1)}>
@@ -63,7 +65,7 @@ export function GroupRows({ id, label, hint, error, value, disabled, onChange }:
                 </div>
               );
             })}
-            <p className="group-rows__small" id={`${id}-${i}-small`} role="status">{!small ? '' : from === 'cases' ? C.small(name) : C.maybeSmall(read.group.trim() || name)}</p>
+            <p className="group-rows__small" id={`${id}-${i}-small`} role="status">{!small ? '' : from === 'cases' ? C.small(name) : C.maybeSmall(beforeNumbers(r.group, true) || C.row(i + 1))}</p>
             {rows.length === 1 ? null : (
               <button type="button" className="answer-parts__clear" disabled={disabled} aria-label={C.removeOf(name)}
                 onClick={() => set(rows.filter((_, j) => j !== i), boxId(Math.max(i - 1, 0), 'group'))}>{C.remove}</button>
