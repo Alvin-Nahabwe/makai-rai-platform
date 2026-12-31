@@ -122,10 +122,10 @@ describe('the mitigation plan resolvers', () => {
   });
 
   it('FR-DOC-01 FR-RM-04 (MP-02): whole-number counts of findings and mitigations, overdue by East Africa Time', () => {
-    // 3 open findings, 1 closed by mitigation, 1 closed by accepted risk, 1 withdrawn (not counted); mitigations 2 planned (1 overdue on 2026-11-03), 1 in progress, 1 done, 0 cancelled
+    // 3 open findings, 1 closed by mitigation, 1 closed by accepted risk, 1 withdrawn (not counted); mitigations 2 planned (1 overdue on 2026-11-01, the day of the seal), 1 in progress, 1 done, 0 cancelled
     const r = resolve({
       findings: [
-        { mitigations: [{ status: 'planned', due: '2026-11-02' }, { status: 'planned', due: '2026-11-20' }] },
+        { mitigations: [{ status: 'planned', due: '2026-10-31' }, { status: 'planned', due: '2026-11-20' }] },
         { mitigations: [{ status: 'in_progress', due: '2026-11-20' }] },
         {},
         { state: 'closed_mitigation', mitigations: [{ status: 'done' }] },
@@ -139,10 +139,17 @@ describe('the mitigation plan resolvers', () => {
     ].join('\n'));
   });
 
-  it('FR-DOC-01 (MP-02): a mitigation due today is not overdue; the day after it is', () => {
-    const due = (today: string) => text(resolve({ today, findings: [{ mitigations: [{ status: 'planned', due: '2026-11-03' }] }] }), 'MP-02');
-    expect(due('2026-11-03')).toContain('overdue: 0.');
-    expect(due('2026-11-04')).toContain('overdue: 1.');
+  /** The fixture's stage was sealed on 1 November 2026. */
+  it('FR-DOC-01 (MP-02, MP-03): overdue is by the day of the seal; a due date that has passed since is said apart', () => {
+    const said = (due: string, today: string, status: MitigationStatus = 'planned') => { const r = resolve({ today, findings: [{ mitigations: [{ status, due }] }] }); return [text(r, 'MP-02')?.split(', ').at(-1), text(r, 'MP-03')?.split('\n').at(-1)]; };
+    const since = 'The due date has passed since the stage was sealed.';
+    expect(said('2026-10-31', '2026-11-20')).toEqual(['overdue: 1.', 'Status: Planned (overdue)']);
+    // Due on the day of the seal, or later, and still to come when the plan is made.
+    expect(said('2026-11-01', '2026-11-01')).toEqual(['overdue: 0.', 'Status: Planned']);
+    expect(said('2026-11-20', '2026-11-20')).toEqual(['overdue: 0.', 'Status: Planned']);
+    expect(said('2026-11-01', '2026-11-02')).toEqual(['overdue: 0. The due date of 1 more has passed since the stage was sealed.', `Status: Planned. ${since}`]);
+    expect(said('2026-11-19', '2026-11-20', 'in_progress')).toEqual(['overdue: 0. The due date of 1 more has passed since the stage was sealed.', `Status: In progress. ${since}`]);
+    expect(said('2026-10-31', '2026-11-20', 'done')[0]).toBe('overdue: 0.');
   });
 
   it('FR-DOC-01 (MP-03, MP-04): each open finding with source, risk area, title, description, date raised, its mitigations, and the controls for its area', () => {
@@ -157,7 +164,7 @@ describe('the mitigation plan resolvers', () => {
   });
 
   it('FR-DOC-01 FR-FUP-02 (MP-03): an overdue mitigation of an open finding says so', () => {
-    const t = text(resolve({ findings: [{ mitigations: [{ status: 'planned', due: '2026-11-01' }] }] }), 'MP-03') as string;
+    const t = text(resolve({ findings: [{ mitigations: [{ status: 'planned', due: '2026-10-31' }] }] }), 'MP-03') as string;
     expect(t).toContain('Status: Planned (overdue)');
     expect(text(resolve({ findings: [{ mitigations: [{ status: 'planned', due: '2026-11-20' }] }] }), 'MP-03')).not.toContain('(overdue)');
   });

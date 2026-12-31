@@ -58,6 +58,15 @@ export const draftLine = (takenAt: UtcInstant): string =>
   `Draft · from answers as of ${formatDay(takenAt, PLATFORM_ZONE)}, ${formatTime(takenAt, PLATFORM_ZONE)}`;
 /** A group whose figure a document leaves out, with what its box for the number of cases says. */
 export const FIGURE_WITHHELD = (group: string, cases: 'number of cases not recorded' | 'fewer than 10 cases'): string => `${group === '' ? 'Group not named' : group} (${cases}): figure not printed`;
+/** Whether planned work is late: on the day of the seal, or only by its due date, which has passed since. */
+export type Lateness = 'overdue' | 'passed_since' | null;
+export const PASSED_SINCE = 'The due date has passed since the stage was sealed.';
+/** After the status of a mitigation. */
+export const LATE = Object.freeze({ overdue: ' (overdue)', passed_since: `. ${PASSED_SINCE}`, none: '' });
+/** After the numbers of mitigations. */
+export const morePassedSince = (n: number): string => `The due date of ${n} more has passed since the stage was sealed.`;
+/** The first line of the text copy of a document that was withdrawn, before its marking. */
+export const textCopyWithdrawn = (at: UtcInstant): string => `This document was withdrawn on ${formatUtcDay(at)}.`;
 /** A part of an answer that the questions its stage was sealed on did not ask for yet, where a field prints that part by itself. */
 export const PART_ASKED_LATER = 'The platform did not ask for this yet when the question was answered.';
 /** A question with no decision inside a field that has another value. */

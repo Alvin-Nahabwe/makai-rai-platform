@@ -32,7 +32,7 @@ import { manifestIds } from '@/lib/seal/ids';
 import { stageReviewName } from '@/lib/seal/reviewName';
 import { SEAL_SOURCE_SQL, checkSealRows, formatHasItems, manifestFromRows, trustedManifest, type SealSourceRows, type TombstoneRow } from '@/lib/integrity/sealCheck.mjs';
 import {
-  DOCUMENTS_COPY, ERASABLE_FIELDS, ETHICS_STATES, METADATA_KEYS, MSG_DOCUMENT_CHECK_FAILED, MSG_OTHER_SEAL_CHECK_FAILED, MSG_SEAL_CHECK_FAILED, DOCUMENT_TITLES, formatUtcDay,
+  DOCUMENTS_COPY, ERASABLE_FIELDS, ETHICS_STATES, METADATA_KEYS, MSG_DOCUMENT_CHECK_FAILED, MSG_OTHER_SEAL_CHECK_FAILED, MSG_SEAL_CHECK_FAILED, DOCUMENT_TITLES, formatUtcDay, textCopyWithdrawn,
 } from '@/lib/documents/copy';
 import { readStageRows, stagePlan, withoutQuestions } from '@/lib/seal/manifest';
 import { currentOrg } from '@/lib/seal/reads';
@@ -1221,26 +1221,28 @@ export async function withdrawDocument(
   return out;
 }
 
-/** FR-DOC-07's marking, the first line of every copy (the date as 7.5.8 prints it, in UTC). */
+/** FR-DOC-07's marking, the first line of every copy but that of a withdrawn document, which says so before it (the date as 7.5.8 prints it, in UTC). */
 const textCopyMarking = (type: DocumentType, issuedAt: Date): string =>
   `Copy of the ${DOCUMENT_TITLES[type].toLowerCase()} issued on ${formatUtcDay(issuedAt.toISOString())}; the PDF is the issued version`;
 
 /**
  * `GET /api/v1/orgs/[slug]/documents/[documentId]/text` (FR-DOC-07): the plain-text copy of an issued document, as the
  * marking, a blank line, and the text stored at issue (never
- * regenerated). A missing or foreign document is not found; a copy the operator erased with the document's bytes answers 410 with the date.
+ * regenerated). Above it stands that the document was withdrawn, where it was. A missing or foreign document is not found; a copy the operator erased with the document's bytes answers 410 with the date.
  */
 export async function readDocumentText(ctx: OrgContext, documentId: string): Promise<string> {
   const found = await withOrg(ctx, async (tx) => {
     const row = await tx.issuedDocument.findUnique({ where: { id: documentId }, select: { documentType: true, issuedAt: true, plainText: true } });
     if (row === null) return null;
     const erasedOn = row.plainText === null ? ((await documentViews(tx, [documentId])).get(documentId)?.erased?.erasedOn ?? null) : null;
-    return { row, erasedOn };
+    const withdrawn = await tx.documentEvent.findFirst({ where: { documentId, kind: 'withdrawn' }, orderBy: { at: 'asc' }, select: { at: true } });
+    return { row, erasedOn, withdrawn };
   });
   if (found === null) throw new NotFoundError();
   if (found.row.plainText === null) {
     if (found.erasedOn === null) throw new Error(`documents: document ${documentId} has no text and no tombstone`);
     throw new ErasedError(found.erasedOn);
   }
-  return `${textCopyMarking(found.row.documentType as DocumentType, found.row.issuedAt)}\n\n${found.row.plainText}`;
+  const first = found.withdrawn === null ? '' : `${textCopyWithdrawn(found.withdrawn.at.toISOString())}\n`;
+  return `${first}${textCopyMarking(found.row.documentType as DocumentType, found.row.issuedAt)}\n\n${found.row.plainText}`;
 }

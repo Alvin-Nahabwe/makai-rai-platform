@@ -6,7 +6,7 @@ import { LIFECYCLE_STAGE_WORDS } from '@/lib/project/labels';
 import type { AcceptedRiskView, EvidenceItemView, ItemDecisionView, MitigationVersionView } from '@/types/api';
 import type { CalendarDate, UtcInstant } from '@/types/record';
 import { allPartLines, onePartLine, type PrintedAnswer } from '../answerParts';
-import { checkAgainLine, lastCheckNoteLine, TIER_WORD } from '../copy';
+import { checkAgainLine, lastCheckNoteLine, PASSED_SINCE, TIER_WORD, type Lateness } from '../copy';
 import { outsideRoleSentence } from '../outsideRole';
 import type { RowRef } from '../resolve';
 import { leftOut, type EndedOnPaper, type OpenQuestion, type PaperAnswer, type PaperFinding, type PaperProject } from '../stageView';
@@ -318,8 +318,8 @@ export function mitigationNotes(m: MitigationVersionView, p: Pick<Paper, 'text'>
   return { lines, sources: who === null ? [] : [{ sourceTable: 'mitigation_versions', sourceId: m.id, field: 'heldBy' }] };
 }
 /** A mitigation in one line, under a finding that is not open. `what`: its text as the document prints it. `status`: its word. */
-export const mitigationLine = (m: MitigationVersionView, what: string, status: string, overdue: boolean): string =>
-  C.mitigation(what, m.owner.name, day(m.dueDate), overdue ? `${status}, ${C.overdue}` : status);
+export const mitigationLine = (m: MitigationVersionView, what: string, status: string, late: Lateness): string =>
+  `${C.mitigation(what, m.owner.name, day(m.dueDate), late === 'overdue' ? `${status}, ${C.overdue}` : status)}${late === 'passed_since' ? ` ${PASSED_SINCE}` : ''}`;
 
 /** Where a question of a finding stands after work on it was recorded as done, at `doneAt`. `named`: with the question's words, for a list that does not print them. */
 export function workLine(q: OpenQuestion, doneAt: UtcInstant, named = false): string {

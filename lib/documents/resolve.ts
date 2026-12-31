@@ -25,7 +25,7 @@ import { usesAreaFindings } from '@/lib/content/findingFields';
 import { FindingIntegrityError, areaTier, controlCoverage, controlLines, controlsLeftOut, placeEarlierFinding, shownLine, type ControlCoverage, type ShownLine } from '@/lib/findings/lines';
 import { unknownFindingSource } from '@/lib/findings/source';
 import { AppError } from '@/lib/http/errors';
-import { isOverdue } from '@/lib/followup/overdue';
+import { eatDate, isOverdue } from '@/lib/followup/overdue';
 import { formatDay, formatDeclaredDate } from '@/lib/format/dates';
 import { DATASET_SIZE_WORDS, PERSONAL_DATA_WORDS } from '@/lib/project/labels';
 import { PROJECT_FORM_COPY } from '@/lib/project/form/copy';
@@ -55,6 +55,7 @@ export {
 import {
   DRAFT_PROJECT_MARK, NOT_RECORDED, NOT_RECORDED_AT_ISSUE, NOT_RECORDED_YET, NOT_SEALED, PERSONAL_DATA_DIFFERS_DRAFT, PERSONAL_DATA_DIFFERS_SEALED, PROJECT_MARK, TYPED_AT_ISSUE, TYPED_MARK, NO_EVIDENCE, NONE,
 } from './copy';
+import { LATE, morePassedSince, type Lateness } from './copy';
 
 /** One decision version of a seal's manifest with the people, evidence and erasure marks of its row. */
 export interface SealedDecision {
@@ -147,7 +148,7 @@ export interface DocumentSnapshot {
   contents: ReadonlyMap<string, LoadedContent>;         // by contentVersionId, every version a sealed decision was answered against
   project: { name: string; description: string | null; metadata: Readonly<Record<string, string | null>> };
   organisationName: string;
-  today: CalendarDate;                                  // eatDate(now) at the read (MP-02, MP-03 "overdue")
+  today: CalendarDate;                                  // eatDate(now) at the read
   /** The tombstones of the rows the snapshot holds: table -> row id -> erased field (digest name) -> the UTC date of its erasure. */
   erasures: Readonly<Record<'evidence' | 'findings' | 'mitigation_versions' | 'accepted_risks' | 'stage_reviews', ReadonlyMap<string, ReadonlyMap<string, CalendarDate>>>>;
 }
@@ -1090,15 +1091,24 @@ function mitigationLines(m: MitigationVersionView, sealed: SnapshotStage, snap: 
   return lines;
 }
 
+/**
+ * A document from a seal tells of the record on the day of the seal, so work is overdue by that day. A due date that has passed since is
+ * said apart: what became of the work after the seal, the seal does not know. A draft holds the record of today.
+ */
+function lateness(m: Pick<MitigationVersionView, 'status' | 'dueDate'>, state: FindingView['state'], s: SnapshotStage, snap: DocumentSnapshot): Lateness {
+  if (isOverdue(m, state, s.seal.kind === 'sealed' ? eatDate(new Date(s.seal.sealedAt)) : snap.today)) return 'overdue';
+  return isOverdue(m, state, snap.today) ? 'passed_since' : null;
+}
+
 /** The current mitigation versions of the sealed stage, counted by status; those of withdrawn findings are not counted. */
 function mitigationCounts(sealed: SnapshotStage, snap: DocumentSnapshot): ResolvedPart {
   const counted = sealed.findings.filter(({ finding }) => finding.state !== 'withdrawn');
   // A closing record is not a mitigation, so it is not counted.
   const all = counted.flatMap(({ finding, mitigations }) => mitigations.filter((m) => !isClosingRecord(m, snap)).map((m) => ({ m, state: finding.state })));
   const n = (status: string) => all.filter(({ m }) => m.status === status).length;
-  const overdue = all.filter(({ m, state }) => isOverdue({ status: m.status, dueDate: m.dueDate }, state, snap.today)).length;
+  const late = (as: Lateness) => all.filter(({ m, state }) => lateness(m, state, sealed, snap) === as).length;
   return part({
-    text: `Mitigations planned: ${n('planned')}, in progress: ${n('in_progress')}, done: ${n('done')}, cancelled: ${n('cancelled')}, overdue: ${overdue}.`,
+    text: `Mitigations planned: ${n('planned')}, in progress: ${n('in_progress')}, done: ${n('done')}, cancelled: ${n('cancelled')}, overdue: ${late('overdue')}.${late('passed_since') === 0 ? '' : ` ${morePassedSince(late('passed_since'))}`}`,
     stageKeys: [stageKey(sealed)],
   });
 }
@@ -1120,9 +1130,8 @@ function currentMitigations(sealed: SnapshotStage, snap: DocumentSnapshot): Reso
     // A closing record prints nothing here; its row stays a source of the document, as it was when it printed.
     for (const m of mitigations) if (isClosingRecord(m, snap)) sources.push({ sourceTable: 'mitigation_versions', sourceId: m.id, field: 'what' });
     const blocks = mitigations.filter((m) => !isClosingRecord(m, snap)).map((m, j) => {
-      const late = isOverdue({ status: m.status, dueDate: m.dueDate }, finding.state, snap.today) ? ' (overdue)' : '';
       const [what, ...rest] = mitigationLines(m, sealed, snap, sources);
-      return [`Mitigation ${j + 1}: ${what}`, ...rest, `Status: ${word(MITIGATION_STATUS_WORD, m.status, 'mitigation status')}${late}`].join('\n');
+      return [`Mitigation ${j + 1}: ${what}`, ...rest, `Status: ${word(MITIGATION_STATUS_WORD, m.status, 'mitigation status')}${LATE[lateness(m, finding.state, sealed, snap) ?? 'none']}`].join('\n');
     });
     return [`${i + 1}. ${findingTitle(finding, sealed, snap)}`, ...(blocks.length === 0 ? ['Mitigations: None'] : blocks)].join('\n');
   }).join('\n\n');
@@ -1453,11 +1462,11 @@ function stageTools(s: SnapshotStage, view: StageView, snap: DocumentSnapshot, m
     },
     controlsLater: controls === null ? CONTROLS_AFTER_APPROVAL : null,
     mitigations: ({ finding, mitigations }) => mitigations.filter((m) => !isClosingRecord(m, snap)).map((m, i) => {
-      const [status, overdue] = [word(MITIGATION_STATUS_WORD, m.status, 'mitigation status'), isOverdue({ status: m.status, dueDate: m.dueDate }, finding.state, snap.today)];
+      const [status, late] = [word(MITIGATION_STATUS_WORD, m.status, 'mitigation status'), lateness(m, finding.state, s, snap)];
       const [text, rests]: [RowRef[], RowRef[]] = [[], []];
       const [what, ...rest] = mitigationLines(m, s, snap, text);
       const done = m.status === 'done' ? doneLines(m, snap, rests) : [];
-      return { m, what, status, overdue, whole: { lines: [`Mitigation ${i + 1}: ${what}`, ...rest, `Status: ${status}${overdue ? ' (overdue)' : ''}`], sources: text }, done: { lines: done, sources: rests }, source: text };
+      return { m, what, status, late, whole: { lines: [`Mitigation ${i + 1}: ${what}`, ...rest, `Status: ${status}${LATE[late ?? 'none']}`], sources: text }, done: { lines: done, sources: rests }, source: text };
     }),
     notApplicable: () => { const p = notApplicableList(snap, true); return p.text === null || p.text === NONE ? null : { lines: p.text.split('\n'), sources: p.sources }; },
     areaPlace: (id) => (id === null || !areas.includes(id) ? areas.length : areas.indexOf(id)),

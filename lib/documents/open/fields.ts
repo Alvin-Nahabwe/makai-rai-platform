@@ -6,7 +6,7 @@ import type { FindingTier, LoadedContent, LoadedQuestion } from '@/types/content
 import type { ManifestItemDecision, SealManifestV3 } from '@/types/seal';
 import type { MitigationVersionView } from '@/types/api';
 import type { Stage } from '@/types/record';
-import { NONE, TIER_WORD } from '../copy';
+import { NONE, TIER_WORD, type Lateness } from '../copy';
 import type { SealedFinding, SinceSeal, SnapshotStage } from '../resolve';
 import { goneNow, type OpenQuestion, type PaperFinding, type StageView } from '../stageView';
 import { acceptanceLines, closedLines, day, decisionLines, decisionsOf, factLines, joined, mitigationLine, mitigationNotes, questionLines, sentences, stageWord, wordsOf, workLine, type Lines, type Paper } from './block';
@@ -28,7 +28,7 @@ export interface StageTools extends Paper {
   /** The line that stands where controls would, while no control may be suggested yet. */
   controlsLater: string | null;
   /** The mitigations of a finding that are real work, with their text, place and status word. */
-  mitigations: (f: SealedFinding) => Array<{ m: MitigationVersionView; what: string; status: string; overdue: boolean; whole: Lines; done: Lines; source: Lines['sources'] }>;
+  mitigations: (f: SealedFinding) => Array<{ m: MitigationVersionView; what: string; status: string; late: Lateness; whole: Lines; done: Lines; source: Lines['sources'] }>;
   /** The answers "Not applicable" of the stage, with their reasons; null where there is none. */
   notApplicable: () => Lines | null;
   /** The field that shows a list, for a pointer to it. */
@@ -181,7 +181,7 @@ function due({ limits, unanswered: { now: questions } }: StageView, t: StageTool
 }
 
 /** The mitigations of a finding that is not open, one line each, with what a done one rests on. */
-const workOf = (f: PaperFinding, t: StageTools): Lines => joined(t.mitigations(f.sealed).map(({ m, what, status, overdue, done, source }) => joined([{ lines: [mitigationLine(m, what, status, overdue)], sources: source }, mitigationNotes(m, t), done])));
+const workOf = (f: PaperFinding, t: StageTools): Lines => joined(t.mitigations(f.sealed).map(({ m, what, status, late, done, source }) => joined([{ lines: [mitigationLine(m, what, status, late)], sources: source }, mitigationNotes(m, t), done])));
 type WorkList = 'accepted' | 'exception' | 'not_examining' | 'later' | 'closed' | 'not_applicable';
 /** The list that tells the work on a finding of items: under the finding while it is open, and else with the first of its questions in the first of these lists. */
 function workPlace(f: PaperFinding): { list: WorkList; id: string } | null {

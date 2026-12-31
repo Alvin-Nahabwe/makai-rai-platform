@@ -262,8 +262,9 @@ describe('a mitigation', () => {
   });
   it('is one line under a finding that is not open', async () => {
     const m = await done();
-    expect(mitigationLine(m, 'Label the data again.', 'Planned', true)).toBe(`Mitigation: Label the data again. Assigned to ${m.owner.name}, due 20 Dec 2026, Planned, overdue.`);
-    expect(mitigationLine(m, 'Label the data again', 'Done', false)).toBe(`Mitigation: Label the data again. Assigned to ${m.owner.name}, due 20 Dec 2026, Done.`);
+    expect(mitigationLine(m, 'Label the data again.', 'Planned', 'overdue')).toBe(`Mitigation: Label the data again. Assigned to ${m.owner.name}, due 20 Dec 2026, Planned, overdue.`);
+    expect(mitigationLine(m, 'Label the data again', 'Done', null)).toBe(`Mitigation: Label the data again. Assigned to ${m.owner.name}, due 20 Dec 2026, Done.`);
+    expect(mitigationLine(m, 'Label the data again', 'Planned', 'passed_since')).toBe(`Mitigation: Label the data again. Assigned to ${m.owner.name}, due 20 Dec 2026, Planned. The due date has passed since the stage was sealed.`);
   });
 });
 
@@ -412,6 +413,6 @@ describe('what a reader of the paper needs beside the latest answer', () => {
   });
   it.each([['Did it work?', 'Mitigation: Did it work? Assigned'], ['Retrain it.', 'Mitigation: Retrain it. Assigned'], ['Retrain it', 'Mitigation: Retrain it. Assigned']])('a mitigation keeps its own last mark: %s', (what, start) => {
     const m = { owner: { name: 'Ada' }, dueDate: '2026-12-20' } as Parameters<typeof mitigationLine>[0];
-    expect(mitigationLine(m, what, 'planned', false)).toMatch(new RegExp(`^${start.replace(/[?.]/g, '\\$&')}`));
+    expect(mitigationLine(m, what, 'planned', null)).toMatch(new RegExp(`^${start.replace(/[?.]/g, '\\$&')}`));
   });
 });
