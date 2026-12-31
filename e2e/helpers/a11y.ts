@@ -23,6 +23,8 @@ interface Blocking {
 }
 
 export async function expectNoSeriousA11yViolations(page: Page, state: string): Promise<void> {
+  // A page that refreshes itself after a save has no title for a moment, while the server sends it again. A page that has none after the wait is reported below.
+  await page.waitForFunction(() => document.title !== '', undefined, { timeout: 5000 }).catch(() => undefined);
   await page.addScriptTag({ path: AXE_SOURCE });
   const limitMs = 2000;
   const { violations: found, unsettled } = await page.evaluate(async ({ tags, limit }): Promise<{ violations: AxeResults['violations']; unsettled: string[] }> => {

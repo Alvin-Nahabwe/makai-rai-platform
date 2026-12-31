@@ -352,7 +352,11 @@ test('an answer from before the parts is marked until it is saved again, and its
 
   await page.goto(questionPath(project, 'Q-IP-04'));
   // The boxes of a saved answer are fetched when the person comes near them.
-  await page.locator('.answer-parts__waiting').scrollIntoViewIfNeeded();
+  // The line that waits for them can leave the page while it is scrolled to, so the scroll is tried until the boxes are there.
+  await expect(async () => {
+    if (await pick(page, CONCERN).count() === 0) await page.locator('.answer-parts__waiting').scrollIntoViewIfNeeded({ timeout: 1000 });
+    await expect(pick(page, CONCERN)).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 15_000 });
   await pick(page, CONCERN).check();
   await box(page, THRESHOLD).fill('A gap of 5 percentage points');
   await saveButton(page).click();
