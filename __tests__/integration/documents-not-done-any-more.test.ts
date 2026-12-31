@@ -9,6 +9,7 @@ import { sealStageReview } from '@/lib/data/seals';
 import { withOrg } from '@/lib/data/tenant';
 import { erasureDates } from '@/lib/data/views';
 import { loadFieldMapOf } from '@/lib/documents/fieldMaps';
+import { summaryPage } from '@/lib/documents/render/summaryPage';
 import { resolveFields } from '@/lib/documents/resolve';
 import { buildWorkingReportSummary } from '@/lib/documents/workingReport';
 import { answerLabel } from '@/lib/question/answerWords';
@@ -83,6 +84,8 @@ it('page 1 says beside the answer that its question was listed by mistake', asyn
   await leave('recorded_by_mistake');
   const row = (await printed()).page.inPlace.find((r) => r.questionId === Q);
   expect(row?.notes?.[0]).toContain(MISTAKE);
+  // The screen and the PDF print one list of blocks: the paper says it too.
+  expect(summaryPage((await printed()).page, { organisationName: 'O', projectName: 'P' }).plainText).toContain(row!.notes!.join('\n'));
   await answer(fx, p, Q, { status: 'done', result: 'none' });
   expect((await printed()).page.inPlace.find((r) => r.questionId === Q)?.notes).toBeUndefined();
 });
@@ -95,6 +98,16 @@ it.each([['not_done_any_more'], ['recorded_by_mistake']] as const)('the closed q
   expect((await closed()).some((l) => l.startsWith(since))).toBe(false);
   await answer(fx, p, Q, { status: 'not_yet' });
   expect((await closed()).some((l) => l.startsWith(since))).toBe(true);
+});
+
+it.each([['not_done_any_more', false], ['not_done_any_more', true], ['recorded_by_mistake', false], ['recorded_by_mistake', true]] as const)('the closed question of the plan names a withdrawal of the answer since (%s, answered in between: %s)', async (code, between) => {
+  await answer(fx, p, Q, { status: 'done', result: 'concern' });
+  await leave(code);
+  if (between) await answer(fx, p, Q, { status: 'not_yet' });
+  await answer(fx, p, Q, { status: 'withdrawn' });
+  const { plan, data, model } = await printed();
+  expect(plan['MP-05']).toContain('The answer was withdrawn on ');
+  expect([data.fields['DC-23'], model['MC-15']].filter((t) => t === undefined)).toEqual([]);
 });
 
 it('an answer with too little information, on a question that is not due, is not work recorded as done', async () => {

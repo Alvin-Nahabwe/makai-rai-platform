@@ -54,7 +54,7 @@ export async function documentStatuses(ctx: OrgContext, projectId: string, docum
   const { seals, current, onFinding, form, present } = await withOrg(ctx, async (tx) => {
     const sealRows = await tx.seal.findMany({
       where: { id: { in: [...new Set(documents.flatMap((d) => d.seals.map((s) => s.sealId)))] } },
-      select: { id: true, manifest: true, fingerprint: true, stageReview: { select: { stage: true } }, contentVersion: { select: { publishedAt: true, semver: true } } },
+      select: { id: true, manifest: true, fingerprint: true, sealedAt: true, stageReview: { select: { stage: true } }, contentVersion: { select: { publishedAt: true, semver: true } } },
     });
     const rows = await tx.$queryRaw<Row[]>`
       SELECT DISTINCT ON ("questionId") "id", "questionId", "status", "scopeAnswer", "receivedAt" FROM "decision_versions"
@@ -77,7 +77,7 @@ export async function documentStatuses(ctx: OrgContext, projectId: string, docum
     const { gate } = s;
     // An error and not critical: nothing was refused because of it.
     if (gate.kind !== 'trusted' && !logged.has(s.id)) logSecurityEvent('SEAL_CHECK_FAILED', 'error', { details: { sealId: s.id, stage, kind: gate.kind } });
-    return [s.id, { stage, on: s.contentVersion.publishedAt.toISOString().slice(0, 10), semver: s.contentVersion.semver, manifest: gate.kind === 'trusted' ? gate.manifest : null }] as const;
+    return [s.id, { stage, sealedAt: s.sealedAt, on: s.contentVersion.publishedAt.toISOString().slice(0, 10), semver: s.contentVersion.semver, manifest: gate.kind === 'trusted' ? gate.manifest : null }] as const;
   }));
 
   type Own = NonNullable<ReturnType<typeof sealOf.get>>;
@@ -101,8 +101,10 @@ export async function documentStatuses(ctx: OrgContext, projectId: string, docum
     /** The answer in the document and the one now, where they are not the same. */
     const change = (question: string, stage: Stage): [Standing, Standing] | null => {
       const seal = own.find((s) => s.stage === stage);
-      // A document from before findings had types prints that such a question does not apply. The new rule alone changes nothing about it; an answer given since does.
-      const answeredSince = usesTypedFindings(runningContent()) && secondOf(current.get(question)?.receivedAt) > secondOf(new Date(d.issuedAt));
+      // A document from before findings had types prints that such a question does not apply. The new rule alone changes nothing about it; an answer
+      // that its seal does not hold does, also where the document was made after that answer.
+      const at = current.get(question)?.receivedAt;
+      const answeredSince = usesTypedFindings(runningContent()) && at !== undefined && (seal === undefined ? secondOf(at) > secondOf(new Date(d.issuedAt)) : at > seal.sealedAt);
       const contradicted = form?.processesPersonalData === true && (answeredSince || formatHasItems(((seal ?? home).manifest as SealManifest).format));
       const now = standingNow(content, question, current, contradicted);
       if (seal === undefined) return now !== null && secondOf(current.get(question)?.receivedAt) > secondOf(new Date(d.issuedAt)) ? [null, now] : null;

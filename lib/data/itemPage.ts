@@ -65,7 +65,7 @@ export async function itemsAndLog(tx: TenantTx, projectId: string, findingId: st
     const due = i.due === null || state === 'later' ? null : dueSince(i.due, facts);
     const settling = by?.answer === undefined ? null : answerOnPage(answerOf(by.answer));
     return {
-      id: i.id, questionId: i.questionId, state, ruleBehind: i.ruleBehind, raised, latest: last.status === 'withdrawn' ? null : answerOnPage(last), answerNumber: last.number,
+      id: i.id, questionId: i.questionId, state, ruleBehind: i.ruleBehind, raised, latest: last.status === 'withdrawn' ? null : answerOnPage(last), withdrawnAt: last.status === 'withdrawn' ? last.at : null, answerNumber: last.number,
       found: i.found,
       unchecked: i.type === 'concern' && uncheckedSince(answers, Math.max(...answers.filter((a) => a.result === 'concern').map((a) => a.number))),
       unfinished: i.type === 'concern' && last.status === 'partly' && last.result === 'concern',

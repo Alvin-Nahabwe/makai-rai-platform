@@ -17,8 +17,8 @@ export interface DueSince { at: string; because: 'stage' | 'no_stage' | 'data'; 
 export interface ItemOnPage {
   id: string; questionId: string; state: ItemStateName; ruleBehind: 'exception' | 'no_exception' | null;
   raised: AnswerOnPage;
-  /** The question's latest answer; null when it was withdrawn. */
-  latest: AnswerOnPage | null;
+  /** The question's latest answer; null when it was withdrawn (`withdrawnAt`). */
+  latest: AnswerOnPage | null; withdrawnAt: string | null;
   /** The number of the question's latest version, which a decision on the item names as the one the person saw. */
   answerNumber: number;
   /** Of a problem: when a check first and last recorded it. */

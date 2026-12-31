@@ -27,10 +27,13 @@ it.each([['0.0.2-fixture'], ['0.0.3-fixture']] as const)('a document of %s is ou
   const b = { requestId: randomUUID(), reviewId };
   const { value: { id: sealId } } = await sealStageReview(ctx, owner, { ...b, projectId: p }, requestDigest(b));
   const ids: string[] = [];
-  for (const documentType of ['mitigation_plan', 'data_card'] as const) {
-    const a = { projectId: p, reviewId, sealId, documentType, typedFields: {}, requestId: randomUUID() };
-    ids.push((await issueDocument(ctx, owner, a, requestDigest({ body: a }))).value.id);
-  }
+  const issueBoth = async () => {
+    for (const documentType of ['mitigation_plan', 'data_card'] as const) {
+      const a = { projectId: p, reviewId, sealId, documentType, typedFields: {}, requestId: randomUUID() };
+      ids.push((await issueDocument(ctx, owner, a, requestDigest({ body: a }))).value.id);
+    }
+  };
+  await issueBoth();
   const marks = async () => { const s = await documentStatuses(ctx, p, await listDocuments(ctx, { projectId: p })); return ids.map((id) => s.get(id)?.answersChanged); };
   expect(await marks()).toEqual([false, false]);
   await publishFixtureContent('0.0.8-fixture');
@@ -39,4 +42,7 @@ it.each([['0.0.2-fixture'], ['0.0.3-fixture']] as const)('a document of %s is ou
   await new Promise((done) => { setTimeout(done, 1100); });
   await answer(fx, p, 'Q-PP-13', { status: 'partly' });
   expect(await marks()).toEqual([true, true]);
+  // One that is made after the answer from the same seal prints what the seal holds.
+  await issueBoth();
+  expect(await marks()).toEqual([true, true, true, true]);
 });

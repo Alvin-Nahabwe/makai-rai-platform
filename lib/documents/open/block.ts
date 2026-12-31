@@ -242,7 +242,7 @@ export function closedLines(q: OpenQuestion, p: Paper): Lines {
       own = { lines: [sentences(C.withdrawn(day(o.answer.at)), ...again)], sources: [] };
       break;
     }
-    case 'no_longer': case 'by_mistake': own = joined([decisionLines(o.decision, p), { lines: had === null ? [] : [had], sources: [] }, { lines: leftOut(q) ? [] : [C.answered(wordOf(q.latest), day(q.latest.at))], sources: [] }]); break;
+    case 'no_longer': case 'by_mistake': own = joined([decisionLines(o.decision, p), { lines: had === null ? [] : [had], sources: [] }, { lines: leftOut(q) ? [] : [q.latest.withdrawn ? C.withdrawn(day(q.latest.at)) : C.answered(wordOf(q.latest), day(q.latest.at))], sources: [] }]); break;
     default: { const never: never = o; throw new Error(`documents: no words for a question closed by ${JSON.stringify(never)}`); }
   }
   return joined([own, { lines: endLines(q), sources: [] }]);

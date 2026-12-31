@@ -115,7 +115,7 @@ function blocksOf(s: WorkingReportPageOne): Block[] {
   let last: Stage | null = null;
   for (const q of s.inPlace) {
     if (q.stage !== last) { blocks.push({ kind: 'group', text: stageName(q.stage) }); last = q.stage; }
-    blocks.push({ kind: 'item', label: `${q.questionId} ${q.questionWhenAnswered ? `${W.questionWhenAnswered}: ` : ''}${q.questionText}`, facts: [`${W.answer}: ${q.answer}`, ...(q.result === undefined ? [] : [q.result]), ...(q.toConfirm === undefined ? [] : [W.toConfirm(q.toConfirm)])], place: '' });
+    blocks.push({ kind: 'item', label: `${q.questionId} ${q.questionWhenAnswered ? `${W.questionWhenAnswered}: ` : ''}${q.questionText}`, facts: [`${W.answer}: ${q.answer}`, ...(q.result === undefined ? [] : [q.result]), ...(q.toConfirm === undefined ? [] : [W.toConfirm(q.toConfirm)]), ...(q.notes ?? [])], place: '' });
   }
 
   blocks.push({ kind: 'section', text: W.doesNotApply });
