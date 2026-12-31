@@ -24,7 +24,9 @@
  *   read      GET  .../projects/{id}/questions/{questionId}/decision?stage={stage}   200, {current, contentSemver}, current not null
  *   save      POST .../projects/{id}/decisions        201, a SaveDecisionRequest built from `current` with a
  *             fresh requestId, the read's contentSemver, baseVersionNumber = current.versionNumber and a new reason; the answer's
- *             versionNumber is current.versionNumber + 1
+ *             versionNumber is current.versionNumber + 1. The boxes of the answer go back as they were read
+ *             (`parts`), because a question that has boxes refuses a save without them. To have the hourly save
+ *             cover them, answer the question once in the application with its boxes filled in.
  *   readback  GET  the read URL                       200, `current.id` is the id the save returned
  *   replay    POST the same body, the same requestId  200, the same id ("already saved", FR-DEC-07)
  *
@@ -169,6 +171,8 @@ function nextSave(current, { stage, questionId, contentSemver }) {
     reason: `Synthetic monitoring check at ${new Date().toISOString().slice(0, 19)}Z`,
     decidedBy: decider,
     declaredDate,
+    // A release that has no boxes does not name them in its read, and refuses a key that it does not know.
+    ...(Object.hasOwn(current, 'parts') ? { parts: isObject(current.parts) ? current.parts : { codes: {}, texts: {} } } : {}),
     evidenceIds: Array.isArray(current.evidence) ? current.evidence.map((/** @type {{ id: string }} */ e) => e.id) : [],
   };
 }

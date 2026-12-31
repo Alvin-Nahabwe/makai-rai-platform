@@ -244,6 +244,21 @@ describe('runJourney', () => {
     expect(fake.stored.current?.versionNumber).toBe(4);
   });
 
+  it.each([
+    ['the boxes of the answer', { codes: { result: 'none' }, texts: { threshold: 'A gap of 5 points' } }, { codes: { result: 'none' }, texts: { threshold: 'A gap of 5 points' } }],
+    ['an empty set, for an answer that holds none', null, { codes: {}, texts: {} }],
+  ])('FR-OPS-01 FR-DEC-01: the save sends back %s, so a question that has boxes takes it', async (_what, parts, sent) => {
+    const fake = makeFake({ current: { ...structuredClone(CURRENT_V3), parts } });
+    expect(await runJourney(journeyArgs(fake.fetchImpl))).toEqual({ ok: true, steps: OK_STEPS });
+    expect(JSON.parse(fake.log.find((r) => r.method === 'POST' && r.path === SAVE_PATH)!.body).parts).toEqual(sent);
+  });
+
+  it('FR-OPS-01: against a release whose read names no boxes, the save names none', async () => {
+    const fake = makeFake();
+    await runJourney(journeyArgs(fake.fetchImpl));
+    expect(JSON.parse(fake.log.find((r) => r.method === 'POST' && r.path === SAVE_PATH)!.body)).not.toHaveProperty('parts');
+  });
+
   it('against a release whose read does not give the content version, the save names none', async () => {
     const fake = makeFake({ override: { read: () => json(200, { current: CURRENT_V3 }), save: () => json(500, {}) } });
     await runJourney(journeyArgs(fake.fetchImpl));

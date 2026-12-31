@@ -41,6 +41,7 @@ import { pathToFileURL } from 'node:url';
 import { hash } from 'bcryptjs';
 import type { Stage } from '../../types/record';
 import type { FixtureManifest } from '../../e2e/fixtures/manifest';
+import { filledParts } from './filledParts.mjs';
 
 export interface PerfScale { projects: number; stages: readonly Stage[]; versionsPerQuestion: number;
   findingsPerProject: number; evidenceFilesPerProject: number; sealsPerStage: number }
@@ -204,6 +205,8 @@ async function seed(scale: PerfScale, out: string, testDb: TestDb, progress: { w
   const { STAGES } = await import('../../types/record');
   const { runningContent, questionsInStage } = await import('../../lib/content/loader');
   const { usesAreaFindings } = await import('../../lib/content/findingFields');
+  const { ruleKindOf, usesTypedFindings } = await import('../../lib/content/typedFindings');
+  const { raisedType } = await import('../../lib/findings/itemState');
   const { buildOrg, addProject, ctxFor } = await import('../../__tests__/helpers/recordFixture');
   const { requestDigest } = await import('../../lib/data/idempotency');
   const { saveDecision } = await import('../../lib/data/decisions');
@@ -247,7 +250,14 @@ async function seed(scale: PerfScale, out: string, testDb: TestDb, progress: { w
   // Under content that uses area findings, each Partly save adds a line, and the
   // project holds one area finding per (stage, primary area) those saves name; otherwise each raises a shortfall finding.
   const byArea = usesAreaFindings(content);
-  const areasPerProject = new Set(nonGate.slice(0, scale.findingsPerProject).map((q) => `${q.stage}:${q.primaryArea}`)).size;
+  // Where findings have types, an area has one for each type that those saves raise.
+  const typed = usesTypedFindings(content);
+  const raised = new Map(nonGate.slice(0, scale.findingsPerProject).map((q) => {
+    // A record raises nothing under "Partly".
+    const type = typed ? raisedType({ status: 'partly', kind: ruleKindOf(q), result: q.answerParts?.some((a) => a.id === 'result') ? 'too_little' : null }) : 'line';
+    return [q.id, type === null ? null : `${q.stage}:${q.primaryArea}:${type}`] as const;
+  }));
+  const areasPerProject = new Set([...raised.values()].filter((v) => v !== null)).size;
   const evidenceIndex = new Map(nonGate.slice(0, scale.evidenceFilesPerProject).map((q, k) => [q.id, k]));
   const totals = { decisionVersions: 0, findings: 0, lines: 0, evidence: 0, seals: 0 };
   const projectIds: string[] = [];
@@ -270,17 +280,20 @@ async function seed(scale: PerfScale, out: string, testDb: TestDb, progress: { w
         const last = v === scale.versionsPerQuestion;
         const k = evidenceIndex.get(q.id);
         const shortfall = last && shortfallIds.has(q.id);
+        const status = gate ? null : shortfall ? 'partly' as const : 'done' as const;
+        const parts = filledParts(q, status);
         const body = {
           requestId: randomUUID(), stage: q.stage, questionId: q.id, baseVersionNumber: v === 1 ? null : v - 1,
-          status: gate ? null : shortfall ? 'partly' as const : 'done' as const, scopeAnswer: gate ? 'yes' as const : null,
+          status, scopeAnswer: gate ? 'yes' as const : null,
           optionsInPlace: [], reasonCode: null, reason: `Perf fixture version ${v}`,
           decidedBy: { kind: 'member' as const, userId: actor.userId }, declaredDate: today,
           evidenceIds: last && k !== undefined ? [files[k]] : [],
+          ...(parts === undefined ? {} : { parts }),
         };
         const digest = requestDigest({ path: { id: projectId }, body });
         fresh(await saveDecision(ctx, actor, { ...body, projectId, contentSemver: content.semver }, digest), `decision ${q.id} version ${v}`);
         totals.decisionVersions++;
-        if (shortfall && byArea) totals.lines++;
+        if (shortfall && byArea) totals.lines += raised.get(q.id) === null ? 0 : 1;
         else if (shortfall) totals.findings++;
       }
     }
@@ -303,7 +316,7 @@ async function seed(scale: PerfScale, out: string, testDb: TestDb, progress: { w
   const n = async (sql: string) => Number((await testDb.$queryRawUnsafe<Array<{ n: bigint }>>(sql, fx.org.id))[0].n);
   const counted = {
     decisionVersions: await n(`select count(*) n from decision_versions v join projects p on p.id = v."projectId" where p."orgId" = $1`),
-    findings: await n(`select count(*) n from findings f join projects p on p.id = f."projectId" where p."orgId" = $1 and f.source = '${byArea ? 'area' : 'shortfall'}'`),
+    findings: await n(`select count(*) n from findings f join projects p on p.id = f."projectId" where p."orgId" = $1 and f.source = '${typed ? 'item' : byArea ? 'area' : 'shortfall'}'`),
     lines: await n(`select count(*) n from finding_lines l join projects p on p.id = l."projectId" where p."orgId" = $1`),
     evidence: await n(`select count(*) n from evidence e join projects p on p.id = e."projectId" where p."orgId" = $1 and e.kind = 'file'`),
     seals: await n(`select count(*) n from seals x join stage_reviews r on r.id = x."stageReviewId" join projects p on p.id = r."projectId" where p."orgId" = $1`),

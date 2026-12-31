@@ -398,6 +398,35 @@ it('a save names the content version that the decision read gives', async () => 
   expect(new Set(sent)).toEqual(new Set(['9.9.9']));
 }, 30_000);
 
+it.each([
+  ['the boxes that the seeded answer holds', { parts: { codes: { result: 'none' }, texts: { groups: 'Women\t420\t0.81' } } }, { codes: { result: 'none' }, texts: { groups: 'Women\t420\t0.81' } }],
+  ['an empty set, where the answer holds none', { parts: null }, { codes: {}, texts: {} }],
+  ['nothing, where the release has no boxes', {}, undefined],
+])('NFR-PERF-04 FR-DEC-01: every save sends %s', async (_what, more, expected) => {
+  const sent: unknown[] = [];
+  const stub = await stubServer((req, res) => {
+    const reply = (status: number, body: unknown) => {
+      res.writeHead(status, { 'content-type': 'application/json' });
+      res.end(JSON.stringify(body));
+    };
+    if (/\/questions\/[^/]+\/decision\?stage=pre-processing$/.test(req.url ?? '')) {
+      reply(200, { current: { versionNumber: 5, ...more }, contentSemver: '9.9.9' });
+      return true;
+    }
+    if (!req.url?.endsWith('/decisions')) return false;
+    let raw = '';
+    req.on('data', (d) => (raw += d));
+    req.on('end', () => {
+      sent.push(JSON.parse(raw).parts);
+      reply(201, { versionNumber: 5 + sent.length });
+    });
+    return true;
+  });
+  await runAsync(['--base', stub.base, '--manifest', manifestFile(), '--project', 'p1', '--users', '1', '--seconds', '1', '--only', 'save-decision']);
+  expect(sent.length).toBeGreaterThan(0);
+  for (const parts of sent) expect(parts).toEqual(expected);
+}, 30_000);
+
 it('a seat whose decision read fails sends no save, and the run counts the read\'s own status', async () => {
   const stub = await stubServer((req, res) => {
     if (!/\/decision\?stage=/.test(req.url ?? '')) return false;
