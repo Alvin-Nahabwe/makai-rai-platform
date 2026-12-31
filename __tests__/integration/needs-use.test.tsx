@@ -11,7 +11,7 @@ import { formOnUse, questionsNotAsked } from '@/lib/data/needsUse';
 import { loadProjectOverview, stageView } from '@/lib/data/projects';
 import { changedSinceSeal, sealPreview } from '@/lib/data/reviews';
 import { withOrg } from '@/lib/data/tenant';
-import { loadFieldMap } from '@/lib/documents/fieldMaps';
+import { loadFieldMap, loadFieldMapOf } from '@/lib/documents/fieldMaps';
 import { resolveFields } from '@/lib/documents/resolve';
 import { buildWorkingReportSummary } from '@/lib/documents/workingReport';
 import { eatDate } from '@/lib/followup/overdue';
@@ -20,6 +20,7 @@ import { loadProjectRoutes } from '@/lib/project/routes';
 import { questionsNeedingUse } from '@/lib/question/needsUse';
 import { loadNextUnanswered } from '@/lib/question/nextUnanswered';
 import { loadQuestionPanel } from '@/lib/question/panel';
+import { nextApplyingId } from '@/lib/question/route';
 import { loadStagePage } from '@/lib/question/stagePage';
 import { notAskedInSeal } from '@/lib/seal/needsUse';
 import { loadShellProject } from '@/lib/shell/project';
@@ -137,6 +138,7 @@ describe('nobody has used the system and nobody will', () => {
     expect(needing()).not.toContain(previous);
     expect(await loadNextUnanswered(ctxFor(fx, 'owner'), p, POST, previous)).toBe(next);
     expect((await loadQuestionPanel(ctxFor(fx, 'owner'), who(), { projectId: p, stage: POST, questionId: previous })).position.nextId).toBe(next);
+    expect(nextApplyingId((await loadStagePage(ctxFor(fx, 'owner'), who().userId, p, POST))!.rows, previous)).toBe(next);
   });
 
   it.each([['yes'], ['undecided'], [null]] as const)('has no effect as "%s"', async (use) => {
@@ -231,6 +233,45 @@ describe('a document', () => {
   it('says that the stage was not asked in a draft', async () => {
     await statesUse(fx, p, 'nobody');
     expect(await planText()).toMatch(new RegExp(`^${Q}: .*Does not apply: the project form says that nobody has used the system and nobody will\\.`, 'm'));
+  });
+});
+
+describe('the fields of a document that print a question or list what has no answer', () => {
+  const field = async (type: 'model_card' | 'mitigation_plan', of: 'in-processing' | typeof POST, layout: string, id: string) =>
+    resolveFields(loadFieldMapOf(type, layout), draftSnapshot(await record(), type, of), {}).fields.find((f) => f.fieldId === id)!.text ?? '';
+
+  it('the model card says it in the place of the answer', async () => {
+    const monitored = () => field('model_card', 'in-processing', '0.0.8-fixture', 'MC-28');
+    expect(await monitored()).not.toContain('nobody will');
+    await statesUse(fx, p, 'nobody');
+    expect(await monitored()).toContain('Does not apply: the project form says that nobody has used the system and nobody will.');
+  });
+
+  it.each([['retired'], ['testing']] as const)('the plan names each once, as not asked, and counts it nowhere, for a system in the stage "%s"', async (stage) => {
+    p = (await addProject(fx)).id;
+    await stageIs(fx, p, 'testing');
+    if (stage === 'retired') await stageIs(fx, p, 'retired');
+    const all = questionsInStage(runningContent(), POST);
+    const ofUsers = all.filter((x) => needing().includes(x.id));
+    const checks = (of: typeof all) => of.filter((x) => x.answerParts?.some((a) => a.id === 'result')).length;
+    const [waits, checked] = [ofUsers.filter((x) => x.due !== undefined || x.tier === 'must-have').length, checks(ofUsers)];
+    expect([waits > 0, checked > 0]).toEqual([true, true]);
+    const read = async () => {
+      const plan = await planText();
+      const n = (what: RegExp) => Number(what.exec(plan)?.[1] ?? 0);
+      return { waits: n(/(\d+) questions? that should be answered by now/) + n(/(\d+) questions? (?:is|are) not due yet/), checks: n(/Of the (\d+) questions? in this stage that asks? what a check showed/), named: ofUsers.map((x) => plan.split(x.id).length - 1) };
+    };
+    const before = await read();
+    expect(before.checks).toBe(checks(all));
+    await statesUse(fx, p, 'nobody');
+    expect(await read()).toEqual({ waits: before.waits - waits, checks: before.checks - checked, named: ofUsers.map(() => 1) });
+  });
+
+  it('the list of questions with no decision leaves them out', async () => {
+    const listed = async () => { const text = await field('mitigation_plan', POST, '0.0.1-fixture', 'MP-07'); return [Q, 'Q-PO-03'].map((q) => text.includes(`${q}: `)); };
+    expect(await listed()).toEqual([true, true]);
+    await statesUse(fx, p, 'nobody');
+    expect(await listed()).toEqual([false, true]);
   });
 });
 

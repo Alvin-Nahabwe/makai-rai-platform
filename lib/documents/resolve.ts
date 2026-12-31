@@ -255,7 +255,7 @@ function stageGap(snap: DocumentSnapshot, s: SnapshotStage | null): string | nul
     case 'sealed': return s === null ? NOT_RECORDED_AT_ISSUE : null;
     case 'draft':
       if (s === null) throw new Error('documents: a draft snapshot holds every stage, and one is missing');
-      return s.decisions.size === 0 && s.derived.size === 0 && s.findings.length === 0 ? NOT_RECORDED_YET : null;
+      return s.decisions.size === 0 && s.derived.size === 0 && (s.noUse?.size ?? 0) === 0 && s.findings.length === 0 ? NOT_RECORDED_YET : null;
   }
 }
 
