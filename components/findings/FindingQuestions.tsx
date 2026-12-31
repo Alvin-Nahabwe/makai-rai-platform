@@ -86,7 +86,7 @@ function Question({ d, items, i }: { d: FindingPageData; items: ItemsOfPage; i: 
         </details>
       )}
       {i.href === null ? <p className="finding-line__note">{FINDINGS_COPY.areas.removedLine}</p>
-        : <p><ListLink href={i.href}>{over ? C.openQuestion : C.answerAgain}<span className="visually-hidden">{DECIDE_COPY.about(i.sentence)}</span></ListLink></p>}
+        : <p><ListLink href={i.href}>{over || !items.canExcept ? C.openQuestion : C.answerAgain}<span className="visually-hidden">{DECIDE_COPY.about(i.sentence)}</span></ListLink></p>}
     </li>
   );
 }

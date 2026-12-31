@@ -78,6 +78,14 @@ describe('the buttons', () => {
   });
 });
 
+it('a decision not to examine says when the question counts again, or that it then waits for its moment', async () => {
+  const { consequence } = await import('@/components/findings/DecisionOnItemsForm');
+  const { emptyDecision } = await import('@/lib/findings/decisionForm');
+  const d = { ...emptyDecision, lastDay: { year: '2099', month: '6', day: '30' } };
+  expect(consequence('not_examining', d as never)).toBe(C.will.not_examiningUntil('30 Jun 2099', '1 Jul 2099'));
+  expect(consequence('not_examining', d as never, true)).toBe(C.will.not_examiningUntilLater('30 Jun 2099', '1 Jul 2099'));
+});
+
 describe('a decision that is stored', () => {
   it('is not sent again by a second press, while the form still stands there', async () => {
     const { DecisionOnItemsForm } = await import('@/components/findings/DecisionOnItemsForm');
@@ -251,12 +259,28 @@ describe('saying that it no longer applies', () => {
     await press(C.confirm.action);
     expect(sent()[2]).toMatchObject({ kind: 'no_longer_applies', code: 'not_done_any_more', items: [{ itemId: 'i1', answerNumber: 1 }] });
   });
+  it('shows the last button as busy while the decision is on its way', async () => {
+    mocks.send.mockReturnValue(new Promise(() => undefined));
+    show([offer('no_longer_applies', [q(1)])]);
+    await open('no_longer_applies'); fill();
+    await press(C.submit.no_longer_applies);
+    const last = () => within(screen.getByRole('group', { name: C.confirm.title })).getByRole('button', { name: new RegExp(C.confirm.action) });
+    expect(last().getAttribute('aria-busy') ?? 'false').toBe('false');
+    await press(C.confirm.action);
+    expect(last().getAttribute('aria-busy')).toBe('true');
+  });
   it('says that a check which is not finished comes back as not examined', async () => {
     show([offer('no_longer_applies', [q(1, { comesBack: true }), q(2)])]);
     await open('no_longer_applies');
-    expect(screen.queryByText(C.comesBack, { exact: false })).toBeNull();
+    expect(screen.queryByText(C.will.comesBack)).toBeNull();
+    expect(screen.getByText(C.will.no_longer_applies)).toBeTruthy();
     fireEvent.click(screen.getByLabelText('Sentence 1.'));
-    expect(screen.getByText(C.comesBack, { exact: false })).toBeTruthy();
+    expect(screen.getByText(C.will.comesBack)).toBeTruthy();
+    expect(screen.queryByText(C.will.no_longer_applies)).toBeNull();
+    fill();
+    await press(C.submit.no_longer_applies); await press(C.confirm.action);
+    expect(screen.getByText(C.savedComesBack)).toBeTruthy();
+    expect(screen.queryByText(C.saved.no_longer_applies)).toBeNull();
   });
 });
 

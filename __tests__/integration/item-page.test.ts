@@ -158,6 +158,7 @@ describe('since when a question is due', () => {
     ['the first late stage after an early one', ['before_use', [stage('concept', '1'), stage('testing', '2'), stage('deployed', '3')]], { at: '2', because: 'stage', stage: 'testing' }],
     ['the latest time, when it was set back between', ['before_use', [stage('testing', '1'), stage('concept', '2'), stage('deployed', '3')]], { at: '3', because: 'stage', stage: 'deployed' }],
     ['the stage was emptied', ['before_use', [stage('concept', '1'), stage(null, '2')]], { at: '2', because: 'no_stage', stage: null }],
+    ['a stage that is late enough was given again after it was emptied', ['before_use', [stage('concept', '1'), stage(null, '2'), stage('deployed', '3')]], { at: '3', because: 'stage', stage: 'deployed' }],
     ['collection began', ['before_data', [stage('concept', '1'), data('true', '2')]], { at: '2', because: 'data', stage: 'concept' }],
     ['the stage, where "No" to data collection was saved with it', ['before_data', [data('false', '1'), stage('testing', '1')]], { at: '1', because: 'stage', stage: 'testing' }],
     ['collection, where an early stage was saved with it', ['before_data', [data('true', '1'), stage('concept', '1')]], { at: '1', because: 'data', stage: 'concept' }],

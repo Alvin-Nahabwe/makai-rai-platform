@@ -1181,7 +1181,7 @@ function sinceWork(sf: SealedFinding, m: MitigationVersionView, s: SnapshotStage
   if (f === undefined) return [];
   const notes = mitigationNotes(m, { text: paperText(snap) });
   sources.push(...notes.sources);
-  return [...notes.lines, ...(f.source === 'item' ? f.questions.map((q) => workLine(q, m.receivedAt)) : [OPEN_COPY.work.finding(findingStateWord(sf, snap))])];
+  return [...notes.lines, ...(f.source === 'item' ? f.questions.map((q) => workLine(q, m.receivedAt, true)) : [OPEN_COPY.work.finding(findingStateWord(sf, snap))])];
 }
 /** What the lines of an open question or a decision need of a snapshot, on a page that points to no field. */
 export const paperWithoutFields = (snap: DocumentSnapshot): Paper => ({ evidence: (e) => evidenceItem(e, snap), text: paperText(snap), see: () => null, limitField: null, madeOn: null });

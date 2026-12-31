@@ -392,7 +392,8 @@ export function buildWorkingReportSummary(r: DraftRecord, content: LoadedContent
     }
     for (const q of view?.questions ?? []) {
       if (!goneNow(q)) continue;
-      doesNotApply.push({ stage: st, questionId: q.questionId, questionText: wordsOf(q), questionWhenAnswered: false, answer: null, why: closedLines(q, paperWithoutFields(snapOf(st))).lines.join('\n') });
+      const today = content.questions.get(q.questionId)?.text;
+      doesNotApply.push({ stage: st, questionId: q.questionId, questionText: wordsOf(q), questionWhenAnswered: today !== undefined && wordsOf(q) !== today, answer: null, why: closedLines(q, paperWithoutFields(snapOf(st))).lines.join('\n') });
     }
   }
 

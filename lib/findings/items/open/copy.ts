@@ -13,4 +13,6 @@ export const DECIDE_OPEN_COPY = Object.freeze({
     accepted: 'Saved. The risk is accepted.', not_examining: 'Saved. The decision not to examine is recorded.', no_longer_applies: 'Saved. This is off your list of open findings.',
     exception: 'Saved. The exception is recorded.', end: 'Saved. The decision has ended.',
   }),
+  /** After a problem was taken off whose last check is not finished. */
+  savedComesBack: 'Saved. The problem is off your list. The question is now listed under "Not examined, or no clear result".',
 });

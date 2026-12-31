@@ -111,7 +111,7 @@ function DoneNote({ d, v }: { d: FindingPageData; v: MitigationOnPage['current']
   return (
     <p>
       {P.done(formatDay(v.receivedAt))} {one === null ? P.doneSeveral : since === null ? P.doneNotAnswered : P.doneAnswered(since.word, formatDay(since.at))}
-      {one === null || one.href === null ? null : <> <ListLink href={one.href}>{FINDING_ITEMS_COPY.page.answerAgain}<span className="visually-hidden">{DECIDE_COPY.about(one.sentence)}</span></ListLink></>}
+      {one === null || one.href === null ? null : <> <ListLink href={one.href}>{d.items?.canExcept ? FINDING_ITEMS_COPY.page.answerAgain : FINDING_ITEMS_COPY.page.openQuestion}<span className="visually-hidden">{DECIDE_COPY.about(one.sentence)}</span></ListLink></>}
     </p>
   );
 }

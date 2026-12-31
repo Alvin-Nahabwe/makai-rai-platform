@@ -41,7 +41,8 @@ export interface DecisionFormProps {
   barred: Barred;
   /** False where the person has gone on to another box while the form was fetched: it then opens without taking the focus. */
   takesFocus?: boolean;
-  onSaved: () => void; onCancel: () => void;
+  /** `comesBack`: the question of a problem taken off is listed again at once, as not examined. */
+  onSaved: (comesBack: boolean) => void; onCancel: () => void;
 }
 
 const dayAfter = (day: string): string => formatDay(new Date(Date.parse(`${day}T00:00:00.000Z`) + 86_400_000).toISOString().slice(0, 10));
@@ -52,7 +53,7 @@ export function consequence(kind: DecisionFormKind, d: DecisionDraft, notDue = f
   switch (kind) {
     case 'end': return C.will.end;
     case 'no_longer_applies': return C.will.no_longer_applies;
-    case 'not_examining': return last === null ? C.will.not_examining : C.will.not_examiningUntil(formatDay(last), dayAfter(last));
+    case 'not_examining': return last === null ? C.will.not_examining : C.will[notDue ? 'not_examiningUntilLater' : 'not_examiningUntil'](formatDay(last), dayAfter(last));
     case 'accepted': return last === null ? null : C.will[d.bearer === 'project' ? (notDue ? 'acceptedProjectLater' : 'acceptedProject') : notDue ? 'acceptedLater' : 'accepted'](formatDay(last), dayAfter(last));
     case 'exception': return exceptionWill(d, eatDate(new Date()), notDue);
   }
@@ -113,7 +114,7 @@ export function DecisionOnItemsForm(p: DecisionFormProps): ReactElement {
     // A refusal that names a box takes the focus to the summary.
     if (sent === null) { setConfirming(false); setAttempt((n) => n + 1); return; }
     stored.current = true; setIsStored(true);
-    p.onSaved();
+    p.onSaved(comesBack);
   };
   const submit = () => {
     const found = decisionFormErrors(kind, value, { today: eatDate(new Date()), whole });
@@ -205,7 +206,7 @@ export function DecisionOnItemsForm(p: DecisionFormProps): ReactElement {
       {kind === 'end' ? area('reason', C.why.end, undefined, 2) : null}
       {kind !== 'accepted' ? null : <>{day('lastDay', C.lastDay)}{line('reference', C.reference, C.referenceHint)}{record}</>}
       {kind !== 'not_examining' ? null : <>{day('lastDay', C.lastDayOptional)}<p className="finding-note">{C.lastDayOptionalHint}</p></>}
-      {will === null ? null : <p id={`${id}-will`} className="finding-will">{will}{comesBack ? ` ${C.comesBack}` : null}</p>}
+      {will === null ? null : <p id={`${id}-will`} className="finding-will">{comesBack ? C.will.comesBack : will}</p>}
       {confirming ? (
         <InlineConfirm objectName={C.confirm.title} consequence={C.confirm.consequence} actionLabel={C.confirm.action} destructive busy={w.phase !== 'idle' || isStored}
           onConfirm={send} onCancel={() => { setConfirming(false); requestAnimationFrame(() => form.current?.querySelector<HTMLElement>('button[type="submit"]')?.focus()); }} />

@@ -321,10 +321,10 @@ export function mitigationNotes(m: MitigationVersionView, p: Pick<Paper, 'text'>
 export const mitigationLine = (m: MitigationVersionView, what: string, status: string, overdue: boolean): string =>
   C.mitigation(what, m.owner.name, day(m.dueDate), overdue ? `${status}, ${C.overdue}` : status);
 
-/** Where a question of a finding stands after work on it was recorded as done, at `doneAt`. */
-export function workLine(q: OpenQuestion, doneAt: UtcInstant): string {
+/** Where a question of a finding stands after work on it was recorded as done, at `doneAt`. `named`: with the question's words, for a list that does not print them. */
+export function workLine(q: OpenQuestion, doneAt: UtcInstant, named = false): string {
   const W = C.work;
-  const line = (what: string): string => W.line(q.questionId, what);
+  const line = (what: string): string => W.line(named ? W.named(q.questionId, wordsOf(q)) : q.questionId, what);
   const o = q.over;
   if (o !== null) {
     switch (o.why) {

@@ -50,7 +50,7 @@ export interface PageItem extends ItemOnPage { asksResult: boolean; sentence: st
 export type ItemLogEntry = { questionId: string; at: string; by: UserRef } & ({ kind: 'answer'; word: string } | { kind: 'withdrawal' } | { kind: 'decision'; decision: ItemDecisionView });
 /** What the project's form makes impossible for a decision that rests on nobody using the system: it is in use, or no stage is given. */
 export type Barred = 'in_use' | 'no_stage' | null;
-/** `list`: open ones first. `canDecide`, `canExcept`: the person's rights, in a project that is not archived. */
+/** `list`: open ones first. `canDecide`: accept, go on without, end. `canExcept`: answer, and record an exception. Both only in a project that is not archived. */
 export interface ItemsOfPage { type: ItemType; list: PageItem[]; log: ItemLogEntry[]; barred: Barred; canDecide: boolean; canExcept: boolean }
 
 /** Whether a problem that answer `reported` was the last to report has answers since and no check among them. One with too little information to say was a check. */
@@ -61,7 +61,10 @@ export function uncheckedSince(answers: ReadonlyArray<{ number: number; result: 
 
 export interface DueFact { fact: 'development_stage' | 'data_collection_started'; value: string | null; at: string }
 
-/** Since when the due point counts as passed, and the statement of the project's form that made it so. Null while it has not, and where the form never said anything. `facts` in the order of time. */
+/**
+ * Since when the due point counts as passed, and the statement of the project's form that made it so. Null while it has not, and where the form never said
+ * anything. A stage given after the form had none takes its place, because the page would go on saying that none is given. `facts` in the order of time.
+ */
 export function dueSince(due: DuePoint, facts: readonly DueFact[]): DueSince | null {
   let stage: string | null = null;
   let dataCollectionStarted: boolean | null = null;
@@ -74,7 +77,7 @@ export function dueSince(due: DuePoint, facts: readonly DueFact[]): DueSince | n
     if (facts[i + 1]?.at === f.at) continue;
     const now = duePassed(due, { stage, dataCollectionStarted });
     const byData = due === 'before_data' && dataCollectionStarted === true && (stage === null || !duePassed(due, { stage, dataCollectionStarted: null }));
-    if (now && !passed) since = { at: f.at, because: byData ? 'data' : stage === null ? 'no_stage' : 'stage', stage };
+    if (now && (!passed || (since?.because === 'no_stage' && stage !== null))) since = { at: f.at, because: byData ? 'data' : stage === null ? 'no_stage' : 'stage', stage };
     if (!now) since = null;
     passed = now;
   }

@@ -23,6 +23,7 @@ import { decode, textOf } from '@/__tests__/helpers/markup';
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh() {}, push() {} }), usePathname: () => '/x' }));
 
 const { DecisionCard } = await import('@/components/decision/DecisionCard');
+const { SwitchedOffDecision } = await import('@/components/decision/SwitchedOffDecision');
 const { DecisionFields } = await import('@/components/decision/DecisionFields');
 const { draftFromCurrent } = await import('@/lib/question/draft');
 
@@ -918,5 +919,14 @@ describe('the conflict hides in DecisionForm.css (fix round 3, I-2)', () => {
       && /display:\s*none/.test(r.body));
     expect(hides('form[data-conflict] ~ .decision-card__meta .decision-card__saved-lines')).toBe(true);
     expect(hides('form[data-card-behind] ~ .decision-card__more')).toBe(true);
+  });
+});
+
+describe('a question that the personal data answer switched off', () => {
+  it('reads the answer saved before with its own mark, and has no form', () => {
+    const html = renderToStaticMarkup(<SwitchedOffDecision data={{ ...PANEL, current: V1, gateAnswer: 'no' }} next={null} stageHref={STAGE} />);
+    expect(html).not.toContain('<textarea');
+    expect(textOf(html)).toMatch(/Partly.*Theirs/);
+    expect(textOf(html)).not.toContain('No decision');
   });
 });

@@ -57,6 +57,16 @@ describe('saving while a decision stands', () => {
     expect(screen.getByRole('link', { name: new RegExp(STANDING_COPY.missing.worse.slice(0, -1)) }).getAttribute('href')).toBe('#decision-standing');
   });
 
+  it('names the box before what the server says about it', async () => {
+    const user = userEvent.setup();
+    mocks.send.mockResolvedValue({ kind: 'rejected', status: 422, body: { error: 'Check the boxes.', code: 'validation', fields: [{ field: 'reason', message: 'Too long.' }] } });
+    open(false);
+    await user.type(screen.getByRole('textbox', { name: /Reason|What/ }), ' More.');
+    await save(user);
+    await waitFor(() => expect(summary()).toContain(`${FORM_COPY.fields.reason}: Too long.`));
+    expect(summary()).not.toContain('undefined');
+  });
+
   it('sends the reply with the decision it is about', async () => {
     const user = userEvent.setup();
     mocks.send.mockResolvedValue({ kind: 'saved', status: 201, body: saved({ versionNumber: 2 }) });

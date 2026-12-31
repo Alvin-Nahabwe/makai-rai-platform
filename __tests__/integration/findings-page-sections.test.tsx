@@ -75,7 +75,7 @@ describe('the findings page, sorted by what is the matter', () => {
   it('says before a line that its question is under an exception, or only partly, and puts the open ones first', async () => {
     const t = parts(markup(await load())).required;
     expect(t).toContain('Under an exception until 31 Dec 2099: ');
-    expect(t).toContain('Still open. An exception covers a part of it: ');
+    expect(t).toContain('Still open. An exception does not, or may not, cover everything: ');
     expect(t.indexOf('Still open.')).toBeLessThan(t.indexOf('Under an exception until'));
     expect(t).toContain('You cannot accept these as a risk.');
   });
@@ -100,7 +100,7 @@ describe('the findings page, sorted by what is the matter', () => {
   it('puts an earlier finding that can be closed first, with its button', async () => {
     const t = parts(markup(await load())).before;
     expect(t.indexOf('Ready to close')).toBeGreaterThan(-1);
-    expect(t.indexOf('Ready to close')).toBeLessThan(t.indexOf('Still open'));
+    expect(t.indexOf('Ready to close')).toBeLessThan(t.indexOf('Not ready yet'));
     expect(t).toContain('Close finding');
   });
   it('counts the open findings and the open questions, each question once and where it stands now', async () => {

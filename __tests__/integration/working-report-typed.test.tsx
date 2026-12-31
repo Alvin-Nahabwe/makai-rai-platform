@@ -247,12 +247,24 @@ it('"Recorded as done" says once that a check has no result', async () => {
   expect(s.inPlace[0]).not.toHaveProperty('result');
 });
 
+it('"Doesn\'t apply" says so when the question it lists is worded otherwise today', async () => {
+  await stageIs(fx, p, 'testing');
+  await answer(fx, p, 'Q-PP-15', { status: 'partly' });
+  await decide(fx, p, 'Q-PP-15', 'no_longer_applies');
+  const { record } = await report();
+  const running = runningContent();
+  const q = running.questions.get('Q-PP-15')!;
+  const reworded = { ...running, questions: new Map([...running.questions, ['Q-PP-15', { ...q, text: 'Today it is asked like this?' }]]) };
+  const s = buildWorkingReportSummary(record, reworded);
+  expect(s.doesNotApply).toMatchObject([{ questionId: 'Q-PP-15', questionText: q.text, questionWhenAnswered: true }]);
+});
+
 it('"Doesn\'t apply" lists what the team stopped doing, with its reason', async () => {
   await stageIs(fx, p, 'testing');
   await answer(fx, p, 'Q-PP-15', { status: 'partly' });
   await decide(fx, p, 'Q-PP-15', 'no_longer_applies');
   const { summary: s, html, paper } = await report();
-  expect(s.doesNotApply).toMatchObject([{ questionId: 'Q-PP-15', questionText: runningContent().questions.get('Q-PP-15')?.text, answer: null }]);
+  expect(s.doesNotApply).toMatchObject([{ questionId: 'Q-PP-15', questionText: runningContent().questions.get('Q-PP-15')?.text, questionWhenAnswered: false, answer: null }]);
   for (const text of [plain(html), paper]) { expect(text).toContain('The team says that the project stopped doing what this question is about.'); expect(text).toContain('Reason: The reason.'); }
 });
 

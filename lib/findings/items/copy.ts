@@ -11,7 +11,7 @@ export const MOMENT: Readonly<Record<DuePoint, string>> = { before_data: 'data c
 export const FINDING_ITEMS_COPY = Object.freeze({
   list: Object.freeze({
     /** While something is open. */
-    lead: 'Open a finding to see what closes it. For most of them, do the work and then answer the question again.',
+    lead: (questions: number): string => `Open a finding to see what closes it.${questions === 0 ? '' : ' For most of them, do the work and then answer the question again.'}`,
     count: (findings: number, questions: number): string => `${count(findings, 'open finding', 'open findings')}${questions === 0 ? '' : `, ${count(questions, 'open question', 'open questions')}`}.`,
     stages: 'What the stages are',
     nothingOpen: 'Nothing is open now.',
@@ -25,7 +25,7 @@ export const FINDING_ITEMS_COPY = Object.freeze({
   }),
   /** Each section's heading, and the one sentence that says what it means. */
   sections: Object.freeze({
-    concern: { name: 'Problems found', what: 'A check found each of these. Each stays here until a new check finds nothing that concerns your team or the problem is dealt with, or until an Owner or Admin accepts the risk or records that the question does not apply.' },
+    concern: { name: 'Problems found', what: 'A check found each of these. Each stays here until a new check finds nothing that concerns your team or the problem is dealt with, or until an Owner or Admin accepts the risk or records that it no longer applies.' },
     required: { name: 'Not settled yet', what: 'You cannot accept these as a risk. Each stays until its answer is "Yes", or "Not applicable" from an Owner or Admin. For some, an exception that covers everything takes the question off this list while it holds.' },
     not_in_place: { name: 'Not in place', what: 'These protections are missing or incomplete.' },
     unknown: { name: 'Not examined, or no clear result', what: 'This does not say that something is wrong. It says that your team does not fully know yet.' },
@@ -33,7 +33,7 @@ export const FINDING_ITEMS_COPY = Object.freeze({
     before: { name: 'Older open findings', what: 'These were listed before version 5.4.0 of the questions, when findings were not grouped by kind. When you answer one of their questions again and something is still missing, the question moves to a new finding.' },
     team: { name: 'Raised by the team', what: 'Your team wrote these down itself.' },
     again: { name: 'Decisions to check again', what: null },
-    accepted: { name: 'Accepted as a risk', what: 'These are not solved. Each risk was accepted, by your team or by a person in charge. After its last day the question behind it can be open again.' },
+    accepted: { name: 'Accepted as a risk', what: 'These are not solved. Each risk was accepted, by your team or by a person in charge. After its last day, what it is about can be open again.' },
     exception: { name: 'Under an exception', what: 'Your team recorded that a body with the authority let the project go on without what is missing here. When an exception ends, its question counts again.' },
     not_examining: { name: 'Decided not to examine', what: 'Your team decided to go on for now without finding these out.' },
     later: { name: 'Not due yet', what: 'These count as open once your project form says that their moment has come.' },
@@ -51,7 +51,7 @@ export const FINDING_ITEMS_COPY = Object.freeze({
   /** How a question stands, said before or beside its sentence. */
   state: Object.freeze({
     open: 'Open',
-    openPart: (until: string | null): string => `Still open. The exception${until === null ? '' : ` until ${until}`} does not, or may not, cover everything`,
+    openPart: (until: string | null): string => `Still open. An exception${until === null ? '' : `, which ends after ${until},`} does not, or may not, cover everything`,
     accepted: (until: string): string => `Accepted as a risk until ${until}`,
     exception: (until: string | null): string => `Under an exception${until === null ? ', with no last day' : ` until ${until}`}`,
     not_examining: (until: string | null): string => `Decided not to examine${until === null ? '' : ` until ${until}`}`,
@@ -71,7 +71,7 @@ export const FINDING_ITEMS_COPY = Object.freeze({
     answerAgain: 'Answer again', openQuestion: 'Open the question',
     answered: (word: string, day: string): string => `Your team answered "${word}" on ${day}.`,
     /** Under a decision that took the question off the list. */
-    answeredAgain: (word: string, day: string): string => `Your team answered "${word}" on ${day}, so the earlier decision does not count any more.`,
+    answeredAgain: (word: string, day: string): string => `Your team answered "${word}" after that, on ${day}.`,
     notCheckedSince: 'Not checked again since.',
     unfinished: 'The check is not finished: your team answered "Partly".',
     /** When the moment of a question came, by what the project's form said. It says nothing of a decision that held in between. */
@@ -140,7 +140,7 @@ export const FINDING_ITEMS_COPY = Object.freeze({
       whoException: 'Owners, Admins and Assessors can record an exception here. Only Owners and Admins can record that a question no longer applies.',
       onlyOwners: 'Only Owners and Admins can record a decision here.',
       onlyException: 'You can record an exception. Only Owners and Admins can record that a question no longer applies.',
-      notExaminingInUse: 'You cannot decide to go on without examining this: your project form says that the system is in use.',
+      notExaminingInUse: 'You cannot decide to go on without examining this, because your project form says that the system is in use. Examine it, or add a mitigation.',
       notExaminingNoStage: 'You cannot decide to go on without examining this: your project form gives no development status.',
       archived: 'While the project is archived, no decision can be recorded and none ends. When it is taken out of the archive, a decision whose last day has passed ends at once.',
     }),
@@ -167,7 +167,8 @@ export const FINDING_ITEMS_COPY = Object.freeze({
       answer: (word: string): string => `answered "${word}":`, withdrawal: 'withdrew the answer:',
       accepted: (until: string): string => `accepted it as a risk until ${until}:`,
       exception: (until: string | null): string => (until === null ? 'recorded an exception with no last day:' : `recorded an exception until ${until}:`),
-      not_examining: 'recorded the decision not to examine it:', no_longer_applies: 'recorded that it no longer applies:',
+      not_examining: (until: string | null): string => `recorded the decision not to examine it${until === null ? '' : ` until ${until}`}:`,
+      no_longer_applies: 'recorded that it no longer applies:', by_mistake: 'recorded that it was listed by mistake:',
       confirmed: 'confirmed that a mitigation was done:',
       ended: 'ended the decision:', worse: 'answered that the problem is, or may be, worse than what was accepted:',
       not_all: 'answered that the exception does not, or may not, cover everything still missing:', wholeFinding: 'this finding',

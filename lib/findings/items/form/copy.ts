@@ -17,10 +17,9 @@ export const DECIDE_COPY = Object.freeze({
   replaces: (standing: string): string => `${standing}. What you record here replaces that decision.`,
   fixed: 'Have you fixed it? Then do not use this form.',
   fixedLink: 'Answer the question again',
-  comesBack: 'Until the check gives a clear result, the question is then listed under "Not examined, or no clear result".',
   affected: 'Who is affected if it goes wrong? (required)',
   project: 'Our own project', projectHint: 'For example, lost time or a model that has to be trained again. The acceptance ends when people start to use the system.',
-  others: 'Other people', othersHint: 'For example, patients or the people in the data. Somebody in charge must already have accepted the risk for them.',
+  others: 'Other people', othersHint: 'For example, patients or the people in the data. Somebody in charge must already have accepted this risk.',
   barredInUse: 'You cannot choose "Our own project": your project form says that the system is in use. Choose "Other people".',
   barredNoStage: 'You cannot choose "Our own project": your project form gives no development status. Choose "Other people", or give the development status first.',
   projectForm: 'Open the project form',
@@ -50,7 +49,10 @@ export const DECIDE_COPY = Object.freeze({
     acceptedProjectLater: (until: string, reopens: string): string => `This will read "Accepted as a risk until ${until}". On ${reopens} it reads "Not due yet" again, or it is open if its moment has come. It ends earlier when people start to use the system. Mitigations go on as they are.`,
     not_examining: 'This will read "Decided not to examine". The question counts again when people start to use the system.',
     not_examiningUntil: (until: string, reopens: string): string => `This will read "Decided not to examine until ${until}". The question counts again on ${reopens}, or earlier when people start to use the system.`,
+    not_examiningUntilLater: (until: string, reopens: string): string => `This will read "Decided not to examine until ${until}". On ${reopens} it reads "Not due yet" again, or it is open if its moment has come. It ends earlier when people start to use the system.`,
     no_longer_applies: 'This takes the question off your list. You cannot undo it, but a new answer can list it again.',
+    /** In its place, for a problem whose last check is not finished. */
+    comesBack: 'This takes the problem off your list. You cannot undo it. Until the check gives a clear result, the question is listed under "Not examined, or no clear result" instead.',
     end: 'Without this decision the question is open, or not due yet where its moment has not come. The decision stays in the history.',
   }),
   submit: Object.freeze({ accepted: 'Accept as a risk', not_examining: 'Record this decision', no_longer_applies: 'Record this', exception: 'Record the exception', end: 'End this decision' }),
@@ -58,7 +60,7 @@ export const DECIDE_COPY = Object.freeze({
   confirm: Object.freeze({ title: 'Take this off your list?', consequence: 'You cannot undo it.', action: 'Take it off the list' }),
   saving: 'Saving...', slow: 'Still saving. No reply yet. What you typed is still in the form.',
   /** The project's form changed, and this decision is not possible any more. */
-  barredNow: 'Not saved. Your project form changed, and this decision is not possible any more. The page says why. You can copy your text, then cancel.',
+  barredNow: 'Not saved. Your project form changed, and this decision is not possible any more. When the page has loaded again, it says why. You can copy your text, then cancel.',
   /** What the form was about is not open any more. */
   nothingLeft: 'Not saved. Nothing in this form is open any more. The page now shows what became of it. You can copy your text, then cancel.',
 });

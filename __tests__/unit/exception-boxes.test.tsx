@@ -286,6 +286,9 @@ describe('what the boxes say will happen', () => {
   it('for a question that is due', () => {
     expect(will({})).toBe(EXCEPTION_COPY.willAll('31 Jan 2028', '1 Feb 2028'));
     expect(will({ covers: 'part' })).toBe(EXCEPTION_COPY.willPart);
+    // Today itself can still be its last day.
+    const [year, month, day] = TODAY_DATE.split('-');
+    expect(will({ lastDay: { day, month, year } })).toMatch(/until /);
   });
   it('for one whose moment has not come: it does not call it open', () => {
     expect(will({}, true)).toBe(EXCEPTION_COPY.willAllLater('31 Jan 2028'));

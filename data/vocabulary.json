@@ -1060,7 +1060,7 @@
       "group": "Findings and follow-up",
       "concept": "Close a finding",
       "term": "close",
-      "definition": "A finding closes when its questions are settled or no longer apply. Older or member-raised ones close with their mitigations.",
+      "definition": "A finding closes when its questions are settled or no longer apply; older or member-raised ones when mitigations are done.",
       "ownerDecision": false,
       "defineOnFirstUse": false,
       "retired": [
@@ -1223,7 +1223,7 @@
       "group": "Findings and follow-up",
       "concept": "Waiver",
       "term": "waiver",
-      "definition": "Permission from an ethics committee or another body not to ask people for consent, or for part of it.",
+      "definition": "Permission from an ethics committee or another body to leave out consent, or some parts of asking for it.",
       "ownerDecision": false,
       "defineOnFirstUse": true,
       "retired": []

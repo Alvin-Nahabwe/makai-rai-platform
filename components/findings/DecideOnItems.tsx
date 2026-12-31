@@ -91,9 +91,10 @@ export function DecideOnItems({ offers, onAccepted, load = fetchForm, ...base }:
         {...base} kind={open.kind} decisionId={open.decisionId} about={open.about} takesFocus={takesFocus}
         questions={open.questions === null ? null : now?.questions ?? []} gone={now === undefined || now.decisionId !== open.decisionId}
         onCancel={() => { setOpen(null); requestAnimationFrame(() => buttons.current.get(open.kind)?.focus()); }}
-        onSaved={() => {
+        onSaved={(comesBack) => {
+          const said = comesBack ? C.savedComesBack : C.saved[open.kind];
           setOpen(null); router.refresh();
-          if (onAccepted) onAccepted(C.saved[open.kind]); else { setSaved(C.saved[open.kind]); setSavedCount((n) => n + 1); }
+          if (onAccepted) onAccepted(said); else { setSaved(said); setSavedCount((n) => n + 1); }
         }}
       />
     );

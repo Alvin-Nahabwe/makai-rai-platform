@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import type { IssuedDocumentView } from '@/types/api';
 import type { SendOutcome } from '@/lib/client/retrySafeWrite';
 import { DOCUMENTS_COPY, MSG_ISSUE_NO_REPLY, MSG_PREVIEW_SERVER, MSG_SEAL_CHECK_FAILED, SEAL_CHECK_FAILED } from '@/lib/documents/copy';
-import { generateReducer, type GenerateState } from '@/lib/documents/generate';
+import { generateReducer, isKnownFieldMessage, type GenerateState } from '@/lib/documents/generate';
 import { GenerateDocumentForm, NeverSealed, fromRecordLine, issuedMessage } from '@/components/documents/GenerateDocumentForm';
 import { IssuedDocumentsList } from '@/components/documents/IssuedDocumentsList';
 import { ReviewDocumentsList } from '@/components/documents/ReviewDocumentsList';
@@ -141,4 +141,11 @@ describe('S-18 words (plan 1A Task 18c (c))', () => {
     ]);
     expect(A.WITHDRAW_LOST).toBe(DOCUMENTS_COPY.actions.withdrawLost);
   });
+});
+
+it('every message with which the server refuses a box is shown at that box', () => {
+  // `unreadable` is about the request as a whole, and names no box.
+  const messages = Object.entries(DOCUMENTS_COPY.fieldMessages).filter(([name]) => name !== 'unreadable').map(([name, m]) => [name, typeof m === 'function' ? m(200) : m] as const);
+  expect(messages.length).toBeGreaterThan(5);
+  expect(messages.filter(([, m]) => !isKnownFieldMessage(m))).toEqual([]);
 });

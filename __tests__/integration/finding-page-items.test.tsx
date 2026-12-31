@@ -46,6 +46,9 @@ describe('a question on the page of its finding', () => {
     const t = text(await load({ q: 'Q-IP-21' }));
     expect(t).toMatch(/What is in this finding .+ Open · Your team answered "[^"]+" on \d+ \w+ \d{4}\. Its moment came on \d+ \w+ \d{4}, when your project form gave the development status "Testing"\. This closes when the answer is "Yes" or "Not applicable"\./);
     expect(t).toContain('Answer again');
+    const reader = text(await load({ q: 'Q-IP-21' }, 'viewer'));
+    expect(reader).not.toContain('Answer again');
+    expect(reader).toContain('Open the question');
   });
   it('offers the controls of its area for a check not made, on the page and in the form, and none for a problem that was found', async () => {
     const area = (id: string) => runningContent().areas.get(id)!.controls!;
@@ -73,7 +76,7 @@ describe('a question on the page of its finding', () => {
     expect(await said()).toContain(words);
     expect(await said()).not.toContain('Your team answered');
     await answer(fx, p, 'Q-PP-09', { status: 'not_yet' });
-    expect(await said()).toMatch(new RegExp(`${words} · Your team answered "[^"]+" on \\d+ \\w+ \\d{4}, so the earlier decision does not count any more\\.`));
+    expect(await said()).toMatch(new RegExp(`${words} · Your team answered "[^"]+" after that, on \\d+ \\w+ \\d{4}\\.`));
     await answer(fx, p, 'Q-PP-09', { status: 'withdrawn' });
     expect(await said()).toMatch(new RegExp(`${words} · The answer was withdrawn on `));
   });
@@ -182,7 +185,7 @@ describe('a decision on the page', () => {
   it('an exception for a part stands beside the open question, and says that no letter is linked', async () => {
     await answer(fx, p, 'Q-PP-21', { status: 'partly' }, { extra: { exception: { ...BOXES, covers: 'part' } } });
     const t = text(await load({ q: 'Q-PP-21' }));
-    expect(t).toContain('Still open. The exception does not, or may not, cover everything');
+    expect(t).toContain('Still open. An exception does not, or may not, cover everything');
     expect(t).toContain('Covers everything still missing No, only a part');
     expect(t).toContain('No letter is linked. Only your team\'s word stands for this.');
   });
@@ -219,7 +222,7 @@ describe('what may be recorded instead', () => {
     await stageIs(fx, p, 'deployed');
     const d = await load({ q: 'Q-PP-09' });
     expect(offers(d)).toEqual(['no_longer_applies']);
-    expect(text(d)).toContain('You cannot decide to go on without examining this: your project form says that the system is in use.');
+    expect(text(d)).toContain('You cannot decide to go on without examining this, because your project form says that the system is in use.');
     expect(text(d)).not.toContain('can record why');
   });
   it('offers nothing once everything is over, and keeps the settled question with its answer', async () => {
@@ -390,5 +393,15 @@ describe('a finding from before findings had types', () => {
     const f = await addFinding(fx, p, { stage: 'pre-processing', source: 'team', riskArea: 'PP-05' });
     expect(text(await load({ id: f.id }))).toContain('Accept as a risk');
     expect(text(await load({ id: f.id }))).not.toContain('is then listed again');
+  });
+});
+
+describe('a finding that a member raised in a risk area', () => {
+  it('names the area in words', async () => {
+    const team = await addFinding(fx, p, { stage: 'pre-processing', source: 'team', riskArea: 'PP-05' });
+    const d = await load({ id: team.id });
+    const name = runningContent().areas.get('PP-05')!.name;
+    expect(d.riskAreaName).toBe(name);
+    expect(text(d)).toContain(name);
   });
 });

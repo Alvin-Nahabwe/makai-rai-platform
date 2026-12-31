@@ -301,6 +301,7 @@ describe('a question that asks something else since, by its own list', () => {
   it('a changed question, a changed good practice and new parts are one note, with the advice said once', async () => {
     const parts = { answerParts: loadContent('0.0.5-fixture').questions.get('Q-IP-04')!.answerParts };
     const times = (html: string, s: string) => html.split(s).length - 1;
+    const asHtml = (s: string) => s.replaceAll('"', '&quot;');
     await answeredBefore(Q, 'partly');
     change(Q, { ...NOW, ...EVERY, expectedPractice: 'Another practice.', ...parts });
     for (const role of ['owner', 'viewer'] as const) {
@@ -308,12 +309,12 @@ describe('a question that asks something else since, by its own list', () => {
       expect(times(html, 'data-since'), role).toBe(1);
       const block = html.slice(html.indexOf('data-since'));
       for (const mark of ['data-question-changed', 'data-reworded', 'data-new-parts']) expect(block, mark).toContain(mark);
-      expect(times(html, QUESTION_COPY.newParts.prints), role).toBe(1);
+      expect(times(html, asHtml(QUESTION_COPY.newParts.prints)), role).toBe(1);
       expect(times(html, 'again to clear this note'), role).toBe(role === 'owner' ? 1 : 0);
       expect(times(html, 'nswer stands'), role).toBe(1);
     }
     change(Q, parts);
-    expect(await pageOf('owner', Q)).toContain(QUESTION_COPY.newParts.writer);
+    expect(await pageOf('owner', Q)).toContain(asHtml(QUESTION_COPY.newParts.writer));
     // Nothing is asked again on a question that does not apply, so nothing in it is new to the answer.
     await answeredBefore('Q-PP-13', 'partly');
     change('Q-PP-13', parts);

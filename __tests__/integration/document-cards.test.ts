@@ -5,6 +5,7 @@ import { requestDigest } from '@/lib/data/idempotency';
 import { sealStageReview } from '@/lib/data/seals';
 import { withOrg } from '@/lib/data/tenant';
 import { NOT_RECORDED_AT_ISSUE } from '@/lib/documents/copy';
+import { runningContent } from '@/lib/content/loader';
 import { loadFieldMapOf } from '@/lib/documents/fieldMaps';
 import { resolveFields } from '@/lib/documents/resolve';
 import { stageView, type OpenQuestion } from '@/lib/documents/stageView';
@@ -18,6 +19,7 @@ import { historiesOf, Q, type PaperHistory } from '../helpers/paperHistories';
 import { addEvidence, addFinding, addMitigationVersion, addProject, addStageReview, buildOrg, ctxFor, type OrgFixture } from '../helpers/recordFixture';
 
 /** The data card and the model card of stages whose questions stand on the list one by one (FR-DOC-01, FR-DOC-02): no open problem is on neither. */
+const words = (id: string): string => runningContent().questions.get(id)!.text;
 let fx: OrgFixture;
 let p: string;
 const owner = () => ({ userId: fx.members.owner.userId, role: 'owner' as const });
@@ -172,10 +174,10 @@ describe('what is open in the whole stage', () => {
     const must = now.filter((q) => q.tier === 'must-have');
     expect([now.length > must.length, must.length > 0, noMoment.length > 0]).toEqual([true, true, true]);
     const lines = card['MC-34'].split('\n');
-    const at = lines.indexOf('Must-have questions among them:');
+    const at = lines.indexOf('Must-have:');
     expect(lines[at - 1]).toBe(`${now.length} questions that should be answered by now have no answer.`);
     expect(lines.slice(at + 1, at + 1 + must.length)).toEqual(must.map((q) => `${q.id}: ${q.text}`));
-    expect(lines[at + 1 + must.length]).toBe(`${noMoment.length} other questions have no answer and no set moment.`);
+    expect(lines[at + 1 + must.length]).toBe(`${noMoment.length} other questions have no answer. The platform sets no time for them.`);
     expect(lines[at + 2 + must.length]).toBe(`${later.length} questions are not due yet.`);
   });
   it('leaves a question whose moment has not come out of the open ones, also where its finding is open', async () => {
@@ -215,7 +217,7 @@ describe('what is open in the whole stage', () => {
     await seal('in-processing');
     await stageIs(fx, p, 'deployed');
     const { card } = await sealed('model_card', await seal('post-processing'));
-    expect(card['MC-34']).toContain(`On ${today()}, after the seal, the project form first said that the system is in use.`);
+    expect(card['MC-34']).toContain(`On ${today()}, after the seal, the project form said that the system is in use.`);
   });
 });
 
@@ -276,7 +278,7 @@ describe('the work that is done on the findings of the stage', () => {
     const byHand = await addFinding(fx, p, { stage: 'in-processing', source: 'team', riskArea: 'IP-01' });
     await addMitigationVersion(fx, byHand.id, await done());
     const text = (await draft('model_card')).card['MC-24'];
-    expect(text).toContain('Depends on: The hospital\nNot confirmed by a second person.\nQ-IP-04: no new check since, so the problem is still open.');
+    expect(text).toContain(`Depends on: The hospital\nNot confirmed by a second person.\nQ-IP-04, "${words('Q-IP-04')}": no new check since, so the problem is still open.`);
     expect(text).toMatch(/Not confirmed by a second person\.\nThe finding it was for: [A-Z][^.\n]+\.$/);
   });
 });

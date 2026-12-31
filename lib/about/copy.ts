@@ -28,7 +28,7 @@ export const ABOUT_COPY = Object.freeze({
     /** The four terms in the order `followUp` uses them; the page prints each with the vocabulary's `Definition`. */
     terms: Object.freeze([TERM_FINDING, TERM_MITIGATION, TERM_STAGE_REVIEW, TERM_SEAL] as const),
     followUp:
-      'If your team records that a practice is missing or unfinished, the platform can add its question to a finding for its risk area. Your team closes a finding by finishing its mitigations, by accepting the risk, or after the decisions behind it change. When your team is ready, it seals a stage review. Your team can then make documents from it, for example for an ethics committee or a funder. The platform does not test your model or calculate anything from your data.',
+      'If an answer says that something is missing, not known or a problem, the platform can list it as a finding. The finding closes when its questions are settled or no longer apply. One that a member raised closes when its mitigations are done. When your team is ready, it seals a stage review. Your team can then make documents from it, for example for an ethics committee or a funder. The platform does not test your model or calculate anything from your data.',
     /** Holds "audit" and "certify": shown only inside the marker `not-an-approval-service` (AL-3). */
     notApproval:
       "The platform does not approve, audit or certify AI systems. Its documents are your team's own record, not an approval.",

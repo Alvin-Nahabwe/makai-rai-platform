@@ -17,7 +17,7 @@ const slowLine = (phase: DocumentPhase): string => (phase === 'issuing' ? S.stil
 
 /** The server's field messages S-18 knows (lib/data/documents.ts); any other is never shown. */
 const KNOWN_FIELD_MESSAGES: ReadonlySet<string> = new Set([
-  F.sealNotOfReview, F.chooseSeal, F.notTypeable, F.mustBeText, F.chooseEthics, F.notOfState, F.chooseDocument, MSG_SEAL_CHECK_FAILED,
+  F.sealNotOfReview, F.chooseSeal, F.notTypeable, F.mustBeText, F.chooseEthics, F.notOfState, F.noSuchDay, F.chooseDocument, MSG_SEAL_CHECK_FAILED,
 ]);
 const TOO_LONG = /^Use at most \d+ characters\.$/;
 export const isKnownFieldMessage = (message: string): boolean => KNOWN_FIELD_MESSAGES.has(message) || TOO_LONG.test(message);

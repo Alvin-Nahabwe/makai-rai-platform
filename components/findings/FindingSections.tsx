@@ -16,7 +16,7 @@ import { SECTION_ORDER, type SectionKey } from '@/lib/findings/sections';
 import { formatDay } from '@/lib/format/dates';
 import { LIST_PAGE_SIZE, pageOf } from '@/lib/ui/showMore';
 import { STAGE_TERMS } from '@/lib/vocabulary/maps';
-import { TERM_ACCEPTED_RISK, TERM_CONTROL, TERM_EXCEPTION } from '@/lib/vocabulary/terms';
+import { TERM_ACCEPTED_RISK, TERM_CONTROL, TERM_EXCEPTION, TERM_NOT_APPLICABLE } from '@/lib/vocabulary/terms';
 import type { FindingItemView } from '@/types/api';
 import { STAGES } from '@/types/record';
 
@@ -196,6 +196,7 @@ export function FindingSections({ d, moreHref }: { d: FindingsPageData; moreHref
             <h2 id={`s-${key}`}>{key === risk && key === 'accepted' ? <Term of={TERM_ACCEPTED_RISK}>{heading}</Term> : heading}</h2>
             {key !== risk ? null : key === 'accepted' ? <Definition of={TERM_ACCEPTED_RISK} as="p" /> : <TermLeadLine of={TERM_ACCEPTED_RISK} />}
             {key === exception ? <TermLeadLine of={TERM_EXCEPTION} /> : null}
+            {key === 'required' ? <TermLeadLine of={TERM_NOT_APPLICABLE} /> : null}
             {key === 'before' && items.some(namesControls) ? <TermLeadLine of={TERM_CONTROL} /> : null}
             {what === null ? null : <p className="finding-group__what">{what}</p>}
             {rows}

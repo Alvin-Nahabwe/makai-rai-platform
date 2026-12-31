@@ -9,8 +9,8 @@ const item = (over: Partial<FindingItemView> & { state: FindingItemView['state']
 describe('how a question stands, in words', () => {
   it.each([
     ['open', item({ state: { state: 'open' } }), 'Open'],
-    ['open beside an exception for a part', item({ state: { state: 'open', beside: { decision: 'd' } }, until: '2027-12-31' }), 'Still open. The exception until 31 Dec 2027 does not, or may not, cover everything'],
-    ['open beside an exception for a part, without a last day', item({ state: { state: 'open', beside: { decision: 'd' } } }), 'Still open. The exception does not, or may not, cover everything'],
+    ['open beside an exception for a part', item({ state: { state: 'open', beside: { decision: 'd' } }, until: '2027-12-31' }), 'Still open. An exception, which ends after 31 Dec 2027, does not, or may not, cover everything'],
+    ['open beside an exception for a part, without a last day', item({ state: { state: 'open', beside: { decision: 'd' } } }), 'Still open. An exception does not, or may not, cover everything'],
     ['accepted', item({ state: { state: 'accepted' }, until: '2027-06-30' }), 'Accepted as a risk until 30 Jun 2027'],
     ['under an exception', item({ state: { state: 'exception' }, until: '2027-06-30' }), 'Under an exception until 30 Jun 2027'],
     ['under an exception without a last day', item({ state: { state: 'exception' } }), 'Under an exception, with no last day'],

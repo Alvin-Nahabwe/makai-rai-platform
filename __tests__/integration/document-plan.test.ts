@@ -111,7 +111,7 @@ describe('what is open', () => {
     const lines = plan['MP-03'].split('\n');
     const at = (l: string) => { const i = lines.indexOf(l); if (i < 0) throw new Error(`no line "${l}" in\n${plan['MP-03']}`); return i; };
     expect(at('Problems found')).toBe(0);
-    expect(lines[1]).toBe('The team reported each of these after a check, and no later check has cleared it. The platform does not suggest controls for problems that were found yet.');
+    expect(lines[1]).toBe('The team reported each of these after a check, and no later check has cleared it. The platform does not yet suggest controls for problems that were found.');
     expect(at('Problems found')).toBeLessThan(at('Not settled yet'));
     expect(at('Not settled yet')).toBeLessThan(at('Not finished'));
     expect(lines[at('1. The check of Q-PP-04 found a problem (Q-PP-04). Good practice.') + 1]).toBe(`The team reported this problem on ${today()}.`);
@@ -218,7 +218,7 @@ describe('the numbers and the facts beneath them', () => {
     const after = (await sealed(first))['MP-01'].split('\n').slice(3);
     expect(after).toEqual([
       `This document shows the record as it was sealed on ${today()}. Since ${today()} the project form gives the development status "Development".`,
-      `On ${today()}, after the seal, the project form first said that the system is in use. Decisions that held only until people use the system have ended.`,
+      `On ${today()}, after the seal, the project form said that the system is in use. Decisions that held only until people use the system have ended.`,
       `A newer seal of this stage exists, made on ${today()}.`,
     ]);
   });

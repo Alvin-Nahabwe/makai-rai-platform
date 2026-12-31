@@ -186,6 +186,13 @@ describe('recorder (spec 9.1, sketch home.png)', () => {
     expect(h).toContain('Joseph Mugisha recorded or ended a decision about a finding in In-processing.');
   });
 
+  it('marks "finding" in each kind of change that names one, so that its first use is defined', () => {
+    for (const kind of ['finding', 'added_to_finding', 'finding_decisions', 'ended'] as const) {
+      const only = (groups: ChangeGroup[]) => home({ ...RECORDER, since: { ...RECORDER.since!, groups } }).split('data-term="finding"').length;
+      expect(only([group({ kind, who: kind === 'ended' ? null : JOSEPH, count: 2 })]), kind).toBe(only([group({ count: 2 })]) + 1);
+    }
+  });
+
   it('lists for an owner the decisions to check again: the sentence as the link, then its finding, the stage and how it ends or ended', () => {
     const row = (over: Partial<DecisionToCheck> = {}): DecisionToCheck =>
       ({ findingId: 'f3', projectId: P1, stage: 'post-processing', itemId: 'i1', kind: 'accepted', words: 'Nobody can stop the system.', finding: 'Oversight: not in place', until: '2026-12-20', ended: null, ...over });

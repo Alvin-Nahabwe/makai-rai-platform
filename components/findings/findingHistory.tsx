@@ -40,7 +40,8 @@ function decisionWords(x: ItemDecisionView): string {
   switch (x.kind) {
     case 'accepted': return L.accepted(until ?? '');
     case 'exception': return L.exception(until);
-    case 'not_examining': case 'no_longer_applies': return L[x.kind];
+    case 'not_examining': return L.not_examining(until);
+    case 'no_longer_applies': return x.code === 'recorded_by_mistake' ? L.by_mistake : L.no_longer_applies;
     case 'ended': return x.code === 'worse' ? L.worse : x.code === 'not_all' ? L.not_all : L.ended;
     default: throw new Error(`finding history: a decision of the kind ${JSON.stringify(x.kind)} is about no finding`);
   }
