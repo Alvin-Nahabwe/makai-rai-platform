@@ -49,6 +49,7 @@ describe('a question on the page of its finding', () => {
     const reader = text(await load({ q: 'Q-IP-21' }, 'viewer'));
     expect(reader).not.toContain('Answer again');
     expect(reader).toContain('Open the question');
+    expect(text(await load({ q: 'Q-IP-21' }, 'assessor')), 'an Assessor may answer').toContain('Answer again');
   });
   it('offers the controls of its area for a check not made, on the page and in the form, and none for a problem that was found', async () => {
     const area = (id: string) => runningContent().areas.get(id)!.controls!;
@@ -76,14 +77,14 @@ describe('a question on the page of its finding', () => {
     expect(await said()).toContain(words);
     expect(await said()).not.toContain('Your team answered');
     await answer(fx, p, 'Q-PP-09', { status: 'not_yet' });
-    expect(await said()).toMatch(new RegExp(`${words} · Your team answered "[^"]+" after that, on \\d+ \\w+ \\d{4}\\.`));
+    expect(await said()).toMatch(new RegExp(`${words} · Your team answered "[^"]+" on \\d+ \\w+ \\d{4}, after this was recorded\\.`));
     await answer(fx, p, 'Q-PP-09', { status: 'withdrawn' });
     expect(await said()).toMatch(new RegExp(`${words} · The answer was withdrawn on `));
     // The answer that the decision was made about is not one given since, also where both have the same time.
     const d = await load({ id });
     const [i] = d.items!.list;
     const same = { ...d, items: { ...d.items!, list: [{ ...i, latest: { ...i.latest, word: 'Yes', at: i.decision!.receivedAt }, withdrawnAt: null }] } } as FindingPageData;
-    expect(text(same).split('What is in this finding')[1].slice(0, 400)).not.toContain('after that, on');
+    expect(text(same).split('What is in this finding')[1].slice(0, 400)).not.toContain('after this was recorded');
   });
   it('a problem: names it once, says when it was found, and that a later answer did not check it', async () => {
     await answer(fx, p, 'Q-PP-04', { status: 'done', result: 'concern' });
@@ -257,6 +258,8 @@ describe('work and history', () => {
     await mitigate(id, 'done');
     const t = text(await load({ id }));
     expect(t).toMatch(/Done on \d+ \w+ \d{4}\. The question has not been answered again since\. Answer again/);
+    expect(text(await load({ id }, 'assessor'))).toMatch(/not been answered again since\. Answer again/);
+    expect(text(await load({ id }, 'viewer'))).toMatch(/not been answered again since\. Open the question/);
     expect(t).not.toContain('still says');
     await answer(fx, p, 'Q-PP-04', { status: 'partly' });
     expect(text(await load({ id }))).toMatch(/Done on \d+ \w+ \d{4}\. Your team answered "[^"]+" on \d+ \w+ \d{4}, and the question is still open\./);
@@ -286,6 +289,19 @@ describe('work and history', () => {
     const at = [`${fx.members.assessor.name} answered`, `${fx.members.owner.name} accepted it as a risk until 30 Jun 2099:`, `${fx.members.admin.name} answered`].map((x) => t.indexOf(x));
     expect(at.every((x) => x >= 0)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
+  });
+  it('the history tells the kinds of a decision apart, and names the last day of one', async () => {
+    const log = async (q: string) => text(await load({ q })).split(' History ')[1];
+    await answer(fx, p, 'Q-IP-18', { status: 'not_yet' });
+    await decide(fx, p, 'Q-IP-18', 'not_examining', { lastDay: '2099-06-30' });
+    expect(await log('Q-IP-18')).toContain('recorded the decision not to examine it until 30 Jun 2099:');
+    for (const [q, code, words, other] of [['Q-PP-04', 'recorded_by_mistake', 'recorded that it was listed by mistake:', 'no longer applies'], ['Q-PP-09', 'not_done_any_more', 'recorded that it no longer applies:', 'by mistake']]) {
+      await answer(fx, p, q, { status: 'done', result: 'concern' });
+      await decide(fx, p, q, 'no_longer_applies', { code });
+      const t = await log(q);
+      expect(t).toContain(words);
+      expect(t).not.toContain(other);
+    }
   });
   it('explains each term where it is first used', async () => {
     for (const q of ['Q-IP-21', 'Q-PP-09', 'Q-PP-21']) await answer(fx, p, q, { status: 'not_yet' });

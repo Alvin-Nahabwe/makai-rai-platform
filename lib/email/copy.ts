@@ -59,7 +59,7 @@ export const EMAIL_COPY = Object.freeze({
     subject: (project: string, n: number, day: string): string =>
       `${n === 1 ? '1 decision ends' : `${n} decisions end`} on ${day}: ${project}`,
     intro: (project: string, organisation: string, n: number, day: string): string =>
-      `In the project ${project} of ${organisation}, ${day} is the last day of ${n === 1 ? '1 decision' : `${n} decisions`} on your list of findings: a risk that was accepted, an exception, or a decision not to examine something. After that day, what ${n === 1 ? 'it is' : 'they are'} about can be open again.`,
+      `In the project ${project} of ${organisation}, ${day} is the last day of ${n === 1 ? '1 decision' : `${n} decisions`} on your list of findings: a risk that was accepted, an exception, or a decision not to examine something. After that day, what ${n === 1 ? 'it is' : 'they are'} about can be open.`,
     look: 'Before then, finish the work and answer the question again where there is one, or record a new decision. An exception can go on only if the body that granted it extends it.',
     linkLead: (n: number): string => `Open the findings of the project to see ${n === 1 ? 'it' : 'them'}:`,
     closing: 'You get this email because you are an Owner or an Admin of this organisation. You can turn it off in My account. That also turns off the reminders about mitigations assigned to you.',

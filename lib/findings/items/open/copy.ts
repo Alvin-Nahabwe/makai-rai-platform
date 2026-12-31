@@ -14,5 +14,5 @@ export const DECIDE_OPEN_COPY = Object.freeze({
     exception: 'Saved. The exception is recorded.', end: 'Saved. The decision has ended.',
   }),
   /** After a problem was taken off whose last check is not finished. */
-  savedComesBack: 'Saved. The problem is off your list. The question itself stays on it as not examined.',
+  savedComesBack: 'Saved. The problem is off your list. The question itself stays on it, because its check has no clear result yet.',
 });

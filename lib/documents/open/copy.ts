@@ -99,7 +99,7 @@ export const OPEN_COPY = Object.freeze({
   settled: (word: string, day: string): string => `Settled: the team answered "${word}" on ${day}.`,
   answered: (word: string, day: string): string => `The team answered "${word}" on ${day}.`,
   /** Under a decision that took the question off the list. */
-  answeredAgain: (word: string, day: string): string => `After that, the team answered "${word}" on ${day}.`,
+  answeredAgain: (word: string, day: string): string => `After this decision, the team answered "${word}" on ${day}.`,
   answeredProblem: (word: string, day: string): string => `The team answered "${word}" on ${day} and reported a problem.`,
   problem: (day: string): string => `The team reported a problem on ${day}.`,
   noLongerApplies: 'No longer applies.',

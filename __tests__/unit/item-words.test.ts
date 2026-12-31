@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { can, GRANTS } from '@/lib/authz/policy';
 import { decidedElsewhere, lineOrder, stateWords } from '@/lib/findings/itemWords';
+import { FINDING_ITEMS_COPY } from '@/lib/findings/items/copy';
 import type { FindingItemView } from '@/types/api';
 
 /** What the findings pages say about how an open question stands (FR-FND-01), from the state that the rule gave it. */
@@ -40,5 +42,16 @@ describe('the lines of a finding', () => {
     expect(decidedElsewhere([f('mixed', 'open', [a, o, { ...a, id: 'a2' }]), f('own', 'accepted', [a]), { id: 'team', title: 'team', state: 'open' as const, items: null }], 'accepted'))
       .toEqual({ questions: 2, findings: [{ id: 'mixed', title: 'mixed' }] });
     expect(decidedElsewhere([f('mixed', 'open', [a, o])], 'exception')).toEqual({ questions: 0, findings: [] });
+  });
+});
+
+describe('who the pages name for a decision that has to be made again', () => {
+  const named = (words: string, verb: RegExp) => { const sentence = words.split(/(?<=\.) /).find((x) => verb.test(x))!; return (['Owner', 'Admin', 'Assessor', 'Reviewer', 'Viewer'] as const).filter((r) => sentence.includes(r)).map((r) => r.toLowerCase()); };
+  const may = (action: Parameters<typeof can>[1]) => (Object.keys(GRANTS) as (keyof typeof GRANTS)[]).filter((r) => can(r, action)).sort();
+  it('those who may reopen a finding, and those who may accept a risk again, are the ones that the rules allow', () => {
+    for (const words of [FINDING_ITEMS_COPY.check.undated.what, FINDING_ITEMS_COPY.page.old.renewAsk]) {
+      expect(named(words, /reopen/).sort()).toEqual(may('finding:reopen'));
+      expect(named(words, /accept it again/).sort()).toEqual(may('risk:accept'));
+    }
   });
 });

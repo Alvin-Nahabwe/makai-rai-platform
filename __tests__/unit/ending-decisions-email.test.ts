@@ -10,7 +10,7 @@ describe('the mail before a last day', () => {
     const e = decisionsEndingEmail(IN);
     expect(e.subject).toBe('2 decisions end on 30 Jan 2027: Triage model');
     expect(e.text).toBe([
-      'In the project Triage model of Makerere CAI Lab, 30 Jan 2027 is the last day of 2 decisions on your list of findings: a risk that was accepted, an exception, or a decision not to examine something. After that day, what they are about can be open again.',
+      'In the project Triage model of Makerere CAI Lab, 30 Jan 2027 is the last day of 2 decisions on your list of findings: a risk that was accepted, an exception, or a decision not to examine something. After that day, what they are about can be open.',
       'Before then, finish the work and answer the question again where there is one, or record a new decision. An exception can go on only if the body that granted it extends it.',
       "Open the findings of the project to see them:\nhttps://makrai.org/orgs/makerere-cai/projects/p1/findings",
       'You get this email because you are an Owner or an Admin of this organisation. You can turn it off in My account. That also turns off the reminders about mitigations assigned to you.',
@@ -19,7 +19,7 @@ describe('the mail before a last day', () => {
   it('speaks of one decision as one', () => {
     const e = decisionsEndingEmail({ ...IN, count: 1 });
     expect(e.subject).toBe('1 decision ends on 30 Jan 2027: Triage model');
-    expect(e.text).toContain('After that day, what it is about can be open again.');
+    expect(e.text).toContain('After that day, what it is about can be open.');
     expect(e.text).toContain("Open the findings of the project to see it:");
   });
   it('says the same in both parts, with names that hold signs of the markup escaped in the second', () => {

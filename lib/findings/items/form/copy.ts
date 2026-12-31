@@ -45,14 +45,14 @@ export const DECIDE_COPY = Object.freeze({
     accepted: (until: string, reopens: string): string => `This will read "Accepted as a risk until ${until}". On ${reopens} it is open again. Mitigations go on as they are.`,
     acceptedProject: (until: string, reopens: string): string => `This will read "Accepted as a risk until ${until}". It is open again on ${reopens}, or earlier when people start to use the system. Mitigations go on as they are.`,
     /** `Later`: the question is not due yet, so it does not open on that day by itself. */
-    acceptedLater: (until: string, reopens: string): string => `This will read "Accepted as a risk until ${until}". On ${reopens} it reads "Not due yet" again, or it is open if its moment has come. Mitigations go on as they are.`,
-    acceptedProjectLater: (until: string, reopens: string): string => `This will read "Accepted as a risk until ${until}". On ${reopens} it reads "Not due yet" again, or it is open if its moment has come. It ends earlier when people start to use the system. Mitigations go on as they are.`,
+    acceptedLater: (until: string, reopens: string): string => `This will read "Accepted as a risk until ${until}". On ${reopens} it is listed under "Not due yet" again, or it is open if its moment has come. Mitigations go on as they are.`,
+    acceptedProjectLater: (until: string, reopens: string): string => `This will read "Accepted as a risk until ${until}". On ${reopens} it is listed under "Not due yet" again, or it is open if its moment has come. It ends earlier when people start to use the system. Mitigations go on as they are.`,
     not_examining: 'This will read "Decided not to examine". The question counts again when people start to use the system.',
     not_examiningUntil: (until: string, reopens: string): string => `This will read "Decided not to examine until ${until}". The question counts again on ${reopens}, or earlier when people start to use the system.`,
-    not_examiningUntilLater: (until: string, reopens: string): string => `This will read "Decided not to examine until ${until}". On ${reopens} it reads "Not due yet" again, or it is open if its moment has come. It ends earlier when people start to use the system.`,
+    not_examiningUntilLater: (until: string, reopens: string): string => `This will read "Decided not to examine until ${until}". On ${reopens} it is listed under "Not due yet" again, or it is open if its moment has come. It ends earlier when people start to use the system.`,
     no_longer_applies: 'This takes the question off your list. You cannot undo it, but a new answer can list it again.',
     /** In its place, for a problem whose last check is not finished. */
-    comesBack: 'This takes the problem off your list. You cannot undo it. The question itself stays on the list as not examined, until the check gives a clear result.',
+    comesBack: 'This takes the problem off your list. You cannot undo it. The question itself stays on the list until its check is finished and gives a clear result.',
     end: 'Without this decision the question is open, or not due yet where its moment has not come. The decision stays in the history.',
   }),
   submit: Object.freeze({ accepted: 'Accept as a risk', not_examining: 'Record this decision', no_longer_applies: 'Record this', exception: 'Record the exception', end: 'End this decision' }),
@@ -60,7 +60,7 @@ export const DECIDE_COPY = Object.freeze({
   confirm: Object.freeze({ title: 'Take this off your list?', consequence: 'You cannot undo it.', action: 'Take it off the list' }),
   saving: 'Saving...', slow: 'Still saving. No reply yet. What you typed is still in the form.',
   /** The project's form changed, and this decision is not possible any more. */
-  barredNow: 'Not saved. Your project form changed, and this decision is not possible any more. When the page has loaded again, it says why. You can copy your text, then cancel.',
+  barredNow: 'Not saved. Your project form changed, and this decision is not possible any more. The page now says why, above this form. You can copy your text, then cancel.',
   /** What the form was about is not open any more. */
   nothingLeft: 'Not saved. Nothing in this form is open any more. The page now shows what became of it. You can copy your text, then cancel.',
 });

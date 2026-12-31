@@ -336,7 +336,7 @@ describe('S-28 About page', () => {
     // The paragraph, kept sentence by sentence except the one the seal's definition corrects: the record can
     // change after a seal; the seal is the copy that does not (Help's "What sealing means").
     expect(`${w.record} ${w.followUp}`).toBe(
-      'For each question, your team records a decision, who decided, when, and any reason or evidence. The team decides; the platform records. If an answer says that something is missing, not known or a problem, the platform can list it as a finding. The finding closes when its questions are settled or no longer apply. One that a member raised closes when its mitigations are done. When your team is ready, it seals a stage review. Your team can then make documents from it, for example for an ethics committee or a funder. The platform does not test your model or calculate anything from your data.',
+      'For each question, your team records a decision, who decided, when, and any reason or evidence. The team decides; the platform records. If an answer says that something is missing, not known or a problem, the platform can list its question in a finding. The finding closes when each of its questions is settled or no longer applies. An older one, or one that a member raised, closes when its mitigations are done. When your team is ready, it seals a stage review. Your team can then make documents from it, for example for an ethics committee or a funder. The platform does not test your model or calculate anything from your data.',
     );
     expect(text).not.toContain('Sealing fixes the record so it cannot change.');
   });

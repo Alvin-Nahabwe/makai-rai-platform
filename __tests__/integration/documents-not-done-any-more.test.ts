@@ -93,7 +93,7 @@ it('page 1 says beside the answer that its question was listed by mistake', asyn
 it.each([['not_done_any_more'], ['recorded_by_mistake']] as const)('the closed question of the plan names the answer given since (%s)', async (code) => {
   await answer(fx, p, Q, { status: 'done', result: 'concern' });
   await leave(code);
-  const since = `After that, the team answered "${answerLabel(runningContent().questions.get(Q)!, 'not_yet')}" on `;
+  const since = `After this decision, the team answered "${answerLabel(runningContent().questions.get(Q)!, 'not_yet')}" on `;
   const closed = async () => (await printed()).plan['MP-05'].split('\n');
   expect((await closed()).some((l) => l.startsWith(since))).toBe(false);
   await answer(fx, p, Q, { status: 'not_yet' });

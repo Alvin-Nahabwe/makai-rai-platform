@@ -120,7 +120,7 @@
 | Open item, not known yet | Not fully known yet: how the system could affect groups who could be harmed. |
 | Open item, a check found a problem | An assessment found an effect that concerns the team, for at least one group. |
 | Part result (choice), on the form | What did the assessment of effects on groups show? |
-| Part result (choice), hint | If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose "Too little information to say". |
+| Part result (choice), hint | If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose "Too little information to say". If all were dealt with, choose that. |
 | Part result (choice), where it is read | What the assessment of effects on groups showed |
 | Part result (choice), choice `none` | No effect that concerns us |
 | Part result (choice), choice `none`, a document prints | On the groups it assessed, the team saw no effect that concerns it. |
@@ -132,7 +132,7 @@
 | Part result (choice), choice `concern`, a document prints | For at least one group, the team found an effect that concerns it. |
 | Part result (choice), choice `concern`, means | concern |
 | Part result (choice), choice `too_little` | Too little information to say |
-| Part result (choice), choice `too_little`, a document prints | The team had too little information to say how the groups could be affected. |
+| Part result (choice), choice `too_little`, a document prints | For at least one group, the team had too little information to say how it could be affected. |
 | Part result (choice), choice `too_little`, means | too_little |
 | Part missing (text, shown after a result that means too_little), on the form | What was missing for a firm answer? |
 | Part missing (text, shown after a result that means too_little), hint | For example, no one from one of the groups was asked, or nothing is written about how similar systems affected it. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
@@ -168,7 +168,7 @@
 | Open item, not known yet | Not fully known yet: how the system could affect people's rights. |
 | Open item, a check found a problem | An assessment found an effect on people's rights that concerns the team. |
 | Part result (choice), on the form | What did the assessment of rights show? |
-| Part result (choice), hint | If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose "Too little information to say". |
+| Part result (choice), hint | If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose "Too little information to say". If all were dealt with, choose that. |
 | Part result (choice), where it is read | What the assessment of rights showed |
 | Part result (choice), choice `none` | No effect that concerns us |
 | Part result (choice), choice `none`, a document prints | On the rights it assessed, the team saw no effect that concerns it. |
@@ -180,7 +180,7 @@
 | Part result (choice), choice `concern`, a document prints | For at least one right, the team found an effect that concerns it. |
 | Part result (choice), choice `concern`, means | concern |
 | Part result (choice), choice `too_little` | Too little information to say |
-| Part result (choice), choice `too_little`, a document prints | The team had too little information to say how people's rights could be affected. |
+| Part result (choice), choice `too_little`, a document prints | For at least one right, the team had too little information to say how it could be affected. |
 | Part result (choice), choice `too_little`, means | too_little |
 | Part missing (text, shown after a result that means too_little), on the form | What was missing for a firm answer? |
 | Part missing (text, shown after a result that means too_little), hint | For example, it was not settled how a person could question a decision, or who would see their data. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
@@ -239,7 +239,7 @@
 | Open item, not known yet | Not fully known yet: how much energy it takes to train and use the system. |
 | Open item, a check found a problem | An estimate found an energy need that concerns the team. |
 | Part result (choice), on the form | What did the energy estimate show? |
-| Part result (choice), hint | If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose "Too little information to say". |
+| Part result (choice), hint | If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose "Too little information to say". If all were dealt with, choose that. |
 | Part result (choice), where it is read | What the energy estimate showed |
 | Part result (choice), choice `none` | An energy need that does not concern us |
 | Part result (choice), choice `none`, a document prints | The team estimated an energy need that does not concern it. |
@@ -341,7 +341,7 @@
 | Open item, not known yet | Not fully known yet: whether the data represents the people the system will serve. |
 | Open item, a check found a problem | A check found at least one group under-represented in the data. |
 | Part result (choice), on the form | What did the comparison of groups show? |
-| Part result (choice), hint | If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose "Too little information to say". |
+| Part result (choice), hint | If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose "Too little information to say". If all were dealt with, choose that. |
 | Part result (choice), where it is read | What the comparison of groups showed |
 | Part result (choice), choice `none` | No under-represented group that concerns us |
 | Part result (choice), choice `none`, a document prints | Among the groups it compared, the team saw no under-represented group that concerns it. |
@@ -411,7 +411,7 @@
 | Open item, not known yet | Not fully known yet: whether any input could stand in for a sensitive attribute. |
 | Open item, a check found a problem | A check found an input that could stand in for a sensitive attribute. |
 | Part result (choice), on the form | What did the check of the inputs show? |
-| Part result (choice), hint | If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose "Too little information to say". |
+| Part result (choice), hint | If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose "Too little information to say". If all were dealt with, choose that. |
 | Part result (choice), where it is read | What the check of the inputs showed |
 | Part result (choice), choice `none` | No link to a sensitive attribute that concerns us |
 | Part result (choice), choice `none`, a document prints | Among the inputs it checked, the team saw no link to a sensitive attribute that concerns it. |
@@ -478,7 +478,7 @@
 | Open item, not known yet | Not fully known yet: whether the labels in the data are correct and consistent. |
 | Open item, a check found a problem | A check found wrong or inconsistent labels that concern the team. |
 | Part result (choice), on the form | What did the check of the labels show? |
-| Part result (choice), hint | If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose "Too little information to say". |
+| Part result (choice), hint | If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose "Too little information to say". If all were dealt with, choose that. |
 | Part result (choice), where it is read | What the check of the labels showed |
 | Part result (choice), choice `none` | No label problem that concerns us |
 | Part result (choice), choice `none`, a document prints | In the labels it checked, the team saw no problem that concerns it. |
@@ -588,7 +588,7 @@
 | Answer label, partly | Partly, removal or checks still to do |
 | Answer label, not_yet | Not yet removed or replaced |
 | Answer label, not_applicable | No anonymisation step applies |
-| Answer prompt, done | Say how you checked whether anyone could still be singled out, and what it showed; if someone could, answer Partly. This prints in the data card; never describe a person or give a linking key. |
+| Answer prompt, done | Say how you checked whether others, without the key, could tell who someone is, and what it showed; if so, answer Partly. This prints in the data card; never describe a person or give a linking key. |
 | Answer prompt, partly | Say which identifiers remain, and whether you checked for people who could be singled out; this prints in the data card. Never give a linking key itself. |
 | Answer prompt, not_yet | Say which identifiers the data holds and when you will remove or replace them. This prints in the data card. |
 | Answer prompt, not_applicable | Explain why no detail in your data, alone or combined with others, could identify a person. |
@@ -640,7 +640,7 @@
 | Open item, not known yet | Not fully known yet: whether the data has quality problems that matter. |
 | Open item, a check found a problem | A check found a problem in the quality of the data. |
 | Part result (choice), on the form | What did the quality checks show? |
-| Part result (choice), hint | If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose "Too little information to say". |
+| Part result (choice), hint | If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose "Too little information to say". If all were dealt with, choose that. |
 | Part result (choice), where it is read | What the quality checks showed |
 | Part result (choice), choice `none` | No problem that concerns us |
 | Part result (choice), choice `none`, a document prints | In the quality checks it ran, the team saw no problem that concerns it. |
@@ -708,7 +708,7 @@
 | Open item, not known yet | Not fully known yet: whether the data carries a bias that matters. |
 | Open item, a check found a problem | A check found a bias in the data. |
 | Part result (choice), on the form | What did the bias checks show? |
-| Part result (choice), hint | If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose "Too little information to say". |
+| Part result (choice), hint | If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose "Too little information to say". If all were dealt with, choose that. |
 | Part result (choice), where it is read | What the bias checks showed |
 | Part result (choice), choice `none` | No bias that concerns us |
 | Part result (choice), choice `none`, a document prints | For the types of bias it checked, the team saw none that concerns it. |
@@ -767,7 +767,7 @@
 | Answer label, not_applicable | No check of who is left out applies |
 | Answer prompt, done | Say whether the data is a sample or a full collection, how it was gathered, who it could miss and what you did about that. This prints in the data card. |
 | Answer prompt, partly | Say whether the data is a sample or a full collection, how it was gathered, who it could miss and what is still to do. This prints in the data card. |
-| Answer prompt, not_yet | Say whether the data is a sample or a full collection, and when you will check who it misses. This prints in the data card. |
+| Answer prompt, not_yet | Say whether the data is a sample or a full collection, how it was gathered, and when you will check who it misses. This prints in the data card. |
 | Answer prompt, not_applicable | Explain why no one eligible could be missing from your data. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Kind (not on a page) | examination |
@@ -776,7 +776,7 @@
 | Open item, not known yet | Not fully known yet: who the data leaves out because of how it was collected. |
 | Open item, a check found a problem | A check found that the way the data was collected leaves some people out. |
 | Part result (choice), on the form | What did the check of who is left out show? |
-| Part result (choice), hint | If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose "Too little information to say". |
+| Part result (choice), hint | If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose "Too little information to say". If all were dealt with, choose that. |
 | Part result (choice), where it is read | What the check of who is left out showed |
 | Part result (choice), choice `none` | No one left out in a way that concerns us |
 | Part result (choice), choice `none`, a document prints | Among the groups it checked, the team saw none left out of the data in a way that concerns it. |
@@ -788,7 +788,7 @@
 | Part result (choice), choice `concern`, a document prints | The team found that some people are left out of the data in a way that concerns it. |
 | Part result (choice), choice `concern`, means | concern |
 | Part result (choice), choice `too_little` | Too little information to say |
-| Part result (choice), choice `too_little`, a document prints | The team had too little information to say who the data leaves out. |
+| Part result (choice), choice `too_little`, a document prints | For at least one group, the team had too little information to say whether the data leaves it out. |
 | Part result (choice), choice `too_little`, means | too_little |
 | Part missing (text, shown after a result that means too_little), on the form | What was missing for a firm answer? |
 | Part missing (text, shown after a result that means too_little), hint | For example, no one counted the people who were asked and refused, or those who never came to the clinic. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
@@ -844,7 +844,7 @@
 | Open item, not known yet | Not fully known yet: whether past decisions in the data may be unfair to groups. |
 | Open item, a check found a problem | A check found past decisions in the data that may be unfair to some group. |
 | Part result (choice), on the form | What did the check of past decisions show? |
-| Part result (choice), hint | If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose "Too little information to say". |
+| Part result (choice), hint | If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose "Too little information to say". If all were dealt with, choose that. |
 | Part result (choice), where it is read | What the check of past decisions showed |
 | Part result (choice), choice `none` | No pattern that concerns us |
 | Part result (choice), choice `none`, a document prints | In the past decisions it examined, the team saw no pattern that concerns it. |
@@ -912,7 +912,7 @@
 | Open item, not known yet | Not fully known yet: whether the data is recent enough for the time of use. |
 | Open item, a check found a problem | A check found that the data does not fully fit the time of use. |
 | Part result (choice), on the form | What did the check of the data's age show? |
-| Part result (choice), hint | If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose "Too little information to say". |
+| Part result (choice), hint | If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose "Too little information to say". If all were dealt with, choose that. |
 | Part result (choice), where it is read | What the check of the data's age showed |
 | Part result (choice), choice `none` | No change that makes the data too old for us |
 | Part result (choice), choice `none`, a document prints | Among the changes it checked for, the team saw none that concerns it. |
@@ -1018,7 +1018,7 @@
 | Open item, not known yet | Not fully known yet: whether the data has enough examples of rare cases. |
 | Open item, a check found a problem | A count found too few examples of at least one rare case. |
 | Part result (choice), on the form | What did the count of rare cases show? |
-| Part result (choice), hint | If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose "Too little information to say". |
+| Part result (choice), hint | If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose "Too little information to say". If all were dealt with, choose that. |
 | Part result (choice), where it is read | What the count of rare cases showed |
 | Part result (choice), choice `none` | No shortage of examples that concerns us |
 | Part result (choice), choice `none`, a document prints | Among the rare cases it counted, the team saw no shortage of examples that concerns it. |
@@ -1086,7 +1086,7 @@
 | Open item, not known yet | Not fully known yet: whether domain experts find the data correct and relevant. |
 | Open item, a check found a problem | Domain experts found a problem in the data that matters for its use. |
 | Part result (choice), on the form | What did the expert review show? |
-| Part result (choice), hint | If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose "Too little information to say". |
+| Part result (choice), hint | If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose "Too little information to say". If all were dealt with, choose that. |
 | Part result (choice), where it is read | What the expert review showed |
 | Part result (choice), choice `none` | No problem that matters for our use |
 | Part result (choice), choice `none`, a document prints | The team says the experts found no problem that matters for its use of the data. |
@@ -1098,7 +1098,7 @@
 | Part result (choice), choice `concern`, a document prints | The team says the experts found at least one problem that matters for its use of the data. |
 | Part result (choice), choice `concern`, means | concern |
 | Part result (choice), choice `too_little` | Too little information to say |
-| Part result (choice), choice `too_little`, a document prints | The team says the review gave too little information to judge the data. |
+| Part result (choice), choice `too_little`, a document prints | The team says the review gave too little information to judge at least part of the data. |
 | Part result (choice), choice `too_little`, means | too_little |
 | Part missing (text, shown after a result that means too_little), on the form | What was missing for a firm answer? |
 | Part missing (text, shown after a result that means too_little), hint | For example, the experts saw only a few records, or no one who knows one of the languages took part. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
@@ -1121,4 +1121,4 @@
 | Evidence example 2 | a list of corrections made after the review |
 | Evidence example 3 | terms of reference for the reviewers, saying what data they may see |
 
-Batch `pre-processing` sha256: `f7d2c589d2c79c6b4e6c96044371fe2ea37ea1efcf7bf0accfa5fab2557525af`
+Batch `pre-processing` sha256: `36bf2ea6ebb4d9e2ce918a4d8fa71e4d55412c9f874555d40429829725c1055a`

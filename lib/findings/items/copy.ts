@@ -11,7 +11,7 @@ export const MOMENT: Readonly<Record<DuePoint, string>> = { before_data: 'data c
 export const FINDING_ITEMS_COPY = Object.freeze({
   list: Object.freeze({
     /** While something is open. */
-    lead: (questions: number): string => `Open a finding to see what closes it.${questions === 0 ? '' : ' For most of them, do the work and then answer the question again.'}`,
+    lead: (questions: number): string => `Open a finding to see what closes it.${questions === 0 ? '' : ' Where it holds a question, the usual way is to do the work and then answer the question again.'}`,
     count: (findings: number, questions: number): string => `${count(findings, 'open finding', 'open findings')}${questions === 0 ? '' : `, ${count(questions, 'open question', 'open questions')}`}.`,
     stages: 'What the stages are',
     nothingOpen: 'Nothing is open now.',
@@ -25,7 +25,7 @@ export const FINDING_ITEMS_COPY = Object.freeze({
   }),
   /** Each section's heading, and the one sentence that says what it means. */
   sections: Object.freeze({
-    concern: { name: 'Problems found', what: 'A check found each of these. Each stays here until a new check finds nothing that concerns your team or the problem is dealt with, or until an Owner or Admin accepts the risk or records that it no longer applies.' },
+    concern: { name: 'Problems found', what: 'A check found each of these. Each stays here until a new check finds nothing that concerns your team or the problem is dealt with, or until an Owner or Admin accepts the risk or takes the problem off the list.' },
     required: { name: 'Not settled yet', what: 'You cannot accept these as a risk. Each stays until its answer is "Yes", or "Not applicable" from an Owner or Admin. For some, an exception that covers everything takes the question off this list while it holds.' },
     not_in_place: { name: 'Not in place', what: 'These protections are missing or incomplete.' },
     unknown: { name: 'Not examined, or no clear result', what: 'This does not say that something is wrong. It says that your team does not fully know yet.' },
@@ -71,7 +71,7 @@ export const FINDING_ITEMS_COPY = Object.freeze({
     answerAgain: 'Answer again', openQuestion: 'Open the question',
     answered: (word: string, day: string): string => `Your team answered "${word}" on ${day}.`,
     /** Under a decision that took the question off the list. */
-    answeredAgain: (word: string, day: string): string => `Your team answered "${word}" after that, on ${day}.`,
+    answeredAgain: (word: string, day: string): string => `Your team answered "${word}" on ${day}, after this was recorded.`,
     notCheckedSince: 'Not checked again since.',
     unfinished: 'The check is not finished: your team answered "Partly".',
     /** When the moment of a question came, by what the project's form said. It says nothing of a decision that held in between. */
@@ -132,7 +132,7 @@ export const FINDING_ITEMS_COPY = Object.freeze({
     /** The section with the forms. */
     decide: Object.freeze({
       heading: 'Record a decision instead',
-      intro: 'Do the work, then answer the question again.',
+      intro: 'The usual way is to do the work and then answer the question again.',
       why: 'If your team will not do it now, an Owner or Admin can record why.',
       rule: 'You cannot accept this as a risk.',
       ruleException: 'You cannot accept this as a risk. If a body with the authority granted an exception, record it here.',

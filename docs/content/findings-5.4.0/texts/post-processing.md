@@ -217,7 +217,7 @@
 | Kind (not on a page) | safeguard |
 | Source (not on a page) | Google, Site Reliability Workbook, Canarying Releases (sre.google/workbook/canarying-releases), on choosing metrics and defining acceptable behaviour for each. The guide does not say that the level must be set before the start; that part is the platform's own standard; NIST AI 100-1, AI Risk Management Framework 1.0, Core, MANAGE 1.1. |
 | An open item can wait | until the system is in use |
-| Open item, not in place | No complete introduction in stages: outcomes compared, and a written result needed to go further. |
+| Open item, not in place | No complete introduction in stages, with outcomes compared and a written target for going further. |
 | Evidence example 1 | the rollout plan |
 | Evidence example 2 | results from the first site, small counts grouped or left out |
 | Evidence example 3 | the decision note to expand or to stop |
@@ -397,7 +397,7 @@
 | Open item, not known yet | Not fully known yet: whether results differ across places, languages and kinds of user. |
 | Open item, a check found a problem | A check found that results are worse for some place, language or kind of user. |
 | Part result (choice), on the form | What did the comparison of places, languages and users show? |
-| Part result (choice), hint | If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose "Too little information to say". |
+| Part result (choice), hint | If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose "Too little information to say". If all were dealt with, choose that. |
 | Part result (choice), where it is read | What the comparison of places, languages and users showed |
 | Part result (choice), choice `none` | No difference that concerns us |
 | Part result (choice), choice `none`, a document prints | The team saw no difference that concerns it between the places, languages or kinds of user it compared. |
@@ -409,7 +409,7 @@
 | Part result (choice), choice `concern`, a document prints | The team found worse results that concern it, for at least one place, language or kind of user. |
 | Part result (choice), choice `concern`, means | concern |
 | Part result (choice), choice `too_little` | Too little information to say |
-| Part result (choice), choice `too_little`, a document prints | The team had too little information to say whether results differ across places, languages or kinds of user. |
+| Part result (choice), choice `too_little`, a document prints | For at least one place, language or kind of user, the team had too little information to say whether results are worse. |
 | Part result (choice), choice `too_little`, means | too_little |
 | Part missing (text, shown after a result that means too_little), on the form | What was missing for a firm answer? |
 | Part missing (text, shown after a result that means too_little), hint | For example, there were too few cases in one language, or nobody recorded which device was used. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
@@ -538,7 +538,7 @@
 | Open item, not known yet | Not fully known yet: how the system changes the work of its users. |
 | Open item, a check found a problem | A check found a change in users' work that concerns the team. |
 | Part result (choice), on the form | What did the check on users' work show? |
-| Part result (choice), hint | If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose "Too little information to say". |
+| Part result (choice), hint | If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose "Too little information to say". If all were dealt with, choose that. |
 | Part result (choice), where it is read | What the check on users' work showed |
 | Part result (choice), choice `none` | No change in their work that concerns us |
 | Part result (choice), choice `none`, a document prints | Among the users it looked at, the team saw no change in their work that concerns it. |
@@ -550,7 +550,7 @@
 | Part result (choice), choice `concern`, a document prints | The team found at least one change in users' work that concerns it. |
 | Part result (choice), choice `concern`, means | concern |
 | Part result (choice), choice `too_little` | Too little information to say |
-| Part result (choice), choice `too_little`, a document prints | The team had too little information to say how the system changes users' work. |
+| Part result (choice), choice `too_little`, a document prints | For at least one kind of user, the team had too little information to say how the system changes their work. |
 | Part result (choice), choice `too_little`, means | too_little |
 | Part missing (text, shown after a result that means too_little), on the form | What was missing for a firm answer? |
 | Part missing (text, shown after a result that means too_little), hint | For example, the trial was too short, or only one kind of user took part. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
@@ -583,7 +583,7 @@
 | Source (not on a page) | Uganda National Council for Science and Technology, National Guidelines for Research involving Humans as Research Participants, September 2025, sections 3.2 and 3.5.1; Uganda, Data Protection and Privacy Act, Cap. 97, section 29; UNESCO, Recommendation on the Ethics of Artificial Intelligence, paragraphs 32 to 34 on data protection. |
 | A rule stands behind it (not on a page) | yes, and nobody can grant an exception |
 | An open item can wait | until data collection has started or development begins |
-| Open item, a rule stands behind it and it is not settled | Not settled yet: the approvals and registrations that data protection, ethics and sector rules require. |
+| Open item, a rule stands behind it and it is not settled | Not settled yet: data protection, ethics and sector approvals and registrations that may be needed. |
 | Evidence example 1 | approval letters, with private contact details taken out |
 | Evidence example 2 | registration documents |
 | Evidence example 3 | a data protection impact assessment |
@@ -635,19 +635,19 @@
 | Open item, not known yet | Not fully known yet: who might be unable to reach or use the system. |
 | Open item, a check found a problem | A check found that some people cannot easily reach or use the system. |
 | Part result (choice), on the form | What did the check on access show? |
-| Part result (choice), hint | If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose "Too little information to say". |
+| Part result (choice), hint | If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose "Too little information to say". If all were dealt with, choose that. |
 | Part result (choice), where it is read | What the check on access showed |
 | Part result (choice), choice `none` | No gap in access that concerns us |
 | Part result (choice), choice `none`, a document prints | The team saw no gap in access that concerns it among the groups it checked. |
 | Part result (choice), choice `none`, means | none |
-| Part result (choice), choice `fixed` | A gap in access, now put right |
-| Part result (choice), choice `fixed`, a document prints | The team found that some people could not easily reach or use the system and says that it has put this right. |
+| Part result (choice), choice `fixed` | A gap in access, now put right or covered another way |
+| Part result (choice), choice `fixed`, a document prints | The team found that some people could not easily reach or use the system and says that it has put this right or gives them another way to get the service. |
 | Part result (choice), choice `fixed`, means | fixed |
 | Part result (choice), choice `concern` | Some people cannot easily use it, and that concerns us |
 | Part result (choice), choice `concern`, a document prints | The team found that some people cannot easily reach or use the system, and this concerns it. |
 | Part result (choice), choice `concern`, means | concern |
 | Part result (choice), choice `too_little` | Too little information to say |
-| Part result (choice), choice `too_little`, a document prints | The team had too little information to say who might be unable to reach or use the system. |
+| Part result (choice), choice `too_little`, a document prints | For at least one group, the team had too little information to say whether it can reach and use the system. |
 | Part result (choice), choice `too_little`, means | too_little |
 | Part missing (text, shown after a result that means too_little), on the form | What was missing for a firm answer? |
 | Part missing (text, shown after a result that means too_little), hint | For example, nobody with an older phone or a poor connection took part in the check. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
@@ -658,4 +658,4 @@
 | Evidence example 2 | notes from people with limited access, with names and identifying details taken out |
 | Evidence example 3 | a note on the changes made |
 
-Batch `post-processing` sha256: `13648ad0746d3652d30420f7988a601893254b35a9b594b1875b69058598ee79`
+Batch `post-processing` sha256: `cb04e7208646a01e345902702c25df6ab5861b4f1fa95175e9b266488d835d45`

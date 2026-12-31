@@ -279,7 +279,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the assessment of effects on groups show?",
-                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose \"Too little information to say\".",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". If all were dealt with, choose that.",
                   "readingLabel": "What the assessment of effects on groups showed",
                   "choices": [
                     {
@@ -304,7 +304,7 @@
                       "code": "too_little",
                       "meaning": "too_little",
                       "label": "Too little information to say",
-                      "sentence": "The team had too little information to say how the groups could be affected."
+                      "sentence": "For at least one group, the team had too little information to say how it could be affected."
                     }
                   ]
                 },
@@ -397,7 +397,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the assessment of rights show?",
-                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose \"Too little information to say\".",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". If all were dealt with, choose that.",
                   "readingLabel": "What the assessment of rights showed",
                   "choices": [
                     {
@@ -422,7 +422,7 @@
                       "code": "too_little",
                       "meaning": "too_little",
                       "label": "Too little information to say",
-                      "sentence": "The team had too little information to say how people's rights could be affected."
+                      "sentence": "For at least one right, the team had too little information to say how it could be affected."
                     }
                   ]
                 },
@@ -567,7 +567,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the energy estimate show?",
-                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose \"Too little information to say\".",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". If all were dealt with, choose that.",
                   "readingLabel": "What the energy estimate showed",
                   "choices": [
                     {
@@ -814,7 +814,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the comparison of groups show?",
-                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose \"Too little information to say\".",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". If all were dealt with, choose that.",
                   "readingLabel": "What the comparison of groups showed",
                   "choices": [
                     {
@@ -968,7 +968,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the check of the inputs show?",
-                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose \"Too little information to say\".",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". If all were dealt with, choose that.",
                   "readingLabel": "What the check of the inputs showed",
                   "choices": [
                     {
@@ -1140,7 +1140,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the check of the labels show?",
-                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose \"Too little information to say\".",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". If all were dealt with, choose that.",
                   "readingLabel": "What the check of the labels showed",
                   "choices": [
                     {
@@ -1398,7 +1398,7 @@
                 "not_applicable": "No anonymisation step applies"
               },
               "answerPrompts": {
-                "done": "Say how you checked whether anyone could still be singled out, and what it showed; if someone could, answer Partly. This prints in the data card; never describe a person or give a linking key.",
+                "done": "Say how you checked whether others, without the key, could tell who someone is, and what it showed; if so, answer Partly. This prints in the data card; never describe a person or give a linking key.",
                 "partly": "Say which identifiers remain, and whether you checked for people who could be singled out; this prints in the data card. Never give a linking key itself.",
                 "not_yet": "Say which identifiers the data holds and when you will remove or replace them. This prints in the data card.",
                 "not_applicable": "Explain why no detail in your data, alone or combined with others, could identify a person."
@@ -1583,7 +1583,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the quality checks show?",
-                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose \"Too little information to say\".",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". If all were dealt with, choose that.",
                   "readingLabel": "What the quality checks showed",
                   "choices": [
                     {
@@ -1794,7 +1794,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the bias checks show?",
-                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose \"Too little information to say\".",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". If all were dealt with, choose that.",
                   "readingLabel": "What the bias checks showed",
                   "choices": [
                     {
@@ -1930,7 +1930,7 @@
               "answerPrompts": {
                 "done": "Say whether the data is a sample or a full collection, how it was gathered, who it could miss and what you did about that. This prints in the data card.",
                 "partly": "Say whether the data is a sample or a full collection, how it was gathered, who it could miss and what is still to do. This prints in the data card.",
-                "not_yet": "Say whether the data is a sample or a full collection, and when you will check who it misses. This prints in the data card.",
+                "not_yet": "Say whether the data is a sample or a full collection, how it was gathered, and when you will check who it misses. This prints in the data card.",
                 "not_applicable": "Explain why no one eligible could be missing from your data."
               },
               "practiceSameAs": [
@@ -1948,7 +1948,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the check of who is left out show?",
-                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose \"Too little information to say\".",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". If all were dealt with, choose that.",
                   "readingLabel": "What the check of who is left out showed",
                   "choices": [
                     {
@@ -1973,7 +1973,7 @@
                       "code": "too_little",
                       "meaning": "too_little",
                       "label": "Too little information to say",
-                      "sentence": "The team had too little information to say who the data leaves out."
+                      "sentence": "For at least one group, the team had too little information to say whether the data leaves it out."
                     }
                   ]
                 },
@@ -2101,7 +2101,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the check of past decisions show?",
-                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose \"Too little information to say\".",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". If all were dealt with, choose that.",
                   "readingLabel": "What the check of past decisions showed",
                   "choices": [
                     {
@@ -2256,7 +2256,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the check of the data's age show?",
-                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose \"Too little information to say\".",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". If all were dealt with, choose that.",
                   "readingLabel": "What the check of the data's age showed",
                   "choices": [
                     {
@@ -2493,7 +2493,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the count of rare cases show?",
-                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose \"Too little information to say\".",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". If all were dealt with, choose that.",
                   "readingLabel": "What the count of rare cases showed",
                   "choices": [
                     {
@@ -2648,7 +2648,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the expert review show?",
-                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose \"Too little information to say\".",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". If all were dealt with, choose that.",
                   "readingLabel": "What the expert review showed",
                   "choices": [
                     {
@@ -2673,7 +2673,7 @@
                       "code": "too_little",
                       "meaning": "too_little",
                       "label": "Too little information to say",
-                      "sentence": "The team says the review gave too little information to judge the data."
+                      "sentence": "The team says the review gave too little information to judge at least part of the data."
                     }
                   ]
                 },
@@ -2878,7 +2878,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the check of the data sets show?",
-                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose \"Too little information to say\".",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". If all were dealt with, choose that.",
                   "readingLabel": "What the check of the data sets showed",
                   "choices": [
                     {
@@ -3042,7 +3042,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the measures of error show?",
-                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose \"Too little information to say\".",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\".",
                   "readingLabel": "What the measures of error showed",
                   "choices": [
                     {
@@ -3061,7 +3061,7 @@
                       "code": "too_little",
                       "meaning": "too_little",
                       "label": "Too little information to say",
-                      "sentence": "The team had too little information to say how often the model makes each kind of error."
+                      "sentence": "For at least one kind of error, the team had too little information to say how often the model makes it."
                     }
                   ]
                 },
@@ -3198,7 +3198,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the comparison by group show?",
-                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose \"Too little information to say\".",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\".",
                   "readingLabel": "What the comparison by group showed",
                   "choices": [
                     {
@@ -3451,7 +3451,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the fairness measures show?",
-                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose \"Too little information to say\".",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\".",
                   "readingLabel": "What the fairness measures showed",
                   "choices": [
                     {
@@ -3470,7 +3470,7 @@
                       "code": "too_little",
                       "meaning": "too_little",
                       "label": "Too little information to say",
-                      "sentence": "The team had too little information to say whether the fairness measures differ between groups."
+                      "sentence": "For at least one group or fairness measure, the team had too little information to say whether results differ."
                     }
                   ]
                 },
@@ -3598,7 +3598,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the explanations show?",
-                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose \"Too little information to say\".",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\".",
                   "readingLabel": "What the explanations showed",
                   "choices": [
                     {
@@ -3694,7 +3694,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the tests on other inputs show?",
-                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose \"Too little information to say\".",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". If all were dealt with, choose that.",
                   "readingLabel": "What the tests on other inputs showed",
                   "choices": [
                     {
@@ -3848,7 +3848,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the comparison with the baseline show?",
-                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose \"Too little information to say\".",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\".",
                   "readingLabel": "What the comparison with the baseline showed",
                   "choices": [
                     {
@@ -3944,7 +3944,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the check for shortcuts show?",
-                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose \"Too little information to say\".",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". If all were dealt with, choose that.",
                   "readingLabel": "What the check for shortcuts showed",
                   "choices": [
                     {
@@ -4056,7 +4056,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the check of the model's confidence show?",
-                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose \"Too little information to say\".",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". If all were dealt with, choose that.",
                   "readingLabel": "What the check of confidence showed",
                   "choices": [
                     {
@@ -4262,19 +4262,19 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the checks of the data steps show?",
-                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose \"Too little information to say\".",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". If all were dealt with, choose that.",
                   "readingLabel": "What the checks of the data steps showed",
                   "choices": [
                     {
                       "code": "none",
                       "meaning": "none",
-                      "label": "No lost or changed records that concern us",
+                      "label": "No lost, duplicated or changed records that concern us",
                       "sentence": "At the steps it checked, the team saw no lost, duplicated or changed records that concern it."
                     },
                     {
                       "code": "fixed",
                       "meaning": "fixed",
-                      "label": "Lost or changed records that we have dealt with",
+                      "label": "Lost, duplicated or changed records that we have dealt with",
                       "sentence": "The team found lost, duplicated or changed records and says it has dealt with those it found."
                     },
                     {
@@ -4537,7 +4537,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did these evaluation methods show?",
-                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose \"Too little information to say\".",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\".",
                   "readingLabel": "What the evaluation methods showed",
                   "choices": [
                     {
@@ -4661,7 +4661,7 @@
               "answerPrompts": {
                 "done": "Name the populations compared, any difference found, what you decided, and where this is recorded.",
                 "partly": "Name the populations compared so far, any difference found, and what is still to do.",
-                "not_yet": "Name the subpopulations you pooled, and when you will compare them or what stops you.",
+                "not_yet": "Name the populations you pooled, and when you will compare them or what stops you.",
                 "not_applicable": "Explain why your data comes from one population, with nothing pooled."
               },
               "practiceSameAs": [
@@ -4694,7 +4694,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the comparison of the pooled populations show?",
-                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose \"Too little information to say\".",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". If all were dealt with, choose that.",
                   "readingLabel": "What the comparison of populations showed",
                   "choices": [
                     {
@@ -4810,7 +4810,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the check of tuning by group show?",
-                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose \"Too little information to say\".",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". If all were dealt with, choose that.",
                   "readingLabel": "What the check of tuning by group showed",
                   "choices": [
                     {
@@ -4958,7 +4958,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the assessment of harm show?",
-                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose \"Too little information to say\".",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\".",
                   "readingLabel": "What the assessment of harm showed",
                   "choices": [
                     {
@@ -4977,7 +4977,7 @@
                       "code": "too_little",
                       "meaning": "too_little",
                       "label": "Too little information to say",
-                      "sentence": "The team had too little information to say whether some group is harmed more than others."
+                      "sentence": "The team had too little information to say whether some group would be harmed more than others."
                     }
                   ]
                 },
@@ -5234,7 +5234,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the attempts to trick the model show?",
-                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose \"Too little information to say\".",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". If all were dealt with, choose that.",
                   "readingLabel": "What the attempts to trick the model showed",
                   "choices": [
                     {
@@ -5346,7 +5346,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the test on later data show?",
-                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose \"Too little information to say\".",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\".",
                   "readingLabel": "What the test on later data showed",
                   "choices": [
                     {
@@ -5845,7 +5845,7 @@
               "source": "Google, Site Reliability Workbook, Canarying Releases (sre.google/workbook/canarying-releases), on choosing metrics and defining acceptable behaviour for each. The guide does not say that the level must be set before the start; that part is the platform's own standard; NIST AI 100-1, AI Risk Management Framework 1.0, Core, MANAGE 1.1.",
               "due": "in_use",
               "findingSentences": {
-                "not_in_place": "No complete introduction in stages: outcomes compared, and a written result needed to go further."
+                "not_in_place": "No complete introduction in stages, with outcomes compared and a written target for going further."
               }
             },
             {
@@ -6294,7 +6294,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the comparison of places, languages and users show?",
-                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose \"Too little information to say\".",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". If all were dealt with, choose that.",
                   "readingLabel": "What the comparison of places, languages and users showed",
                   "choices": [
                     {
@@ -6319,7 +6319,7 @@
                       "code": "too_little",
                       "meaning": "too_little",
                       "label": "Too little information to say",
-                      "sentence": "The team had too little information to say whether results differ across places, languages or kinds of user."
+                      "sentence": "For at least one place, language or kind of user, the team had too little information to say whether results are worse."
                     }
                   ]
                 },
@@ -6600,7 +6600,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the check on users' work show?",
-                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose \"Too little information to say\".",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". If all were dealt with, choose that.",
                   "readingLabel": "What the check on users' work showed",
                   "choices": [
                     {
@@ -6625,7 +6625,7 @@
                       "code": "too_little",
                       "meaning": "too_little",
                       "label": "Too little information to say",
-                      "sentence": "The team had too little information to say how the system changes users' work."
+                      "sentence": "For at least one kind of user, the team had too little information to say how the system changes their work."
                     }
                   ]
                 },
@@ -6711,7 +6711,7 @@
               "ruleBehind": "no_exception",
               "due": "before_data",
               "findingSentences": {
-                "required": "Not settled yet: the approvals and registrations that data protection, ethics and sector rules require."
+                "required": "Not settled yet: data protection, ethics and sector approvals and registrations that may be needed."
               }
             },
             {
@@ -6815,7 +6815,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the check on access show?",
-                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but something could not be judged, choose \"Too little information to say\".",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". If all were dealt with, choose that.",
                   "readingLabel": "What the check on access showed",
                   "choices": [
                     {
@@ -6827,8 +6827,8 @@
                     {
                       "code": "fixed",
                       "meaning": "fixed",
-                      "label": "A gap in access, now put right",
-                      "sentence": "The team found that some people could not easily reach or use the system and says that it has put this right."
+                      "label": "A gap in access, now put right or covered another way",
+                      "sentence": "The team found that some people could not easily reach or use the system and says that it has put this right or gives them another way to get the service."
                     },
                     {
                       "code": "concern",
@@ -6840,7 +6840,7 @@
                       "code": "too_little",
                       "meaning": "too_little",
                       "label": "Too little information to say",
-                      "sentence": "The team had too little information to say who might be unable to reach or use the system."
+                      "sentence": "For at least one group, the team had too little information to say whether it can reach and use the system."
                     }
                   ]
                 },
