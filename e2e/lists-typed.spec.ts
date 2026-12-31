@@ -7,6 +7,7 @@ import { REPORT_CARD_COPY as R, REPORT_FORM_COPY as O } from '../lib/findings/re
 import { PROJECT_FORM_COPY } from '../lib/project/form/copy';
 import { CONFIRM_COPY, DUE_COPY } from '../lib/question/confirm/copy';
 import { SCOPE_COPY } from '../lib/question/scope/copy';
+import { USE_COPY } from '../lib/question/use/copy';
 import { expectNoSeriousA11yViolations } from './helpers/a11y';
 import { closeOpenedContexts } from './helpers/contexts';
 import { org } from './helpers/s18';
@@ -113,11 +114,11 @@ test('a project says that nobody uses the system: the questions that need a user
   // The page says so and still takes an answer, which then counts. Somebody who only reads is told nothing to do.
   await page.goto(questionPath(project, NEEDS_USER));
   await waitForQuestionPage(page);
-  await expect(page.locator('[data-not-needed]')).toContainText(SCOPE_COPY.notNeeded(true));
+  await expect(page.locator('[data-not-needed]')).toContainText(USE_COPY.notNeeded(true));
   await sound(page, 'question-not-needed');
   await actAsSeat(page, 'viewer');
   await page.goto(questionPath(project, NEEDS_USER));
-  await expect(page.locator('[data-not-needed]')).toContainText(SCOPE_COPY.notNeeded(false));
+  await expect(page.locator('[data-not-needed]')).toContainText(USE_COPY.notNeeded(false));
   await sound(page, 'question-not-needed-reader');
   await answer(baseURL!, project, NEEDS_USER);
   await page.reload();

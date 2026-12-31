@@ -7,7 +7,7 @@ import { byMistake, standingWords } from '@/lib/findings/itemWords';
 import { formatDay } from '@/lib/format/dates';
 import { PROJECT_COPY } from '@/lib/project/copy';
 import { BESIDE_COPY as C } from '@/lib/question/beside/copy';
-import { SCOPE_COPY } from '@/lib/question/scope/copy';
+import { USE_COPY } from '@/lib/question/use/copy';
 import type { ItemDecisionView } from '@/types/api';
 import '@/components/question/workspaceStyles';
 
@@ -42,7 +42,7 @@ export function InUseBeside({ canWrite }: { canWrite: boolean }): ReactElement {
 export function NotNeeded({ canWrite, projectHref }: { canWrite: boolean; projectHref: string }): ReactElement {
   return (
     <div className="not-needed" data-not-needed>
-      <Callout kind="note"><p>{SCOPE_COPY.notNeeded(canWrite)} <ListLink href={projectHref}>{PROJECT_COPY.personalDataDiffers.seeProjectPage}</ListLink></p></Callout>
+      <Callout kind="note"><p>{USE_COPY.notNeeded(canWrite)} <ListLink href={projectHref}>{PROJECT_COPY.personalDataDiffers.seeProjectPage}</ListLink></p></Callout>
     </div>
   );
 }

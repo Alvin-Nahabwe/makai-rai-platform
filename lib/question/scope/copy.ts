@@ -16,9 +16,6 @@ export const SCOPE_COPY = Object.freeze({
   /** On the page of such a question. */
   askedAllTheSame: 'Your team answered No to the personal data question, and the project form says that the system uses personal data. While the form says so, this question is asked.',
   seePersonalDataQuestion: 'See the personal data question',
-  /** On the page of a question that needs a user, where nobody uses the system: to a person who may answer it, and to anybody else. */
-  notNeeded: (mayAnswer: boolean): string => `The project form says that nobody has used the system and nobody will. So ${mayAnswer
-    ? 'you do not need to answer this question. If you do, your answer counts.' : 'the team does not need to answer this question.'}`,
 });
 
 /** Under the hint of the boxes on groups that the content names: whom the system is for, in the words of the project form. The team compares. */
