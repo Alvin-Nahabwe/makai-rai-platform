@@ -10,13 +10,14 @@ export const ruleDecision = (d: ManifestItemDecision): RuleDecision => ({
   id: d.id, number: d.number, at: d.at, item: d.item, kind: d.kind, answerSeen: d.answer?.number ?? 0, bearer: d.bearer, covers: d.covers, endsAt: d.endsAt, stageFact: d.stageFact, endsDecision: d.ends,
 });
 
-/** By question, the id of the record that it cannot be found out, where one stands. */
+/** By question, the id of the record that it cannot be found out, where one stands. One about a question that does not apply counts for nothing until it does again. */
 export function standingLimits(m: SealManifestV3): Map<string, string> {
   const answers = Map.groupBy([...m.answers].sort((x, y) => x.number - y.number), (a) => a.question);
+  const off = new Set(m.decisions.flatMap((d) => ('derived' in d ? [d.question] : [])));
   const out = new Map<string, string>();
   for (const [question, rows] of Map.groupBy(m.itemDecisions.filter((d) => d.item === null && d.finding === null), (d) => d.question as string)) {
     const stands = standingLimit(rows.map(ruleDecision).sort((x, y) => x.number - y.number), (answers.get(question) ?? []).map((a) => ({ ...a, result: a.result as RuleAnswer['result'] })));
-    if (stands !== undefined) out.set(question, stands.id);
+    if (stands !== undefined && !off.has(question)) out.set(question, stands.id);
   }
   return out;
 }

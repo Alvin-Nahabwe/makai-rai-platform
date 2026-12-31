@@ -750,12 +750,13 @@ export function parseDocumentRequest(body: unknown, keyed: boolean): PreviewDocu
 
 /** "A value over its length limit": each typed value is at most this many characters. */
 export const TYPED_VALUE_MAX = 2000;
-/** A date written in figures that is no day of the calendar: not in the order year, month, day, nor, with the year last, in either order of the other two. */
+/** A date written in figures that is no day of the calendar: with the year first, or with the year last and in neither order of day and month. */
 function noDayInFigures(text: string): boolean {
-  if (/^\d{4}-\d{2}-\d{2}$/.test(text)) return !isCalendarDate(text);
-  const [, a, b, year] = /^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/.exec(text) ?? [];
-  const day = (month: string, d: string) => isCalendarDate(`${year}-${month.padStart(2, '0')}-${d.padStart(2, '0')}`);
-  return year !== undefined && !day(b, a) && !day(a, b);
+  const day = (year: string, month: string, d: string) => isCalendarDate(`${year.padStart(4, '20')}-${month.padStart(2, '0')}-${d.padStart(2, '0')}`);
+  const [, y, m, d] = /^(\d{4})[ ./-]+(\d{1,2})[ ./-]+(\d{1,2})\.?$/.exec(text) ?? [];
+  if (y !== undefined) return !day(y, m, d);
+  const [, a, b, year] = /^(\d{1,2})[ ./-]+(\d{1,2})[ ./-]+(\d{4}|\d{2})\.?$/.exec(text) ?? [];
+  return year !== undefined && !day(year, b, a) && !day(year, a, b);
 }
 const ETHICS_STATE_VALUES: readonly string[] = ETHICS_STATES.map(([value]) => value);
 

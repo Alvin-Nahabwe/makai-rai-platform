@@ -10,7 +10,7 @@ import { DOCUMENTS_COPY } from '@/lib/documents/copy';
 import type { DocumentType, Stage } from '@/types/record';
 import { useFixtureContent as publishFixtureContent } from '../helpers/content';
 import { resetDb, testDb } from '../helpers/db';
-import { answer, decide, decideOnFinding, end, stageIs } from '../helpers/itemSave';
+import { answer, decide, decideOnFinding, end, gate, stageIs } from '../helpers/itemSave';
 import { expired } from '../helpers/paperHistories';
 import { addFinding, addMitigationVersion, addProject, addStageReview, buildOrg, ctxFor, type OrgFixture } from '../helpers/recordFixture';
 import { withTriggersDisabled } from '../helpers/triggers';
@@ -74,6 +74,15 @@ describe('a decision taken since', () => {
     expect(await states(id)).toEqual([false]);
     await answer(fx, p, 'Q-PP-11', { status: 'done', result: 'none' });
     expect(await states(id)).toEqual([true]);
+  });
+
+  it('says nothing of such a record that ends while its question does not apply, because the document prints none', async () => {
+    await gate(fx, p, 'yes');
+    await decide(fx, p, 'Q-PP-13', 'cannot_establish');
+    await gate(fx, p, 'no');
+    const id = await plan();
+    await end(fx, p, (await testDb.itemDecision.findFirstOrThrow({ where: { projectId: p, kind: 'cannot_establish' } })).id);
+    expect(await states(id)).toEqual([false]);
   });
 
   it('marks it for a whole finding raised by hand, and for one raised since', async () => {
