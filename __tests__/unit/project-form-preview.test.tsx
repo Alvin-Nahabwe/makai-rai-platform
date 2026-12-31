@@ -84,12 +84,14 @@ describe('the project form', () => {
     const CHOICES = ['Not chosen', 'Yes', 'No, nobody has and nobody will', 'Not decided yet'];
     const ask = (initial: Record<string, string>, everInUse = false) => render(<ProjectForm mode="edit" projectId="p1" initial={{ name: 'P', description: '', ...initial }} preview={{}} use={{ everInUse }} />);
     const [MARKED, AGAIN, STAYS, NO_EFFECT, FROM_THEN] = ['Questions that need a user and have nothing recorded on them will be marked "Does not apply".', 'Questions that need a user will be asked again.',
-      'This stays so, also if you change the development status back.', 'This answer has no effect: the development status shows, or showed before, that the system was used. So the questions that need a user are asked.',
+      'This stays so, also if you change the development status back.', 'The answer "No, nobody has and nobody will" has no effect: the development status shows, or showed before, that the system was used. So the questions that need a user are asked.',
       'From then on, questions that need a user are always asked, also if you change the development status back.'];
 
     it('only where the questions in use depend on it', () => {
       show(preview);
       expect(document.getElementById('useOfSystem')).toBeNull();
+      choose('developmentStage', 'deployed');
+      expect(said()).not.toContain('that need a user');
       cleanup(); ask({});
       expect([...document.querySelectorAll<HTMLOptionElement>('#useOfSystem option')].map((o) => o.textContent)).toEqual(CHOICES);
       const described = document.getElementById('useOfSystem')!.getAttribute('aria-describedby')!.split(' ');
@@ -133,6 +135,10 @@ describe('the project form', () => {
       ask({ developmentStage: 'testing', useOfSystem: use });
       choose('developmentStage', 'deployed');
       expect(said()).toBe(`If you save this: ${FROM_THEN}`);
+      // Also where the same save takes back a "nobody" that counted.
+      cleanup(); ask({ developmentStage: 'testing', useOfSystem: 'nobody' });
+      choose('useOfSystem', use); choose('developmentStage', 'deployed');
+      expect(said()).toBe(`If you save this: ${AGAIN} ${FROM_THEN}`);
       cleanup(); ask({ developmentStage: 'testing', useOfSystem: use }, true);
       choose('developmentStage', 'deployed');
       expect(said()).toBe('This changes nothing on your list of findings.');

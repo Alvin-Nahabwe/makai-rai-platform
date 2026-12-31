@@ -149,11 +149,11 @@ function onUse(now: Choices, saved: Choices, everInUse: boolean): { lines: strin
   const [was, is] = [saved.useOfSystem === 'nobody' && !everInUse, now.useOfSystem === 'nobody' && !inUse];
   // The first "Deployed" is what cannot be taken back.
   const first = !everInUse && inUse;
-  const forGood = first && now.useOfSystem === 'nobody' ? [W.forGood] : [];
+  const forGood = !first || now.useOfSystem === undefined || now.useOfSystem === 'yes' ? [] : [now.useOfSystem === 'nobody' ? W.forGood : W.fromThenOn];
   if (is && !was) return { lines: [W.noUse], note: [] };
   if (was && !is) return { lines: [W.askedAgain, ...forGood], note: [] };
   if (now.useOfSystem === 'nobody' && inUse) return { lines: [], note: [W.noEffect, ...forGood] };
-  return { lines: first && (now.useOfSystem === '' || now.useOfSystem === 'undecided') ? [W.fromThenOn] : [], note: [] };
+  return { lines: forGood, note: [] };
 }
 
 /** What the choices do to the list of findings and to the questions, before the save. The region is there from the start, so that a change is announced. */

@@ -95,7 +95,7 @@ export const PROJECT_FORM_COPY = Object.freeze({
     /** The first "Deployed" beside no answer, or one that is not decided yet. */
     fromThenOn: 'From then on, questions that need a user are always asked, also if you change the development status back.',
     /** Beside "nobody", before the save and after it. True of "Deployed" and of a system that was already "Retired" when the platform began to keep the status. */
-    noEffect: 'This answer has no effect: the development status shows, or showed before, that the system was used. So the questions that need a user are asked.',
+    noEffect: 'The answer "No, nobody has and nobody will" has no effect: the development status shows, or showed before, that the system was used. So the questions that need a user are asked.',
     endNoStage: (n: number): string => `${decisions(n)} will not count while the form gives no development status. ${listed(n)}`,
   }),
   /** The form's own check before it sends anything. */
