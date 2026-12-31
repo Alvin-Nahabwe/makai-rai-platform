@@ -647,7 +647,7 @@
 | Part result (choice), choice `concern`, a document prints | The team found that some people cannot easily reach or use the system, and this concerns it. |
 | Part result (choice), choice `concern`, means | concern |
 | Part result (choice), choice `too_little` | Too little information to say |
-| Part result (choice), choice `too_little`, a document prints | For at least one group, the team had too little information to say whether it can reach and use the system. |
+| Part result (choice), choice `too_little`, a document prints | For at least one group, the team had too little information to say whether that group can reach and use the system. |
 | Part result (choice), choice `too_little`, means | too_little |
 | Part missing (text, shown after a result that means too_little), on the form | What was missing for a firm answer? |
 | Part missing (text, shown after a result that means too_little), hint | For example, nobody with an older phone or a poor connection took part in the check. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
@@ -658,4 +658,4 @@
 | Evidence example 2 | notes from people with limited access, with names and identifying details taken out |
 | Evidence example 3 | a note on the changes made |
 
-Batch `post-processing` sha256: `ce91bf6902b66e49696bbf0251e1259f56dfd9c45836826fca13a2298b5c02b0`
+Batch `post-processing` sha256: `32f71a727d96d47d4ecf2bd7d02711349af78c7fea17cf1574e4d8a85a7d6874`

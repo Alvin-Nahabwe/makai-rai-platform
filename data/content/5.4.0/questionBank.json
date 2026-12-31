@@ -304,7 +304,7 @@
                       "code": "too_little",
                       "meaning": "too_little",
                       "label": "Too little information to say",
-                      "sentence": "For at least one group, the team had too little information to say how it could be affected."
+                      "sentence": "For at least one group, the team had too little information to say how that group could be affected."
                     }
                   ]
                 },
@@ -422,7 +422,7 @@
                       "code": "too_little",
                       "meaning": "too_little",
                       "label": "Too little information to say",
-                      "sentence": "For at least one right, the team had too little information to say how it could be affected."
+                      "sentence": "For at least one right, the team had too little information to say how that right could be affected."
                     }
                   ]
                 },
@@ -567,7 +567,7 @@
                   "id": "result",
                   "type": "choice",
                   "label": "What did the energy estimate show?",
-                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". Otherwise, if every problem was dealt with, choose the answer that says so.",
+                  "hint": "If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose \"Too little information to say\". Otherwise, if a change of plan removed the concern, choose the answer that says so.",
                   "readingLabel": "What the energy estimate showed",
                   "choices": [
                     {
@@ -3444,7 +3444,7 @@
                 "the decision note on which measures fit"
               ],
               "kind": "examination",
-              "source": "Area IP-01. Verma and Rubin (2018), Fairness Definitions Explained, DOI 10.1145/3194770.3194776, Table 1, which lists such measures by name.",
+              "source": "Area IP-01. Verma and Rubin (2018), Fairness Definitions Explained, DOI 10.1145/3194770.3194776, Table 1, which lists such measures by name; Mitchell et al. (2019), Model Cards for Model Reporting, arXiv:1810.03993, section 4.4.2, on word error rate and BLEU compared across groups.",
               "due": "before_use",
               "answerParts": [
                 {
@@ -4049,7 +4049,7 @@
                 "the rule for handling outputs with low confidence"
               ],
               "kind": "examination",
-              "source": "Area IP-04. scikit-learn 1.10.0 user guide, Probability calibration, sections 1.16.1 and 1.16.2; Guo et al. (2017), On Calibration of Modern Neural Networks, arXiv:1706.04599, abstract.",
+              "source": "Area IP-04. scikit-learn 1.10.0 user guide, Probability calibration, sections 1.16.1 and 1.16.2; Guo et al. (2017), On Calibration of Modern Neural Networks, arXiv:1706.04599, abstract, and introduction, on passing control to a doctor when the confidence of a diagnosis is low.",
               "due": "before_use",
               "answerParts": [
                 {
@@ -6840,7 +6840,7 @@
                       "code": "too_little",
                       "meaning": "too_little",
                       "label": "Too little information to say",
-                      "sentence": "For at least one group, the team had too little information to say whether it can reach and use the system."
+                      "sentence": "For at least one group, the team had too little information to say whether that group can reach and use the system."
                     }
                   ]
                 },

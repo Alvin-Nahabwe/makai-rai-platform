@@ -42,6 +42,18 @@ it('the sentence of a result says what the result means', () => {
   expect(choices.filter((x) => x.meaning !== 'fixed' && SAYS.fixed.test(x.sentence))).toEqual([]);
 });
 
+it('a box says where a team goes whose problems are all dealt with, exactly where it offers that choice', () => {
+  const results = questions.flatMap((q) => { const p = q.answerParts?.find((x) => x.id === 'result'); return p === undefined ? [] : [{ id: q.id, offers: p.choices!.some((x) => x.meaning === 'fixed'), last: p.hint?.split('. ').at(-1) }]; });
+  const own: Record<string, string> = {
+    'Q-PP-07': 'if a change of plan removed the concern', 'Q-PO-12': 'if every problem was put right', 'Q-PO-24': 'if every problem was put right or covered another way',
+  };
+  for (const r of results) {
+    expect(r.last, r.id).toBe(r.offers ? `Otherwise, ${own[r.id] ?? 'if every problem was dealt with'}, choose the answer that says so.`
+      : 'If there is none, but a check you made gave no clear result, choose "Too little information to say".');
+  }
+  expect([results.length, results.filter((r) => r.offers).length]).toEqual([32, 24]);
+});
+
 it('a practice that asks for the number of cases of each group keeps small groups out, as its box does', () => {
   const asks = questions.filter((q) => q.expectedPractice.includes('gives the number of cases'));
   expect(asks.map((q) => q.id)).toEqual(['Q-IP-04']);

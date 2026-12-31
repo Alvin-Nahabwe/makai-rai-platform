@@ -132,7 +132,7 @@
 | Part result (choice), choice `concern`, a document prints | For at least one group, the team found an effect that concerns it. |
 | Part result (choice), choice `concern`, means | concern |
 | Part result (choice), choice `too_little` | Too little information to say |
-| Part result (choice), choice `too_little`, a document prints | For at least one group, the team had too little information to say how it could be affected. |
+| Part result (choice), choice `too_little`, a document prints | For at least one group, the team had too little information to say how that group could be affected. |
 | Part result (choice), choice `too_little`, means | too_little |
 | Part missing (text, shown after a result that means too_little), on the form | What was missing for a firm answer? |
 | Part missing (text, shown after a result that means too_little), hint | For example, no one from one of the groups was asked, or nothing is written about how similar systems affected it. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
@@ -180,7 +180,7 @@
 | Part result (choice), choice `concern`, a document prints | For at least one right, the team found an effect that concerns it. |
 | Part result (choice), choice `concern`, means | concern |
 | Part result (choice), choice `too_little` | Too little information to say |
-| Part result (choice), choice `too_little`, a document prints | For at least one right, the team had too little information to say how it could be affected. |
+| Part result (choice), choice `too_little`, a document prints | For at least one right, the team had too little information to say how that right could be affected. |
 | Part result (choice), choice `too_little`, means | too_little |
 | Part missing (text, shown after a result that means too_little), on the form | What was missing for a firm answer? |
 | Part missing (text, shown after a result that means too_little), hint | For example, it was not settled how a person could question a decision, or who would see their data. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details. |
@@ -239,7 +239,7 @@
 | Open item, not known yet | Not fully known yet: how much energy it takes to train and use the system. |
 | Open item, a check found a problem | An estimate found an energy need that concerns the team. |
 | Part result (choice), on the form | What did the energy estimate show? |
-| Part result (choice), hint | If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose "Too little information to say". Otherwise, if every problem was dealt with, choose the answer that says so. |
+| Part result (choice), hint | If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose "Too little information to say". Otherwise, if a change of plan removed the concern, choose the answer that says so. |
 | Part result (choice), where it is read | What the energy estimate showed |
 | Part result (choice), choice `none` | An energy need that does not concern us |
 | Part result (choice), choice `none`, a document prints | The team estimated an energy need that does not concern it. |
@@ -1121,4 +1121,4 @@
 | Evidence example 2 | a list of corrections made after the review |
 | Evidence example 3 | terms of reference for the reviewers, saying what data they may see |
 
-Batch `pre-processing` sha256: `9a57c6450d83a2f43c4737af0a323d1aa772ae61030b0a3aa45ccfe7ba61e462`
+Batch `pre-processing` sha256: `471e1a8c2116c14ae4e8d5c35c0ea7b11049ac626467a46a37d9d4282620de9d`

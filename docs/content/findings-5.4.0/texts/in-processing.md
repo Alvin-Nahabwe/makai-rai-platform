@@ -264,7 +264,7 @@
 | Option 9 | What the same predicted probability or risk number means, compared by group (test fairness, or calibration by group) (before: Test Fairness / Well-Calibration) |
 | Option 10 | Quality of transcribed, translated or generated output, compared by group, such as word error rate |
 | Kind (not on a page) | examination |
-| Source (not on a page) | Area IP-01. Verma and Rubin (2018), Fairness Definitions Explained, DOI 10.1145/3194770.3194776, Table 1, which lists such measures by name. |
+| Source (not on a page) | Area IP-01. Verma and Rubin (2018), Fairness Definitions Explained, DOI 10.1145/3194770.3194776, Table 1, which lists such measures by name; Mitchell et al. (2019), Model Cards for Model Reporting, arXiv:1810.03993, section 4.4.2, on word error rate and BLEU compared across groups. |
 | An open item can wait | until testing begins |
 | Open item, not known yet | Not fully known yet: how the fairness measures that fit this use compare between groups. |
 | Open item, a check found a problem | A check found a difference between groups on a fairness measure that concerns the team. |
@@ -529,7 +529,7 @@
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Marked as changed since 5.0.0 | for every answer: the question |
 | Kind (not on a page) | examination |
-| Source (not on a page) | Area IP-04. scikit-learn 1.10.0 user guide, Probability calibration, sections 1.16.1 and 1.16.2; Guo et al. (2017), On Calibration of Modern Neural Networks, arXiv:1706.04599, abstract. |
+| Source (not on a page) | Area IP-04. scikit-learn 1.10.0 user guide, Probability calibration, sections 1.16.1 and 1.16.2; Guo et al. (2017), On Calibration of Modern Neural Networks, arXiv:1706.04599, abstract, and introduction, on passing control to a doctor when the confidence of a diagnosis is low. |
 | An open item can wait | until testing begins |
 | Open item, not known yet | Not fully known yet: whether the model's confidence matches how often it is right. |
 | Open item, a check found a problem | A check found a mismatch between the model's confidence and how often it is right. |
@@ -1075,4 +1075,4 @@
 | Evidence example 1 | results by time period, small counts grouped or left out |
 | Evidence example 2 | the evaluation report with a split by time, small counts grouped or left out |
 
-Batch `in-processing` sha256: `56a5c6ea31160465228367fd77c68bf10ae6d9761c31ba568fb018e187fdb83c`
+Batch `in-processing` sha256: `faf07b02efc895f721292f17677493e8f0a0e0a1ffd5cc25061ac59ad2de0d07`
