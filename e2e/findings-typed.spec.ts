@@ -78,6 +78,7 @@ test('a risk is accepted for one of two questions, read by somebody else, and en
   await form.getByLabel(C.decidedBy).selectOption({ index: 1 });
   await form.getByLabel(C.why.accepted).fill('The clinic checks a sample by hand each week.');
   await fillDate(page, C.lastDay, '30', '9', '2099');
+  await form.getByLabel(C.referenceOthers).fill('Minute 14 of the district health office');
   await expect(form.getByText(C.will.accepted('30 Sep 2099', '1 Oct 2099'))).toBeVisible();
   await shoot(page, 'accept-form');
   await form.getByRole('button', { name: C.submit.accepted }).click();
