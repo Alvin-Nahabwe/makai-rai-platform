@@ -47,3 +47,4 @@ old one's status. The record of what we used to believe is the point.
 | [0021](0021-no-agent-access-to-production.md) | No AI session reaches the production host or its data | Accepted |
 | [0022](0022-design-system-foundation.md) | Design tokens, a legacy alias layer and the builder's UI choices | Accepted |
 | [0023](0023-draft-document-snapshot.md) | A draft provenance for the document snapshot | Accepted |
+| [0024](0024-third-seal-format.md) | The third seal format names the rows that every state is worked out from | Accepted |

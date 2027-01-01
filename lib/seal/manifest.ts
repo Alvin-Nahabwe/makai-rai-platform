@@ -53,9 +53,10 @@ function latestBy(rows: readonly Row[], group: (r: Row) => string, key: string):
 
 /**
  * The formats whose manifest may still change. A content version whose seals would take one cannot be released
- * (scripts/content/registry-release.ts), so no seal outside a test holds it. Emptied when the format's vectors are published.
+ * (scripts/content/registry-release.ts), so no seal outside a test holds it. A format leaves this list when its examples are published
+ * in docs/formats, and never changes after that.
  */
-export const UNFINISHED_SEAL_FORMATS: readonly string[] = [FORMAT_V3];
+export const UNFINISHED_SEAL_FORMATS: readonly string[] = [];
 
 /** A plan for one stage's seal, before the seal has an id. It names its format, which the seal's row stores too. */
 export type StagePlan = Omit<ManifestPlan, 'sealId' | 'format'> & { format: ReturnType<typeof sealFormatFor> };

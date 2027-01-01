@@ -51,7 +51,8 @@ function registeredSemvers(sql: string): string[] | null {
   return out;
 }
 
-export function buildRegistryMigration(root: string, semver: string, stamp: string): { dir: string; sql: string; problems: string[] } {
+/** `unfinished`: the seal formats that may still change; a test of the refusal gives its own. */
+export function buildRegistryMigration(root: string, semver: string, stamp: string, unfinished: readonly string[] = UNFINISHED_SEAL_FORMATS): { dir: string; sql: string; problems: string[] } {
   // Checked before any path is built from it: the semver names a directory and goes into SQL.
   if (!SEMVER_RE.test(semver)) return { dir: '', sql: '', problems: [`semver ${JSON.stringify(semver)} is not a content version`] };
   if (!STAMP_RE.test(stamp)) return { dir: '', sql: '', problems: [`stamp ${JSON.stringify(stamp)} is not 14 digits (YYYYMMDDHHMMSS)`] };
@@ -86,7 +87,7 @@ export function buildRegistryMigration(root: string, semver: string, stamp: stri
   } catch (e) {
     if (problems.length === 0) problems.push(`data/content/${semver} cannot be read (${(e as Error).message})`);
   }
-  if (content !== null && UNFINISHED_SEAL_FORMATS.includes(sealFormatFor(content))) {
+  if (content !== null && unfinished.includes(sealFormatFor(content))) {
     problems.push(`${semver}: its seals would take the format ${sealFormatFor(content)}, which is not finished (UNFINISHED_SEAL_FORMATS, lib/seal/manifest.ts)`);
   }
 
