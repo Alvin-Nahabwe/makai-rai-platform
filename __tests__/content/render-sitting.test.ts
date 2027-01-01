@@ -28,7 +28,7 @@ function texts(v: unknown, path = ''): Map<string, string> {
 const payload = (c: LoadedContent, b: SignOffBatch): SignOffPayload => signOffPayload(c, b);
 const flat = (s: string): string => s.replace(/\\\|/g, '|').replace(/\s+/g, ' ').trim();
 const all = flat(Object.values(sheets).join('\n'));
-/** Values that the sheets give in words, or that only name something else the sheets show. The test of every field below covers them. */
+/** Values that the sheets give in words, or that only name something else the sheets show. The two tests of every field below cover them. */
 const IN_WORDS = /\/(type|code|meaning|part|id|kind|ruleBehind|due|show|stage|filter|questionId|field|item|option|condition|structured|documentType|fieldId|status|besideForm|value)$|\/sources\/[^/]+\/|\/(answers|in|changed|controlsForProblem|controlsNotSuggested|gaps|optionAreas|stageApplicability)(\/|$)/;
 
 describe('the sheets that compare a version with the one before it', () => {
@@ -67,6 +67,51 @@ describe('the sheets that compare a version with the one before it', () => {
       return ['texts', 'sheet'].filter((_, i) => now[i] === before[i]).map((where) => `${key} (${where})`);
     });
     expect(unseen).toEqual([]);
+  }, 120_000);   // it makes the sheets once for each field
+
+  it('change with every other field that one of the nine signatures covers, apart from two that do not differ', () => {
+    type Json = Record<string, unknown>;
+    const noHash = (c: LoadedContent): string => Object.values(sittingSheets(from, FROM, c, TO)).join('\n').replace(/sha256: .*/g, '').replace(/`[0-9a-f]{64}`/g, '');
+    /** What is signed, without the three groups that the case above covers; null for content that cannot be signed at all. */
+    const signed = (c: LoadedContent): string | null => {
+      try { return JSON.stringify(BATCHES.filter((b) => !(STAGES as readonly string[]).includes(b)).map((b) => payload(c, b))); } catch { return null; }
+    };
+    /** One place for each kind of value, and another value of that kind, for a place where a made-up one cannot be signed or shown. */
+    const places = new Map<string, { path: (string | number)[]; value: string | boolean; other?: string | boolean }>();
+    const walk = (v: unknown, path: (string | number)[], key: string): void => {
+      if (typeof v === 'string' || typeof v === 'boolean') {
+        const first = places.get(key);
+        if (first === undefined) places.set(key, { path, value: v });
+        else if (first.other === undefined && first.value !== v) first.other = v;
+      } else if (v instanceof Map) for (const [k, x] of v) walk(x, [...path, k as string], `${key}/#`);
+      else if (Array.isArray(v)) v.forEach((x, i) => walk(x, [...path, i], `${key}/#`));
+      else if (v !== null && typeof v === 'object') for (const [k, x] of Object.entries(v)) walk(x, [...path, k], `${key}/${k}`);
+    };
+    walk(to, [], '');
+    const [was, before] = [signed(to), noHash(to)];
+    const [unseen, broken]: [string[], string[]] = [[], []];
+    let covered = 0;
+    const withValue = (path: (string | number)[], value: string | boolean): LoadedContent => {
+      const c = structuredClone(to);
+      const holder = path.slice(0, -1).reduce<unknown>((o, k) => (o instanceof Map ? o.get(k) : (o as Json)[k]), c) as Json;
+      holder[path.at(-1)!] = value;
+      return c;
+    };
+    const sheetOf = (c: LoadedContent): string | null => { try { return noHash(c); } catch { return null; } };
+    for (const [key, { path, value, other }] of places) {
+      const tried = [typeof value === 'boolean' ? !value : `${value} changed`, ...(other === undefined ? [] : [other])].map((v) => withValue(path, v));
+      const changed = tried.filter((c) => { const now = signed(c); return now !== was && now !== null; });
+      if (changed.length === 0) continue;
+      covered += 1;
+      const made = changed.map(sheetOf).filter((x) => x !== null);
+      if (made.length === 0) broken.push(key);
+      else if (made.includes(before)) unseen.push(key);
+    }
+    expect(covered).toBeGreaterThan(140);
+    // No sheet shows these. A document's type is the name of its own list, and the one condition (Q-PP-13, Q-PP-14) is the same in both versions.
+    expect(unseen.sort()).toEqual(['/fieldMaps/data_card/documentType', '/fieldMaps/mitigation_plan/documentType', '/fieldMaps/model_card/documentType', '/questions/#/condition/value']);
+    expect(broken, 'kinds of value of which no change could be tried').toEqual([]);
+    expect([...from.questions.values()].flatMap((q) => (q.condition ? [[q.id, q.condition]] : []))).toEqual([...to.questions.values()].flatMap((q) => (q.condition ? [[q.id, q.condition]] : [])));
   }, 120_000);   // it makes the sheets once for each field
 
   it('name the hash of each of the nine groups', () => {

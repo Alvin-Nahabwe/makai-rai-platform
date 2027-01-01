@@ -12,7 +12,7 @@ describe('the answers of 5.3.0 under 5.4.0', () => {
   const questions = [...loadContent('5.4.0').questions.values()];
 
   it('are marked as given for another practice on these three questions', () => {
-    const marked = questions.filter((q) => q.practiceSameAs !== undefined && !q.practiceSameAs.includes('5.3.0')).map((q) => q.id);
+    const marked = questions.filter((q) => !q.practiceSameAs?.includes('5.3.0')).map((q) => q.id);
     expect(marked.sort()).toEqual(['Q-IP-04', 'Q-IP-06', 'Q-IP-19']);
   });
 
