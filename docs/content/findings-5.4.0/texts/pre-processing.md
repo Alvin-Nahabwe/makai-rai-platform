@@ -20,6 +20,9 @@
 | Answer prompt, not_applicable | Explain why your project has no simpler option to weigh against AI. A manual process counts as one. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Kind (not on a page) | examination |
+| Risk area it belongs to | PP-01 |
+| Tier | must-have |
+| Gap sentence, on findings by risk area | No complete written comparison of AI with simpler options, including the choice and why. |
 | Source (not on a page) | NIST, AI Risk Management Framework 1.0 (NIST AI 100-1), Core, MANAGE 2.1 and MAP 3.2 (costs, money and other); UNESCO, Recommendation on the Ethics of Artificial Intelligence (2021), text on unesco.org, paragraph 26. The number of options, one of each sort, is the platform's own floor and is in none of them. |
 | An open item can wait | until data collection has started or development begins |
 | Open item, not known yet | Not settled in writing yet: whether a simpler option would do as well as AI. |
@@ -46,6 +49,10 @@
 | Answer prompt, not_applicable | Explain why your project needs no defined problem or success measures. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Kind (not on a page) | record |
+| Risk area it belongs to | PP-01 |
+| Tier | must-have |
+| Gap sentence, on findings by risk area | No complete, written problem statement that says what success looks like. |
+| No control covers it | yes |
 | Source (not on a page) | NIST AI Risk Management Framework 1.0, Core, MAP 1.1, for purpose; Passi and Barocas (2019), Problem Formulation and Fairness, arXiv:1901.02547, section 5, on turning a broad goal into a problem that can be worked on. Neither source asks for a stated point of failure; that part is the platform's own. |
 | Part basis (choice), on the form | What does this answer rest on? |
 | Part basis (choice), hint | If more than one is true, choose the last one that is. |
@@ -80,6 +87,9 @@
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Marked as changed since 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 | for every answer: the question |
 | Kind (not on a page) | record |
+| Risk area it belongs to | PP-04 |
+| Tier | good-practice |
+| Gap sentence, on findings by risk area | No complete list of the groups the system affects and the effect on each. |
 | Source (not on a page) | Friedman, Kahn and Borning, Value Sensitive Design and Information Systems (undated author copy at vsd.ccs.neu.edu, forthcoming in Zhang and Galletta (Eds.)), section 6.2 (identify direct and indirect stakeholders) and section 6.3 (benefits and harms for each group). |
 | Part basis (choice), on the form | What does this answer rest on? |
 | Part basis (choice), hint | If more than one is true, choose the last one that is. |
@@ -115,6 +125,9 @@
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Marked as changed since 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 | for every answer: the question |
 | Kind (not on a page) | examination |
+| Risk area it belongs to | PP-03 |
+| Tier | must-have |
+| Gap sentence, on findings by risk area | No complete account of effects on groups who could be harmed and the planned response. |
 | Source (not on a page) | UNESCO, Recommendation on the Ethics of Artificial Intelligence (2021), paragraphs 28 and 50; CIOMS (2016), International Ethical Guidelines for Health-related Research Involving Humans, commentary on Guideline 15, on context; Asiedu et al. (2024), The Case for Globalizing Fairness, arXiv:2403.03357, abstract, on colonial history, country of origin and national income level. |
 | An open item can wait | until testing begins |
 | Open item, not known yet | Not fully known yet: how the system could affect groups who could be harmed. |
@@ -163,6 +176,9 @@
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Marked as changed since 5.0.0, 5.1.0 | for every answer: the question |
 | Kind (not on a page) | examination |
+| Risk area it belongs to | PP-01 |
+| Tier | good-practice |
+| Gap sentence, on findings by risk area | No complete written assessment of effects on people's rights, in proportion to the system's risk. |
 | Source (not on a page) | UNESCO, Recommendation on the Ethics of Artificial Intelligence (2021), paragraphs 25, 26, 38 and 50; Government of Canada, Algorithmic Impact Assessment page (canada.ca), section 2.2, for depth in proportion to impact. No source was found for a short note as the lower level. EU AI Act, Article 27, describes one assessment for certain deployers of high-risk systems, with a template to simplify it. |
 | An open item can wait | until data collection has started or development begins |
 | Open item, not known yet | Not fully known yet: how the system could affect people's rights. |
@@ -209,6 +225,9 @@
 | Answer prompt, not_yet | Name the perspectives you think are missing and when you will bring them in. Record no personal details about anyone. |
 | Answer prompt, not_applicable | Explain why your team does not need to know which perspectives the problem calls for. Record no personal details about anyone. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
+| Risk area it belongs to | PP-01 |
+| Tier | good-practice |
+| Gap sentence, on findings by risk area | No complete list of the perspectives needed, any gaps, and who fills each and how. |
 | Open item, open | No complete check of the perspectives the problem needs, with the gaps filled. |
 | Controls not suggested | C-01 Alternatives Analysis; C-02 Cost-Benefit & Impact Assessment; C-03 Data Quality & Representativeness Audit; C-04 Bias Detection in Data; C-05 Data Distribution Analysis; C-06 Identifying Groups Who Could Be Harmed |
 | Evidence example 1 | the list of perspectives, by team or role and without names |
@@ -234,6 +253,9 @@
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Marked as changed since 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 | for every answer: the question |
 | Kind (not on a page) | examination |
+| Risk area it belongs to | PP-01 |
+| Tier | good-practice |
+| Gap sentence, on findings by risk area | No finished estimate of the energy the system needs. |
 | Source (not on a page) | CodeCarbon documentation (docs.codecarbon.io/latest), methodology page (power sampled every 15 seconds during a run) and output page; Strubell et al. (2019), Energy and Policy Considerations for Deep Learning in NLP, arXiv:1906.02243, section 2, for hours times power draw. |
 | An open item can wait | until data collection has started or development begins |
 | Open item, not known yet | Not fully known yet: how much energy it takes to train and use the system. |
@@ -301,6 +323,9 @@
 | Answer prompt, not_applicable | Explain why your project uses no data that needs a record of where it came from. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Kind (not on a page) | record |
+| Risk area it belongs to | PP-05 |
+| Tier | good-practice |
+| Gap sentence, on findings by risk area | No complete record of how the data was sourced, collected and chosen. |
 | Source (not on a page) | Gebru et al. (2021), Datasheets for Datasets, arXiv:1803.09010, section 3.3 for who, how and when, and section 3.5 for judging whether the data fits a use. |
 | Part basis (choice), on the form | What does this answer rest on? |
 | Part basis (choice), hint | If more than one is true, choose the last one that is. |
@@ -336,6 +361,9 @@
 | Answer prompt, not_applicable | Explain why your data need not match any population, for example because it describes machines, not people. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Kind (not on a page) | examination |
+| Risk area it belongs to | PP-04 |
+| Tier | must-have |
+| Gap sentence, on findings by risk area | No full comparison of the system's data with the people it will serve. |
 | Source (not on a page) | Suresh and Guttag (2021), A Framework for Understanding Sources of Harm throughout the Machine Learning Life Cycle, arXiv:1901.10002, section 3.2, first case (a target population that does not reflect the use population); notebooks C-03 (stop and decide) and C-05 (step 4), which warn that a census can be the wrong reference. |
 | An open item can wait | until testing begins |
 | Open item, not known yet | Not fully known yet: whether the data represents the people the system will serve. |
@@ -406,6 +434,9 @@
 | Answer prompt, not_applicable | Say whether your model uses or predicts a sensitive attribute, and why no input in your setting could stand in for one. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Kind (not on a page) | examination |
+| Risk area it belongs to | PP-03 |
+| Tier | must-have |
+| Gap sentence, on findings by risk area | No full check and decision on inputs that could stand in for sensitive attributes. |
 | Source (not on a page) | NIST SP 1270 (2022), section 3.1.1 and section 3.2.2, last paragraph (avoiding strong correlation among inputs; it does not describe testing an input against an attribute); Blumenstock, Cadamuro and On (2015), Science 350(6264), correlation of 0.68 between predicted and reported wealth of phone subscribers; notebook C-04, steps 2 and 3. |
 | An open item can wait | until testing begins |
 | Open item, not known yet | Not fully known yet: whether any input could stand in for a sensitive attribute. |
@@ -473,6 +504,9 @@
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Marked as changed since 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 | for an answer not_applicable: the help for not_applicable |
 | Kind (not on a page) | examination |
+| Risk area it belongs to | PP-07 |
+| Tier | good-practice |
+| Gap sentence, on findings by risk area | No full check that the data's labels are correct and consistent. |
 | Source (not on a page) | Artstein and Poesio (2008), Inter-Coder Agreement for Computational Linguistics, ACL Anthology J08-4004, sections 2.1 and 4.1.3; WHO, Data quality review toolkit, Module 1, Framework and metrics (version update December 2020), chapter 3, on data verification (recounting reported values from registers and patient files). |
 | An open item can wait | until testing begins |
 | Open item, not known yet | Not fully known yet: whether the labels in the data are correct and consistent. |
@@ -556,6 +590,9 @@
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Marked as changed since 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 | for an answer done: the label of done |
 | Kind (not on a page) | duty |
+| Risk area it belongs to | PP-06 |
+| Tier | must-have |
+| Gap sentence, on findings by risk area | No consent or recorded waiver that covers every planned use of the data. |
 | Source (not on a page) | Data Protection and Privacy Act, Cap. 97 (Uganda), sections 7(1), 7(2) and 9 (consent and its exceptions), 13(1)(a) to (i) (what people are told) and 2, 'consent'; Uganda National Council for Science and Technology, National Guidelines for Research Involving Humans (September 2025), sections 4.5.7 and 5.4.1 (waiver) and 5.1; CIOMS, International Ethical Guidelines (2016), Guidelines 9, 10 and 12. |
 | A rule stands behind it (not on a page) | yes, and the body that made it can grant an exception |
 | An open item can wait | until data collection has started or development begins |
@@ -595,6 +632,9 @@
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Marked as changed since 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 | for an answer done: the label of done |
 | Kind (not on a page) | safeguard |
+| Risk area it belongs to | PP-06 |
+| Tier | must-have |
+| Gap sentence, on findings by risk area | Identifying details not fully removed or replaced, or the result not checked. |
 | Source (not on a page) | Uganda National Council for Science and Technology, National Guidelines for Research Involving Humans (September 2025), sections 4.5.7 and 16.2, for the rule; Article 29 Working Party, Opinion 05/2014 (WP216), sections 3 and 4.2, and EDPB Guidelines 02/2026, consultation version (July 2026), summary, for the tests; CIOMS, International Ethical Guidelines (2016), Guideline 12, on the key. |
 | A rule stands behind it (not on a page) | yes, and the body that made it can grant an exception |
 | An open item can wait | until data collection has started or development begins |
@@ -635,6 +675,9 @@
 | Answer prompt, not_applicable | Explain why your project uses no data that these checks could apply to. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Kind (not on a page) | examination |
+| Risk area it belongs to | PP-02 |
+| Tier | good-practice |
+| Gap sentence, on findings by risk area | Not every quality check that the data needs has been run. |
 | Source (not on a page) | WHO, Data quality review toolkit, Module 1, Framework and metrics (version update December 2020), chapter 4, on completeness, outliers and consistency; Kapoor and Narayanan, Leakage and the Reproducibility Crisis in ML-based Science, arXiv:2207.07048, section 2.4. No opened source sets these eight checks as a standard. |
 | An open item can wait | until testing begins |
 | Open item, not known yet | Not fully known yet: whether the data has quality problems that matter. |
@@ -703,6 +746,9 @@
 | Answer prompt, not_applicable | Explain why your project uses no data that could carry these biases. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Kind (not on a page) | examination |
+| Risk area it belongs to | PP-03 |
+| Tier | good-practice |
+| Gap sentence, on findings by risk area | Not every type of bias that fits the data has been checked and written up. |
 | Source (not on a page) | Suresh and Guttag (2021), A Framework for Understanding Sources of Harm throughout the Machine Learning Life Cycle, arXiv:1901.10002, sections 3.1 to 3.3; NIST SP 1270 (2022), Towards a Standard for Identifying and Managing Bias in Artificial Intelligence, section 3.1.1 and glossary. No opened source divides the eight types into usual and occasional. |
 | An open item can wait | until testing begins |
 | Open item, not known yet | Not fully known yet: whether the data carries a bias that matters. |
@@ -771,6 +817,9 @@
 | Answer prompt, not_applicable | Explain why no one eligible could be missing from your data. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Kind (not on a page) | examination |
+| Risk area it belongs to | PP-05 |
+| Tier | must-have |
+| Gap sentence, on findings by risk area | No complete account of who the data may miss and what was done about it. |
 | Source (not on a page) | Suresh and Guttag (2021), arXiv:1901.10002, section 3.2, points 2 and 3; Gebru et al. (2021), Datasheets for Datasets, arXiv:1803.09010, sections 3.2 and 3.3. The phone example is the platform's own: Blumenstock, Cadamuro and On (2015), Science 350(6264), found that leaving out people without phones does not always spoil a result. |
 | An open item can wait | until data collection has started or development begins |
 | Open item, not known yet | Not fully known yet: who the data leaves out because of how it was collected. |
@@ -839,6 +888,9 @@
 | Answer prompt, not_applicable | Explain why your data records no past decisions about people. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Kind (not on a page) | examination |
+| Risk area it belongs to | PP-03 |
+| Tier | must-have |
+| Gap sentence, on findings by risk area | No complete account of whether past decisions were unfair and what was done about it. |
 | Source (not on a page) | Suresh and Guttag (2021), A Framework for Understanding Sources of Harm throughout the Machine Learning Life Cycle, arXiv:1901.10002, section 3.1 and its example of word embeddings; NIST SP 1270 (2022), Towards a Standard for Identifying and Managing Bias in Artificial Intelligence, on systemic bias in datasets. |
 | An open item can wait | until testing begins |
 | Open item, not known yet | Not fully known yet: whether past decisions in the data may be unfair to groups. |
@@ -907,6 +959,10 @@
 | Answer prompt, not_applicable | Explain why the age of your data cannot affect your system. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Kind (not on a page) | examination |
+| Risk area it belongs to | PP-02 |
+| Tier | good-practice |
+| Gap sentence, on findings by risk area | No full check that the data is still recent enough for its use. |
+| No control covers it | yes |
 | Source (not on a page) | Gebru et al. (2021), Datasheets for Datasets, arXiv:1803.09010, section 3.3, for the period covered; Suresh and Guttag (2021), arXiv:1901.10002, section 3.2, point 1, and Nestor et al. (2019), Feature Robustness in Non-stationary Health Records, arXiv:1908.00690 (abstract only), for changes since then and whether the data still fits. |
 | An open item can wait | until testing begins |
 | Open item, not known yet | Not fully known yet: whether the data is recent enough for the time of use. |
@@ -973,6 +1029,9 @@
 | Answer prompt, not_applicable | Explain why your project holds no data that needs rules on use, sharing or keeping. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Kind (not on a page) | safeguard |
+| Risk area it belongs to | PP-06 |
+| Tier | must-have |
+| Gap sentence, on findings by risk area | No complete written rules for using, sharing and keeping the data. |
 | Source (not on a page) | Uganda National Council for Science and Technology, National Guidelines for Research Involving Humans as Research Participants (September 2025), sections 16.3 (records kept at least 5 years, 20 for clinical trials; a local server), 16.4 (disposal goes to the ethics committee) and 17.3.2; Data Protection and Privacy Act, Cap. 97 (Uganda), section 18(1), (2)(f), (3), (4) and (5), and sections 19, 20 and 21. |
 | A rule stands behind it (not on a page) | yes, and the body that made it can grant an exception |
 | An open item can wait | until data collection has started or development begins |
@@ -1013,6 +1072,10 @@
 | Answer prompt, not_applicable | Explain why your system will meet no rare case that matters. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Kind (not on a page) | examination |
+| Risk area it belongs to | PP-02 |
+| Tier | good-practice |
+| Gap sentence, on findings by risk area | Not all rare cases are counted, handled where too few, and written down. |
+| No control covers it | yes |
 | Source (not on a page) | Weiss (2004), Mining with Rarity: A Unifying Framework, SIGKDD Explorations 6(1), author copy at storm.cis.fordham.edu, section 2.2; Suresh and Guttag (2021), arXiv:1901.10002, section 3.2, point 2. Notebook C-05's second question at 'Stop and decide' offers nearly the same choices. |
 | An open item can wait | until testing begins |
 | Open item, not known yet | Not fully known yet: whether the data has enough examples of rare cases. |
@@ -1081,6 +1144,10 @@
 | Answer prompt, not_applicable | Explain why your data needs no review by people who know the field it comes from. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Kind (not on a page) | examination |
+| Risk area it belongs to | PP-07 |
+| Tier | good-practice |
+| Gap sentence, on findings by risk area | No domain expert review of the data and labels is finished and fully written up. |
+| No control covers it | yes |
 | Source (not on a page) | Sambasivan et al. (2021), Data Cascades in High-Stakes AI (copy linked from research.google/pubs/pub49953), section 4.3.2; Suresh and Guttag (2021), A Framework for Understanding Sources of Harm throughout the Machine Learning Life Cycle, arXiv:1901.10002, section 3.4.1, where experts from a community read posts that general tools misread. |
 | An open item can wait | until testing begins |
 | Open item, not known yet | Not fully known yet: whether domain experts find the data correct and relevant. |

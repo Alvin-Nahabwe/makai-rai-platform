@@ -304,7 +304,7 @@ function partRows(a: AnswerPart): string[] {
   const at = `Part ${a.id} (${a.type}${a.showsAfter === undefined ? '' : `, shown after a ${a.showsAfter.part} that means ${a.showsAfter.meaning}`})`;
   const rows = [`| ${at}, on the form | ${cell(String(a.label))} |`];
   if (a.hint !== undefined) rows.push(`| ${at}, hint | ${cell(a.hint)} |`);
-  if (a.besideForm !== undefined) rows.push(`| ${at}, after the hint | ${cell(WHO_FOR_COPY.line(`the text under "${PROJECT_FORM_COPY.labels.targetPopulation}" in the project form`))} |`);
+  if (a.besideForm !== undefined) rows.push(`| ${at}, after the hint | ${cell(WHO_FOR_COPY.line(`the text under "${(PROJECT_FORM_COPY.labels as Readonly<Record<string, string>>)[a.besideForm] ?? a.besideForm}" in the project form`))} |`);
   rows.push(`| ${at}, where it is read | ${cell(String(a.readingLabel))} |`);
   if (a.choices !== undefined && a.choices.length === 0) rows.push(`| ${at}, choices | none |`);
   for (const c of a.choices ?? []) {
@@ -325,6 +325,8 @@ const ITEM_WORDS: Readonly<Record<string, string>> = {
 const DUE_WORDS: Readonly<Record<string, string>> = {
   before_data: 'until data collection has started or development begins', before_use: 'until testing begins', in_use: 'until the system is in use',
 };
+
+const RULE_WORDS: Readonly<Record<string, string>> = { exception: 'yes, and the body that made it can grant an exception', no_exception: 'yes, and nobody can grant an exception' };
 
 type TextTables = Record<Stage | 'help-and-reason-codes', string> & { 'other-content'?: string };
 
@@ -361,8 +363,12 @@ export function renderTextTables(c: LoadedContent, version: string): TextTables 
         lines.push(`| Option ${i + 1} | ${cell(before === undefined ? o : `${o} (before: ${before.join('; ')})`)} |`);
       });
       if (q.kind !== undefined) lines.push(`| Kind (not on a page) | ${cell(q.kind)} |`);
+      if (q.primaryArea !== undefined) lines.push(`| Risk area it belongs to | ${cell(q.primaryArea)} |`);
+      if (q.tier !== undefined) lines.push(`| Tier | ${cell(q.tier)} |`);
+      if (q.gapSentence !== undefined) lines.push(`| Gap sentence, on findings by risk area | ${cell(q.gapSentence)} |`);
+      if (q.noControlCovers !== undefined) lines.push(`| No control covers it | ${q.noControlCovers ? 'yes' : 'no'} |`);
       if (q.source !== undefined) lines.push(`| Source (not on a page) | ${cell(q.source)} |`);
-      if (q.ruleBehind !== undefined) lines.push(`| A rule stands behind it (not on a page) | ${q.ruleBehind === 'exception' ? 'yes, and the body that made it can grant an exception' : 'yes, and nobody can grant an exception'} |`);
+      if (q.ruleBehind !== undefined) lines.push(`| A rule stands behind it (not on a page) | ${RULE_WORDS[q.ruleBehind] ?? cell(q.ruleBehind)} |`);
       if (q.due !== undefined) lines.push(`| An open item can wait | ${DUE_WORDS[q.due] ?? cell(q.due)} |`);
       if (q.needsUse === true) lines.push('| Asked | not where the project says that nobody has used the system and nobody will, while nothing was ever recorded on the question |');
       for (const [type, s] of Object.entries(q.findingSentences ?? {})) lines.push(`| Open item, ${ITEM_WORDS[type] ?? type} | ${cell(s)} |`);
@@ -452,7 +458,7 @@ export function sourceWords(s: FieldSource, entry: FieldMapEntry, map: Pick<Fiel
 }
 
 /** The other-content batch as a sheet: every value of its payload, then its SHA-256. */
-function otherContentTable(c: LoadedContent, version: string): string {
+export function otherContentTable(c: LoadedContent, version: string): string {
   const p = signOffPayload(c, 'other-content') as Extract<SignOffPayload, { batch: 'other-content' }>;
   const needsUse = new Set([...c.questions.values()].flatMap((q) => (q.needsUse === true ? [q.id] : [])));
   const lines = [`# The ninth group: everything else that a page or a rule reads, content ${version}`, '',

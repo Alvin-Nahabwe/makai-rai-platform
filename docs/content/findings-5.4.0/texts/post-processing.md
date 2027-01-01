@@ -20,6 +20,9 @@
 | Answer prompt, not_applicable | Explain why your system will stay within the study. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Kind (not on a page) | safeguard |
+| Risk area it belongs to | PO-01 |
+| Tier | good-practice |
+| Gap sentence, on findings by risk area | No full, scheduled checks of performance and input data, with thresholds and actions written down. |
 | Source (not on a page) | NIST, AI Risk Management Framework 1.0 (NIST AI 100-1), MEASURE 2.4. Keeping Medical AI Healthy and Trustworthy (review of detection and correction methods), arXiv:2506.17442, sections II-C, X-A1 and X-B2, on thresholds, false alarms, late or missing true outcomes and harmless shifts. |
 | An open item can wait | until the system is in use |
 | Asked | not where the project says that nobody has used the system and nobody will, while nothing was ever recorded on the question |
@@ -60,6 +63,9 @@
 | Answer prompt, not_applicable | Explain why your system needs no plan for retraining its model. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Kind (not on a page) | safeguard |
+| Risk area it belongs to | PO-01 |
+| Tier | good-practice |
+| Gap sentence, on findings by risk area | No complete written plan for when and how to retrain the model and who decides. |
 | Source (not on a page) | Keeping Medical AI Healthy and Trustworthy (review of detection and correction methods), arXiv:2506.17442, sections VIII-B1, VIII-D, VIII-E and X-A3, on recalibration and on the harm of too many updates. Google Cloud Architecture Center, MLOps: Continuous delivery and automation pipelines in machine learning, on validation of the new model. |
 | An open item can wait | until the system is in use |
 | Open item, not in place | No complete written plan for when and how to retrain the model and who decides. |
@@ -99,6 +105,9 @@
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Marked as changed since 5.0.0 | for every answer: the question |
 | Kind (not on a page) | safeguard |
+| Risk area it belongs to | PO-02 |
+| Tier | good-practice |
+| Gap sentence, on findings by risk area | No full, written and followed way to review and overrule outputs before anyone acts. |
 | Source (not on a page) | NIST AI 100-1, AI Risk Management Framework 1.0, MAP 3.5 (oversight processes defined, assessed and documented) and Appendix C (some systems may need no oversight). |
 | An open item can wait | until testing begins |
 | Open item, not in place | No complete, written and followed way to review and overrule outputs before anyone acts. |
@@ -123,6 +132,9 @@
 | Answer prompt, not_yet | Say who will agree the roles, by role, and when. |
 | Answer prompt, not_applicable | Explain why no one needs to be responsible for your system's outcomes. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
+| Risk area it belongs to | PO-03 |
+| Tier | good-practice |
+| Gap sentence, on findings by risk area | No complete, agreed record of who is responsible for each part of the system's outcomes. |
 | Open item, open | No complete, agreed record of who is responsible for each part of the system's outcomes. |
 | Evidence example 1 | a governance and accountability matrix (C-26) |
 | Evidence example 2 | a memorandum of understanding naming the roles |
@@ -146,6 +158,9 @@
 | Answer prompt, not_applicable | Explain why your system will never be used where it could affect people. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Kind (not on a page) | safeguard |
+| Risk area it belongs to | PO-03 |
+| Tier | good-practice |
+| Gap sentence, on findings by risk area | No complete written plan for when the system causes or may cause harm. |
 | Source (not on a page) | NIST SP 800-61r3, 2025, section 2.3, bullets on authority and on ranking incidents; NIST AI 100-1, AI Risk Management Framework 1.0, MANAGE 4.3, on affected communities. |
 | An open item can wait | until testing begins |
 | Open item, not in place | No complete written plan for when the system causes or may cause harm. |
@@ -170,6 +185,9 @@
 | Answer prompt, not_yet | Say who you will train, by role, and when. |
 | Answer prompt, not_applicable | Explain why the people who use your system's outputs need no training or guidance. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
+| Risk area it belongs to | PO-04 |
+| Tier | good-practice |
+| Gap sentence, on findings by risk area | No complete, suitable training or guidance for all the people who use the system. |
 | Asked | not where the project says that nobody has used the system and nobody will, while nothing was ever recorded on the question |
 | Open item, open | No complete, suitable training or guidance for all the people who use the system. |
 | Evidence example 1 | the training materials or user guide |
@@ -193,6 +211,10 @@
 | Answer prompt, not_yet | Say what users will see with each output, and when you will check that they read it correctly. |
 | Answer prompt, not_applicable | Explain why no user sees your system's outputs. |
 | Practice same as | 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
+| Risk area it belongs to | PO-04 |
+| Tier | good-practice |
+| Gap sentence, on findings by risk area | No full, checked way for users to understand each output, its confidence and its limits. |
+| No control covers it | yes |
 | Asked | not where the project says that nobody has used the system and nobody will, while nothing was ever recorded on the question |
 | Open item, open | No complete explanation, checked with users, of each output, its confidence and its limits. |
 | Evidence example 1 | screenshots of the output screen, made with test cases |
@@ -218,6 +240,9 @@
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Marked as changed since 5.0.0 | for every answer: the question |
 | Kind (not on a page) | safeguard |
+| Risk area it belongs to | PO-01 |
+| Tier | must-have |
+| Gap sentence, on findings by risk area | No complete staged introduction with outcomes compared and a written result to reach before expanding. |
 | Source (not on a page) | Google, Site Reliability Workbook, Canarying Releases (sre.google/workbook/canarying-releases), on choosing metrics and defining acceptable behaviour for each. The guide does not say that the level must be set before the start: that part is the platform's own standard. NIST AI 100-1, AI Risk Management Framework 1.0, Core, MANAGE 1.1. |
 | An open item can wait | until the system is in use |
 | Asked | not where the project says that nobody has used the system and nobody will, while nothing was ever recorded on the question |
@@ -245,6 +270,9 @@
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Marked as changed since 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 | for an answer not_yet: the help for not_applicable |
 | Kind (not on a page) | safeguard |
+| Risk area it belongs to | PO-01 |
+| Tier | must-have |
+| Gap sentence, on findings by risk area | No full, scheduled checks of results for each group, with thresholds and actions written down. |
 | Source (not on a page) | NIST AI 100-1, AI Risk Management Framework 1.0, Core, MANAGE 4.1 and MEASURE 2.11; arXiv:2402.07586, on drift that hits one group while overall accuracy looks steady; arXiv:2509.01060, on bias that grows when groups drift differently. |
 | An open item can wait | until the system is in use |
 | Asked | not where the project says that nobody has used the system and nobody will, while nothing was ever recorded on the question |
@@ -273,6 +301,10 @@
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Marked as changed since 5.0.0, 5.1.0 | for every answer: the question |
 | Kind (not on a page) | safeguard |
+| Risk area it belongs to | PO-01 |
+| Tier | good-practice |
+| Gap sentence, on findings by risk area | No complete written thresholds and plan for when the system is flagged or stopped. |
+| No control covers it | yes |
 | Source (not on a page) | NIST AI 100-1, AI Risk Management Framework 1.0, MANAGE 2.4 and 4.1; Davis et al. 2022, https://doi.org/10.3389/fdgth.2022.958284, which treats acceptable ranges and when to pause as open questions; Davis et al. 2024, https://doi.org/10.1093/jamia/ocae036. |
 | An open item can wait | until testing begins |
 | Open item, not in place | No complete written plan, with thresholds, for when to review or stop the system. |
@@ -298,6 +330,9 @@
 | Answer prompt, not_applicable | Explain why no one needs a way to report problems with your system. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Kind (not on a page) | safeguard |
+| Risk area it belongs to | PO-06 |
+| Tier | good-practice |
+| Gap sentence, on findings by risk area | No complete way, with records, for users and people affected to report problems. |
 | Source (not on a page) | UN Guiding Principle 31 as restated by IPIECA (web page); Kagwanja et al. 2024, https://doi.org/10.1371/journal.pgph.0002814 (35 interviews and 4 group discussions in one county); NIST AI 100-1, AI Risk Management Framework 1.0, GOVERN 5.1. |
 | An open item can wait | until testing begins |
 | Open item, not in place | No complete way, with records, for users and people affected to report problems. |
@@ -323,6 +358,9 @@
 | Answer prompt, not_applicable | Explain why your system supports no decision about a person. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Kind (not on a page) | safeguard |
+| Risk area it belongs to | PO-06 |
+| Tier | good-practice |
+| Gap sentence, on findings by risk area | No complete way, with records, for people affected to challenge decisions the system supports. |
 | Source (not on a page) | Lyons, Velloso and Miller 2021, arXiv:2103.01774; UN Guiding Principle 31 as restated by IPIECA (web page). |
 | An open item can wait | until testing begins |
 | Asked | not where the project says that nobody has used the system and nobody will, while nothing was ever recorded on the question |
@@ -350,6 +388,9 @@
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Marked as changed since 5.0.0, 5.1.0, 5.2.0 | for every answer: the question |
 | Kind (not on a page) | record |
+| Risk area it belongs to | PO-07 |
+| Tier | good-practice |
+| Gap sentence, on findings by risk area | No complete documentation that someone else could run the system from. |
 | Source (not on a page) | Avelino et al. 2016, arXiv:1604.06766, on the loss of key developers; NIST AI 100-1, AI Risk Management Framework 1.0, section 5.1, on documentation; a review of 12 studies (2022), https://doi.org/10.3389/fdgth.2022.1014375, for power, connectivity and staff loss. |
 | Evidence example 1 | the deployment document (C-28) |
 | Evidence example 2 | a link to the documentation in the repository |
@@ -372,6 +413,10 @@
 | Answer prompt, not_applicable | Explain why your system needs none of these governance measures. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Kind (not on a page) | safeguard |
+| Risk area it belongs to | PO-03 |
+| Tier | good-practice |
+| Gap sentence, on findings by risk area | No complete, written set of the governance measures the setting needs. |
+| No control covers it | yes |
 | Source (not on a page) | NIST AI 100-1, AI Risk Management Framework 1.0, GOVERN 1.1; Raji, Xu et al. 2022, https://doi.org/10.1145/3514094.3534181, who argue that audits need access, standards and follow-up. |
 | An open item can wait | until data collection has started or development begins |
 | Open item, not in place | No complete, written set of the governance measures the system needs in its setting. |
@@ -398,6 +443,9 @@
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Marked as changed since 5.0.0, 5.1.0 | for every answer: the question |
 | Kind (not on a page) | examination |
+| Risk area it belongs to | PO-01 |
+| Tier | must-have |
+| Gap sentence, on findings by risk area | No complete account of results by place, language and kind of user, and the response. |
 | Source (not on a page) | Mitchell et al., Model Cards for Model Reporting, arXiv:1810.03993, sections 4.3.2 (devices) and 4.3.3 (conditions such as light and humidity). AfriSpeech-200, arXiv:2310.00274, sections 5.7 to 6, for accents. Wilson et al. 2024, a systematic review, https://doi.org/10.1038/s41746-024-01177-7, for digital literacy and schooling. Zech et al. 2018, https://doi.org/10.1371/journal.pmed.1002683, for results that can be worse at another hospital. |
 | An open item can wait | until the system is in use |
 | Open item, not known yet | Not fully known yet: whether results differ across places, languages and kinds of user. |
@@ -444,6 +492,10 @@
 | Answer prompt, not_applicable | Explain why your system needs no plan for when and how it is retired. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Kind (not on a page) | safeguard |
+| Risk area it belongs to | PO-03 |
+| Tier | good-practice |
+| Gap sentence, on findings by risk area | No complete written plan for when and how the system will be retired or replaced. |
+| No control covers it | yes |
 | Source (not on a page) | Glerean, Fundamentals of Secure AI Systems with Personal Data, chapter 9; RAND, AI security guide, Retire; Luccioni et al. 2024, arXiv:2311.16863; Frimpong 2026, arXiv:2606.12432 (an unreviewed preprint), on duties that outlast the system; NIST AI 100-1, GOVERN 2.1, for the person who decides. |
 | An open item can wait | until the system is in use |
 | Open item, not in place | No complete written plan for when and how the system will be retired or replaced. |
@@ -469,6 +521,10 @@
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Marked as changed since 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 | for an answer done: the label of done |
 | Kind (not on a page) | safeguard |
+| Risk area it belongs to | PO-02 |
+| Tier | good-practice |
+| Gap sentence, on findings by risk area | No full handling of unusual inputs that is safe, tested and written down. |
+| No control covers it | yes |
 | Source (not on a page) | NIST AI 100-1, AI Risk Management Framework 1.0, MEASURE 2.6; Nguyen, Yosinski and Clune 2014, arXiv:1412.1897; Ovadia et al. 2019, arXiv:1906.02530; Ulmer, Meijerink and Cina 2020, arXiv:2011.03274; Hendrycks and Gimpel 2016, arXiv:1610.02136, which found that confidence does carry some signal and can be improved on. |
 | An open item can wait | until testing begins |
 | Open item, not in place | No complete, tested and written way to handle unusual inputs safely. |
@@ -494,6 +550,10 @@
 | Answer prompt, not_applicable | Explain why no one needs to be told your system's intended use and limits. |
 | Practice same as | 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Marked as changed since 5.0.0, 5.1.0, 5.2.0 | for every answer: the question |
+| Risk area it belongs to | PO-04 |
+| Tier | good-practice |
+| Gap sentence, on findings by risk area | No complete written briefing on use and limits, with a record, for everyone needing it. |
+| No control covers it | yes |
 | Open item, open | No complete written briefing, with a record, on the system's intended use and limits. |
 | Evidence example 1 | the briefing note to partners |
 | Evidence example 2 | the model card or its limitations section |
@@ -516,6 +576,9 @@
 | Answer prompt, not_yet | Say which communities you will involve, how and when. |
 | Answer prompt, not_applicable | Explain why your system affects no community. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
+| Risk area it belongs to | PO-06 |
+| Tier | good-practice |
+| Gap sentence, on findings by risk area | No full involvement of affected communities in design and evaluation, with input and changes recorded. |
 | Open item, open | No complete, recorded involvement of affected communities in designing and evaluating the system. |
 | Evidence example 1 | notes from community review sessions, with names and identifying details taken out |
 | Evidence example 2 | the terms of reference of a community advisory group |
@@ -539,6 +602,10 @@
 | Answer prompt, not_applicable | Explain why no one uses your system as part of their work. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Kind (not on a page) | examination |
+| Risk area it belongs to | PO-04 |
+| Tier | good-practice |
+| Gap sentence, on findings by risk area | No full, recorded check of how the system changes its users' work, and the response. |
+| No control covers it | yes |
 | Source (not on a page) | Beede et al. 2020, a field study in 11 clinics, doi.org/10.1145/3313831.3376718 (abstract, on the authors' institution's page). Abstracts, according to PubMed: Ash, Berg and Coiera 2004, doi.org/10.1197/jamia.M1471; Wenderott et al. 2024, a systematic review, doi.org/10.1038/s41746-024-01248-9; Parasuraman and Manzey 2010, a review, doi.org/10.1177/0018720810376055. |
 | An open item can wait | until the system is in use |
 | Asked | not where the project says that nobody has used the system and nobody will, while nothing was ever recorded on the question |
@@ -587,6 +654,10 @@
 | Practice same as | 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Marked as changed since 5.0.0, 5.1.0 | for every answer: the question |
 | Kind (not on a page) | duty |
+| Risk area it belongs to | PO-03 |
+| Tier | must-have |
+| Gap sentence, on findings by risk area | No complete record of the rules that apply and the approvals and registrations held. |
+| No control covers it | yes |
 | Source (not on a page) | Uganda National Council for Science and Technology, National Guidelines for Research involving Humans as Research Participants, September 2025, sections 3.2 and 3.5.1; Uganda, Data Protection and Privacy Act, Cap. 97, section 29; UNESCO, Recommendation on the Ethics of Artificial Intelligence, paragraphs 32 to 34 on data protection. |
 | A rule stands behind it (not on a page) | yes, and nobody can grant an exception |
 | An open item can wait | until data collection has started or development begins |
@@ -613,6 +684,10 @@
 | Answer prompt, not_yet | Say how often you will review your system, and when the first review is. |
 | Answer prompt, not_applicable | Explain why your system needs no review on a set schedule. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
+| Risk area it belongs to | PO-03 |
+| Tier | good-practice |
+| Gap sentence, on findings by risk area | No full, scheduled review of the system, with its decisions recorded and acted on. |
+| No control covers it | yes |
 | Open item, open | No complete, regular review of whether the system works well and is still needed. |
 | Evidence example 1 | the review schedule |
 | Evidence example 2 | minutes of the last review, with people's names taken out |
@@ -637,6 +712,10 @@
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Marked as changed since 5.0.0, 5.1.0 | for every answer: the question |
 | Kind (not on a page) | examination |
+| Risk area it belongs to | PO-04 |
+| Tier | must-have |
+| Gap sentence, on findings by risk area | No complete account of who might not reach or use the system, and the response. |
+| No control covers it | yes |
 | Source (not on a page) | UNESCO, Recommendation on the Ethics of Artificial Intelligence, paragraph 28 and following, which names people with disabilities. Wilson et al. 2024, npj Digital Medicine 7:173, a systematic review of qualitative studies, https://doi.org/10.1038/s41746-024-01177-7, for devices, connectivity and language (its literacy is digital literacy, not reading; all its studies were in high-income countries). |
 | An open item can wait | until testing begins |
 | Asked | not where the project says that nobody has used the system and nobody will, while nothing was ever recorded on the question |

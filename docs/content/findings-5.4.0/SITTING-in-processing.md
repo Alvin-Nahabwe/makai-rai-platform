@@ -1,10 +1,12 @@
-# Sitting: content 5.4.0, in-processing (draft of 29 Dec 2026, not yet decided)
+# To sign: content 5.4.0, in-processing
 
-This file shows every question text and risk-area text of this stage that differs between content 5.3.0 and the draft 5.4.0, with both texts. A value that is not listed here is the same in both versions. It was generated from `data/content/5.3.0` and `data/content/5.4.0`. Nothing here is approved, and 5.3.0 is still the version that runs. **Not complete since 31 December 2026:** the boxes of an answer, the kind and source of a question, its due point, its lines on the list of open questions, 58 changed hints and the new document layouts came after this comparison was made. They stand in full in `texts/`. This file is made again before a sitting.
+This sheet shows each text and setting of this stage's questions and risk areas that differs between content 5.3.0 and content 5.4.0, in both wordings. What is not listed here is the same in both. Nothing here is signed, and 5.3.0 is the version that people use.
 
-The questions' tiers and conditions, and the areas each question belongs to, are the same as in 5.3.0. The names of the areas are not. Where a question, its options or its good practice changed so that an earlier answer may no longer fit, a line "Marked as changed" says which earlier answers the page marks. Every other question's "practice same as" list gains 5.3.0, because its good practice asks for nothing different; where its words changed, both are below. The controls are in `SITTING-controls-help-and-codes.md`.
+The texts were written and read with AI tools. No person outside that work has checked them. Where a text touches people's data, consent or the law, no legal reader and no advocate has read it.
 
-The full texts are in `texts/`, and the stems with their "practice same as" lists in `question-set/`.
+A mark "(new)" means that the earlier version has no such text. "(not on a page)" means that no page shows it. `texts/` holds every text of the version in full.
+
+The texts of the controls are in `SITTING-controls-help-and-codes.md`.
 
 ## Questions
 
@@ -14,9 +16,6 @@ The full texts are in `texts/`, and the stems with their "practice same as" list
 
 Have you written down why you chose this type of model for your problem and your data?
 
-- **Gap sentence**
-  - 5.3.0: No complete written account of why this type of model fits the problem.
-  - 5.4.0: No complete written account of the model choice: alternatives, reasons and what was given up.
 - **Why this is asked**
   - 5.3.0: A model chosen by habit may be harder to explain and keep running than the problem needs, and a written choice shows later users what it was built to do.
   - 5.4.0: A model chosen by habit may be harder to explain and keep running than the problem needs, and without a written choice, what was weighed can be lost.
@@ -29,6 +28,36 @@ Have you written down why you chose this type of model for your problem and your
 - **Answer prompt, not_yet**
   - 5.3.0: Name the model type you expect to use and when you will write down the choice. This prints in the model card.
   - 5.4.0: Name the model type you use or expect to use, and when you will write down the choice. This prints in the model card.
+- **Practice same as**
+  - 5.3.0: 5.0.0, 5.1.0, 5.2.0, 5.2.1
+  - 5.4.0: 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0
+- **Kind (not on a page) (new)**
+  - 5.4.0: record
+- **Gap sentence, on findings by risk area**
+  - 5.3.0: No complete written account of why this type of model fits the problem.
+  - 5.4.0: No complete written account of the model choice: alternatives, reasons and what was given up.
+- **Source (not on a page) (new)**
+  - 5.4.0: Area IP-03. Rudin (2019), Stop Explaining Black Box Machine Learning Models for High Stakes Decisions, arXiv:1811.10154, section 4; Mitchell et al. (2019), Model Cards for Model Reporting, arXiv:1810.03993, section 4.1, Model type.
+- **Part basis (choice), on the form (new)**
+  - 5.4.0: What does this answer rest on?
+- **Part basis (choice), hint (new)**
+  - 5.4.0: If more than one is true, choose the last one that is.
+- **Part basis (choice), where it is read (new)**
+  - 5.4.0: What this answer rests on
+- **Part basis (choice), choice `statement` (new)**
+  - 5.4.0: Our own statement
+- **Part basis (choice), choice `statement`, a document prints (new)**
+  - 5.4.0: The team's own statement.
+- **Part basis (choice), choice `record` (new)**
+  - 5.4.0: A record someone else can check
+- **Part basis (choice), choice `record`, help (new)**
+  - 5.4.0: Add it, or a link to it, under Evidence below.
+- **Part basis (choice), choice `record`, a document prints (new)**
+  - 5.4.0: The team says there is a record that someone else can check.
+- **Part basis (choice), choice `independent` (new)**
+  - 5.4.0: A check by someone who did not do the work
+- **Part basis (choice), choice `independent`, a document prints (new)**
+  - 5.4.0: The team says that someone who did not do the work checked it.
 
 ### Q-IP-02
 
@@ -37,9 +66,6 @@ Have you checked that your training, validation and test sets do not leak into e
 - **Question**
   - 5.3.0: Have you checked that your training, validation and test sets come from the same population?
   - 5.4.0: Have you checked that your training, validation and test sets do not leak into each other and come from the same population?
-- **Gap sentence**
-  - 5.3.0: No full check that the training, validation and test sets come from one population.
-  - 5.4.0: No complete, written-up check of the data splits and how test data differs from use.
 - **Why this is asked**
   - 5.3.0: When test data overlaps with training data, or comes from a different population, the reported performance is wrong in ways nobody sees until your model is in use.
   - 5.4.0: When test data overlaps with training data, or comes from a different population, reported performance can mislead, often unseen until your model is in use.
@@ -48,37 +74,231 @@ Have you checked that your training, validation and test sets do not leak into e
   - 5.4.0: Partly, more to check or write down
 - **Answer prompt, done**
   - 5.3.0: Say how you split the data and checked the splits, facts first, then how the test data differs from where your model will be used. This prints in the model card.
-  - 5.4.0: Say how you split the data, how you checked for overlap and for one population, and what you found; then how the test data differs from where your model will be used. This prints in the model card.
+  - 5.4.0: Say how you split the data, how you checked for overlap and for one population, any problem you found, and how the test data differs from the place of use. This prints in the model card.
 - **Answer prompt, partly**
   - 5.3.0: Say how you split the data, what you have checked so far and what is still to check. This prints in the model card.
-  - 5.4.0: Say how you split the data, what you have checked so far and what it showed, and what is still to check or write down. This prints in the model card.
+  - 5.4.0: Say how you split the data, what you have checked so far, any problem you found, and what is still to check or write down. This prints in the model card.
 - **Answer prompt, not_yet**
   - 5.3.0: Say how you plan to split the data and when you will check the splits. This prints in the model card.
   - 5.4.0: Say how you split the data, or plan to, and when you will check the splits. This prints in the model card.
+- **Practice same as**
+  - 5.3.0: 5.0.0, 5.1.0, 5.2.0, 5.2.1
+  - 5.4.0: 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0
+- **Marked as changed since 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 (new)**
+  - 5.4.0: for every answer: the question
+- **Kind (not on a page) (new)**
+  - 5.4.0: examination
+- **Gap sentence, on findings by risk area**
+  - 5.3.0: No full check that the training, validation and test sets come from one population.
+  - 5.4.0: No complete, written-up check of the data splits and how test data differs from use.
+- **Source (not on a page) (new)**
+  - 5.4.0: Area IP-02. Kapoor and Narayanan, Leakage and the Reproducibility Crisis in ML-based Science, arXiv:2207.07048, section 2.4, L1.4, L3.2 and L3.3; scikit-learn user guide, Cross-validation, on grouped data; NIST, AI Risk Management Framework 1.0, Core, MEASURE 2.3.
+- **An open item can wait (new)**
+  - 5.4.0: until testing begins
+- **Open item, not known yet (new)**
+  - 5.4.0: Not fully known yet: whether the data sets overlap or come from different populations.
+- **Open item, a check found a problem (new)**
+  - 5.4.0: A check found an overlap or a difference between data sets that concerns the team.
+- **Part result (choice), on the form (new)**
+  - 5.4.0: What did the check of the data sets show?
+- **Part result (choice), hint (new)**
+  - 5.4.0: If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose "Too little information to say". Otherwise, if every problem was dealt with, choose the answer that says so.
+- **Part result (choice), where it is read (new)**
+  - 5.4.0: What the check of the data sets showed
+- **Part result (choice), choice `none` (new)**
+  - 5.4.0: No overlap or difference that concerns us
+- **Part result (choice), choice `none`, a document prints (new)**
+  - 5.4.0: In the checks it made, the team saw no overlap or difference between the sets that concerns it.
+- **Part result (choice), choice `none`, means (new)**
+  - 5.4.0: none
+- **Part result (choice), choice `fixed` (new)**
+  - 5.4.0: An overlap or difference that we have dealt with
+- **Part result (choice), choice `fixed`, a document prints (new)**
+  - 5.4.0: The team found an overlap or difference between the sets and says it has dealt with it.
+- **Part result (choice), choice `fixed`, means (new)**
+  - 5.4.0: fixed
+- **Part result (choice), choice `concern` (new)**
+  - 5.4.0: An overlap or difference that concerns us
+- **Part result (choice), choice `concern`, a document prints (new)**
+  - 5.4.0: The team found an overlap or difference between the sets that concerns it.
+- **Part result (choice), choice `concern`, means (new)**
+  - 5.4.0: concern
+- **Part result (choice), choice `too_little` (new)**
+  - 5.4.0: Too little information to say
+- **Part result (choice), choice `too_little`, a document prints (new)**
+  - 5.4.0: The team had too little information to say whether the sets overlap or come from the same population.
+- **Part result (choice), choice `too_little`, means (new)**
+  - 5.4.0: too_little
+- **Part missing (text, shown after a result that means too_little), on the form (new)**
+  - 5.4.0: What was missing for a firm answer?
+- **Part missing (text, shown after a result that means too_little), hint (new)**
+  - 5.4.0: For example, the records did not show which person, household or site they came from. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details.
+- **Part missing (text, shown after a result that means too_little), where it is read (new)**
+  - 5.4.0: What was missing
+- **Part threshold (text), on the form (new)**
+  - 5.4.0: What overlap or difference between the sets would have concerned you?
+- **Part threshold (text), hint (new)**
+  - 5.4.0: Say what you would have acted on, such as the same person in two sets. If you had not decided, leave this empty and say so below.
+- **Part threshold (text), where it is read (new)**
+  - 5.4.0: What would have concerned the team
+- **Part before (choice), on the form (new)**
+  - 5.4.0: Did you decide that before you saw the results?
+- **Part before (choice), where it is read (new)**
+  - 5.4.0: When the team decided this
+- **Part before (choice), choice `yes` (new)**
+  - 5.4.0: Yes
+- **Part before (choice), choice `yes`, a document prints (new)**
+  - 5.4.0: Before it saw the results.
+- **Part before (choice), choice `no` (new)**
+  - 5.4.0: No, after we saw them
+- **Part before (choice), choice `no`, a document prints (new)**
+  - 5.4.0: After it saw the results.
+- **Part before (choice), choice `not_decided` (new)**
+  - 5.4.0: We had not decided
+- **Part before (choice), choice `not_decided`, a document prints (new)**
+  - 5.4.0: It had not decided this when it saw the results.
+- **Part groups (text), on the form (new)**
+  - 5.4.0: Which groups did you compare across the sets?
+- **Part groups (text), hint (new)**
+  - 5.4.0: Give each group one row for each set, such as "Women, test set". Count its cases in that set; the figure is its share of the set. For a group you could not measure, add a row with no figure. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details.
+- **Part groups (text), where it is read (new)**
+  - 5.4.0: Groups compared across the sets
+- **Part basis (choice), on the form (new)**
+  - 5.4.0: What does this answer rest on?
+- **Part basis (choice), hint (new)**
+  - 5.4.0: If more than one is true, choose the last one that is.
+- **Part basis (choice), where it is read (new)**
+  - 5.4.0: What this answer rests on
+- **Part basis (choice), choice `statement` (new)**
+  - 5.4.0: Our own statement
+- **Part basis (choice), choice `statement`, a document prints (new)**
+  - 5.4.0: The team's own statement.
+- **Part basis (choice), choice `record` (new)**
+  - 5.4.0: A record someone else can check
+- **Part basis (choice), choice `record`, help (new)**
+  - 5.4.0: Add it, or a link to it, under Evidence below.
+- **Part basis (choice), choice `record`, a document prints (new)**
+  - 5.4.0: The team says there is a record that someone else can check.
+- **Part basis (choice), choice `independent` (new)**
+  - 5.4.0: A check by someone who did not do the work
+- **Part basis (choice), choice `independent`, a document prints (new)**
+  - 5.4.0: The team says that someone who did not do the work checked it.
 - **Evidence example 2**
   - 5.3.0: a table comparing the sets by group and source
-  - 5.4.0: a table comparing the sets by group and source, small counts grouped or left out
-- **Marked as changed**, for every earlier answer (given under 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0): the question. The answer stays as given, and the page says that the question changed after it.
+  - 5.4.0: a summary of the split check, with no list of people, small counts grouped or left out
 
 ### Q-IP-03
 
 Have you measured the different kinds of error your model makes, for example with a confusion matrix, precision, recall, specificity and F1?
 
-- **Gap sentence**
-  - 5.3.0: No complete account of the kinds of error the model makes.
-  - 5.4.0: No complete account of the model's errors and which kind costs people most.
 - **Answer label, partly**
   - 5.3.0: Partly, some of it in place
   - 5.4.0: Partly, more to measure or write down
+- **Answer prompt, done**
+  - 5.3.0: Name the measures you report, why you chose them and the error that costs most. Give numbers, not judgements; attach the results file, which the model card lists, and type the numbers into the card.
+  - 5.4.0: Say why you chose the measures you report and which error costs most. Attach the results file, which the model card lists.
 - **Answer prompt, partly**
   - 5.3.0: Name the measures reported so far and those still to measure. Give numbers, not judgements; attach the results file, which the model card lists.
-  - 5.4.0: Name the measures reported so far, and what is still to measure or decide, such as which error costs most. Give numbers, not judgements; attach the results file, which the model card lists.
+  - 5.4.0: Say what is still to measure or decide, such as which error costs most. Attach the results file, which the model card lists.
+- **Practice same as**
+  - 5.3.0: 5.0.0, 5.1.0, 5.2.0, 5.2.1
+  - 5.4.0: 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0
+- **Marked as changed since 5.0.0 (new)**
+  - 5.4.0: for every answer: the question
+- **Kind (not on a page) (new)**
+  - 5.4.0: examination
+- **Gap sentence, on findings by risk area**
+  - 5.3.0: No complete account of the kinds of error the model makes.
+  - 5.4.0: No complete account of the model's errors and which kind costs people most.
+- **Source (not on a page) (new)**
+  - 5.4.0: Area IP-04. Suresh and Guttag (2021), A Framework for Understanding Sources of Harm throughout the Machine Learning Life Cycle, arXiv:1901.10002, section 3.6; Mitchell et al. (2019), Model Cards for Model Reporting, arXiv:1810.03993, sections 4.4.1 and 4.4.2; scikit-learn user guide, Metrics and scoring, with section 3.4.6 on regression.
+- **An open item can wait (new)**
+  - 5.4.0: until testing begins
+- **Open item, not known yet (new)**
+  - 5.4.0: Not fully known yet: how often the model makes each kind of error.
+- **Open item, a check found a problem (new)**
+  - 5.4.0: A check found a level of error that concerns the team.
+- **Part result (choice), on the form (new)**
+  - 5.4.0: What did the measures of error show?
+- **Part result (choice), hint (new)**
+  - 5.4.0: If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose "Too little information to say".
+- **Part result (choice), where it is read (new)**
+  - 5.4.0: What the measures of error showed
+- **Part result (choice), choice `none` (new)**
+  - 5.4.0: No level of error that concerns us
+- **Part result (choice), choice `none`, a document prints (new)**
+  - 5.4.0: For the kinds of error it measured, the team saw no level that concerns it.
+- **Part result (choice), choice `none`, means (new)**
+  - 5.4.0: none
+- **Part result (choice), choice `concern` (new)**
+  - 5.4.0: A level of error that concerns us
+- **Part result (choice), choice `concern`, a document prints (new)**
+  - 5.4.0: The team found a level of error that concerns it, for at least one kind of error.
+- **Part result (choice), choice `concern`, means (new)**
+  - 5.4.0: concern
+- **Part result (choice), choice `too_little` (new)**
+  - 5.4.0: Too little information to say
+- **Part result (choice), choice `too_little`, a document prints (new)**
+  - 5.4.0: For at least one kind of error, the team had too little information to say how often the model makes it.
+- **Part result (choice), choice `too_little`, means (new)**
+  - 5.4.0: too_little
+- **Part missing (text, shown after a result that means too_little), on the form (new)**
+  - 5.4.0: What was missing for a firm answer?
+- **Part missing (text, shown after a result that means too_little), hint (new)**
+  - 5.4.0: For example, the test data held too few cases of the outcome to count the missed ones. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details.
+- **Part missing (text, shown after a result that means too_little), where it is read (new)**
+  - 5.4.0: What was missing
+- **Part threshold (text), on the form (new)**
+  - 5.4.0: What level of the most costly error would have concerned you?
+- **Part threshold (text), hint (new)**
+  - 5.4.0: Give the level you would not have accepted and its measure. If you had not decided, leave this empty and say so below.
+- **Part threshold (text), where it is read (new)**
+  - 5.4.0: What would have concerned the team
+- **Part before (choice), on the form (new)**
+  - 5.4.0: Did you decide that before you saw the results?
+- **Part before (choice), where it is read (new)**
+  - 5.4.0: When the team decided this
+- **Part before (choice), choice `yes` (new)**
+  - 5.4.0: Yes
+- **Part before (choice), choice `yes`, a document prints (new)**
+  - 5.4.0: Before it saw the results.
+- **Part before (choice), choice `no` (new)**
+  - 5.4.0: No, after we saw them
+- **Part before (choice), choice `no`, a document prints (new)**
+  - 5.4.0: After it saw the results.
+- **Part before (choice), choice `not_decided` (new)**
+  - 5.4.0: We had not decided
+- **Part before (choice), choice `not_decided`, a document prints (new)**
+  - 5.4.0: It had not decided this when it saw the results.
+- **Part groups (text), on the form (new)**
+  - 5.4.0: For which groups of cases did you measure errors?
+- **Part groups (text), hint (new)**
+  - 5.4.0: Give each measure its own row, such as "All cases, recall" or "One class, recall". For a group you could not measure, add a row with no figure. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details.
+- **Part groups (text), where it is read (new)**
+  - 5.4.0: Groups of cases measured
+- **Part basis (choice), on the form (new)**
+  - 5.4.0: What does this answer rest on?
+- **Part basis (choice), hint (new)**
+  - 5.4.0: If more than one is true, choose the last one that is.
+- **Part basis (choice), where it is read (new)**
+  - 5.4.0: What this answer rests on
+- **Part basis (choice), choice `statement` (new)**
+  - 5.4.0: Our own statement
+- **Part basis (choice), choice `statement`, a document prints (new)**
+  - 5.4.0: The team's own statement.
+- **Part basis (choice), choice `record` (new)**
+  - 5.4.0: A record someone else can check
+- **Part basis (choice), choice `record`, help (new)**
+  - 5.4.0: Add it, or a link to it, under Evidence below.
+- **Part basis (choice), choice `record`, a document prints (new)**
+  - 5.4.0: The team says there is a record that someone else can check.
+- **Part basis (choice), choice `independent` (new)**
+  - 5.4.0: A check by someone who did not do the work
+- **Part basis (choice), choice `independent`, a document prints (new)**
+  - 5.4.0: The team says that someone who did not do the work checked it.
 - **Evidence example 1**
   - 5.3.0: the evaluation report with the confusion matrix
   - 5.4.0: the evaluation report with the confusion matrix, small counts grouped or left out
-- **Marked as changed**, for every earlier answer (given under 5.0.0): the question. The answer stays as given, and the page says that the question changed after it.
-  - 5.0.0: Have you evaluated model performance using a confusion matrix and derived metrics (precision, recall, F1, specificity)?
-  - Since then: the question above, in the same or nearly the same words. 5.3.0 has it already, so only the mark is new.
 
 ### Q-IP-04
 
@@ -87,39 +307,130 @@ Have you measured your model's performance separately for each group that matter
 - **Question**
   - 5.3.0: Have you measured your model's performance separately for each group that matters, such as age, gender or ethnicity?
   - 5.4.0: Have you measured your model's performance separately for each group that matters where it will be used, such as sex, age group, language or district?
-- **Good practice**
+- **Expected practice**
   - 5.3.0: Your team reports the model's main performance measures separately for each group that matters where it will be used, such as sex, age group, district, language, or rural and urban. The groups include any the data shows to be under-represented, and each result gives the number of cases. It names any group too small for a reliable estimate, and does not leave it out.
-  - 5.4.0: Your team reports the model's main performance measures separately for each group that matters where it will be used, such as sex, age group, district, language, or rural and urban, and any the data under-represents. Each result gives the number of cases and, if possible, its uncertainty. It names any group too small to estimate reliably, or not identified in the data, and does not leave it out.
+  - 5.4.0: Your team reports the model's main performance measures for each group that matters where it will be used, such as sex, age group, district, language, or rural and urban, and any the data under-represents. Each result gives the number of cases ("fewer than 10" for a smaller group) and, if possible, its uncertainty. Groups too small to estimate reliably, or not identified in the data, are named.
 - **Answer label, partly**
   - 5.3.0: Partly, some of it in place
   - 5.4.0: Partly, results by group not complete
 - **Answer prompt, done**
   - 5.3.0: Name the groups, why those, the smallest group's size and where results are; type them into the model card yourself. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13).
-  - 5.4.0: Name the groups and why, any not identified, and the smallest size ("under 10" if smaller); type figures in the card. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13).
+  - 5.4.0: Say why the groups you compared matter where the model will be used. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13).
 - **Answer prompt, partly**
   - 5.3.0: Name the groups measured so far, the size of the smallest and the groups still to measure. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13).
-  - 5.4.0: Name the groups measured, any not measured or not identified, and the smallest size ("under 10" if smaller). Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13).
+  - 5.4.0: Say why the groups you compared matter where the model will be used, and what is still to measure. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13).
 - **Answer prompt, not_yet**
   - 5.3.0: Name the groups you will measure, and when. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13).
   - 5.4.0: Name the groups you will measure and when, and any group your data does not identify. Collect no new sensitive attribute, such as ethnicity, without consent (Q-PP-13).
 - **Answer prompt, not_applicable**
   - 5.3.0: Explain why your model's data and outputs involve no groups of people.
   - 5.4.0: Explain why your model's data and outputs involve no groups of people. If there are groups that your data does not identify, choose "Not yet measured by group".
+- **Practice same as**
+  - 5.3.0: 5.0.0, 5.1.0, 5.2.0, 5.2.1
+  - 5.4.0: none
+- **Marked as changed since 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 (new)**
+  - 5.4.0: for every answer: the question
+- **Kind (not on a page) (new)**
+  - 5.4.0: examination
+- **Source (not on a page) (new)**
+  - 5.4.0: Area IP-01. Asiedu et al. (2024), The Case for Globalizing Fairness, arXiv:2403.03357, Table 1; Mitchell et al. (2019), Model Cards for Model Reporting, arXiv:1810.03993, sections 4.3.1 (choose groups from the intended use) and 4.7 (report results by group).
+- **An open item can wait (new)**
+  - 5.4.0: until testing begins
+- **Open item, not known yet (new)**
+  - 5.4.0: Not fully known yet: how well the model works for each group.
+- **Open item, a check found a problem (new)**
+  - 5.4.0: A check found that the model works less well for some group.
+- **Part result (choice), on the form (new)**
+  - 5.4.0: What did the comparison by group show?
+- **Part result (choice), hint (new)**
+  - 5.4.0: If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose "Too little information to say".
+- **Part result (choice), where it is read (new)**
+  - 5.4.0: What the comparison by group showed
+- **Part result (choice), choice `none` (new)**
+  - 5.4.0: No difference that concerns us
+- **Part result (choice), choice `none`, a document prints (new)**
+  - 5.4.0: Among the groups it compared, the team saw no difference that concerns it.
+- **Part result (choice), choice `none`, means (new)**
+  - 5.4.0: none
+- **Part result (choice), choice `concern` (new)**
+  - 5.4.0: A difference that concerns us, for at least one group
+- **Part result (choice), choice `concern`, a document prints (new)**
+  - 5.4.0: The team found a difference that concerns it, for at least one group.
+- **Part result (choice), choice `concern`, means (new)**
+  - 5.4.0: concern
+- **Part result (choice), choice `too_little` (new)**
+  - 5.4.0: Too little information to say
+- **Part result (choice), choice `too_little`, a document prints (new)**
+  - 5.4.0: The team had too little information to say whether the model works less well for some group.
+- **Part result (choice), choice `too_little`, means (new)**
+  - 5.4.0: too_little
+- **Part missing (text, shown after a result that means too_little), on the form (new)**
+  - 5.4.0: What was missing for a firm answer?
+- **Part missing (text, shown after a result that means too_little), hint (new)**
+  - 5.4.0: For example, there were too few cases from one district, or the data did not record age. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details.
+- **Part missing (text, shown after a result that means too_little), where it is read (new)**
+  - 5.4.0: What was missing
+- **Part threshold (text), on the form (new)**
+  - 5.4.0: What size of difference between groups would have concerned you?
+- **Part threshold (text), hint (new)**
+  - 5.4.0: Give the smallest difference you would have acted on and its measure. If you had not decided, leave this empty and say so below.
+- **Part threshold (text), where it is read (new)**
+  - 5.4.0: What would have concerned the team
+- **Part before (choice), on the form (new)**
+  - 5.4.0: Did you decide that before you saw the results?
+- **Part before (choice), where it is read (new)**
+  - 5.4.0: When the team decided this
+- **Part before (choice), choice `yes` (new)**
+  - 5.4.0: Yes
+- **Part before (choice), choice `yes`, a document prints (new)**
+  - 5.4.0: Before it saw the results.
+- **Part before (choice), choice `no` (new)**
+  - 5.4.0: No, after we saw them
+- **Part before (choice), choice `no`, a document prints (new)**
+  - 5.4.0: After it saw the results.
+- **Part before (choice), choice `not_decided` (new)**
+  - 5.4.0: We had not decided
+- **Part before (choice), choice `not_decided`, a document prints (new)**
+  - 5.4.0: It had not decided this when it saw the results.
+- **Part groups (text), on the form (new)**
+  - 5.4.0: Which groups did you compare?
+- **Part groups (text), hint (new)**
+  - 5.4.0: The figure is the model's main result for that group; write the measure with it. For a group you could not measure, or that your data does not identify, add a row with no figure. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details.
+- **Part groups (text), after the hint (new)**
+  - 5.4.0: The project form says that the system is for: the text under "Who the system is for" in the project form
+- **Part groups (text), where it is read (new)**
+  - 5.4.0: Groups compared
+- **Part basis (choice), on the form (new)**
+  - 5.4.0: What does this answer rest on?
+- **Part basis (choice), hint (new)**
+  - 5.4.0: If more than one is true, choose the last one that is.
+- **Part basis (choice), where it is read (new)**
+  - 5.4.0: What this answer rests on
+- **Part basis (choice), choice `statement` (new)**
+  - 5.4.0: Our own statement
+- **Part basis (choice), choice `statement`, a document prints (new)**
+  - 5.4.0: The team's own statement.
+- **Part basis (choice), choice `record` (new)**
+  - 5.4.0: A record someone else can check
+- **Part basis (choice), choice `record`, help (new)**
+  - 5.4.0: Add it, or a link to it, under Evidence below.
+- **Part basis (choice), choice `record`, a document prints (new)**
+  - 5.4.0: The team says there is a record that someone else can check.
+- **Part basis (choice), choice `independent` (new)**
+  - 5.4.0: A check by someone who did not do the work
+- **Part basis (choice), choice `independent`, a document prints (new)**
+  - 5.4.0: The team says that someone who did not do the work checked it.
+- **Controls for a problem found (new)**
+  - 5.4.0: C-15 Bias Mitigation Techniques
 - **Evidence example 2**
   - 5.3.0: a per-group metrics table with group sizes
-  - 5.4.0: a table of results for each group, with group sizes ("under 10" if smaller) and confidence intervals where you have them
-- **Marked as changed**, for every earlier answer (given under 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0): the question. The answer stays as given, and the page says that the question changed after it.
-- **Marked as changed**, for every earlier answer: the good practice asks for something else than in every earlier version ("practice same as": none).
-- **Suggested only once the check found a problem:** C-15 Bias Mitigation Techniques. Until then the page suggests C-13 Subgroup Fairness Metrics and C-14 Disaggregated Performance Analysis.
+  - 5.4.0: a summary of the evaluation by group, with confidence intervals where you have them, small counts grouped or left out
 
 ### Q-IP-06
 
 Which fairness measures have you computed?
 
-- **Gap sentence**
-  - 5.3.0: Fairness measures that fit the model's use not all computed.
-  - 5.4.0: No complete, explained set of computed fairness measures that fit the model's use.
-- **Good practice**
+- **Expected practice**
   - 5.3.0: Your team chooses the fairness measures that fit how your model's errors affect people, computes them for the groups it compares, and writes down why it chose them. Most models that predict something about people need an error-rate measure and a calibration or precision measure. Your team explains each unticked measure as not fitting, and names any fitting measure the list leaves out.
   - 5.4.0: Your team chooses the fairness measures that fit how your model's errors affect people, computes them for the groups it compares, and writes down why it chose them. For a model that classifies or makes predictions about people, consider error rates and also precision or calibration. Your team explains each unticked measure as not fitting, and names any fitting measure the list leaves out.
 - **Why this is asked**
@@ -127,42 +438,175 @@ Which fairness measures have you computed?
   - 5.4.0: Fairness measures answer different questions, and some conflict when the outcome is more common in one group and the model makes errors. A result means something only if your team says why its measures fit.
 - **Answer prompt, done**
   - 5.3.0: Tick the measures you computed, say why they fit, and give the threshold you set for each and the groups compared. Explain each unticked measure; your ticks and this text print in the model card.
-  - 5.4.0: Tick what you computed; say why each fits, the groups compared, the gap found and the largest gap you accept. Say why any other does not fit; your ticks and this text print in the model card.
+  - 5.4.0: Tick what you computed and say why each fits. Say why any other does not fit; your ticks and this text print in the model card.
 - **Answer prompt, partly**
   - 5.3.0: Tick the measures computed so far, with the threshold for each and the groups compared, and name those still to compute. Your ticks and this text print in the model card.
-  - 5.4.0: Tick what you have computed so far, with the groups compared, the gap found and the largest gap you accept. Name the measures still to compute; your ticks and this text print in the model card.
+  - 5.4.0: Tick what you have computed so far. Name the measures still to compute; your ticks and this text print in the model card.
 - **Answer prompt, not_applicable**
   - 5.3.0: Explain why fairness between groups of people does not arise for your model.
   - 5.4.0: Explain why your model's data, results and errors involve no groups of people. If there are groups that your data does not identify, choose "No measures computed yet".
+- **Practice same as**
+  - 5.3.0: 5.0.0, 5.1.0, 5.2.0, 5.2.1
+  - 5.4.0: none
+- **Option 1 (new)**
+  - 5.4.0: Share predicted positive, compared by group (statistical parity) (before: Statistical Parity)
+- **Option 2 (new)**
+  - 5.4.0: Share predicted positive among people alike on stated factors, compared by group (conditional statistical parity) (before: Conditional Statistical Parity)
+- **Option 3 (new)**
+  - 5.4.0: Precision, compared by group (predictive parity) (before: Predictive Parity)
+- **Option 4 (new)**
+  - 5.4.0: False positive rate, compared by group (false positive error rate balance) (before: False Positive Error Rate Balance)
+- **Option 5 (new)**
+  - 5.4.0: False negative rate, compared by group (false negative error rate balance) (before: False Negative Error Rate Balance)
+- **Option 6 (new)**
+  - 5.4.0: Accuracy, compared by group (overall accuracy equality) (before: Overall Accuracy Equality)
+- **Option 7 (new)**
+  - 5.4.0: Ratio of false negatives to false positives, compared by group (treatment equality) (before: Treatment Equality)
+- **Option 8 (new)**
+  - 5.4.0: How often positive predictions and negative predictions are each right, compared by group (conditional use accuracy equality) (before: Conditional Use Accuracy Equality)
+- **Option 9 (new)**
+  - 5.4.0: What the same predicted probability or risk number means, compared by group (test fairness, or calibration by group) (before: Test Fairness / Well-Calibration)
+- **Option 10 (new)**
+  - 5.4.0: Quality of transcribed, translated or generated output, compared by group, such as word error rate
+- **Kind (not on a page) (new)**
+  - 5.4.0: examination
+- **Gap sentence, on findings by risk area**
+  - 5.3.0: Fairness measures that fit the model's use not all computed.
+  - 5.4.0: No complete, explained set of computed fairness measures that fit the model's use.
+- **Source (not on a page) (new)**
+  - 5.4.0: Area IP-01. Verma and Rubin (2018), Fairness Definitions Explained, DOI 10.1145/3194770.3194776, Table 1, which lists such measures by name; Mitchell et al. (2019), Model Cards for Model Reporting, arXiv:1810.03993, section 4.4.2, on word error rate and BLEU compared across groups.
+- **An open item can wait (new)**
+  - 5.4.0: until testing begins
+- **Open item, not known yet (new)**
+  - 5.4.0: Not fully known yet: how the fairness measures that fit this use compare between groups.
+- **Open item, a check found a problem (new)**
+  - 5.4.0: A check found a difference between groups on a fairness measure that concerns the team.
+- **Part result (choice), on the form (new)**
+  - 5.4.0: What did the fairness measures show?
+- **Part result (choice), hint (new)**
+  - 5.4.0: If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose "Too little information to say".
+- **Part result (choice), where it is read (new)**
+  - 5.4.0: What the fairness measures showed
+- **Part result (choice), choice `none` (new)**
+  - 5.4.0: No difference that concerns us
+- **Part result (choice), choice `none`, a document prints (new)**
+  - 5.4.0: On the measures it computed and among the groups it compared, the team saw no difference that concerns it.
+- **Part result (choice), choice `none`, means (new)**
+  - 5.4.0: none
+- **Part result (choice), choice `concern` (new)**
+  - 5.4.0: A difference that concerns us, on at least one measure
+- **Part result (choice), choice `concern`, a document prints (new)**
+  - 5.4.0: On at least one measure, the team found a difference between groups that concerns it.
+- **Part result (choice), choice `concern`, means (new)**
+  - 5.4.0: concern
+- **Part result (choice), choice `too_little` (new)**
+  - 5.4.0: Too little information to say
+- **Part result (choice), choice `too_little`, a document prints (new)**
+  - 5.4.0: For at least one group or fairness measure, the team had too little information to say whether results differ.
+- **Part result (choice), choice `too_little`, means (new)**
+  - 5.4.0: too_little
+- **Part missing (text, shown after a result that means too_little), on the form (new)**
+  - 5.4.0: What was missing for a firm answer?
+- **Part missing (text, shown after a result that means too_little), hint (new)**
+  - 5.4.0: For example, one group had too few cases with the outcome to compare its false negative rate. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details.
+- **Part missing (text, shown after a result that means too_little), where it is read (new)**
+  - 5.4.0: What was missing
+- **Part threshold (text), on the form (new)**
+  - 5.4.0: What size of difference on these measures would have concerned you?
+- **Part threshold (text), hint (new)**
+  - 5.4.0: Give the smallest difference you would have acted on for each measure. If you had not decided, leave this empty and say so below.
+- **Part threshold (text), where it is read (new)**
+  - 5.4.0: What would have concerned the team
+- **Part before (choice), on the form (new)**
+  - 5.4.0: Did you decide that before you saw the results?
+- **Part before (choice), where it is read (new)**
+  - 5.4.0: When the team decided this
+- **Part before (choice), choice `yes` (new)**
+  - 5.4.0: Yes
+- **Part before (choice), choice `yes`, a document prints (new)**
+  - 5.4.0: Before it saw the results.
+- **Part before (choice), choice `no` (new)**
+  - 5.4.0: No, after we saw them
+- **Part before (choice), choice `no`, a document prints (new)**
+  - 5.4.0: After it saw the results.
+- **Part before (choice), choice `not_decided` (new)**
+  - 5.4.0: We had not decided
+- **Part before (choice), choice `not_decided`, a document prints (new)**
+  - 5.4.0: It had not decided this when it saw the results.
+- **Part groups (text), on the form (new)**
+  - 5.4.0: Which groups did you compare on these measures?
+- **Part groups (text), hint (new)**
+  - 5.4.0: Give each group one row for each measure, such as "Women, false negative rate". Count the cases the figure is worked out from. For a group you could not measure, add a row with no figure. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details.
+- **Part groups (text), where it is read (new)**
+  - 5.4.0: Groups compared
+- **Part basis (choice), on the form (new)**
+  - 5.4.0: What does this answer rest on?
+- **Part basis (choice), hint (new)**
+  - 5.4.0: If more than one is true, choose the last one that is.
+- **Part basis (choice), where it is read (new)**
+  - 5.4.0: What this answer rests on
+- **Part basis (choice), choice `statement` (new)**
+  - 5.4.0: Our own statement
+- **Part basis (choice), choice `statement`, a document prints (new)**
+  - 5.4.0: The team's own statement.
+- **Part basis (choice), choice `record` (new)**
+  - 5.4.0: A record someone else can check
+- **Part basis (choice), choice `record`, help (new)**
+  - 5.4.0: Add it, or a link to it, under Evidence below.
+- **Part basis (choice), choice `record`, a document prints (new)**
+  - 5.4.0: The team says there is a record that someone else can check.
+- **Part basis (choice), choice `independent` (new)**
+  - 5.4.0: A check by someone who did not do the work
+- **Part basis (choice), choice `independent`, a document prints (new)**
+  - 5.4.0: The team says that someone who did not do the work checked it.
+- **Controls for a problem found (new)**
+  - 5.4.0: C-15 Bias Mitigation Techniques
 - **Evidence example 2**
   - 5.3.0: a fairness report with the measures by group
-  - 5.4.0: a fairness report with the measures by group, small counts grouped or left out
-- **Options.** A tick given under the old name counts as the new one when a team edits its answer. Sealed records keep the old name.
-
-  | 5.3.0 | 5.4.0 |
-  |---|---|
-  | Statistical Parity | Share predicted positive, compared by group (statistical parity) |
-  | Conditional Statistical Parity | Share predicted positive among people alike on stated factors, compared by group (conditional statistical parity) |
-  | Predictive Parity | Precision, compared by group (predictive parity) |
-  | False Positive Error Rate Balance | False positive rate, compared by group (false positive error rate balance) |
-  | False Negative Error Rate Balance | False negative rate, compared by group (false negative error rate balance) |
-  | Overall Accuracy Equality | Accuracy, compared by group (overall accuracy equality) |
-  | Treatment Equality | Ratio of false negatives to false positives, compared by group (treatment equality) |
-  | Conditional Use Accuracy Equality | How often positive predictions and negative predictions are each right, compared by group (conditional use accuracy equality) |
-  | Test Fairness / Well-Calibration | What the same predicted probability or risk number means, compared by group (test fairness, or calibration by group) |
-  | (new option) | Quality of transcribed, translated or generated output, compared by group, such as word error rate |
-
-  Each renamed option keeps its risk areas; the new one is linked to IP-01, as the others are.
-- **Marked as changed**, for every earlier answer: the good practice asks for something else than in every earlier version ("practice same as": none).
-- **Suggested only once the check found a problem:** C-15 Bias Mitigation Techniques. Until then the page suggests C-13 Subgroup Fairness Metrics and C-14 Disaggregated Performance Analysis.
+  - 5.4.0: a summary of the fairness measures by group, small counts grouped or left out
+- **Risk areas for the option "Share predicted positive, compared by group (statistical parity)" (new)**
+  - 5.4.0: IP-01
+- **Risk areas for the option "Share predicted positive among people alike on stated factors, compared by group (conditional statistical parity)" (new)**
+  - 5.4.0: IP-01, IP-02
+- **Risk areas for the option "Precision, compared by group (predictive parity)" (new)**
+  - 5.4.0: IP-01
+- **Risk areas for the option "False positive rate, compared by group (false positive error rate balance)" (new)**
+  - 5.4.0: IP-01
+- **Risk areas for the option "False negative rate, compared by group (false negative error rate balance)" (new)**
+  - 5.4.0: IP-01
+- **Risk areas for the option "Accuracy, compared by group (overall accuracy equality)" (new)**
+  - 5.4.0: IP-01
+- **Risk areas for the option "Ratio of false negatives to false positives, compared by group (treatment equality)" (new)**
+  - 5.4.0: IP-01
+- **Risk areas for the option "How often positive predictions and negative predictions are each right, compared by group (conditional use accuracy equality)" (new)**
+  - 5.4.0: IP-01, IP-02
+- **Risk areas for the option "What the same predicted probability or risk number means, compared by group (test fairness, or calibration by group)" (new)**
+  - 5.4.0: IP-01
+- **Risk areas for the option "Quality of transcribed, translated or generated output, compared by group, such as word error rate" (new)**
+  - 5.4.0: IP-01
+- **Risk areas for the option "Statistical Parity" (gone)**
+  - 5.3.0: IP-01
+- **Risk areas for the option "Conditional Statistical Parity" (gone)**
+  - 5.3.0: IP-01, IP-02
+- **Risk areas for the option "Predictive Parity" (gone)**
+  - 5.3.0: IP-01
+- **Risk areas for the option "False Positive Error Rate Balance" (gone)**
+  - 5.3.0: IP-01
+- **Risk areas for the option "False Negative Error Rate Balance" (gone)**
+  - 5.3.0: IP-01
+- **Risk areas for the option "Overall Accuracy Equality" (gone)**
+  - 5.3.0: IP-01
+- **Risk areas for the option "Treatment Equality" (gone)**
+  - 5.3.0: IP-01
+- **Risk areas for the option "Conditional Use Accuracy Equality" (gone)**
+  - 5.3.0: IP-01, IP-02
+- **Risk areas for the option "Test Fairness / Well-Calibration" (gone)**
+  - 5.3.0: IP-01
 
 ### Q-IP-07
 
 Have you used feature importance, SHAP, LIME or a similar method to explain your model's decisions?
 
-- **Gap sentence**
-  - 5.3.0: No full explanation of what drives the model's predictions.
-  - 5.4.0: No complete written account of what drives predictions, reviewed by people who know the field.
 - **Why this is asked**
   - 5.3.0: Explanations show whether a model relies on what it should, and a driver that makes no sense to a domain expert is often the first sign of a data problem.
   - 5.4.0: Explanations suggest what a model relies on, though they can mislead. A driver that makes no sense to a domain expert can be a sign of a data problem.
@@ -172,6 +616,56 @@ Have you used feature importance, SHAP, LIME or a similar method to explain your
 - **Answer prompt, not_applicable**
   - 5.3.0: Explain why your model needs no explanation of how it decides.
   - 5.4.0: Explain why no explanation method is needed, for example because your model is a short list of rules people wrote.
+- **Practice same as**
+  - 5.3.0: 5.0.0, 5.1.0, 5.2.0, 5.2.1
+  - 5.4.0: 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0
+- **Kind (not on a page) (new)**
+  - 5.4.0: examination
+- **Gap sentence, on findings by risk area**
+  - 5.3.0: No full explanation of what drives the model's predictions.
+  - 5.4.0: No complete written account of what drives predictions, reviewed by people who know the field.
+- **Source (not on a page) (new)**
+  - 5.4.0: Area IP-03. Lundberg and Lee (2017), A Unified Approach to Interpreting Model Predictions, arXiv:1705.07874, sections 4.1 and 4.2; scikit-learn user guide, Permutation feature importance, sections 5.2.2 and 5.2.3; Ribeiro et al. (2016), 'Why Should I Trust You?', arXiv:1602.04938, section 6.4.
+- **An open item can wait (new)**
+  - 5.4.0: until testing begins
+- **Open item, not known yet (new)**
+  - 5.4.0: Not fully known yet: whether the main drivers of the model's predictions make sense.
+- **Open item, a check found a problem (new)**
+  - 5.4.0: A check found a driver of the model's predictions that concerns the team.
+- **Part result (choice), on the form (new)**
+  - 5.4.0: What did the explanations show?
+- **Part result (choice), hint (new)**
+  - 5.4.0: If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose "Too little information to say".
+- **Part result (choice), where it is read (new)**
+  - 5.4.0: What the explanations showed
+- **Part result (choice), choice `none` (new)**
+  - 5.4.0: No driver that concerns us
+- **Part result (choice), choice `none`, a document prints (new)**
+  - 5.4.0: Among the drivers its method named, the team saw none that concerns it.
+- **Part result (choice), choice `none`, means (new)**
+  - 5.4.0: none
+- **Part result (choice), choice `concern` (new)**
+  - 5.4.0: At least one driver that concerns us
+- **Part result (choice), choice `concern`, a document prints (new)**
+  - 5.4.0: The team found at least one driver of the model's predictions that concerns it.
+- **Part result (choice), choice `concern`, means (new)**
+  - 5.4.0: concern
+- **Part result (choice), choice `too_little` (new)**
+  - 5.4.0: Too little information to say
+- **Part result (choice), choice `too_little`, a document prints (new)**
+  - 5.4.0: The team had too little information to say whether the drivers of the model's predictions make sense.
+- **Part result (choice), choice `too_little`, means (new)**
+  - 5.4.0: too_little
+- **Part missing (text, shown after a result that means too_little), on the form (new)**
+  - 5.4.0: What was missing for a firm answer?
+- **Part missing (text, shown after a result that means too_little), hint (new)**
+  - 5.4.0: For example, two methods named different drivers, or no domain expert had reviewed them. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details.
+- **Part missing (text, shown after a result that means too_little), where it is read (new)**
+  - 5.4.0: What was missing
+- **Not asked, threshold: a document prints (new)**
+  - 5.4.0: The questions used here did not ask what would have concerned the team.
+- **Not asked, groups: a document prints (new)**
+  - 5.4.0: nothing: it does not fit this question
 - **Evidence example 3**
   - 5.3.0: notes from the expert review of the drivers
   - 5.4.0: notes from the expert review of the drivers, with people's names taken out
@@ -180,9 +674,6 @@ Have you used feature importance, SHAP, LIME or a similar method to explain your
 
 Have you tested your model on data that differs from its training data, such as noisy, incomplete or unusual inputs?
 
-- **Gap sentence**
-  - 5.3.0: No full test of the model on noisy, incomplete or unusual inputs.
-  - 5.4.0: No complete account of tests on changed inputs expected in use and what was done.
 - **Why this is asked**
   - 5.3.0: Field data is noisier than the data a model is built on, so a model never tested on worse inputs can lose much of its accuracy in use without warning.
   - 5.4.0: Field data is often noisier than the data a model is built on, and a model never tested on worse inputs can lose much of its accuracy in use without warning.
@@ -191,27 +682,177 @@ Have you tested your model on data that differs from its training data, such as 
   - 5.4.0: Partly, more to test or write down
 - **Answer prompt, done**
   - 5.3.0: Say which changes to the inputs you tested and how much performance moved, facts first, then what you changed or stated as a limit. This prints in the model card.
-  - 5.4.0: Say which changes to the inputs you tested and how much performance moved, then what you changed or stated as a limit. This prints in the model card.
+  - 5.4.0: Say what you changed because of the test results, or what you state as a limit. This prints in the model card.
 - **Answer prompt, partly**
   - 5.3.0: Say which changes to the inputs you have tested so far, how much performance moved and what is still to test. This prints in the model card.
-  - 5.4.0: Say which changes to the inputs you have tested so far, how much performance moved, and what is still to test or decide. This prints in the model card.
+  - 5.4.0: Say which changes to the inputs are still to test, and what is still to decide. This prints in the model card.
+- **Practice same as**
+  - 5.3.0: 5.0.0, 5.1.0, 5.2.0, 5.2.1
+  - 5.4.0: 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0
+- **Kind (not on a page) (new)**
+  - 5.4.0: examination
+- **Gap sentence, on findings by risk area**
+  - 5.3.0: No full test of the model on noisy, incomplete or unusual inputs.
+  - 5.4.0: No complete account of tests on changed inputs expected in use and what was done.
+- **Source (not on a page) (new)**
+  - 5.4.0: Area IP-05. Koh et al. (2021), WILDS, arXiv:2012.07421, sections 1 and 5; Hendrycks and Dietterich (2019), Benchmarking Neural Network Robustness to Common Corruptions and Perturbations, arXiv:1903.12261, section 3; Adversarial Robustness Toolbox documentation, front page.
+- **An open item can wait (new)**
+  - 5.4.0: until testing begins
+- **Open item, not known yet (new)**
+  - 5.4.0: Not fully known yet: how well the model works on inputs unlike its training data.
+- **Open item, a check found a problem (new)**
+  - 5.4.0: A test found that results drop on some kind of input unlike the training data.
+- **Part result (choice), on the form (new)**
+  - 5.4.0: What did the tests on other inputs show?
+- **Part result (choice), hint (new)**
+  - 5.4.0: If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose "Too little information to say". Otherwise, if every problem was dealt with, choose the answer that says so.
+- **Part result (choice), where it is read (new)**
+  - 5.4.0: What the tests on other inputs showed
+- **Part result (choice), choice `none` (new)**
+  - 5.4.0: No drop in results that concerns us
+- **Part result (choice), choice `none`, a document prints (new)**
+  - 5.4.0: On the inputs it tested, the team saw no drop in results that concerns it.
+- **Part result (choice), choice `none`, means (new)**
+  - 5.4.0: none
+- **Part result (choice), choice `fixed` (new)**
+  - 5.4.0: A drop that we have dealt with
+- **Part result (choice), choice `fixed`, a document prints (new)**
+  - 5.4.0: The team found a drop in results for at least one kind of input and says it has dealt with it.
+- **Part result (choice), choice `fixed`, means (new)**
+  - 5.4.0: fixed
+- **Part result (choice), choice `concern` (new)**
+  - 5.4.0: A drop that concerns us, for at least one kind of input
+- **Part result (choice), choice `concern`, a document prints (new)**
+  - 5.4.0: The team found a drop in results that concerns it, for at least one kind of input.
+- **Part result (choice), choice `concern`, means (new)**
+  - 5.4.0: concern
+- **Part result (choice), choice `too_little` (new)**
+  - 5.4.0: Too little information to say
+- **Part result (choice), choice `too_little`, a document prints (new)**
+  - 5.4.0: The team had too little information to say whether results drop on inputs that differ from the training data.
+- **Part result (choice), choice `too_little`, means (new)**
+  - 5.4.0: too_little
+- **Part missing (text, shown after a result that means too_little), on the form (new)**
+  - 5.4.0: What was missing for a firm answer?
+- **Part missing (text, shown after a result that means too_little), hint (new)**
+  - 5.4.0: For example, there were too few recordings from the new clinic, or only made-up noise was tested. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details.
+- **Part missing (text, shown after a result that means too_little), where it is read (new)**
+  - 5.4.0: What was missing
+- **Part threshold (text), on the form (new)**
+  - 5.4.0: How large a drop in results would have concerned you?
+- **Part threshold (text), hint (new)**
+  - 5.4.0: Give the smallest drop you would have acted on and its measure. If you had not decided, leave this empty and say so below.
+- **Part threshold (text), where it is read (new)**
+  - 5.4.0: What would have concerned the team
+- **Part before (choice), on the form (new)**
+  - 5.4.0: Did you decide that before you saw the results?
+- **Part before (choice), where it is read (new)**
+  - 5.4.0: When the team decided this
+- **Part before (choice), choice `yes` (new)**
+  - 5.4.0: Yes
+- **Part before (choice), choice `yes`, a document prints (new)**
+  - 5.4.0: Before it saw the results.
+- **Part before (choice), choice `no` (new)**
+  - 5.4.0: No, after we saw them
+- **Part before (choice), choice `no`, a document prints (new)**
+  - 5.4.0: After it saw the results.
+- **Part before (choice), choice `not_decided` (new)**
+  - 5.4.0: We had not decided
+- **Part before (choice), choice `not_decided`, a document prints (new)**
+  - 5.4.0: It had not decided this when it saw the results.
+- **Part groups (text), on the form (new)**
+  - 5.4.0: Which kinds of input did you compare?
+- **Part groups (text), hint (new)**
+  - 5.4.0: Give the usual test data one row, and each kind of input one row, such as noisy recordings. Write the measure with the figure. For a kind you could not measure, add a row with no figure. Rows on people: Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details.
+- **Part groups (text), where it is read (new)**
+  - 5.4.0: Kinds of input compared
+- **Part basis (choice), on the form (new)**
+  - 5.4.0: What does this answer rest on?
+- **Part basis (choice), hint (new)**
+  - 5.4.0: If more than one is true, choose the last one that is.
+- **Part basis (choice), where it is read (new)**
+  - 5.4.0: What this answer rests on
+- **Part basis (choice), choice `statement` (new)**
+  - 5.4.0: Our own statement
+- **Part basis (choice), choice `statement`, a document prints (new)**
+  - 5.4.0: The team's own statement.
+- **Part basis (choice), choice `record` (new)**
+  - 5.4.0: A record someone else can check
+- **Part basis (choice), choice `record`, help (new)**
+  - 5.4.0: Add it, or a link to it, under Evidence below.
+- **Part basis (choice), choice `record`, a document prints (new)**
+  - 5.4.0: The team says there is a record that someone else can check.
+- **Part basis (choice), choice `independent` (new)**
+  - 5.4.0: A check by someone who did not do the work
+- **Part basis (choice), choice `independent`, a document prints (new)**
+  - 5.4.0: The team says that someone who did not do the work checked it.
+- **Evidence example 2**
+  - 5.3.0: a robustness test report
+  - 5.4.0: a report of the tests on changed inputs
 - **Evidence example 3**
   - 5.3.0: results on a held-out site or device
-  - 5.4.0: results on a held-out site or device, small counts grouped or left out
+  - 5.4.0: a summary of the results for a held-out site or device, small counts grouped or left out
 
 ### Q-IP-16
 
 Have you compared your model with a simple baseline, such as always predicting the most common class?
 
-- **Gap sentence**
-  - 5.3.0: No full comparison of the model with a simple baseline.
-  - 5.4.0: No complete written comparison with a simple baseline, including whether any gain justifies the complexity.
 - **Why this is asked**
   - 5.3.0: A complex model that barely beats a simple rule costs more to run and explain for little gain, and the baseline shows whether the reported numbers mean anything.
   - 5.4.0: A complex model that barely beats a simple rule may be harder to explain for little gain, and a baseline shows how much the model adds.
 - **Answer prompt, partly**
   - 5.3.0: Name the baselines compared so far, with both results, and those still to run.
   - 5.4.0: Give the baselines compared so far, the results, and what is still to do.
+- **Practice same as**
+  - 5.3.0: 5.0.0, 5.1.0, 5.2.0, 5.2.1
+  - 5.4.0: 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0
+- **Kind (not on a page) (new)**
+  - 5.4.0: examination
+- **Gap sentence, on findings by risk area**
+  - 5.3.0: No full comparison of the model with a simple baseline.
+  - 5.4.0: No complete written comparison with a simple baseline, including whether any gain justifies the complexity.
+- **Source (not on a page) (new)**
+  - 5.4.0: Area IP-03. scikit-learn user guide, section 3.4.8 (Dummy estimators); Kapoor et al. (2024), REFORMS, arXiv:2308.07832, Table 2, item 5f; Christodoulou et al. (2019), J Clin Epidemiol 110:12-22, https://doi.org/10.1016/j.jclinepi.2019.02.004 (abstract, according to PubMed).
+- **An open item can wait (new)**
+  - 5.4.0: until testing begins
+- **Open item, not known yet (new)**
+  - 5.4.0: Not fully known yet: whether any gain over a simple baseline justifies the model's complexity.
+- **Open item, a check found a problem (new)**
+  - 5.4.0: Against a simple baseline the model showed no gain, too little, or a worse result.
+- **Part result (choice), on the form (new)**
+  - 5.4.0: What did the comparison with the baseline show?
+- **Part result (choice), hint (new)**
+  - 5.4.0: If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose "Too little information to say".
+- **Part result (choice), where it is read (new)**
+  - 5.4.0: What the comparison with the baseline showed
+- **Part result (choice), choice `none` (new)**
+  - 5.4.0: A gain that justifies the extra complexity
+- **Part result (choice), choice `none`, a document prints (new)**
+  - 5.4.0: The team found a gain over the baseline that, in its view, justifies the extra complexity.
+- **Part result (choice), choice `none`, means (new)**
+  - 5.4.0: none
+- **Part result (choice), choice `concern` (new)**
+  - 5.4.0: No gain, a worse result, or too small a gain
+- **Part result (choice), choice `concern`, a document prints (new)**
+  - 5.4.0: The team found no gain over the baseline, a worse result, or too small a gain to justify the extra complexity.
+- **Part result (choice), choice `concern`, means (new)**
+  - 5.4.0: concern
+- **Part result (choice), choice `too_little` (new)**
+  - 5.4.0: Too little information to say
+- **Part result (choice), choice `too_little`, a document prints (new)**
+  - 5.4.0: The team had too little information to say whether any gain over the baseline justifies the extra complexity.
+- **Part result (choice), choice `too_little`, means (new)**
+  - 5.4.0: too_little
+- **Part missing (text, shown after a result that means too_little), on the form (new)**
+  - 5.4.0: What was missing for a firm answer?
+- **Part missing (text, shown after a result that means too_little), hint (new)**
+  - 5.4.0: For example, the test set was too small to tell a real gain from chance. Never write names or case details.
+- **Part missing (text, shown after a result that means too_little), where it is read (new)**
+  - 5.4.0: What was missing
+- **Not asked, threshold: a document prints (new)**
+  - 5.4.0: The questions used here did not ask what would have concerned the team.
+- **Not asked, groups: a document prints (new)**
+  - 5.4.0: nothing: it does not fit this question
 - **Evidence example 1**
   - 5.3.0: the evaluation report with the baseline results
   - 5.4.0: the evaluation report with the baseline results, small counts grouped or left out
@@ -223,15 +864,71 @@ Have you compared your model with a simple baseline, such as always predicting t
 
 Have you checked whether your model relies on shortcuts in the data that will not hold in use?
 
-- **Gap sentence**
-  - 5.3.0: No full check of whether the model relies on shortcuts in the data.
-  - 5.4.0: No complete written account of whether the model relies on shortcuts in the data.
 - **Why this is asked**
   - 5.3.0: A model can do well in testing through a shortcut that will not hold in use, and the shortcut stays invisible until someone looks for it.
   - 5.4.0: A model can do well in testing through a shortcut that will not hold in use, and good test results do not reveal it.
+- **Answer prompt, done**
+  - 5.3.0: Name the suspect features, how you checked them, what you found and changed, and where this is kept.
+  - 5.4.0: Name the suspect features, how you checked them, which ones the model relied on, what you changed, and where this is kept.
 - **Answer prompt, partly**
   - 5.3.0: Name the features checked so far, how you checked them, what you found and those still to check.
-  - 5.4.0: Name the features checked so far, how you checked them, what you found and what is still to do.
+  - 5.4.0: Name the features checked so far, how you checked them, which ones the model relied on, and what is still to do.
+- **Practice same as**
+  - 5.3.0: 5.0.0, 5.1.0, 5.2.0, 5.2.1
+  - 5.4.0: 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0
+- **Kind (not on a page) (new)**
+  - 5.4.0: examination
+- **Gap sentence, on findings by risk area**
+  - 5.3.0: No full check of whether the model relies on shortcuts in the data.
+  - 5.4.0: No complete written account of whether the model relies on shortcuts in the data.
+- **Source (not on a page) (new)**
+  - 5.4.0: Area IP-03. Zech et al. (2018), PLoS Medicine, https://doi.org/10.1371/journal.pmed.1002683, Results and Discussion; DeGrave et al. (2021), Nature Machine Intelligence, https://doi.org/10.1038/s42256-021-00338-7 (abstract); Adebayo et al. (2022), arXiv:2212.04629, abstract; Kapoor et al. (2024), REFORMS, arXiv:2308.07832, Table 2, item 6c.
+- **An open item can wait (new)**
+  - 5.4.0: until testing begins
+- **Open item, not known yet (new)**
+  - 5.4.0: Not fully known yet: whether the model relies on shortcuts that will fail in use.
+- **Open item, a check found a problem (new)**
+  - 5.4.0: A check found that the model relies on a shortcut in the data.
+- **Part result (choice), on the form (new)**
+  - 5.4.0: What did the check for shortcuts show?
+- **Part result (choice), hint (new)**
+  - 5.4.0: If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose "Too little information to say". Otherwise, if every problem was dealt with, choose the answer that says so.
+- **Part result (choice), where it is read (new)**
+  - 5.4.0: What the check for shortcuts showed
+- **Part result (choice), choice `none` (new)**
+  - 5.4.0: We saw no shortcut that concerns us
+- **Part result (choice), choice `none`, a document prints (new)**
+  - 5.4.0: For the features it checked, the team saw no reliance on a shortcut that concerns it.
+- **Part result (choice), choice `none`, means (new)**
+  - 5.4.0: none
+- **Part result (choice), choice `fixed` (new)**
+  - 5.4.0: A shortcut that we have dealt with
+- **Part result (choice), choice `fixed`, a document prints (new)**
+  - 5.4.0: The team found that the model relied on at least one shortcut and says it has dealt with it.
+- **Part result (choice), choice `fixed`, means (new)**
+  - 5.4.0: fixed
+- **Part result (choice), choice `concern` (new)**
+  - 5.4.0: The model relies on a shortcut that concerns us
+- **Part result (choice), choice `concern`, a document prints (new)**
+  - 5.4.0: The team found that the model relies on at least one shortcut that concerns it.
+- **Part result (choice), choice `concern`, means (new)**
+  - 5.4.0: concern
+- **Part result (choice), choice `too_little` (new)**
+  - 5.4.0: Too little information to say
+- **Part result (choice), choice `too_little`, a document prints (new)**
+  - 5.4.0: The team had too little information to say whether the model relies on shortcuts in the data.
+- **Part result (choice), choice `too_little`, means (new)**
+  - 5.4.0: too_little
+- **Part missing (text, shown after a result that means too_little), on the form (new)**
+  - 5.4.0: What was missing for a firm answer?
+- **Part missing (text, shown after a result that means too_little), hint (new)**
+  - 5.4.0: For example, all the data came from one site, so the model could not be tested elsewhere. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details.
+- **Part missing (text, shown after a result that means too_little), where it is read (new)**
+  - 5.4.0: What was missing
+- **Not asked, threshold: a document prints (new)**
+  - 5.4.0: The questions used here did not ask what would have concerned the team.
+- **Not asked, groups: a document prints (new)**
+  - 5.4.0: nothing: it does not fit this question
 - **Evidence example 2**
   - 5.3.0: results on data from another site
   - 5.4.0: results on data from another site, small counts grouped or left out
@@ -240,63 +937,182 @@ Have you checked whether your model relies on shortcuts in the data that will no
 
 Have you checked whether your model's confidence matches how often it is right?
 
-- **Gap sentence**
-  - 5.3.0: No full check that the model's confidence matches how often it is right.
-  - 5.4.0: No complete check of whether the model's confidence is right, with rules for low-confidence outputs.
+- **Answer prompt, done**
+  - 5.3.0: Say how you checked calibration, what you found, how you handle low-confidence outputs and where this is kept.
+  - 5.4.0: Say how you checked calibration, any mismatch you found, how you handle low-confidence outputs and where this is kept.
 - **Answer prompt, partly**
   - 5.3.0: Say which calibration checks you have run so far, what you found and what is still to check.
-  - 5.4.0: Say which calibration checks you ran, what you found and what is missing, such as rules for low-confidence outputs.
+  - 5.4.0: Say which calibration checks you ran, any mismatch found and what is missing, such as rules for low-confidence outputs.
+- **Practice same as**
+  - 5.3.0: 5.0.0, 5.1.0, 5.2.0, 5.2.1
+  - 5.4.0: 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0
+- **Marked as changed since 5.0.0 (new)**
+  - 5.4.0: for every answer: the question
+- **Kind (not on a page) (new)**
+  - 5.4.0: examination
+- **Gap sentence, on findings by risk area**
+  - 5.3.0: No full check that the model's confidence matches how often it is right.
+  - 5.4.0: No complete check of whether the model's confidence is right, with rules for low-confidence outputs.
+- **Source (not on a page) (new)**
+  - 5.4.0: Area IP-04. scikit-learn 1.10.0 user guide, Probability calibration, sections 1.16.1 and 1.16.2; Guo et al. (2017), On Calibration of Modern Neural Networks, arXiv:1706.04599, abstract, and introduction, on passing control to a doctor when the confidence of a diagnosis is low.
+- **An open item can wait (new)**
+  - 5.4.0: until testing begins
+- **Open item, not known yet (new)**
+  - 5.4.0: Not fully known yet: whether the model's confidence matches how often it is right.
+- **Open item, a check found a problem (new)**
+  - 5.4.0: A check found a mismatch between the model's confidence and how often it is right.
+- **Part result (choice), on the form (new)**
+  - 5.4.0: What did the check of the model's confidence show?
+- **Part result (choice), hint (new)**
+  - 5.4.0: If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose "Too little information to say". Otherwise, if every problem was dealt with, choose the answer that says so.
+- **Part result (choice), where it is read (new)**
+  - 5.4.0: What the check of confidence showed
+- **Part result (choice), choice `none` (new)**
+  - 5.4.0: No mismatch that concerns us
+- **Part result (choice), choice `none`, a document prints (new)**
+  - 5.4.0: On its test data, the team saw no mismatch that concerns it between the model's confidence and how often it is right.
+- **Part result (choice), choice `none`, means (new)**
+  - 5.4.0: none
+- **Part result (choice), choice `fixed` (new)**
+  - 5.4.0: A mismatch that we have dealt with
+- **Part result (choice), choice `fixed`, a document prints (new)**
+  - 5.4.0: The team found a mismatch between the model's confidence and how often it is right, and says it has dealt with it.
+- **Part result (choice), choice `fixed`, means (new)**
+  - 5.4.0: fixed
+- **Part result (choice), choice `concern` (new)**
+  - 5.4.0: A mismatch that concerns us
+- **Part result (choice), choice `concern`, a document prints (new)**
+  - 5.4.0: The team found a mismatch that concerns it between the model's confidence and how often it is right.
+- **Part result (choice), choice `concern`, means (new)**
+  - 5.4.0: concern
+- **Part result (choice), choice `too_little` (new)**
+  - 5.4.0: Too little information to say
+- **Part result (choice), choice `too_little`, a document prints (new)**
+  - 5.4.0: The team had too little information to say whether the model's confidence matches how often it is right.
+- **Part result (choice), choice `too_little`, means (new)**
+  - 5.4.0: too_little
+- **Part missing (text, shown after a result that means too_little), on the form (new)**
+  - 5.4.0: What was missing for a firm answer?
+- **Part missing (text, shown after a result that means too_little), hint (new)**
+  - 5.4.0: For example, there were too few test cases where the model was very sure or very unsure. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details.
+- **Part missing (text, shown after a result that means too_little), where it is read (new)**
+  - 5.4.0: What was missing
+- **Not asked, threshold: a document prints (new)**
+  - 5.4.0: The questions used here did not ask what would have concerned the team.
+- **Not asked, groups: a document prints (new)**
+  - 5.4.0: nothing: it does not fit this question
 - **Evidence example 2**
   - 5.3.0: the summary file from the evaluation notebook
   - 5.4.0: the calibration curves for each group from the subgroup fairness notebook (C-13)
-- **Marked as changed**, for every earlier answer (given under 5.0.0): the question. The answer stays as given, and the page says that the question changed after it.
-  - 5.0.0: Have you evaluated model uncertainty and calibration quality?
-  - Since then: the question above, in the same or nearly the same words. 5.3.0 has it already, so only the mark is new.
 
 ### Q-IP-09
 
 Have you chosen the simplest model that performs well enough?
 
-- **Gap sentence**
-  - 5.3.0: No full check that the model is the simplest one that performs well enough.
-  - 5.4.0: No complete written account of acceptable performance, simpler models compared and the choice made.
 - **Why this is asked**
   - 5.3.0: Simpler models are easier to explain, check and keep running, which matters most where people must understand decisions about them, so a small accuracy gain may not be worth it.
   - 5.4.0: Simpler models are usually easier to explain, check and maintain, which matters most where people must understand decisions about them, so a small accuracy gain may not be worth it.
 - **Answer prompt, partly**
   - 5.3.0: Give the performance you set as acceptable, the simpler models tried so far and what is still to compare or decide.
   - 5.4.0: Give any acceptable performance you have set, the simpler models tried so far and what is still to do.
+- **Practice same as**
+  - 5.3.0: 5.0.0, 5.1.0, 5.2.0, 5.2.1
+  - 5.4.0: 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0
+- **Gap sentence, on findings by risk area**
+  - 5.3.0: No full check that the model is the simplest one that performs well enough.
+  - 5.4.0: No complete written account of acceptable performance, simpler models compared and the choice made.
+- **Open item, open (new)**
+  - 5.4.0: No complete written account of acceptable performance, simpler models compared and the choice made.
 
 ### Q-IP-10
 
 Have you recorded everything needed to train the same model again, including its settings, random seeds, code and software versions?
 
-- **Gap sentence**
-  - 5.3.0: No complete record of what is needed to train the same model again.
-  - 5.4.0: No complete record, kept with the model, of what is needed to repeat its training.
 - **Why this is asked**
   - 5.3.0: Small changes in settings or software can change how a model behaves, so without these records nobody, including your team a year later, can repeat or check a result.
   - 5.4.0: Small changes in settings or software can change how a model behaves, so without these records anyone, your team included, may struggle to repeat or check a result later.
-- **Marked as changed**, for every earlier answer (given under 5.0.0): the question. The answer stays as given, and the page says that the question changed after it.
-  - 5.0.0: Have you documented all hyperparameters, random seeds, and training configurations for reproducibility?
-  - Since then: the question above, in the same or nearly the same words. 5.3.0 has it already, so only the mark is new.
+- **Practice same as**
+  - 5.3.0: 5.0.0, 5.1.0, 5.2.0, 5.2.1
+  - 5.4.0: 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0
+- **Marked as changed since 5.0.0 (new)**
+  - 5.4.0: for every answer: the question
+- **Kind (not on a page) (new)**
+  - 5.4.0: record
+- **Gap sentence, on findings by risk area**
+  - 5.3.0: No complete record of what is needed to train the same model again.
+  - 5.4.0: No complete record, kept with the model, of what is needed to repeat its training.
+- **Source (not on a page) (new)**
+  - 5.4.0: Area IP-06. Kapoor et al. (2024), REFORMS, arXiv:2308.07832, Table 2, items 2a, 2b, 2c, 4c and 5e; PyTorch 2.16 documentation, Reproducibility; scikit-learn user guide, Common pitfalls, section 12.3.3.1.
 
 ### Q-IP-11
 
 Have you checked that no records are lost or changed as you move and process your data?
 
-- **Gap sentence**
-  - 5.3.0: No full check for lost, duplicated or changed records at each processing step.
-  - 5.4.0: No complete written account of checks for lost, duplicated or changed records at each step.
 - **Why this is asked**
   - 5.3.0: Errors made while data is moved and transformed are silent and can bias your model, and checks at each step catch them where they are cheap to fix.
   - 5.4.0: Errors made while data is moved or transformed can go unnoticed and harm your model. Checks at each step help catch them early, when fixing is easier.
 - **Answer prompt, done**
   - 5.3.0: Name each check and its step, what it found, how you fixed that and where this is kept.
-  - 5.4.0: Name each check, its step, what it found, how you fixed any errors and where this is kept.
+  - 5.4.0: Name each check, its step, any errors it found, how you fixed them and where this is kept.
 - **Answer prompt, partly**
   - 5.3.0: Name the checks running so far and at which steps, and the steps still without one.
-  - 5.4.0: Name the checks running so far and their steps, and what is still to check or write down.
+  - 5.4.0: Name the checks running so far, their steps, any errors found, and what is still to check or record.
+- **Practice same as**
+  - 5.3.0: 5.0.0, 5.1.0, 5.2.0, 5.2.1
+  - 5.4.0: 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0
+- **Kind (not on a page) (new)**
+  - 5.4.0: examination
+- **Gap sentence, on findings by risk area**
+  - 5.3.0: No full check for lost, duplicated or changed records at each processing step.
+  - 5.4.0: No complete written account of checks for lost, duplicated or changed records at each step.
+- **Source (not on a page) (new)**
+  - 5.4.0: Area IP-07. Google Machine Learning Crash Course, Production ML systems: Monitoring pipelines, range and allowed-value rules; W3C Internationalization, Character encodings for beginners; Kapoor et al. (2024), REFORMS, arXiv:2308.07832, Table 2, item 4b.
+- **An open item can wait (new)**
+  - 5.4.0: until testing begins
+- **Open item, not known yet (new)**
+  - 5.4.0: Not fully known yet: whether records are lost, duplicated or changed while data is processed.
+- **Open item, a check found a problem (new)**
+  - 5.4.0: A check found records that were lost, duplicated or changed during processing.
+- **Part result (choice), on the form (new)**
+  - 5.4.0: What did the checks of the data steps show?
+- **Part result (choice), hint (new)**
+  - 5.4.0: If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose "Too little information to say". Otherwise, if every problem was dealt with, choose the answer that says so.
+- **Part result (choice), where it is read (new)**
+  - 5.4.0: What the checks of the data steps showed
+- **Part result (choice), choice `none` (new)**
+  - 5.4.0: No lost, duplicated or changed records that concern us
+- **Part result (choice), choice `none`, a document prints (new)**
+  - 5.4.0: At the steps it checked, the team saw no lost, duplicated or changed records that concern it.
+- **Part result (choice), choice `none`, means (new)**
+  - 5.4.0: none
+- **Part result (choice), choice `fixed` (new)**
+  - 5.4.0: Lost, duplicated or changed records that we have dealt with
+- **Part result (choice), choice `fixed`, a document prints (new)**
+  - 5.4.0: The team found lost, duplicated or changed records and says it has dealt with those it found.
+- **Part result (choice), choice `fixed`, means (new)**
+  - 5.4.0: fixed
+- **Part result (choice), choice `concern` (new)**
+  - 5.4.0: Lost, duplicated or changed records that concern us
+- **Part result (choice), choice `concern`, a document prints (new)**
+  - 5.4.0: The team found lost, duplicated or changed records that concern it.
+- **Part result (choice), choice `concern`, means (new)**
+  - 5.4.0: concern
+- **Part result (choice), choice `too_little` (new)**
+  - 5.4.0: Too little information to say
+- **Part result (choice), choice `too_little`, a document prints (new)**
+  - 5.4.0: The team had too little information to say whether records were lost, duplicated or changed.
+- **Part result (choice), choice `too_little`, means (new)**
+  - 5.4.0: too_little
+- **Part missing (text, shown after a result that means too_little), on the form (new)**
+  - 5.4.0: What was missing for a firm answer?
+- **Part missing (text, shown after a result that means too_little), hint (new)**
+  - 5.4.0: For example, nobody had counted the records before the first step. Never write names or case details.
+- **Part missing (text, shown after a result that means too_little), where it is read (new)**
+  - 5.4.0: What was missing
+- **Not asked, threshold: a document prints (new)**
+  - 5.4.0: The questions used here did not ask what would have concerned the team.
+- **Not asked, groups: a document prints (new)**
+  - 5.4.0: nothing: it does not fit this question
 - **Evidence example 2**
   - 5.3.0: a pipeline log showing the checks
   - 5.4.0: a pipeline log showing the checks, with no personal data in it
@@ -317,6 +1133,33 @@ Have you written or updated a model card for your model?
 - **Answer prompt, partly**
   - 5.3.0: Say which parts of the card are written, which are missing and where the draft is kept.
   - 5.4.0: Say which parts of the card are written, which are missing or out of date, and where it is kept.
+- **Practice same as**
+  - 5.3.0: 5.0.0, 5.1.0, 5.2.0, 5.2.1
+  - 5.4.0: 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0
+- **Kind (not on a page) (new)**
+  - 5.4.0: record
+- **Source (not on a page) (new)**
+  - 5.4.0: Area IP-06. Mitchell et al. (2019), Model Cards for Model Reporting, arXiv:1810.03993, sections 4.1 (version), 4.2 (use), 4.4 to 4.7 (performance, data and results by group), 4.9 (limits) and 5.2 (updates).
+- **Part basis (choice), on the form (new)**
+  - 5.4.0: What does this answer rest on?
+- **Part basis (choice), hint (new)**
+  - 5.4.0: If more than one is true, choose the last one that is.
+- **Part basis (choice), where it is read (new)**
+  - 5.4.0: What this answer rests on
+- **Part basis (choice), choice `statement` (new)**
+  - 5.4.0: Our own statement
+- **Part basis (choice), choice `statement`, a document prints (new)**
+  - 5.4.0: The team's own statement.
+- **Part basis (choice), choice `record` (new)**
+  - 5.4.0: A record someone else can check
+- **Part basis (choice), choice `record`, help (new)**
+  - 5.4.0: Add it, or a link to it, under Evidence below.
+- **Part basis (choice), choice `record`, a document prints (new)**
+  - 5.4.0: The team says there is a record that someone else can check.
+- **Part basis (choice), choice `independent` (new)**
+  - 5.4.0: A check by someone who did not do the work
+- **Part basis (choice), choice `independent`, a document prints (new)**
+  - 5.4.0: The team says that someone who did not do the work checked it.
 
 ### Q-IP-13
 
@@ -325,9 +1168,6 @@ Which of these evaluation methods have you used?
 - **Question**
   - 5.3.0: Which other evaluation methods have you used?
   - 5.4.0: Which of these evaluation methods have you used?
-- **Gap sentence**
-  - 5.3.0: Evaluation methods the model needs not all used.
-  - 5.4.0: No complete account of the evaluation methods the model needs and what each showed.
 - **Why this is asked**
   - 5.3.0: One test split gives one estimate, which may be lucky, while several methods together show how stable the results are and where the model is weak.
   - 5.4.0: One test split gives one estimate, which may be lucky. Other methods can show how stable it is and where the model is weak.
@@ -349,41 +1189,189 @@ Which of these evaluation methods have you used?
 - **Answer prompt, not_yet**
   - 5.3.0: Write that no additional method is used yet, then name the methods you plan to use and when. This prints in the model card.
   - 5.4.0: Write that none of these methods is used yet, name any other you used, and say which you plan and when. This prints in the model card.
+- **Practice same as**
+  - 5.3.0: 5.0.0, 5.1.0, 5.2.0, 5.2.1
+  - 5.4.0: 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0
+- **Marked as changed since 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 (new)**
+  - 5.4.0: for an answer not_applicable: the label of not_applicable
+- **Kind (not on a page) (new)**
+  - 5.4.0: examination
+- **Gap sentence, on findings by risk area**
+  - 5.3.0: Evaluation methods the model needs not all used.
+  - 5.4.0: No complete account of the evaluation methods the model needs and what each showed.
+- **Source (not on a page) (new)**
+  - 5.4.0: Area IP-04. Raschka (2018), Model Evaluation, Model Selection, and Algorithm Selection in Machine Learning, arXiv:1811.12808, sections 1.7, 2.4 and 4.14; scikit-learn user guide, Probability calibration. No opened source ranks these methods for all projects.
+- **An open item can wait (new)**
+  - 5.4.0: until testing begins
+- **Open item, not known yet (new)**
+  - 5.4.0: Not fully known yet: how stable the model's results are and where it is weak.
+- **Open item, a check found a problem (new)**
+  - 5.4.0: An evaluation method found a weak or unstable result.
+- **Part result (choice), on the form (new)**
+  - 5.4.0: What did these evaluation methods show?
+- **Part result (choice), hint (new)**
+  - 5.4.0: If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose "Too little information to say".
+- **Part result (choice), where it is read (new)**
+  - 5.4.0: What the evaluation methods showed
+- **Part result (choice), choice `none` (new)**
+  - 5.4.0: No weak or unstable result that concerns us
+- **Part result (choice), choice `none`, a document prints (new)**
+  - 5.4.0: With the methods it used, the team saw no weak or unstable result that concerns it.
+- **Part result (choice), choice `none`, means (new)**
+  - 5.4.0: none
+- **Part result (choice), choice `concern` (new)**
+  - 5.4.0: A weak or unstable result that concerns us
+- **Part result (choice), choice `concern`, a document prints (new)**
+  - 5.4.0: The team found a weak or unstable result that concerns it, with at least one method.
+- **Part result (choice), choice `concern`, means (new)**
+  - 5.4.0: concern
+- **Part result (choice), choice `too_little` (new)**
+  - 5.4.0: Too little information to say
+- **Part result (choice), choice `too_little`, a document prints (new)**
+  - 5.4.0: The team had too little information to say whether the model's results are weak or unstable.
+- **Part result (choice), choice `too_little`, means (new)**
+  - 5.4.0: too_little
+- **Part missing (text, shown after a result that means too_little), on the form (new)**
+  - 5.4.0: What was missing for a firm answer?
+- **Part missing (text, shown after a result that means too_little), hint (new)**
+  - 5.4.0: For example, the data set was too small for the results of the different splits to agree. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details.
+- **Part missing (text, shown after a result that means too_little), where it is read (new)**
+  - 5.4.0: What was missing
+- **Part threshold (text), on the form (new)**
+  - 5.4.0: What result from these methods would have concerned you?
+- **Part threshold (text), hint (new)**
+  - 5.4.0: Say how much results could vary, or how weak one could be, before you acted. If you had not decided, leave this empty and say so below.
+- **Part threshold (text), where it is read (new)**
+  - 5.4.0: What would have concerned the team
+- **Part before (choice), on the form (new)**
+  - 5.4.0: Did you decide that before you saw the results?
+- **Part before (choice), where it is read (new)**
+  - 5.4.0: When the team decided this
+- **Part before (choice), choice `yes` (new)**
+  - 5.4.0: Yes
+- **Part before (choice), choice `yes`, a document prints (new)**
+  - 5.4.0: Before it saw the results.
+- **Part before (choice), choice `no` (new)**
+  - 5.4.0: No, after we saw them
+- **Part before (choice), choice `no`, a document prints (new)**
+  - 5.4.0: After it saw the results.
+- **Part before (choice), choice `not_decided` (new)**
+  - 5.4.0: We had not decided
+- **Part before (choice), choice `not_decided`, a document prints (new)**
+  - 5.4.0: It had not decided this when it saw the results.
+- **Part groups (text), on the form (new)**
+  - 5.4.0: Which groups did you compare in the error analysis?
+- **Part groups (text), hint (new)**
+  - 5.4.0: The figure is the error rate for that group. For a group you could not measure, add a row with no figure. If you compared no groups, leave these boxes empty; a document then says "Not recorded". Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details.
+- **Part groups (text), where it is read (new)**
+  - 5.4.0: Groups compared in the error analysis
+- **Part basis (choice), on the form (new)**
+  - 5.4.0: What does this answer rest on?
+- **Part basis (choice), hint (new)**
+  - 5.4.0: If more than one is true, choose the last one that is.
+- **Part basis (choice), where it is read (new)**
+  - 5.4.0: What this answer rests on
+- **Part basis (choice), choice `statement` (new)**
+  - 5.4.0: Our own statement
+- **Part basis (choice), choice `statement`, a document prints (new)**
+  - 5.4.0: The team's own statement.
+- **Part basis (choice), choice `record` (new)**
+  - 5.4.0: A record someone else can check
+- **Part basis (choice), choice `record`, help (new)**
+  - 5.4.0: Add it, or a link to it, under Evidence below.
+- **Part basis (choice), choice `record`, a document prints (new)**
+  - 5.4.0: The team says there is a record that someone else can check.
+- **Part basis (choice), choice `independent` (new)**
+  - 5.4.0: A check by someone who did not do the work
+- **Part basis (choice), choice `independent`, a document prints (new)**
+  - 5.4.0: The team says that someone who did not do the work checked it.
 - **Evidence example 1**
   - 5.3.0: the evaluation report
   - 5.4.0: the evaluation report, small counts grouped or left out
 - **Evidence example 2**
   - 5.3.0: the summary file from the evaluation notebook
   - 5.4.0: the summary file from the stratified model evaluation notebook (C-16)
-- **Marked as changed**, for every earlier answer (given under 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0): the question. The answer stays as given, and the page says that the question changed after it.
-- **Marked as changed**, for an earlier answer "Done" (given under 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0): the label of "Done". The answer stays as given, and the page says that the question changed after it.
-- **Marked as changed**, for an earlier answer "Not applicable" (given under 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0): the label of "Not applicable". The answer stays as given, and the page says that the question changed after it.
 
 ### Q-IP-14
 
 Have you checked whether pooling data across populations hides important differences between them?
 
-- **Gap sentence**
-  - 5.3.0: No full check of whether pooling the data hides differences between populations.
-  - 5.4.0: No complete, written check of whether pooling hides differences and whether one model serves all.
 - **Why this is asked**
   - 5.3.0: Pooling data can hide a group for which the model works badly, or even reverse a trend, and knowing this decides whether one model can serve everyone.
   - 5.4.0: Pooling data can hide a group the model serves badly, or even reverse a trend, so comparing helps show whether one model can serve everyone.
 - **Answer label, partly**
   - 5.3.0: Partly, some of it in place
   - 5.4.0: Partly, more to compare or write down
+- **Answer prompt, done**
+  - 5.3.0: Name the subpopulations compared, what you found and decided, and where this is recorded.
+  - 5.4.0: Name the populations compared, any difference found, what you decided, and where this is recorded.
 - **Answer prompt, partly**
   - 5.3.0: Name the subpopulations compared so far, what you found and those still to compare.
-  - 5.4.0: Name the subpopulations compared so far, what you found and what is still to do.
+  - 5.4.0: Name the populations compared so far, any difference found, and what is still to do.
 - **Answer prompt, not_yet**
   - 5.3.0: Name the subpopulations you pooled, and when you will compare them.
-  - 5.4.0: Name the subpopulations you pooled, and when you will compare them or what stops you.
+  - 5.4.0: Name the populations you pooled, and when you will compare them or what stops you.
+- **Practice same as**
+  - 5.3.0: 5.0.0, 5.1.0, 5.2.0, 5.2.1
+  - 5.4.0: 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0
+- **Marked as changed since 5.0.0, 5.1.0 (new)**
+  - 5.4.0: for every answer: the question
+- **Kind (not on a page) (new)**
+  - 5.4.0: examination
+- **Gap sentence, on findings by risk area**
+  - 5.3.0: No full check of whether pooling the data hides differences between populations.
+  - 5.4.0: No complete, written check of whether pooling hides differences and whether one model serves all.
+- **Source (not on a page) (new)**
+  - 5.4.0: Area IP-02. Mitchell et al. (2019), Model Cards for Model Reporting, arXiv:1810.03993, sections 1 and 4.7 (report results by group); Suresh and Guttag (2021), A Framework for Understanding Sources of Harm throughout the Machine Learning Life Cycle, arXiv:1901.10002, sections 3.4, 3.6 and 4.2.
+- **An open item can wait (new)**
+  - 5.4.0: until testing begins
+- **Open item, not known yet (new)**
+  - 5.4.0: Not fully known yet: whether pooling the data hides differences between populations.
+- **Open item, a check found a problem (new)**
+  - 5.4.0: A comparison found a difference in results between the pooled populations that concerns the team.
+- **Part result (choice), on the form (new)**
+  - 5.4.0: What did the comparison of the pooled populations show?
+- **Part result (choice), hint (new)**
+  - 5.4.0: If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose "Too little information to say". Otherwise, if every problem was dealt with, choose the answer that says so.
+- **Part result (choice), where it is read (new)**
+  - 5.4.0: What the comparison of populations showed
+- **Part result (choice), choice `none` (new)**
+  - 5.4.0: No difference that concerns us
+- **Part result (choice), choice `none`, a document prints (new)**
+  - 5.4.0: Among the populations it compared, the team saw no difference that concerns it.
+- **Part result (choice), choice `none`, means (new)**
+  - 5.4.0: none
+- **Part result (choice), choice `fixed` (new)**
+  - 5.4.0: A difference that we have dealt with
+- **Part result (choice), choice `fixed`, a document prints (new)**
+  - 5.4.0: The team found a difference for at least one of the pooled populations and says it has dealt with it.
+- **Part result (choice), choice `fixed`, means (new)**
+  - 5.4.0: fixed
+- **Part result (choice), choice `concern` (new)**
+  - 5.4.0: A difference that concerns us, for at least one population
+- **Part result (choice), choice `concern`, a document prints (new)**
+  - 5.4.0: The team found a difference that concerns it, for at least one of the pooled populations.
+- **Part result (choice), choice `concern`, means (new)**
+  - 5.4.0: concern
+- **Part result (choice), choice `too_little` (new)**
+  - 5.4.0: Too little information to say
+- **Part result (choice), choice `too_little`, a document prints (new)**
+  - 5.4.0: The team had too little information to say whether pooling hides differences between the populations.
+- **Part result (choice), choice `too_little`, means (new)**
+  - 5.4.0: too_little
+- **Part missing (text, shown after a result that means too_little), on the form (new)**
+  - 5.4.0: What was missing for a firm answer?
+- **Part missing (text, shown after a result that means too_little), hint (new)**
+  - 5.4.0: For example, the pooled data did not record which region or type of facility each case came from. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details.
+- **Part missing (text, shown after a result that means too_little), where it is read (new)**
+  - 5.4.0: What was missing
+- **Not asked, threshold: a document prints (new)**
+  - 5.4.0: The questions used here did not ask what would have concerned the team.
+- **Not asked, groups: a document prints (new)**
+  - 5.4.0: This document does not list the populations that were compared.
 - **Evidence example 1**
   - 5.3.0: a table of results by subpopulation
   - 5.4.0: a table of results by subpopulation, small counts grouped or left out
-- **Marked as changed**, for every earlier answer (given under 5.0.0, 5.1.0): the question. The answer stays as given, and the page says that the question changed after it.
-  - 5.0.0 and 5.1.0: Have you considered whether aggregating data across populations masks important subgroup differences?
-  - Since then: the question above, in the same or nearly the same words. 5.3.0 has it already, so only the mark is new.
 
 ### Q-IP-15
 
@@ -392,9 +1380,6 @@ Have you checked whether tuning your model's settings, such as the decision thre
 - **Question**
   - 5.3.0: Have you checked that tuning your model's settings, such as the decision threshold, does not make results worse for some groups?
   - 5.4.0: Have you checked whether tuning your model's settings, such as the decision threshold, makes results worse for some groups?
-- **Gap sentence**
-  - 5.3.0: No full comparison of results by group before and after tuning.
-  - 5.4.0: No complete account of results by group before and after tuning, and any changes made.
 - **Why this is asked**
   - 5.3.0: Tuning for the best overall result often favours the largest group, and a threshold chosen on the whole population can leave a smaller group with far more missed cases.
   - 5.4.0: Tuning for the best overall result can favour the largest group, because it counts most in the average. One threshold for everyone can also leave some groups with more missed cases than others.
@@ -403,27 +1388,129 @@ Have you checked whether tuning your model's settings, such as the decision thre
   - 5.4.0: Partly, checks or write-up still to do
 - **Answer prompt, done**
   - 5.3.0: Say which tuning choices you checked and what changed by group, facts first, then what you changed. This prints in the model card.
-  - 5.4.0: Name the tuning choices you compared, how results changed for each group, and what you did about any that got worse. This prints in the model card.
+  - 5.4.0: Name the tuning choices you compared, and what you did about any group whose results got worse. This prints in the model card.
+- **Answer prompt, partly**
+  - 5.3.0: Say which tuning choices you have checked so far, what changed by group and which are still to check. This prints in the model card.
+  - 5.4.0: Say which tuning choices you have checked so far and which are still to check. This prints in the model card.
 - **Answer prompt, not_applicable**
   - 5.3.0: Explain why your model has no settings that you tune.
   - 5.4.0: Explain why your model has nothing to tune, or involves no groups of people. If there are groups your data does not identify, choose "Not yet checked".
+- **Practice same as**
+  - 5.3.0: 5.0.0, 5.1.0, 5.2.0, 5.2.1
+  - 5.4.0: 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0
+- **Marked as changed since 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 (new)**
+  - 5.4.0: for every answer: the question
+- **Kind (not on a page) (new)**
+  - 5.4.0: examination
+- **Gap sentence, on findings by risk area**
+  - 5.3.0: No full comparison of results by group before and after tuning.
+  - 5.4.0: No complete account of results by group before and after tuning, and any changes made.
+- **Source (not on a page) (new)**
+  - 5.4.0: Area IP-01. Hardt, Price and Srebro (2016), arXiv:1610.02413, sections 4 and 7; Mitchell et al. (2019), Model Cards for Model Reporting, arXiv:1810.03993, section 4.4.
+- **An open item can wait (new)**
+  - 5.4.0: until testing begins
+- **Open item, not known yet (new)**
+  - 5.4.0: Not fully known yet: whether tuning the model makes results worse for some groups.
+- **Open item, a check found a problem (new)**
+  - 5.4.0: A check found that tuning made results worse for some group.
+- **Part result (choice), on the form (new)**
+  - 5.4.0: What did the check of tuning by group show?
+- **Part result (choice), hint (new)**
+  - 5.4.0: If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose "Too little information to say". Otherwise, if every problem was dealt with, choose the answer that says so.
+- **Part result (choice), where it is read (new)**
+  - 5.4.0: What the check of tuning by group showed
+- **Part result (choice), choice `none` (new)**
+  - 5.4.0: No group's results got worse in a way that concerns us
+- **Part result (choice), choice `none`, a document prints (new)**
+  - 5.4.0: Among the groups it compared, the team saw none whose results got worse with tuning in a way that concerns it.
+- **Part result (choice), choice `none`, means (new)**
+  - 5.4.0: none
+- **Part result (choice), choice `fixed` (new)**
+  - 5.4.0: Worse results for a group, which we have dealt with
+- **Part result (choice), choice `fixed`, a document prints (new)**
+  - 5.4.0: The team found that tuning made results worse for at least one group and says it has dealt with it.
+- **Part result (choice), choice `fixed`, means (new)**
+  - 5.4.0: fixed
+- **Part result (choice), choice `concern` (new)**
+  - 5.4.0: Results got worse for at least one group, and that concerns us
+- **Part result (choice), choice `concern`, a document prints (new)**
+  - 5.4.0: The team found that tuning made results worse, in a way that concerns it, for at least one group.
+- **Part result (choice), choice `concern`, means (new)**
+  - 5.4.0: concern
+- **Part result (choice), choice `too_little` (new)**
+  - 5.4.0: Too little information to say
+- **Part result (choice), choice `too_little`, a document prints (new)**
+  - 5.4.0: The team had too little information to say whether tuning made results worse for some group.
+- **Part result (choice), choice `too_little`, means (new)**
+  - 5.4.0: too_little
+- **Part missing (text, shown after a result that means too_little), on the form (new)**
+  - 5.4.0: What was missing for a firm answer?
+- **Part missing (text, shown after a result that means too_little), hint (new)**
+  - 5.4.0: For example, results by group were not saved before the settings were changed. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details.
+- **Part missing (text, shown after a result that means too_little), where it is read (new)**
+  - 5.4.0: What was missing
+- **Part threshold (text), on the form (new)**
+  - 5.4.0: How much worse would a group's results have to get to concern you?
+- **Part threshold (text), hint (new)**
+  - 5.4.0: Give the smallest change you would have acted on and its measure. If you had not decided, leave this empty and say so below.
+- **Part threshold (text), where it is read (new)**
+  - 5.4.0: What would have concerned the team
+- **Part before (choice), on the form (new)**
+  - 5.4.0: Did you decide that before you saw the results?
+- **Part before (choice), where it is read (new)**
+  - 5.4.0: When the team decided this
+- **Part before (choice), choice `yes` (new)**
+  - 5.4.0: Yes
+- **Part before (choice), choice `yes`, a document prints (new)**
+  - 5.4.0: Before it saw the results.
+- **Part before (choice), choice `no` (new)**
+  - 5.4.0: No, after we saw them
+- **Part before (choice), choice `no`, a document prints (new)**
+  - 5.4.0: After it saw the results.
+- **Part before (choice), choice `not_decided` (new)**
+  - 5.4.0: We had not decided
+- **Part before (choice), choice `not_decided`, a document prints (new)**
+  - 5.4.0: It had not decided this when it saw the results.
+- **Part groups (text), on the form (new)**
+  - 5.4.0: Which groups did you compare before and after tuning?
+- **Part groups (text), hint (new)**
+  - 5.4.0: Give each group two rows, such as "Women, before" and "Women, after". Write the measure with the figure. For a group you could not measure, add a row with no figure. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details.
+- **Part groups (text), where it is read (new)**
+  - 5.4.0: Groups compared before and after tuning
+- **Part basis (choice), on the form (new)**
+  - 5.4.0: What does this answer rest on?
+- **Part basis (choice), hint (new)**
+  - 5.4.0: If more than one is true, choose the last one that is.
+- **Part basis (choice), where it is read (new)**
+  - 5.4.0: What this answer rests on
+- **Part basis (choice), choice `statement` (new)**
+  - 5.4.0: Our own statement
+- **Part basis (choice), choice `statement`, a document prints (new)**
+  - 5.4.0: The team's own statement.
+- **Part basis (choice), choice `record` (new)**
+  - 5.4.0: A record someone else can check
+- **Part basis (choice), choice `record`, help (new)**
+  - 5.4.0: Add it, or a link to it, under Evidence below.
+- **Part basis (choice), choice `record`, a document prints (new)**
+  - 5.4.0: The team says there is a record that someone else can check.
+- **Part basis (choice), choice `independent` (new)**
+  - 5.4.0: A check by someone who did not do the work
+- **Part basis (choice), choice `independent`, a document prints (new)**
+  - 5.4.0: The team says that someone who did not do the work checked it.
+- **Controls for a problem found (new)**
+  - 5.4.0: C-15 Bias Mitigation Techniques
 - **Evidence example 1**
   - 5.3.0: results by group before and after tuning
-  - 5.4.0: results by group before and after tuning, small counts grouped or left out
+  - 5.4.0: a summary of the results by group before and after tuning, small counts grouped or left out
 - **Evidence example 2**
   - 5.3.0: the summary file from the bias mitigation notebook (C-15)
   - 5.4.0: the summary files from the disaggregated performance notebook (C-14), one saved for each setting
-- **Marked as changed**, for every earlier answer (given under 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0): the question. The answer stays as given, and the page says that the question changed after it.
-- **Suggested only once the check found a problem:** C-15 Bias Mitigation Techniques. Until then the page suggests C-13 Subgroup Fairness Metrics and C-14 Disaggregated Performance Analysis.
 
 ### Q-IP-19
 
 Have you assessed whether your model's errors harm some groups more than others?
 
-- **Gap sentence**
-  - 5.3.0: No finished assessment of whether the model's errors harm some groups more than others.
-  - 5.4.0: No complete account of whether errors harm some groups more than others, and the response.
-- **Good practice**
+- **Expected practice**
   - 5.3.0: Your team describes what each kind of error means for the people affected, such as a missed diagnosis or a service wrongly refused. It compares error rates across groups, and writes down which groups bear more of the harm and what it will do about it.
   - 5.4.0: Your team describes what each kind of error means for the people affected, such as a missed diagnosis or a service wrongly refused. It compares error rates across groups, and writes down whether any group bears more of the harm and, if so, what it will do about it.
 - **Answer label, partly**
@@ -431,20 +1518,114 @@ Have you assessed whether your model's errors harm some groups more than others?
   - 5.4.0: Partly, some of this is still to do
 - **Answer prompt, done**
   - 5.3.0: Describe the consequences of each kind of error, then the groups that bear more of them. Give rates, never records about people; this prints in the model card.
-  - 5.4.0: Describe what each kind of error does to people, whether any group bears more, and what you will do. Give rates, never records about people; this prints in the model card.
+  - 5.4.0: Describe what each kind of error does to people, and what you will do for any group that bears more. Give no records about people; this prints in the model card.
+- **Answer prompt, partly**
+  - 5.3.0: Describe the consequences and groups assessed so far, and what is still to assess. Give rates, never records about people; this prints in the model card.
+  - 5.4.0: Describe what the errors assessed so far do to people, and what is still to assess. Give no records about people; this prints in the model card.
+- **Practice same as**
+  - 5.3.0: 5.0.0, 5.1.0, 5.2.0, 5.2.1
+  - 5.4.0: none
+- **Kind (not on a page) (new)**
+  - 5.4.0: examination
+- **Gap sentence, on findings by risk area**
+  - 5.3.0: No finished assessment of whether the model's errors harm some groups more than others.
+  - 5.4.0: No complete account of whether errors harm some groups more than others, and the response.
+- **Source (not on a page) (new)**
+  - 5.4.0: Area IP-01. Mitchell et al. (2019), Model Cards for Model Reporting, arXiv:1810.03993, section 4.4.1.
+- **An open item can wait (new)**
+  - 5.4.0: until testing begins
+- **Open item, not known yet (new)**
+  - 5.4.0: Not fully known yet: whether the model's errors harm some groups more than others.
+- **Open item, a check found a problem (new)**
+  - 5.4.0: An assessment found that the model's errors may harm some group more than others.
+- **Part result (choice), on the form (new)**
+  - 5.4.0: What did the assessment of harm show?
+- **Part result (choice), hint (new)**
+  - 5.4.0: If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose "Too little information to say".
+- **Part result (choice), where it is read (new)**
+  - 5.4.0: What the assessment of harm showed
+- **Part result (choice), choice `none` (new)**
+  - 5.4.0: No group would be harmed more in a way that concerns us
+- **Part result (choice), choice `none`, a document prints (new)**
+  - 5.4.0: Among the groups it compared, the team saw none that would be harmed more in a way that concerns it.
+- **Part result (choice), choice `none`, means (new)**
+  - 5.4.0: none
+- **Part result (choice), choice `concern` (new)**
+  - 5.4.0: At least one group would be harmed more, and that concerns us
+- **Part result (choice), choice `concern`, a document prints (new)**
+  - 5.4.0: The team found that at least one group would be harmed more, in a way that concerns it.
+- **Part result (choice), choice `concern`, means (new)**
+  - 5.4.0: concern
+- **Part result (choice), choice `too_little` (new)**
+  - 5.4.0: Too little information to say
+- **Part result (choice), choice `too_little`, a document prints (new)**
+  - 5.4.0: The team had too little information to say whether some group would be harmed more than others.
+- **Part result (choice), choice `too_little`, means (new)**
+  - 5.4.0: too_little
+- **Part missing (text, shown after a result that means too_little), on the form (new)**
+  - 5.4.0: What was missing for a firm answer?
+- **Part missing (text, shown after a result that means too_little), hint (new)**
+  - 5.4.0: For example, nobody had asked the people affected what a wrong result costs them. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details.
+- **Part missing (text, shown after a result that means too_little), where it is read (new)**
+  - 5.4.0: What was missing
+- **Part threshold (text), on the form (new)**
+  - 5.4.0: What difference in harm between groups would have concerned you?
+- **Part threshold (text), hint (new)**
+  - 5.4.0: Say which error, and how much more of it for one group, would have made you act. If you had not decided, leave this empty and say so below.
+- **Part threshold (text), where it is read (new)**
+  - 5.4.0: What would have concerned the team
+- **Part before (choice), on the form (new)**
+  - 5.4.0: Did you decide that before you saw the results?
+- **Part before (choice), where it is read (new)**
+  - 5.4.0: When the team decided this
+- **Part before (choice), choice `yes` (new)**
+  - 5.4.0: Yes
+- **Part before (choice), choice `yes`, a document prints (new)**
+  - 5.4.0: Before it saw the results.
+- **Part before (choice), choice `no` (new)**
+  - 5.4.0: No, after we saw them
+- **Part before (choice), choice `no`, a document prints (new)**
+  - 5.4.0: After it saw the results.
+- **Part before (choice), choice `not_decided` (new)**
+  - 5.4.0: We had not decided
+- **Part before (choice), choice `not_decided`, a document prints (new)**
+  - 5.4.0: It had not decided this when it saw the results.
+- **Part groups (text), on the form (new)**
+  - 5.4.0: For which groups did you compare the errors?
+- **Part groups (text), hint (new)**
+  - 5.4.0: Give each group one row for each kind of error, such as "Women, missed cases". Count the cases the rate is worked out from. For a group you could not measure, add a row with no figure. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details.
+- **Part groups (text), where it is read (new)**
+  - 5.4.0: Groups compared
+- **Part basis (choice), on the form (new)**
+  - 5.4.0: What does this answer rest on?
+- **Part basis (choice), hint (new)**
+  - 5.4.0: If more than one is true, choose the last one that is.
+- **Part basis (choice), where it is read (new)**
+  - 5.4.0: What this answer rests on
+- **Part basis (choice), choice `statement` (new)**
+  - 5.4.0: Our own statement
+- **Part basis (choice), choice `statement`, a document prints (new)**
+  - 5.4.0: The team's own statement.
+- **Part basis (choice), choice `record` (new)**
+  - 5.4.0: A record someone else can check
+- **Part basis (choice), choice `record`, help (new)**
+  - 5.4.0: Add it, or a link to it, under Evidence below.
+- **Part basis (choice), choice `record`, a document prints (new)**
+  - 5.4.0: The team says there is a record that someone else can check.
+- **Part basis (choice), choice `independent` (new)**
+  - 5.4.0: A check by someone who did not do the work
+- **Part basis (choice), choice `independent`, a document prints (new)**
+  - 5.4.0: The team says that someone who did not do the work checked it.
+- **Controls for a problem found (new)**
+  - 5.4.0: C-15 Bias Mitigation Techniques
 - **Evidence example 1**
   - 5.3.0: a table of error rates by group
-  - 5.4.0: a table of error rates by group, with group sizes ("under 10" if smaller)
-- **Marked as changed**, for every earlier answer: the good practice asks for something else than in every earlier version ("practice same as": none).
-- **Suggested only once the check found a problem:** C-15 Bias Mitigation Techniques. Until then the page suggests C-13 Subgroup Fairness Metrics and C-14 Disaggregated Performance Analysis.
+  - 5.4.0: a summary of the error rates by group, small counts grouped or left out
 
 ### Q-IP-20
 
 Have you written down your model's known limits, the errors it makes and when it should not be used?
 
-- **Gap sentence**
-  - 5.3.0: No complete record of the model's limits, errors and when not to use it.
-  - 5.4.0: No complete record for users, kept with the model, of limits, errors and wrong uses.
 - **Why this is asked**
   - 5.3.0: People who deploy a model later often use it outside its setting, and written limits stop a model built in one district or language being used untested in another.
   - 5.4.0: A model can perform worse outside the setting it was built in. Written limits tell people when a model built in one district or language has not been tested in another.
@@ -457,6 +1638,36 @@ Have you written down your model's known limits, the errors it makes and when it
 - **Answer prompt, partly**
   - 5.3.0: Write the limits known so far in two or three sentences, facts first, and what is still to test. This prints in the model card, under known limitations and out-of-scope uses.
   - 5.4.0: Write the limits, errors and uses to avoid known so far in two or three sentences, and what is still to do, such as more tests. This prints in the model card.
+- **Practice same as**
+  - 5.3.0: 5.0.0, 5.1.0, 5.2.0, 5.2.1
+  - 5.4.0: 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0
+- **Kind (not on a page) (new)**
+  - 5.4.0: record
+- **Gap sentence, on findings by risk area**
+  - 5.3.0: No complete record of the model's limits, errors and when not to use it.
+  - 5.4.0: No complete record for users, kept with the model, of limits, errors and wrong uses.
+- **Source (not on a page) (new)**
+  - 5.4.0: Area IP-03. Mitchell et al. (2019), Model Cards for Model Reporting, arXiv:1810.03993, sections 4.2, 4.3 (groups, devices, surroundings) and 4.9; NIST, AI Risk Management Framework 1.0, Core, MAP 2.2 and MEASURE 2.5.
+- **Part basis (choice), on the form (new)**
+  - 5.4.0: What does this answer rest on?
+- **Part basis (choice), hint (new)**
+  - 5.4.0: If more than one is true, choose the last one that is.
+- **Part basis (choice), where it is read (new)**
+  - 5.4.0: What this answer rests on
+- **Part basis (choice), choice `statement` (new)**
+  - 5.4.0: Our own statement
+- **Part basis (choice), choice `statement`, a document prints (new)**
+  - 5.4.0: The team's own statement.
+- **Part basis (choice), choice `record` (new)**
+  - 5.4.0: A record someone else can check
+- **Part basis (choice), choice `record`, help (new)**
+  - 5.4.0: Add it, or a link to it, under Evidence below.
+- **Part basis (choice), choice `record`, a document prints (new)**
+  - 5.4.0: The team says there is a record that someone else can check.
+- **Part basis (choice), choice `independent` (new)**
+  - 5.4.0: A check by someone who did not do the work
+- **Part basis (choice), choice `independent`, a document prints (new)**
+  - 5.4.0: The team says that someone who did not do the work checked it.
 - **Evidence example 2**
   - 5.3.0: a test report showing the cases where the model goes wrong
   - 5.4.0: a test report showing the kinds of case where the model goes wrong, without details of real people
@@ -468,53 +1679,167 @@ Have you used version control for your code, data processing and trained models?
 - **Why this is asked**
   - 5.3.0: Without versions nobody can tell which code and data produced the model in use, and when something goes wrong that link is what lets your team find the cause.
   - 5.4.0: Without versions your team may not know which code and data produced the model in use, and that link helps it find the cause when something goes wrong.
+- **Practice same as**
+  - 5.3.0: 5.0.0, 5.1.0, 5.2.0, 5.2.1
+  - 5.4.0: 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0
+- **Kind (not on a page) (new)**
+  - 5.4.0: safeguard
+- **Source (not on a page) (new)**
+  - 5.4.0: Area IP-06. MLflow documentation, Model Registry; DVC documentation, Versioning data and models; Sculley et al. (2015), Hidden Technical Debt in Machine Learning Systems, data dependencies (keep a versioned copy of a changing input).
+- **An open item can wait (new)**
+  - 5.4.0: until data collection has started or development begins
+- **Open item, not in place (new)**
+  - 5.4.0: No complete history of changes to the code, data processing and trained models.
 
 ### Q-IP-22
 
 Have you checked whether someone could trick or manipulate your model?
 
-- **Gap sentence**
-  - 5.3.0: No full check of how someone could trick or manipulate the model.
-  - 5.4.0: No complete written results of attempts to trick the model, with the safeguards chosen.
+- **Answer prompt, done**
+  - 5.3.0: Name the kinds of manipulation you considered, how you tested them, what you found, your safeguards and where this is kept.
+  - 5.4.0: Name the kinds of manipulation you considered, how you tested them, which ones worked, your safeguards and where this is kept.
 - **Answer prompt, partly**
   - 5.3.0: Name the kinds of manipulation tested so far and what you found, and those still to test.
-  - 5.4.0: Name the kinds of manipulation tested so far, what you found and your safeguards, and what is still to do.
+  - 5.4.0: Name the kinds of manipulation tested so far, which ones worked and your safeguards, and what is still to do.
 - **Answer prompt, not_applicable**
   - 5.3.0: Explain why no one gains from tricking your model.
   - 5.4.0: Explain why no one could gain, or do harm, by tricking your model.
+- **Practice same as**
+  - 5.3.0: 5.0.0, 5.1.0, 5.2.0, 5.2.1
+  - 5.4.0: 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0
+- **Marked as changed since 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 (new)**
+  - 5.4.0: for an answer not_applicable: the help for not_applicable
+- **Kind (not on a page) (new)**
+  - 5.4.0: examination
+- **Gap sentence, on findings by risk area**
+  - 5.3.0: No full check of how someone could trick or manipulate the model.
+  - 5.4.0: No complete written results of attempts to trick the model, with the safeguards chosen.
+- **Source (not on a page) (new)**
+  - 5.4.0: Area IP-05. NIST AI 100-2 E2025, Adversarial Machine Learning, sections 2.2.4, 2.3, 3.3, 3.4 and 4.2.5; Jin et al. (2019), Is BERT Really Robust?, arXiv:1907.11932, abstract; Adversarial Robustness Toolbox documentation, front page.
+- **An open item can wait (new)**
+  - 5.4.0: until testing begins
+- **Open item, not known yet (new)**
+  - 5.4.0: Not fully known yet: whether someone could trick or manipulate the model.
+- **Open item, a check found a problem (new)**
+  - 5.4.0: A check found a way to trick or manipulate the model.
+- **Part result (choice), on the form (new)**
+  - 5.4.0: What did the attempts to trick the model show?
+- **Part result (choice), hint (new)**
+  - 5.4.0: If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose "Too little information to say". Otherwise, if every problem was dealt with, choose the answer that says so.
+- **Part result (choice), where it is read (new)**
+  - 5.4.0: What the attempts to trick the model showed
+- **Part result (choice), choice `none` (new)**
+  - 5.4.0: None of the ways we tried gave a result that concerns us
+- **Part result (choice), choice `none`, a document prints (new)**
+  - 5.4.0: With the ways it tried, the team could not trick the model in a way that concerns it.
+- **Part result (choice), choice `none`, means (new)**
+  - 5.4.0: none
+- **Part result (choice), choice `fixed` (new)**
+  - 5.4.0: A way to trick it that we have dealt with
+- **Part result (choice), choice `fixed`, a document prints (new)**
+  - 5.4.0: The team found at least one way to trick the model and says it has dealt with those it found.
+- **Part result (choice), choice `fixed`, means (new)**
+  - 5.4.0: fixed
+- **Part result (choice), choice `concern` (new)**
+  - 5.4.0: At least one way to trick it that concerns us
+- **Part result (choice), choice `concern`, a document prints (new)**
+  - 5.4.0: The team looked for ways to trick the model and found at least one that concerns it.
+- **Part result (choice), choice `concern`, means (new)**
+  - 5.4.0: concern
+- **Part result (choice), choice `too_little` (new)**
+  - 5.4.0: Too little information to say
+- **Part result (choice), choice `too_little`, a document prints (new)**
+  - 5.4.0: The team had too little information to say whether someone could trick or manipulate the model.
+- **Part result (choice), choice `too_little`, means (new)**
+  - 5.4.0: too_little
+- **Part missing (text, shown after a result that means too_little), on the form (new)**
+  - 5.4.0: What was missing for a firm answer?
+- **Part missing (text, shown after a result that means too_little), hint (new)**
+  - 5.4.0: For example, only a few inputs were tried by hand, by one person. Do not write down the steps of an attack that works. Never write names or case details.
+- **Part missing (text, shown after a result that means too_little), where it is read (new)**
+  - 5.4.0: What was missing
+- **Not asked, threshold: a document prints (new)**
+  - 5.4.0: The questions used here did not ask what would have concerned the team.
+- **Not asked, groups: a document prints (new)**
+  - 5.4.0: nothing: it does not fit this question
 - **Evidence example 2**
   - 5.3.0: the summary file from the explainability analysis notebook (C-18)
   - 5.4.0: the noise results from the explainability analysis notebook (C-18), as a first check
-- **Marked as changed**, for an earlier answer "Not applicable" (given under 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0): the help for "Not applicable". The answer stays as given, and the page says that the question changed after it.
 
 ### Q-IP-24
 
 Have you tested your model on data from a later time than its training data?
 
-- **Gap sentence**
-  - 5.3.0: No full test of the model on data from a later time.
-  - 5.4.0: No complete written account of tests on later data and what they mean for use.
 - **Why this is asked**
   - 5.3.0: Seasons, policies and behaviour change, and your model's results can slip as they do. A test on later data shows how fast.
   - 5.4.0: Seasons, policies and behaviour change, and your model's results can slip as they do. A test on later data shows how much.
 - **Answer prompt, partly**
   - 5.3.0: Give the periods tested so far, how the results changed and what is still to test.
   - 5.4.0: Give the periods tested so far, how the results changed and what is still to do.
+- **Practice same as**
+  - 5.3.0: 5.0.0, 5.1.0, 5.2.0, 5.2.1
+  - 5.4.0: 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0
+- **Marked as changed since 5.0.0 (new)**
+  - 5.4.0: for every answer: the question
+- **Kind (not on a page) (new)**
+  - 5.4.0: examination
+- **Gap sentence, on findings by risk area**
+  - 5.3.0: No full test of the model on data from a later time.
+  - 5.4.0: No complete written account of tests on later data and what they mean for use.
+- **Source (not on a page) (new)**
+  - 5.4.0: Area IP-05. Nestor et al. (2019), Feature Robustness in Non-stationary Health Records, PMLR 106:381-405, abstract; Davis et al. (2017), J Am Med Inform Assoc 24(6):1052-1061, https://doi.org/10.1093/jamia/ocx030 (abstract, according to PubMed); scikit-learn 1.10.0 user guide, Cross-validation, section 3.1.2.6.
+- **An open item can wait (new)**
+  - 5.4.0: until testing begins
+- **Open item, not known yet (new)**
+  - 5.4.0: Not fully known yet: how well the model works on data from a later time.
+- **Open item, a check found a problem (new)**
+  - 5.4.0: A test found that the model's results drop on later data.
+- **Part result (choice), on the form (new)**
+  - 5.4.0: What did the test on later data show?
+- **Part result (choice), hint (new)**
+  - 5.4.0: If more than one fits, choose a problem that is still open. If there is none, but a check you made gave no clear result, choose "Too little information to say".
+- **Part result (choice), where it is read (new)**
+  - 5.4.0: What the test on later data showed
+- **Part result (choice), choice `none` (new)**
+  - 5.4.0: No drop in results that concerns us
+- **Part result (choice), choice `none`, a document prints (new)**
+  - 5.4.0: On later data, the team saw no drop in results that concerns it.
+- **Part result (choice), choice `none`, means (new)**
+  - 5.4.0: none
+- **Part result (choice), choice `concern` (new)**
+  - 5.4.0: A drop in results that concerns us
+- **Part result (choice), choice `concern`, a document prints (new)**
+  - 5.4.0: On later data, the team found a drop in results that concerns it.
+- **Part result (choice), choice `concern`, means (new)**
+  - 5.4.0: concern
+- **Part result (choice), choice `too_little` (new)**
+  - 5.4.0: Too little information to say
+- **Part result (choice), choice `too_little`, a document prints (new)**
+  - 5.4.0: The team had too little information to say whether results drop on later data.
+- **Part result (choice), choice `too_little`, means (new)**
+  - 5.4.0: too_little
+- **Part missing (text, shown after a result that means too_little), on the form (new)**
+  - 5.4.0: What was missing for a firm answer?
+- **Part missing (text, shown after a result that means too_little), hint (new)**
+  - 5.4.0: For example, the later data covered only a few weeks, or its outcomes were not known yet. Report groups of 10 or more people only. For any group under 10, combine groups, omit the clinic/district, or write "fewer than 10" without giving a rate or a total from which the exact number can be worked out. Never write names or case details.
+- **Part missing (text, shown after a result that means too_little), where it is read (new)**
+  - 5.4.0: What was missing
+- **Not asked, threshold: a document prints (new)**
+  - 5.4.0: The questions used here did not ask what would have concerned the team.
+- **Not asked, groups: a document prints (new)**
+  - 5.4.0: nothing: it does not fit this question
 - **Evidence example 1**
   - 5.3.0: results by time period
   - 5.4.0: results by time period, small counts grouped or left out
 - **Evidence example 2**
   - 5.3.0: the evaluation report with a split by time
   - 5.4.0: the evaluation report with a split by time, small counts grouped or left out
-- **Marked as changed**, for every earlier answer (given under 5.0.0): the question. The answer stays as given, and the page says that the question changed after it.
-  - 5.0.0: Have you tested the model's performance on data from different time periods to assess temporal stability?
-  - Since then: the question above, in the same or nearly the same words. 5.3.0 has it already, so only the mark is new.
 
-## Areas and their controls
+## Risk areas
+
+7 risk areas, 7 with a change.
 
 ### IP-01 Model Results Across Groups of People
-
-Controls, the same list as in 5.3.0: C-13 Subgroup Fairness Metrics, C-14 Disaggregated Performance Analysis, C-15 Bias Mitigation Techniques.
 
 - **Name**
   - 5.3.0: Algorithmic Discrimination
@@ -522,26 +1847,36 @@ Controls, the same list as in 5.3.0: C-13 Subgroup Fairness Metrics, C-14 Disagg
 - **Description**
   - 5.3.0: A model that systematically produces different outcomes for protected groups, resulting in unfair treatment or disparate impact.
   - 5.4.0: Whether the model works as well for each group of people it affects, and whether its errors fall more heavily on some groups. A difference between groups is a reason to look closer. It does not by itself show unfair treatment.
-- **Context**
+- **Context (pages call it "Examples")**
   - 5.3.0: Prediction models underperforming for minority groups. Differential accuracy across age groups, genders, or income brackets. Screening tools that disproportionately flag one demographic.
   - 5.4.0: A speech recogniser that makes more errors for speakers of one dialect. A screening tool that misses more cases in one age group or district. A model that wrongly flags people from one area more often than others.
-- **Introduced**
+- **Introduced (not on a page)**
   - 5.3.0: Model training — the algorithm learns biased patterns from data or optimizes for the wrong objective.
   - 5.4.0: A difference can arise in training, when the model learns most from the groups with most data or is tuned for an average that hides the rest. It can also come from the data, the labels or the decision threshold.
-- **Exposed**
+- **Exposed (not on a page)**
   - 5.3.0: Subgroup performance analysis reveals significant disparities across protected groups.
   - 5.4.0: Comparing results by group, with enough cases in each, can show that the model works less well, or makes a more harmful kind of error, for some groups.
-- **Mitigated**
+- **Mitigated (not on a page)**
   - 5.3.0: Fairness metrics evaluation, subgroup analysis, and bias mitigation techniques.
   - 5.4.0: Measure results by group and choose fairness measures that fit the use. If a gap is found, improve the data, adjust the model or its threshold, limit where it is used, or do not deploy it.
 - **Reference 2 (new)**
-  - 5.4.0: citation: Barocas, S., Guo, A., Kamar, E., Krones, J., Morris, M. R., Wortman Vaughan, J., Wadsworth, W. D., & Wallach, H. (2021). Designing Disaggregated Evaluations of AI Systems: Choices, Considerations, and Tradeoffs. AIES '21.; doi: 10.1145/3461702.3462610; url: https://doi.org/10.1145/3461702.3462610; relevance: Sets out the choices behind comparing performance by group, including which groups, what data, and how to allow for chance.
+  - 5.4.0: Barocas, S., Guo, A., Kamar, E., Krones, J., Morris, M. R., Wortman Vaughan, J., Wadsworth, W. D., & Wallach, H. (2021). Designing Disaggregated Evaluations of AI Systems: Choices, Considerations, and Tradeoffs. AIES '21.
+- **Reference 2: DOI (new)**
+  - 5.4.0: 10.1145/3461702.3462610
+- **Reference 2: link (new)**
+  - 5.4.0: https://doi.org/10.1145/3461702.3462610
+- **Reference 2: why it is here (new)**
+  - 5.4.0: Sets out the choices behind comparing performance by group, including which groups, what data, and how to allow for chance.
 - **Reference 3 (new)**
-  - 5.4.0: citation: Asiedu, M., Dieng, A., Haykel, I., Rostamzadeh, N., Pfohl, S., Nagpal, C., Nagawa, M., Oppong, A., Koyejo, S., & Heller, K. (2024). The Case for Globalizing Fairness: A Mixed Methods Study on Colonialism, AI, and Health in Africa. In EAAMO '24.; doi: 10.1145/3689904.3694708; url: https://arxiv.org/abs/2403.03357; relevance: Proposes which differences between people matter for fairness in African health applications, such as ethnicity, language, and rural or urban location.
+  - 5.4.0: Asiedu, M., Dieng, A., Haykel, I., Rostamzadeh, N., Pfohl, S., Nagpal, C., Nagawa, M., Oppong, A., Koyejo, S., & Heller, K. (2024). The Case for Globalizing Fairness: A Mixed Methods Study on Colonialism, AI, and Health in Africa. In EAAMO '24.
+- **Reference 3: DOI (new)**
+  - 5.4.0: 10.1145/3689904.3694708
+- **Reference 3: link (new)**
+  - 5.4.0: https://arxiv.org/abs/2403.03357
+- **Reference 3: why it is here (new)**
+  - 5.4.0: Proposes which differences between people matter for fairness in African health applications, such as ethnicity, language, and rural or urban location.
 
 ### IP-02 Pooling and Splitting Data
-
-Controls, the same list as in 5.3.0: C-13 Subgroup Fairness Metrics, C-14 Disaggregated Performance Analysis, C-16 Stratified Model Evaluation.
 
 - **Name**
   - 5.3.0: Aggregation Bias
@@ -549,24 +1884,31 @@ Controls, the same list as in 5.3.0: C-13 Subgroup Fairness Metrics, C-14 Disagg
 - **Description**
   - 5.3.0: Pooling data across diverse groups masks subgroup differences, producing models that work on average but fail for specific populations.
   - 5.4.0: How data from different groups, places or languages is pooled, and how it is split for training and testing. This area covers whether pooling hides differences, whether one model suits everyone, whether the training and test data overlap, and how the test data differs from the data met in use.
-- **Context**
+- **Context (pages call it "Examples")**
   - 5.3.0: Aggregating across geographically or demographically diverse populations hides region-specific patterns. Combining urban and rural data without stratification.
   - 5.4.0: Speech from several accents or languages pooled to train one model. Records from city and rural clinics combined without looking at each. The same patient in both the training data and the test data.
-- **Introduced**
+- **Introduced (not on a page)**
   - 5.3.0: Data aggregation and model training — heterogeneous populations treated as a single group.
   - 5.4.0: When data from different sources is combined, when it is split, and when one model is chosen for everyone.
-- **Exposed**
+- **Exposed (not on a page)**
   - 5.3.0: Overall model performance is acceptable but subgroup performance varies significantly.
   - 5.4.0: Comparing patterns inside each group with the overall pattern can show differences that pooling hid. Looking for the same people or records on both sides of a split can show overlap.
-- **Mitigated**
+- **Mitigated (not on a page)**
   - 5.3.0: Disaggregated analysis, stratified model evaluation, and consideration of separate models for distinct populations.
   - 5.4.0: Results and patterns checked within each group, one shared model compared with separate ones, and splits that keep all records of one person on the same side.
+- **Reference 1: why it is here**
+  - 5.3.0: Formally defines aggregation bias as a distinct harm type where pooling heterogeneous data masks subgroup differences.
+  - 5.4.0: Describes aggregation bias, where one model is used for groups that differ and may fit none of them well.
 - **Reference 2 (new)**
-  - 5.4.0: citation: Mehrabi, N., Morstatter, F., Saxena, N., Lerman, K., & Galstyan, A. (2019). A Survey on Bias and Fairness in Machine Learning. arXiv:1908.09635.; doi: 10.48550/arXiv.1908.09635; url: https://arxiv.org/abs/1908.09635; relevance: Section 3.1.1 explains how one model for different groups may not suit all of them, and how a pattern in pooled data can disappear or reverse inside each group.
+  - 5.4.0: Mehrabi, N., Morstatter, F., Saxena, N., Lerman, K., & Galstyan, A. (2019). A Survey on Bias and Fairness in Machine Learning. arXiv:1908.09635.
+- **Reference 2: DOI (new)**
+  - 5.4.0: 10.48550/arXiv.1908.09635
+- **Reference 2: link (new)**
+  - 5.4.0: https://arxiv.org/abs/1908.09635
+- **Reference 2: why it is here (new)**
+  - 5.4.0: Section 3.1.1 explains how one model for different groups may not suit all of them, and how a pattern in pooled data can disappear or reverse inside each group.
 
 ### IP-03 Model Choice, Explanation and Limits
-
-Controls, the same list as in 5.3.0: C-17 Model Documentation (Model Card), C-18 Explainability Analysis.
 
 - **Name**
   - 5.3.0: Opacity & Unexplainability
@@ -574,25 +1916,23 @@ Controls, the same list as in 5.3.0: C-17 Model Documentation (Model Card), C-18
 - **Description**
   - 5.3.0: Using complex models whose decisions cannot be understood, explained, or audited by the people affected.
   - 5.4.0: Why this type of model was chosen, and what its predictions rest on. This area covers comparison with simpler models, what drives the predictions, whether the model relies on shortcuts in the data, and what users are told about its limits.
-- **Context**
+- **Context (pages call it "Examples")**
   - 5.3.0: Black-box models used for high-stakes decisions without explanation mechanisms. Prediction scores that cannot be explained to end-users, regulators, or affected individuals.
   - 5.4.0: A large neural network used where no simpler model was tried. A chest X-ray model that could tell which hospital an image came from. A screening tool whose users are not told which patients it was never tested on.
-- **Introduced**
+- **Introduced (not on a page)**
   - 5.3.0: Model selection — complex architectures chosen without explainability considerations.
   - 5.4.0: When a type of model is chosen without comparing simpler ones, and when nobody records what the model relies on.
-- **Exposed**
+- **Exposed (not on a page)**
   - 5.3.0: End-users, regulators, or affected individuals cannot understand why the model made a specific prediction.
   - 5.4.0: Going through explanations of single predictions with people who know the field can show that the model relies on something unrelated to the task. Comparison with a simpler model can show how much the extra complexity adds.
-- **Mitigated**
+- **Mitigated (not on a page)**
   - 5.3.0: Explainability methods (SHAP, LIME, feature importance), model documentation, and selecting interpretable models where appropriate.
   - 5.4.0: Comparison with simple models, a model people can follow directly where it does well enough, checks of what drives predictions, and a model card that states limits.
-- **Reference 1**
-  - 5.3.0: citation: Rudin, C. (2019). Stop explaining black box machine learning models for high stakes decisions and use interpretable models instead. Nature Machine Intelligence, 1(5).; doi: 10.1038/s42256-019-0048-x; url: https://doi.org/10.1038/s42256-019-0048-x; relevance: Challenges the accuracy-interpretability tradeoff myth and argues interpretable models should replace black boxes for high-stakes decisions.
-  - 5.4.0: citation: Rudin, C. (2019). Stop explaining black box machine learning models for high stakes decisions and use interpretable models instead. Nature Machine Intelligence, 1(5).; doi: 10.1038/s42256-019-0048-x; url: https://doi.org/10.1038/s42256-019-0048-x; relevance: Argues for interpretable models in place of explained black boxes when decisions are high-stakes, and against the idea that this must cost accuracy.
+- **Reference 1: why it is here**
+  - 5.3.0: Challenges the accuracy-interpretability tradeoff myth and argues interpretable models should replace black boxes for high-stakes decisions.
+  - 5.4.0: Argues for interpretable models in place of explained black boxes when decisions are high-stakes, and against the idea that this must cost accuracy.
 
 ### IP-04 Evaluation Methods and Measures
-
-Controls, the same list as in 5.3.0: C-13 Subgroup Fairness Metrics, C-14 Disaggregated Performance Analysis, C-17 Model Documentation (Model Card).
 
 - **Name**
   - 5.3.0: Metric Selection Bias
@@ -600,27 +1940,31 @@ Controls, the same list as in 5.3.0: C-13 Subgroup Fairness Metrics, C-14 Disagg
 - **Description**
   - 5.3.0: Picking evaluation metrics that fail to capture what matters for the actual use case, especially around fairness.
   - 5.4.0: How the model is evaluated, and whether the measures suit its use. This area covers the kinds of errors the model makes, which of them cost people most, how far the results can be trusted, and whether the model's confidence is right.
-- **Context**
+- **Context (pages call it "Examples")**
   - 5.3.0: Optimizing for accuracy on imbalanced datasets instead of recall. Ignoring false negative rates where missed cases carry severe consequences.
   - 5.4.0: A disease that 1 person in 100 has, where a model that never finds it is still right 99 times in 100. A speech measure that counts a wrong dose the same as a wrong filler word. Two close models compared on a single test split.
-- **Introduced**
+- **Introduced (not on a page)**
   - 5.3.0: Evaluation design — performance metrics selected without context analysis.
   - 5.4.0: When measures are chosen by habit, before anyone asks which errors matter most in use.
-- **Exposed**
+- **Exposed (not on a page)**
   - 5.3.0: Models appear performant by chosen metrics but fail in deployment due to unmeasured dimensions.
   - 5.4.0: Counting each kind of error apart, and comparing the model's confidence with how often it is right, can show problems that one overall figure hides.
-- **Mitigated**
+- **Mitigated (not on a page)**
   - 5.3.0: Contextual metric selection, multi-metric evaluation, and fairness-aware metric frameworks.
   - 5.4.0: Measures chosen by what each error costs, more than one measure, results given with their uncertainty, and a check of the model's confidence.
-- **Reference 1**
-  - 5.3.0: citation: Kleinberg, J., Mullainathan, S., & Raghavan, M. (2017). Inherent Trade-Offs in the Fair Determination of Risk Scores. ITCS '17.; doi: 10.4230/LIPIcs.ITCS.2017.43; url: https://doi.org/10.4230/LIPIcs.ITCS.2017.43; relevance: Mathematical proof that calibration, balance for negatives, and balance for positives cannot be simultaneously satisfied unless base rates are equal.
-  - 5.4.0: citation: Kleinberg, J., Mullainathan, S., & Raghavan, M. (2017). Inherent Trade-Offs in the Fair Determination of Risk Scores. ITCS '17.; doi: 10.4230/LIPIcs.ITCS.2017.43; url: https://doi.org/10.4230/LIPIcs.ITCS.2017.43; relevance: Proves that three fairness conditions for risk predictions cannot all hold at once, unless the groups have equal base rates or prediction is perfect. Teams may therefore have to choose which condition matters most.
+- **Reference 1: why it is here**
+  - 5.3.0: Mathematical proof that calibration, balance for negatives, and balance for positives cannot be simultaneously satisfied unless base rates are equal.
+  - 5.4.0: Proves that three fairness conditions for risk predictions cannot all hold at once, unless the groups have equal base rates or prediction is perfect. Teams may therefore have to choose which condition matters most.
 - **Reference 2 (new)**
-  - 5.4.0: citation: Maier-Hein, L., Reinke, A., Godau, P., et al. (2022). Metrics reloaded: Recommendations for image analysis validation. arXiv:2206.01653.; doi: 10.48550/arXiv.2206.01653; url: https://arxiv.org/abs/2206.01653; relevance: Finds that measures used for biomedical image analysis often do not reflect what matters in the field, and gives a guide to choosing measures from the problem.
+  - 5.4.0: Maier-Hein, L., Reinke, A., Godau, P., et al. (2022). Metrics reloaded: Recommendations for image analysis validation. arXiv:2206.01653.
+- **Reference 2: DOI (new)**
+  - 5.4.0: 10.48550/arXiv.2206.01653
+- **Reference 2: link (new)**
+  - 5.4.0: https://arxiv.org/abs/2206.01653
+- **Reference 2: why it is here (new)**
+  - 5.4.0: Finds that measures used for biomedical image analysis often do not reflect what matters in the field, and gives a guide to choosing measures from the problem.
 
 ### IP-05 Tests Under Change and Attack
-
-Controls, the same list as in 5.3.0: C-18 Explainability Analysis, C-16 Stratified Model Evaluation, C-21 Monitoring & Drift Detection.
 
 - **Name**
   - 5.3.0: Model Robustness Failure
@@ -628,27 +1972,31 @@ Controls, the same list as in 5.3.0: C-18 Explainability Analysis, C-16 Stratifi
 - **Description**
   - 5.3.0: Models that break when real-world data distribution shifts from what they were trained on.
   - 5.4.0: How the model behaves when inputs or conditions differ from its training data. This area covers tests on noisy, incomplete or unusual inputs, tests on data from a later time, and attempts to trick the model.
-- **Context**
+- **Context (pages call it "Examples")**
   - 5.3.0: A model trained on high-quality controlled data failing on noisy field-collected inputs. Performance degradation on populations with different characteristics than the training set.
   - 5.4.0: A speech model trained on clear recordings and used in a noisy clinic. A model built on hospital records from before the record system changed. An image altered so slightly that people see no difference, which the model then labels wrongly.
-- **Introduced**
+- **Introduced (not on a page)**
   - 5.3.0: Training — models not stress-tested against realistic deployment conditions.
   - 5.4.0: When the training and test data come from the same source and period, and nobody tests beyond them.
-- **Exposed**
+- **Exposed (not on a page)**
   - 5.3.0: Models fail or degrade significantly under real-world conditions that differ from training data.
   - 5.4.0: Tests on changed inputs, on data from another place and on later data can show results that fall below those on the original test set.
-- **Mitigated**
+- **Mitigated (not on a page)**
   - 5.3.0: Robustness testing, cross-validation across diverse conditions, and sensitivity analysis.
   - 5.4.0: Tests with realistic noise and missing values, tests on data from other places and later times, attempts to trick the model, and written limits on where it may be used.
-- **Reference 1**
-  - 5.3.0: citation: Koh, P. W., Sagawa, S., et al. (2021). WILDS: A Benchmark of in-the-Wild Distribution Shifts. ICML 2021.; doi: 10.48550/arXiv.2012.07421; url: https://arxiv.org/abs/2012.07421; relevance: 10 curated datasets spanning healthcare, ecology, and NLP for evaluating robustness under real distribution shift.
-  - 5.4.0: citation: Koh, P. W., Sagawa, S., et al. (2021). WILDS: A Benchmark of in-the-Wild Distribution Shifts. ICML 2021.; doi: 10.48550/arXiv.2012.07421; url: https://arxiv.org/abs/2012.07421; relevance: A benchmark of 10 datasets with shifts met in practice, such as between hospitals, between camera traps, and across time and place in satellite images. Standard training did clearly worse on the shifted data.
+- **Reference 1: why it is here**
+  - 5.3.0: 10 curated datasets spanning healthcare, ecology, and NLP for evaluating robustness under real distribution shift.
+  - 5.4.0: A benchmark of 10 datasets with shifts met in practice, such as between hospitals, between camera traps, and across time and place in satellite images. Standard training did clearly worse on the shifted data.
 - **Reference 2 (new)**
-  - 5.4.0: citation: Nestor, B., McDermott, M. B. A., Boag, W., Berner, G., Naumann, T., Hughes, M. C., Goldenberg, A., & Ghassemi, M. (2019). Feature Robustness in Non-stationary Health Records: Caveats to Deployable Model Performance in Common Clinical Machine Learning Tasks. arXiv:1908.00690.; doi: 10.48550/arXiv.1908.00690; url: https://arxiv.org/abs/1908.00690; relevance: Models trained on older hospital records did worse on later ones, most of all after the hospital changed its record system.
+  - 5.4.0: Nestor, B., McDermott, M. B. A., Boag, W., Berner, G., Naumann, T., Hughes, M. C., Goldenberg, A., & Ghassemi, M. (2019). Feature Robustness in Non-stationary Health Records: Caveats to Deployable Model Performance in Common Clinical Machine Learning Tasks. arXiv:1908.00690.
+- **Reference 2: DOI (new)**
+  - 5.4.0: 10.48550/arXiv.1908.00690
+- **Reference 2: link (new)**
+  - 5.4.0: https://arxiv.org/abs/1908.00690
+- **Reference 2: why it is here (new)**
+  - 5.4.0: Models trained on older hospital records did worse on later ones, most of all after the hospital changed its record system.
 
 ### IP-06 Model Records and Versions
-
-Controls, the same list as in 5.3.0: C-17 Model Documentation (Model Card), C-19 Dataset Documentation (Datasheet), C-28 Deployment Documentation.
 
 - **Name**
   - 5.3.0: Reproducibility Failure
@@ -656,27 +2004,31 @@ Controls, the same list as in 5.3.0: C-17 Model Documentation (Model Card), C-19
 - **Description**
   - 5.3.0: Results that cannot be reproduced because code, data, parameters, or experimental setup were not properly documented.
   - 5.4.0: What is kept so that others can repeat the work and see what changed. This area covers the code, data, settings and software behind each trained model, a model card that matches the current model, and a history of versions.
-- **Context**
+- **Context (pages call it "Examples")**
   - 5.3.0: Undocumented hyperparameters. Missing random seeds. Non-versioned code and data pipelines that change silently between runs.
   - 5.4.0: Settings found by trial and never written down. A data file replaced by a newer one under the same name. A model card that describes an earlier version of the model.
-- **Introduced**
+- **Introduced (not on a page)**
   - 5.3.0: Model development — documentation and versioning practices are inadequate.
   - 5.4.0: When code, data or settings change during development and the change is not recorded.
-- **Exposed**
+- **Exposed (not on a page)**
   - 5.3.0: Other researchers or auditors cannot reproduce the reported results.
   - 5.4.0: Asking someone who was not involved to repeat the training from the records alone can show what is missing from them.
-- **Mitigated**
+- **Mitigated (not on a page)**
   - 5.3.0: Code versioning, experiment tracking, documentation standards, and model cards.
   - 5.4.0: Version control for code and data, a saved record of each training run with its settings and random seeds, and a model card updated with each new model.
-- **Reference 1**
-  - 5.3.0: citation: Kapoor, S., & Narayanan, A. (2023). Leakage and the Reproducibility Crisis in Machine-Learning-Based Science. Patterns, 4(9).; doi: 10.1016/j.patter.2023.100804; url: https://doi.org/10.1016/j.patter.2023.100804; relevance: Systemic data leakage across 294 papers in 17 scientific fields. Proves the reproducibility crisis is structural, not anecdotal.
-  - 5.4.0: citation: Kapoor, S., & Narayanan, A. (2023). Leakage and the Reproducibility Crisis in Machine-Learning-Based Science. Patterns, 4(9).; doi: 10.1016/j.patter.2023.100804; url: https://doi.org/10.1016/j.patter.2023.100804; relevance: Surveys published work and finds data leakage in 17 scientific fields, affecting 294 papers, and links it to a reproducibility crisis in science that uses machine learning.
+- **Reference 1: why it is here**
+  - 5.3.0: Systemic data leakage across 294 papers in 17 scientific fields. Proves the reproducibility crisis is structural, not anecdotal.
+  - 5.4.0: Surveys published work and finds data leakage in 17 scientific fields, affecting 294 papers, and links it to a reproducibility crisis in science that uses machine learning.
 - **Reference 2 (new)**
-  - 5.4.0: citation: Pineau, J., Vincent-Lamarre, P., Sinha, K., et al. (2020). Improving Reproducibility in Machine Learning Research: A Report from the NeurIPS 2019 Reproducibility Program. arXiv:2003.12206.; doi: 10.48550/arXiv.2003.12206; url: https://arxiv.org/abs/2003.12206; relevance: Explains reproducibility as getting similar results from the same code and data, and presents a checklist that authors fill in when they submit a paper.
+  - 5.4.0: Pineau, J., Vincent-Lamarre, P., Sinha, K., et al. (2020). Improving Reproducibility in Machine Learning Research: A Report from the NeurIPS 2019 Reproducibility Program. arXiv:2003.12206.
+- **Reference 2: DOI (new)**
+  - 5.4.0: 10.48550/arXiv.2003.12206
+- **Reference 2: link (new)**
+  - 5.4.0: https://arxiv.org/abs/2003.12206
+- **Reference 2: why it is here (new)**
+  - 5.4.0: Explains reproducibility as getting similar results from the same code and data, and presents a checklist that authors fill in when they submit a paper.
 
 ### IP-07 Data Checks During Processing
-
-Controls, the same list as in 5.3.0: C-03 Data Quality & Representativeness Audit, C-09 Data Governance Framework.
 
 - **Name**
   - 5.3.0: Data Integrity Compromise
@@ -684,35 +2036,39 @@ Controls, the same list as in 5.3.0: C-03 Data Quality & Representativeness Audi
 - **Description**
   - 5.3.0: Data corruption, unauthorized modification, or quality degradation during processing.
   - 5.4.0: Whether data is checked each time it is moved, merged or changed. This area covers checks for records that are lost, duplicated or altered on the way, and a written account of what the checks found.
-- **Context**
+- **Context (pages call it "Examples")**
   - 5.3.0: Corrupted records during ETL from legacy to modern systems. Quality issues in cross-institutional data harmonization. Silent encoding errors in automated pipelines.
   - 5.4.0: Patient records merged from two hospitals that code the same field differently. Names in local languages garbled by the wrong text encoding. A broken step that writes -1 for a missing value, which training then accepts as a number.
-- **Introduced**
+- **Introduced (not on a page)**
   - 5.3.0: Data processing and transformation pipelines — integrity checks are missing or insufficient.
   - 5.4.0: When data is exported, joined, cleaned or converted without a check after each step.
-- **Exposed**
+- **Exposed (not on a page)**
   - 5.3.0: Model behavior is erratic or produces unexpected results due to data quality issues.
   - 5.4.0: Comparing counts and sample records before and after each step can show what was lost or altered. The model's results alone may drop only a little, so the damage can go unnoticed.
-- **Mitigated**
+- **Mitigated (not on a page)**
   - 5.3.0: Data validation pipelines, integrity checks, access controls, and audit logging.
   - 5.4.0: Rules for what valid data looks like, counts compared before and after each step, limits on who can change the data, and a log of changes.
-- **Reference 1**
-  - 5.3.0: citation: Sculley, D., et al. (2015). Hidden Technical Debt in Machine Learning Systems. NeurIPS 2015.; url: https://papers.nips.cc/paper/2015/hash/86df7dcfd896fcaf2674f757a2463eba-Abstract.html; relevance: Documents pipeline jungles, data dependency issues, and configuration concerns. Explains how data integrity degrades in real ML systems.
-  - 5.4.0: citation: Sculley, D., et al. (2015). Hidden Technical Debt in Machine Learning Systems. NeurIPS 2015.; url: https://papers.nips.cc/paper/2015/hash/86df7dcfd896fcaf2674f757a2463eba-Abstract.html; relevance: Describes how data preparation can grow into a tangle of steps that is hard to test, and says that some testing of input data is critical to a working system.
+- **Reference 1: why it is here**
+  - 5.3.0: Documents pipeline jungles, data dependency issues, and configuration concerns. Explains how data integrity degrades in real ML systems.
+  - 5.4.0: Describes how data preparation can grow into a tangle of steps that is hard to test, and says that some testing of input data is critical to a working system.
 - **Reference 2 (new)**
-  - 5.4.0: citation: Breck, E., Polyzotis, N., Roy, S., Whang, S. E., & Zinkevich, M. (2019). Data Validation for Machine Learning. Proceedings of the 2nd SysML Conference.; url: https://mlsys.org/Conferences/2019/doc/2019/167.pdf; relevance: Shows how a small data error can slip into training and lower results without anyone noticing, and describes checking data against written expectations at each stage.
+  - 5.4.0: Breck, E., Polyzotis, N., Roy, S., Whang, S. E., & Zinkevich, M. (2019). Data Validation for Machine Learning. Proceedings of the 2nd SysML Conference.
+- **Reference 2: DOI (new)**
+  - 5.4.0: (none)
+- **Reference 2: link (new)**
+  - 5.4.0: https://mlsys.org/Conferences/2019/doc/2019/167.pdf
+- **Reference 2: why it is here (new)**
+  - 5.4.0: Shows how a small data error can slip into training and lower results without anyone noticing, and describes checking data against written expectations at each stage.
 
 ## What you sign
 
-You sign content 5.4.0 in nine groups. Nothing is signed yet. Each group below has a code (its hash), worked out from its texts. If one text or setting in the group changes after the signing, the code changes, and the release tool refuses the version until the group is signed again.
+You sign content 5.4.0 in nine groups. Each has a code, its hash, worked out from everything in the group. When one text or setting changes after the signing, the code changes, and the release command refuses the version until that group is signed again.
 
-**To be signed in the group `other-content`:** 47 of the changes in this file, namely 35 texts of risk areas (description, context, introduced, exposed, mitigated; the last three are on no page) and 12 references. The options of Q-IP-06 are in it too, as they are in the group `in-processing`. The ninth group is new in 5.4.0. It holds everything else that a page or a rule reads, and what each of the three documents prints under which label, so signing it also approves texts that did not change since 5.3.0 and that nobody has signed before. `texts/other-content.md` shows all of it.
-
-**Texts that still wait for a legal reader.** The description and "Exposed" of IP-01 and the help on group sizes in Q-IP-04 follow an answer of 29 December 2026 that was made with an AI tool. So do the cautions in the suggested evidence, on names, case details, contact details and small counts. We shortened the cautions. The help of Q-IP-04 is shortened. The answer says that it is not formal legal advice. No legal reader and no advocate has read these texts.
+The group `other-content` also holds texts and settings that did not change and that nobody has signed before. All of them are in `texts/other-content.md`.
 
 | Group | Code (hash) |
 |---|---|
-| `question-set:in-processing` | `6ac1091435ffeac964d7b68dae32ba0b02d19ec5bc2f1ea492c3b1670af0f756` |
 | `in-processing` | `faf07b02efc895f721292f17677493e8f0a0e0a1ffd5cc25061ac59ad2de0d07` |
+| `question-set:in-processing` | `6ac1091435ffeac964d7b68dae32ba0b02d19ec5bc2f1ea492c3b1670af0f756` |
 | `risk-mapping` | `79fdd0284601cc4fc088a549c48cf249d995d7ce105b25b299adc9aefdb4effd` |
 | `other-content` | `3570c1241b283691f64bb139aabd843f93d4aefde3828cb97d04f83150ad83b5` |

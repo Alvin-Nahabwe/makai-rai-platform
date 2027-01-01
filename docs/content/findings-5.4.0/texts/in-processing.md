@@ -20,6 +20,10 @@
 | Answer prompt, not_applicable | Explain why your project has no type of model to choose. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Kind (not on a page) | record |
+| Risk area it belongs to | IP-03 |
+| Tier | good-practice |
+| Gap sentence, on findings by risk area | No complete written account of the model choice: alternatives, reasons and what was given up. |
+| No control covers it | yes |
 | Source (not on a page) | Area IP-03. Rudin (2019), Stop Explaining Black Box Machine Learning Models for High Stakes Decisions, arXiv:1811.10154, section 4; Mitchell et al. (2019), Model Cards for Model Reporting, arXiv:1810.03993, section 4.1, Model type. |
 | Part basis (choice), on the form | What does this answer rest on? |
 | Part basis (choice), hint | If more than one is true, choose the last one that is. |
@@ -54,6 +58,10 @@
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Marked as changed since 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 | for every answer: the question |
 | Kind (not on a page) | examination |
+| Risk area it belongs to | IP-02 |
+| Tier | good-practice |
+| Gap sentence, on findings by risk area | No complete, written-up check of the data splits and how test data differs from use. |
+| No control covers it | yes |
 | Source (not on a page) | Area IP-02. Kapoor and Narayanan, Leakage and the Reproducibility Crisis in ML-based Science, arXiv:2207.07048, section 2.4, L1.4, L3.2 and L3.3; scikit-learn user guide, Cross-validation, on grouped data; NIST, AI Risk Management Framework 1.0, Core, MEASURE 2.3. |
 | An open item can wait | until testing begins |
 | Open item, not known yet | Not fully known yet: whether the data sets overlap or come from different populations. |
@@ -123,6 +131,10 @@
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Marked as changed since 5.0.0 | for every answer: the question |
 | Kind (not on a page) | examination |
+| Risk area it belongs to | IP-04 |
+| Tier | good-practice |
+| Gap sentence, on findings by risk area | No complete account of the model's errors and which kind costs people most. |
+| No control covers it | yes |
 | Source (not on a page) | Area IP-04. Suresh and Guttag (2021), A Framework for Understanding Sources of Harm throughout the Machine Learning Life Cycle, arXiv:1901.10002, section 3.6; Mitchell et al. (2019), Model Cards for Model Reporting, arXiv:1810.03993, sections 4.4.1 and 4.4.2; scikit-learn user guide, Metrics and scoring, with section 3.4.6 on regression. |
 | An open item can wait | until testing begins |
 | Open item, not known yet | Not fully known yet: how often the model makes each kind of error. |
@@ -189,6 +201,9 @@
 | Practice same as | none |
 | Marked as changed since 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 | for every answer: the question |
 | Kind (not on a page) | examination |
+| Risk area it belongs to | IP-01 |
+| Tier | must-have |
+| Gap sentence, on findings by risk area | No complete performance results for each group that matters. |
 | Source (not on a page) | Area IP-01. Asiedu et al. (2024), The Case for Globalizing Fairness, arXiv:2403.03357, Table 1; Mitchell et al. (2019), Model Cards for Model Reporting, arXiv:1810.03993, sections 4.3.1 (choose groups from the intended use) and 4.7 (report results by group). |
 | An open item can wait | until testing begins |
 | Open item, not known yet | Not fully known yet: how well the model works for each group. |
@@ -265,6 +280,9 @@
 | Option 9 | What the same predicted probability or risk number means, compared by group (test fairness, or calibration by group) (before: Test Fairness / Well-Calibration) |
 | Option 10 | Quality of transcribed, translated or generated output, compared by group, such as word error rate |
 | Kind (not on a page) | examination |
+| Risk area it belongs to | IP-01 |
+| Tier | must-have |
+| Gap sentence, on findings by risk area | No complete, explained set of computed fairness measures that fit the model's use. |
 | Source (not on a page) | Area IP-01. Verma and Rubin (2018), Fairness Definitions Explained, DOI 10.1145/3194770.3194776, Table 1, which lists such measures by name; Mitchell et al. (2019), Model Cards for Model Reporting, arXiv:1810.03993, section 4.4.2, on word error rate and BLEU compared across groups. |
 | An open item can wait | until testing begins |
 | Open item, not known yet | Not fully known yet: how the fairness measures that fit this use compare between groups. |
@@ -331,6 +349,9 @@
 | Answer prompt, not_applicable | Explain why no explanation method is needed, for example because your model is a short list of rules people wrote. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Kind (not on a page) | examination |
+| Risk area it belongs to | IP-03 |
+| Tier | good-practice |
+| Gap sentence, on findings by risk area | No complete written account of what drives predictions, reviewed by people who know the field. |
 | Source (not on a page) | Area IP-03. Lundberg and Lee (2017), A Unified Approach to Interpreting Model Predictions, arXiv:1705.07874, sections 4.1 and 4.2; scikit-learn user guide, Permutation feature importance, sections 5.2.2 and 5.2.3; Ribeiro et al. (2016), 'Why Should I Trust You?', arXiv:1602.04938, section 6.4. |
 | An open item can wait | until testing begins |
 | Open item, not known yet | Not fully known yet: whether the main drivers of the model's predictions make sense. |
@@ -374,6 +395,10 @@
 | Answer prompt, not_applicable | Explain why your model needs no testing on data that differs from its training data. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Kind (not on a page) | examination |
+| Risk area it belongs to | IP-05 |
+| Tier | good-practice |
+| Gap sentence, on findings by risk area | No complete account of tests on changed inputs expected in use and what was done. |
+| No control covers it | yes |
 | Source (not on a page) | Area IP-05. Koh et al. (2021), WILDS, arXiv:2012.07421, sections 1 and 5; Hendrycks and Dietterich (2019), Benchmarking Neural Network Robustness to Common Corruptions and Perturbations, arXiv:1903.12261, section 3; Adversarial Robustness Toolbox documentation, front page. |
 | An open item can wait | until testing begins |
 | Open item, not known yet | Not fully known yet: how well the model works on inputs unlike its training data. |
@@ -442,6 +467,10 @@
 | Answer prompt, not_applicable | Explain why your team trains no model to compare with a baseline. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Kind (not on a page) | examination |
+| Risk area it belongs to | IP-03 |
+| Tier | good-practice |
+| Gap sentence, on findings by risk area | No complete written comparison with a simple baseline, including whether any gain justifies the complexity. |
+| No control covers it | yes |
 | Source (not on a page) | Area IP-03. scikit-learn user guide, section 3.4.8 (Dummy estimators); Kapoor et al. (2024), REFORMS, arXiv:2308.07832, Table 2, item 5f; Christodoulou et al. (2019), J Clin Epidemiol 110:12-22, https://doi.org/10.1016/j.jclinepi.2019.02.004 (abstract, according to PubMed). |
 | An open item can wait | until testing begins |
 | Open item, not known yet | Not fully known yet: whether any gain over a simple baseline justifies the model's complexity. |
@@ -484,6 +513,9 @@
 | Answer prompt, not_applicable | Explain why your model does not learn from data, for example because it is a fixed set of rules. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Kind (not on a page) | examination |
+| Risk area it belongs to | IP-03 |
+| Tier | good-practice |
+| Gap sentence, on findings by risk area | No complete written account of whether the model relies on shortcuts in the data. |
 | Source (not on a page) | Area IP-03. Zech et al. (2018), PLoS Medicine, https://doi.org/10.1371/journal.pmed.1002683, Results and Discussion; DeGrave et al. (2021), Nature Machine Intelligence, https://doi.org/10.1038/s42256-021-00338-7 (abstract); Adebayo et al. (2022), arXiv:2212.04629, abstract; Kapoor et al. (2024), REFORMS, arXiv:2308.07832, Table 2, item 6c. |
 | An open item can wait | until testing begins |
 | Open item, not known yet | Not fully known yet: whether the model relies on shortcuts that will fail in use. |
@@ -531,6 +563,10 @@
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Marked as changed since 5.0.0 | for every answer: the question |
 | Kind (not on a page) | examination |
+| Risk area it belongs to | IP-04 |
+| Tier | good-practice |
+| Gap sentence, on findings by risk area | No complete check of whether the model's confidence is right, with rules for low-confidence outputs. |
+| No control covers it | yes |
 | Source (not on a page) | Area IP-04. scikit-learn 1.10.0 user guide, Probability calibration, sections 1.16.1 and 1.16.2; Guo et al. (2017), On Calibration of Modern Neural Networks, arXiv:1706.04599, abstract, and introduction, on passing control to a doctor when the confidence of a diagnosis is low. |
 | An open item can wait | until testing begins |
 | Open item, not known yet | Not fully known yet: whether the model's confidence matches how often it is right. |
@@ -576,6 +612,10 @@
 | Answer prompt, not_yet | Say what performance would be acceptable for this use, and when you will compare simpler models. |
 | Answer prompt, not_applicable | Explain why your project has no choice between simpler and more complex models. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
+| Risk area it belongs to | IP-03 |
+| Tier | good-practice |
+| Gap sentence, on findings by risk area | No complete written account of acceptable performance, simpler models compared and the choice made. |
+| No control covers it | yes |
 | Open item, open | No complete written account of acceptable performance, simpler models compared and the choice made. |
 | Evidence example 1 | the model choice note, stating the acceptable performance |
 | Evidence example 2 | a comparison table of simpler and more complex models |
@@ -599,6 +639,9 @@
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Marked as changed since 5.0.0 | for every answer: the question |
 | Kind (not on a page) | record |
+| Risk area it belongs to | IP-06 |
+| Tier | good-practice |
+| Gap sentence, on findings by risk area | No complete record, kept with the model, of what is needed to repeat its training. |
 | Source (not on a page) | Area IP-06. Kapoor et al. (2024), REFORMS, arXiv:2308.07832, Table 2, items 2a, 2b, 2c, 4c and 5e; PyTorch 2.16 documentation, Reproducibility; scikit-learn user guide, Common pitfalls, section 12.3.3.1. |
 | Evidence example 1 | a link to the configuration files in the repository |
 | Evidence example 2 | an experiment-tracking record, for example from MLflow |
@@ -622,6 +665,10 @@
 | Answer prompt, not_applicable | Explain why your data is never moved or changed before training. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Kind (not on a page) | examination |
+| Risk area it belongs to | IP-07 |
+| Tier | good-practice |
+| Gap sentence, on findings by risk area | No complete written account of checks for lost, duplicated or changed records at each step. |
+| No control covers it | yes |
 | Source (not on a page) | Area IP-07. Google Machine Learning Crash Course, Production ML systems: Monitoring pipelines, range and allowed-value rules; W3C Internationalization, Character encodings for beginners; Kapoor et al. (2024), REFORMS, arXiv:2308.07832, Table 2, item 4b. |
 | An open item can wait | until testing begins |
 | Open item, not known yet | Not fully known yet: whether records are lost, duplicated or changed while data is processed. |
@@ -668,6 +715,9 @@
 | Answer prompt, not_applicable | Explain why your model needs no model card. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Kind (not on a page) | record |
+| Risk area it belongs to | IP-06 |
+| Tier | good-practice |
+| Gap sentence, on findings by risk area | No complete model card that matches the current model. |
 | Source (not on a page) | Area IP-06. Mitchell et al. (2019), Model Cards for Model Reporting, arXiv:1810.03993, sections 4.1 (version), 4.2 (use), 4.4 to 4.7 (performance, data and results by group), 4.9 (limits) and 5.2 (updates). |
 | Part basis (choice), on the form | What does this answer rest on? |
 | Part basis (choice), hint | If more than one is true, choose the last one that is. |
@@ -704,6 +754,10 @@
 | Marked as changed since 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 | for an answer done: the label of done |
 | Marked as changed since 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 | for an answer not_applicable: the label of not_applicable |
 | Kind (not on a page) | examination |
+| Risk area it belongs to | IP-04 |
+| Tier | good-practice |
+| Gap sentence, on findings by risk area | No complete account of the evaluation methods the model needs and what each showed. |
+| No control covers it | yes |
 | Source (not on a page) | Area IP-04. Raschka (2018), Model Evaluation, Model Selection, and Algorithm Selection in Machine Learning, arXiv:1811.12808, sections 1.7, 2.4 and 4.14; scikit-learn user guide, Probability calibration. No opened source ranks these methods for all projects. |
 | An open item can wait | until testing begins |
 | Open item, not known yet | Not fully known yet: how stable the model's results are and where it is weak. |
@@ -769,6 +823,9 @@
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Marked as changed since 5.0.0, 5.1.0 | for every answer: the question |
 | Kind (not on a page) | examination |
+| Risk area it belongs to | IP-02 |
+| Tier | must-have |
+| Gap sentence, on findings by risk area | No complete, written check of whether pooling hides differences and whether one model serves all. |
 | Source (not on a page) | Area IP-02. Mitchell et al. (2019), Model Cards for Model Reporting, arXiv:1810.03993, sections 1 and 4.7 (report results by group); Suresh and Guttag (2021), A Framework for Understanding Sources of Harm throughout the Machine Learning Life Cycle, arXiv:1901.10002, sections 3.4, 3.6 and 4.2. |
 | An open item can wait | until testing begins |
 | Open item, not known yet | Not fully known yet: whether pooling the data hides differences between populations. |
@@ -815,6 +872,9 @@
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Marked as changed since 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 | for every answer: the question |
 | Kind (not on a page) | examination |
+| Risk area it belongs to | IP-01 |
+| Tier | must-have |
+| Gap sentence, on findings by risk area | No complete account of results by group before and after tuning, and any changes made. |
 | Source (not on a page) | Area IP-01. Hardt, Price and Srebro (2016), arXiv:1610.02413, sections 4 and 7; Mitchell et al. (2019), Model Cards for Model Reporting, arXiv:1810.03993, section 4.4. |
 | An open item can wait | until testing begins |
 | Open item, not known yet | Not fully known yet: whether tuning the model makes results worse for some groups. |
@@ -884,6 +944,9 @@
 | Answer prompt, not_applicable | Explain why your model's errors cannot fall on people. |
 | Practice same as | none |
 | Kind (not on a page) | examination |
+| Risk area it belongs to | IP-01 |
+| Tier | must-have |
+| Gap sentence, on findings by risk area | No complete account of whether errors harm some groups more than others, and the response. |
 | Source (not on a page) | Area IP-01. Mitchell et al. (2019), Model Cards for Model Reporting, arXiv:1810.03993, section 4.4.1. |
 | An open item can wait | until testing begins |
 | Open item, not known yet | Not fully known yet: whether the model's errors harm some groups more than others. |
@@ -950,6 +1013,9 @@
 | Answer prompt, not_applicable | Explain why your model's limits need not be written down. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Kind (not on a page) | record |
+| Risk area it belongs to | IP-03 |
+| Tier | good-practice |
+| Gap sentence, on findings by risk area | No complete record for users, kept with the model, of limits, errors and wrong uses. |
 | Source (not on a page) | Area IP-03. Mitchell et al. (2019), Model Cards for Model Reporting, arXiv:1810.03993, sections 4.2, 4.3 (groups, devices, surroundings) and 4.9; NIST, AI Risk Management Framework 1.0, Core, MAP 2.2 and MEASURE 2.5. |
 | Part basis (choice), on the form | What does this answer rest on? |
 | Part basis (choice), hint | If more than one is true, choose the last one that is. |
@@ -982,6 +1048,9 @@
 | Answer prompt, not_applicable | Explain why your project has no code, data or model that changes over time. |
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Kind (not on a page) | safeguard |
+| Risk area it belongs to | IP-06 |
+| Tier | good-practice |
+| Gap sentence, on findings by risk area | No complete history of changes to the code, data processing and trained models. |
 | Source (not on a page) | Area IP-06. MLflow documentation, Model Registry; DVC documentation, Versioning data and models; Sculley et al. (2015), Hidden Technical Debt in Machine Learning Systems, data dependencies (keep a versioned copy of a changing input). |
 | An open item can wait | until data collection has started or development begins |
 | Open item, not in place | No complete history of changes to the code, data processing and trained models. |
@@ -1008,6 +1077,9 @@
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Marked as changed since 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 | for an answer not_applicable: the help for not_applicable |
 | Kind (not on a page) | examination |
+| Risk area it belongs to | IP-05 |
+| Tier | good-practice |
+| Gap sentence, on findings by risk area | No complete written results of attempts to trick the model, with the safeguards chosen. |
 | Source (not on a page) | Area IP-05. NIST AI 100-2 E2025, Adversarial Machine Learning, sections 2.2.4, 2.3, 3.3, 3.4 and 4.2.5; Jin et al. (2019), Is BERT Really Robust?, arXiv:1907.11932, abstract; Adversarial Robustness Toolbox documentation, front page. |
 | An open item can wait | until testing begins |
 | Open item, not known yet | Not fully known yet: whether someone could trick or manipulate the model. |
@@ -1055,6 +1127,10 @@
 | Practice same as | 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 |
 | Marked as changed since 5.0.0 | for every answer: the question |
 | Kind (not on a page) | examination |
+| Risk area it belongs to | IP-05 |
+| Tier | good-practice |
+| Gap sentence, on findings by risk area | No complete written account of tests on later data and what they mean for use. |
+| No control covers it | yes |
 | Source (not on a page) | Area IP-05. Nestor et al. (2019), Feature Robustness in Non-stationary Health Records, PMLR 106:381-405, abstract; Davis et al. (2017), J Am Med Inform Assoc 24(6):1052-1061, https://doi.org/10.1093/jamia/ocx030 (abstract, according to PubMed); scikit-learn 1.10.0 user guide, Cross-validation, section 3.1.2.6. |
 | An open item can wait | until testing begins |
 | Open item, not known yet | Not fully known yet: how well the model works on data from a later time. |
