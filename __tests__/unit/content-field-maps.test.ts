@@ -23,7 +23,7 @@ afterAll(() => { for (const r of roots) rmSync(r, { recursive: true, force: true
 const json = (p: string): Json => JSON.parse(readFileSync(p, 'utf8'));
 const write = (p: string, v: unknown) => writeFileSync(p, `${JSON.stringify(v, null, 2)}\n`);
 
-/** A copy of content 5.4.0 beside the earlier versions, or of `version` with 5.4.0's maps added to it. */
+/** A copy of content 5.4.0 beside the earlier versions, or of `version` with 5.4.0's maps added to it. Unsigned, so that only the maps are spoken of. */
 function copy(edit: (dir: string, index: Json) => void = () => {}, version = VERSION): string {
   const root = mkdtempSync(join(tmpdir(), 'cnt-maps-'));
   roots.push(root);
@@ -31,6 +31,7 @@ function copy(edit: (dir: string, index: Json) => void = () => {}, version = VER
   for (const v of index.versions as string[]) if (v !== version) symlinkSync(join(REAL, v), join(root, v));
   const dir = join(root, version);
   cpSync(join(REAL, version), dir, { recursive: true });
+  if (version === VERSION) write(join(dir, 'signoffs.json'), { records: [] });
   if (version !== VERSION) cpSync(join(REAL, VERSION, 'fieldmaps'), join(dir, 'fieldmaps'), { recursive: true });
   edit(dir, index);
   write(join(root, 'index.json'), index);
@@ -42,14 +43,14 @@ const said = (dir: string, completeness: boolean) => validateContentVersion(dir,
   .filter((p) => /field map/i.test(p));
 
 describe('the field maps of a content version', () => {
-  it('5.4.0 has its own, not released, and each can be read against its questions', () => {
-    expect(json(join(REAL, 'index.json')).fieldMaps).toEqual({ [VERSION]: null });
+  it('5.4.0 has its own, and each can be read against its questions', () => {
+    expect(json(join(REAL, 'index.json')).fieldMaps).toEqual({ [VERSION]: hashOf(join(REAL, VERSION)) });
     for (const t of DOCUMENT_TYPES) expect(loadFieldMapOf(t, VERSION).documentType).toBe(t);
     expect(said(copy(), false)).toEqual([]);
   });
 
   it('a complete version has their hash in index.json, and the check says which value to write', () => {
-    const dir = copy();
+    const dir = copy((_, i) => { i.fieldMaps[VERSION] = null; });
     const hash = hashOf(dir);
     expect(said(dir, true)).toEqual([`${VERSION}: field maps: index.json holds no hash for them; write "fieldMaps": { "${VERSION}": "${hash}" }`]);
     expect(said(copy((_, i) => { i.fieldMaps[VERSION] = hash; }), true)).toEqual([]);

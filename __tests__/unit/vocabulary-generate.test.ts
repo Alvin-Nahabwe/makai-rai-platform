@@ -174,7 +174,7 @@ describe('the committed vocabulary', () => {
     const titles: string[] = [];
     for (const c of areas.controls) for (const r of c.resources ?? []) if (!titles.includes(r.title)) titles.push(r.title);
     expect(COMMITTED.properNames.map((p: { text: string }) => p.text)).toEqual(titles);
-    expect(COMMITTED.properNames.length).toBe(70);
+    expect(COMMITTED.properNames.length).toBe(77);
     expect(COMMITTED.properNames[0].source).toBe(`${file}:controls[0].resources[0].title`);
   });
 

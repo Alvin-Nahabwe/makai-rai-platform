@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { OrgRole } from '@prisma/client';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { OrgContext } from '@/lib/data/tenant';
 import { saveDecision } from '@/lib/data/decisions';
 import { issueDocument, previewDocument } from '@/lib/data/documents';
@@ -11,6 +11,7 @@ import { loadContent, questionsInStage } from '@/lib/content/loader';
 import type { SaveDecisionRequest } from '@/types/api';
 import { STAGES, type Stage } from '@/types/record';
 import { resetDb, testDb } from '../helpers/db';
+import { publishOnly } from '../helpers/publishedContent';
 import { addDecision, addProject, addStageReview, buildOrg, ctxFor, type FixtureDecision, type OrgFixture } from '../helpers/recordFixture';
 import { sealFixture } from '../helpers/sealFixture';
 
@@ -20,6 +21,11 @@ import { sealFixture } from '../helpers/sealFixture';
  * hand the list on fails here. Only the session is stood in for. Also what a withdrawn answer counts as on the project page.
  */
 vi.unmock('@/lib/content/root');
+// These lists belong to content without types of findings, so 5.3.0 runs here whatever the repository runs.
+vi.mock('@/lib/content/loader', async (original) => {
+  const real = await original<typeof import('@/lib/content/loader')>();
+  return { ...real, runningContent: () => real.loadContent('5.3.0') };
+});
 vi.mock('next/navigation', async (original) => ({
   ...(await original<typeof import('next/navigation')>()), useRouter: () => ({ push() {}, refresh() {} }), usePathname: () => '/x',
 }));
@@ -42,6 +48,10 @@ const content = loadContent('5.3.0');
 const mustHaves = (st: Stage): string[] => questionsInStage(content, st).filter((q) => q.tier === 'must-have').map((q) => q.id);
 const GATE = [...content.questions.values()].find((q) => q.type === 'gate')!.id;
 const decidedByGate = [...content.questions.values()].filter((q) => q.condition !== undefined).map((q) => q.id);
+
+let restore: () => Promise<void>;
+beforeAll(async () => { restore = await publishOnly('5.3.0'); });
+afterAll(() => restore());
 
 let fx: OrgFixture;
 let project: { id: string };

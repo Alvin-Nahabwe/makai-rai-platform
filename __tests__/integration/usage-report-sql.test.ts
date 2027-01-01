@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { Client } from 'pg';
 import { loadContent, questionsInStage } from '@/lib/content/loader';
 import { resetDb, testDb } from '../helpers/db';
+import { publishOnly } from '../helpers/publishedContent';
 import { withTriggersDisabled } from '../helpers/triggers';
 import {
   addAcceptedRisk, addDecision, addEvidence, addFinding, addIssuedDocument, addMitigationVersion, addProject, addSealRow, addStageReview,
@@ -293,19 +294,20 @@ describe('usage report SQL', () => {
   it('a "no" that the project form contradicts leaves 22, once findings by type are published', async () => {
     const typed = 'fv_ur_typed';
     const form = (processesPersonalData: boolean | null) => testDb.projectMetadata.updateMany({ where: { projectId: ids.p1 }, data: { processesPersonalData } });
-    const before = await testDb.frameworkVersion.findMany({ where: { status: 'published' }, select: { id: true } });
+    const restore = await publishOnly('5.3.0');
+    const registered = await testDb.frameworkVersion.findUnique({ where: { semver: '5.4.0' } });   // its release's migration may have run
     const stage = async () => { const { answered, recordable } = rowOf((await runReport()).data, ids.p1)!.stages.pre; return [answered, recordable]; };
     try {
       await form(true);
       expect(await stage(), 'published: 5.3.0').toEqual([20, 20]);
-      await testDb.frameworkVersion.updateMany({ where: { status: 'published' }, data: { status: 'deprecated' } });
-      await testDb.frameworkVersion.create({ data: { id: typed, semver: '5.4.0', contentHash: 'typed', publishedAt: new Date(), status: 'published' } });
+      if (registered === null) await testDb.frameworkVersion.create({ data: { id: typed, semver: '5.4.0', contentHash: 'typed', publishedAt: new Date(), status: 'deprecated' } });
+      await publishOnly('5.4.0');
       expect(await stage(), 'the answer to Q-PP-13 counts again').toEqual([21, 22]);
       for (const says of [false, null]) { await form(says); expect(await stage(), `the form says ${says}`).toEqual([20, 20]); }
     } finally {
       await form(null);
       await testDb.frameworkVersion.deleteMany({ where: { id: typed } });
-      await testDb.frameworkVersion.updateMany({ where: { id: { in: before.map((v) => v.id) } }, data: { status: 'published' } });
+      await restore();
     }
   });
 
