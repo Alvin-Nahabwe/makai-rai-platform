@@ -46,16 +46,18 @@ describe('the sheets that compare a version with the one before it', () => {
     /** The full text of the stage, and the sheet that compares it: each has to change with the field. */
     const shown = (c: LoadedContent): string[] => [renderTextTables(c, TO)[stage], sittingSheets(from, FROM, c, TO)[stage]].map(withoutHash);
     const before = shown(to);
+    /** A part of an answer, and a choice in it, has a code and sentences of its own, so it is a place of its own. */
+    const entry = (x: unknown): string => { const o = x as { id?: unknown; code?: unknown } | null; const name = String(o?.code ?? o?.id ?? ''); return /^[a-z_]+$/.test(name) ? name : '#'; };
     // One place for each field: its path without the numbers of the lists on the way. The marks of a changed question are one row each, so each has its place.
     const places = new Map<string, { id: string; path: (string | number)[]; value: string | boolean }>();
-    const walk = (id: string, v: unknown, path: (string | number)[]): void => {
+    const walk = (id: string, v: unknown, path: (string | number)[], at: string): void => {
       if (typeof v === 'string' || typeof v === 'boolean') {
-        const key = path[0] === 'askedOtherwise' ? [id, ...path].join('/') : path.map((x) => (typeof x === 'number' ? '#' : x)).join('/');
+        const key = path[0] === 'askedOtherwise' ? [id, ...path].join('/') : at;
         if (!places.has(key)) places.set(key, { id, path, value: v });
-      } else if (Array.isArray(v)) v.forEach((x, i) => walk(id, x, [...path, i]));
-      else if (v !== null && typeof v === 'object') for (const [k, x] of Object.entries(v)) walk(id, x, [...path, k]);
+      } else if (Array.isArray(v)) v.forEach((x, i) => walk(id, x, [...path, i], `${at}/${entry(x)}`));
+      else if (v !== null && typeof v === 'object') for (const [k, x] of Object.entries(v)) walk(id, x, [...path, k], `${at}/${k}`);
     };
-    for (const q of (payload(to, stage) as Extract<SignOffPayload, { batch: typeof stage }>).questions) { const { id, ...rest } = q; walk(id, rest, []); }
+    for (const q of (payload(to, stage) as Extract<SignOffPayload, { batch: typeof stage }>).questions) { const { id, ...rest } = q; walk(id, rest, [], ''); }
     expect(places.size).toBeGreaterThan(25);
     const unseen = [...places].flatMap(([key, { id, path, value }]) => {
       const q = structuredClone(to.questions.get(id)) as unknown as Json;

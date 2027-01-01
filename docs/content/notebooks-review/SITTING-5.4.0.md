@@ -30,7 +30,7 @@ What is left out of the files altogether:
 
 - **C-04, C-05, C-13 and C-14:** the crossed groups, such as sex by region, when any one of them is too small.
 - **C-04, C-05, C-13 and C-14:** a grouping in which joining leaves one group only.
-- **C-03 and C-05:** the comparison with the reference, when joining leaves nothing to compare.
+- **C-03 and C-05:** the comparison with the reference, when joining leaves nothing to compare or, in C-05, when a group is joined with one that the reference does not name.
 - **C-15:** both gaps and the picture, when joining leaves one group.
 - **C-16:** the learning curve and the leakage check of the smallest group, when that group is joined with another.
 
