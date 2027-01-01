@@ -32,7 +32,7 @@ rebuilds its manifest from the database years later, on a host without the appli
   warning. A document prints only the linked records that the seal names.
 - Every seal of a stage takes this format when the running content asks for parts or raises items in any stage, or the stage holds an
   item. Otherwise it takes `/2`. Formats 1 and 2 keep their own rules, and a later format does not change them.
-- The format is fixed by the eighteen examples in `docs/formats/seal-3-vectors`. A change to any byte of them is another format with
+- The format is fixed by the nineteen examples in `docs/formats/seal-3-vectors`. A change to any byte of them is another format with
   another number. `UNFINISHED_SEAL_FORMATS` in `lib/seal/manifest.ts` is empty from here on; a new format goes into it until its own
   examples are published, and the release command refuses content that would seal in it.
 
