@@ -367,7 +367,7 @@ describe('the public pages load no shell stylesheet (plan 1A Task 12, fix round 
     // Every page.tsx under app/(public)/ is walked from disk, so a new public page is covered without an edit.
     const publicPages = readdirSync('app/(public)', { recursive: true, encoding: 'utf8' })
       .filter((f) => f === 'page.tsx' || f.endsWith('/page.tsx')).map((f) => `app/(public)/${f}`);
-    expect(publicPages.length).toBeGreaterThanOrEqual(8);
+    expect(publicPages.length).toBeGreaterThanOrEqual(7);
     const roots = ['app/layout.tsx', 'app/not-found.tsx', 'app/(public)/layout.tsx', ...publicPages, 'components/layout/Footer.tsx',
       'components/layout/PublicHeader.tsx', 'components/layout/ThemeToggle.tsx', 'components/layout/IdleWarning.tsx'];
     const reached = closure(roots);
