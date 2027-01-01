@@ -135,6 +135,11 @@ test('a project says that nobody uses the system: the questions that need a user
   const left = page.locator('#useOfSystem-not-yet');
   await expect(left).toContainText(P.notYet(1));
   await sound(page, 'form-use-left');
+  // Side by side, a longer label or a hint in one column does not stretch the box in the other.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  expect(await page.locator('.form-row').evaluateAll((rows) => rows
+    .map((row) => [...row.querySelectorAll('input, select')].map((box) => Math.round(box.getBoundingClientRect().height)))
+    .filter((heights) => Math.max(...heights) - Math.min(...heights) > 2))).toEqual([]);
   await use.selectOption('yes');
   await expect(left).toHaveCount(0);
   await use.selectOption('nobody');

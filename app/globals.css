@@ -444,6 +444,7 @@ h5 { font-size: var(--font-size-body); }
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: var(--space-4);
+  align-items: start;
 }
 
 .form-actions {
