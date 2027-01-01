@@ -321,7 +321,7 @@
       "status": "not-run",
       "reason": "deployment.md 9.12, the four seal files of the release before, after a restore: not run on the host. On the build machine the block ran on the files of the tags v0.13.1 and v0.14.0, with /root, /usr/local and /srv/makrai/app replaced by scratch folders: four lines OK and four files installed each time."
     },
-    "fd406bebf856e7c1": {
+    "308d4298edfc8800": {
       "status": "not-run",
       "reason": "deployment.md 9.12, which migration failed and what it left: not run on the host. On the build machine the block ran against two throwaway databases, with a script in place of docker compose, after 20261230100000_findings_by_type and after 20261230110000_first_project_facts had been made to fail. It printed the name, 5.3.0 and the two versions of the test content, and 0 and then 1."
     }

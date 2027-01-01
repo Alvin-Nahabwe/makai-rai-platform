@@ -37,7 +37,7 @@ The other notebooks:
 
 - **C-21:** a category needs 10 values in each of the two periods, or 10 in one and none in the other; the rest are joined in the same way. Errors by group are saved for a period only when every group has at least 10 rows in it.
 - **C-10:** the average of a group is shown on the screen and left out of the files when it rests on fewer than 10 values, when 1 to 9 values were removed from it or merged into it, or when merging made the group. C-10's files can still show small counts, because that is what it measures, and its last page now says so.
-- **C-18:** nothing in its saved files changed.
+- **C-18:** the SHAP summary picture is no longer saved. It has a dot for every person in the test set, so it could show that someone has an extreme value. It stays on the screen, and the bar picture of the same numbers is still saved.
 - The last page of the other eight notebooks says how someone could still work out a small count, and asks the team to read the files before it attaches them.
 
 ## The changes by notebook
@@ -54,7 +54,7 @@ Cells are counted from 1. The full text of every changed line: `git diff` of `no
 | C-14 | none | none | none | none | 2, 3, 4, 16, 18, 19, 22, 23 |
 | C-15 | none | none | Q-PO-17 | none | 2, 3, 4, 14, 16, 20, 21 |
 | C-16 | none | none | none | none | 2, 3, 4, 12, 14, 18, 21, 22 |
-| C-18 | none | none | none | none | 2, 3, 27 |
+| C-18 | none | none | none | none | 2, 3, 11, 27 |
 | C-21 | none | none | none | none | 2, 3, 4, 10, 14, 15, 19, 22, 23 |
 
 ## The template of C-28
@@ -73,6 +73,6 @@ Two lines differ, the page's title and its heading. Both read "C-28: Deployment 
 | C-14 | `57e1fe44f82c` | `57e1fe44f82c4138180de3bf5680c0ea51c2a2da5c4d6ff4133071525d2f55d7` | 44,115 | `be82f2936aec` |
 | C-15 | `530612438055` | `530612438055f1653d42b05dae62fd6711ee314ee1bace0357af7b4da5a662cd` | 35,426 | `a88d73a773ea` |
 | C-16 | `cf924d009f11` | `cf924d009f112c9cc41ab6c0497e99ee21046987deaf5d773c0047b05d21c822` | 42,446 | `8cb29fd38b24` |
-| C-18 | `ab73148f036f` | `ab73148f036fb0ddd3f20faf7141799b9db3b4b994592422272a5181d398a3ec` | 43,133 | `0827da737a41` |
+| C-18 | `7b79786be119` | `7b79786be11907825963fe41ddadc6e6228e3142b9c799fbd90c1bfa1c021c0c` | 43,272 | `0827da737a41` |
 | C-21 | `2c5c6dd03831` | `2c5c6dd038312fe9b39ac13b5d779af84a95824f48573ea9e1bec1f69112d5d4` | 41,702 | `574e70f56030` |
 | C-28 | `34aea3c9c5c1` | `34aea3c9c5c1366b3a17f24fc663806b8cdc3c203cacb996cd49bb8d4f472515` | 14,700 | `277ebffe57fb` |

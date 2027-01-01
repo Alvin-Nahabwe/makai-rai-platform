@@ -583,6 +583,13 @@ describe('D8: each evidence-summary cell writes one ZIP outside evidence/ and te
     }
   });
 
+  it('C-18: the picture with a dot for every test case stays on the screen and is in no saved file', () => {
+    const source = readNotebook('C-18').cells.map(text).join('\n');
+    expect(source).toContain('shap.plots.beeswarm(');
+    expect(source.match(/fig_shap_beeswarm/g), 'the picture is made and not saved').toHaveLength(1);
+    expect(source).not.toContain('shap_summary.png');
+  });
+
   it('C-10: the never-upload warning names the ZIP, not the summary', () => {
     const calls = runCode(readNotebook('C-10')).flatMap((x) => printCalls(text(x)));
     const warning = calls.find((p) => /never upload/i.test(p) && /\battach\b/i.test(p));

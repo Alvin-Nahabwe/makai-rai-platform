@@ -3018,9 +3018,19 @@ rehearsed from each.
 
 - Everyone who accepted version 2 of the privacy notice is asked once to accept the current one. **That includes the
   synthetic account.** Until it has accepted, its hourly run gets 403 and shows red. Sign in as that account right after the
-  swap and accept, as 8.6 step 4 describes.
+  swap, tick "I have read the privacy notice." and choose "Accept and continue" (9.11). Do the same as the platform
+  administrator.
 - After 8.4: 7.5 (the error watch), then the 7.4 chain, then 7.6 (the usage report), in that order. `.env` needs
-  `HC_ERRORS_PING_URL` and `USAGE_REPORT_SALT`, as those sections say.
+  `HC_ERRORS_PING_URL` and `USAGE_REPORT_SALT`, as those sections say. **Use the blocks of 7.5 and 7.6 in this file, not those
+  of v0.14.0's notes,** which hold the hashes of two earlier files and would print `FAILED` and install nothing. For the chain
+  of 7.4 (`ops/host/README.md`), the three hashes to fill in are:
+
+```text
+b4a87f65a01c5b562ba527430c6d804a3b3c4f8e6c24c9a86f87df8572c52a0b  makrai-synthetic.sh
+64d6ea6c2f68767ce33665376c908e5969a77debc9047fa67902dddba0b214fe  synthetic-journey.mjs
+8ea9a2bbc4a0917467d0b4d6f5dbbabb2e22f43414b7614b35ffe07fe9b54c0b  crontab.root
+```
+
 - The compose file's nginx mount gets a variable that is unset on production. It stays `default.conf`.
 
 **What v0.15.0 changes for an operator.** Five migrations, applied in this order by one migrator run:
@@ -3133,12 +3143,22 @@ issued documents. No container image, no nginx and no host took part. PREV behav
 - **W2, PREV started again after the first save under 5.4.0.** The same, and once an open item is stored the findings pages
   answer 500 too. PREV wrote no row here either. Issued PDFs and earlier seals stay readable.
 
+**What the log shows, and what is not a fault.** In W1 each page that fails writes a first line that begins `⨯ ` and ends
+`: content_not_published`, with no `"code":` on it, and then stack lines. From v0.14.0 it also writes `APP_ERROR
+kind=server`. In 8.4, such lines stamped before the new container's start are PREV's and are expected. The error watch counts
+them: on staging, one project page opened between steps 4 and 5 keeps `staging-errors` red for an hour, and production waits
+for it (section 8). Open no project page in that time. After a rollback to PREV, 9.4's third command also shows lines with
+`[UnknownFindingSourceError]` and, from v0.14.0, `APP_ERROR kind=server`. They are the pages listed under W2. They do not mean
+that the rollback failed.
+
 The migrator took between 1 and 2 seconds on that small database. Run it when nobody is working, not between :05 and :12 past
 the hour, when the hourly journey would meet W1 and report a fault, and run the swap straight after it.
 
 **The rule: fix forward with a v0.15.x.** An application rollback to PREV (9.2) is an emergency stop, with the effects
 above. Pause the hourly synthetic journey with the lines of 8.5 step 6, and its check, for as long as PREV serves the
-migrated database: every save of the journey fails there. A restore to BACKUP (9.3) is the only clean return, and it
+migrated database: every save of the journey fails there. If the error watch has to come out of the crontab (9.11), take it
+out before you pause the journey, because resuming restores the crontab as it was when you paused it. 8.5's last steps show
+how to resume, once v0.15.0 or a restored PREV serves. A restore to BACKUP (9.3) is the only clean return, and it
 loses every write since BACKUP. When PREV is v0.13.1 and v0.14.0's host jobs are already installed, 9.11 says what each of them needs
 on either way back. A restore is the owner's decision, taken in the session. In the rehearsal the restored database held
 the same rows as at the backup, and PREV then saved, withdrew and sealed. Going forward again from W2 printed "No pending
@@ -3187,8 +3207,7 @@ made to fail in the rehearsal, from v0.13.1. **Do not run the swap.** Then, in t
 
 ```bash
 FAILED=$($C exec -T postgres psql -U "$PGU" -d makrai -v ON_ERROR_STOP=1 -Atc 'SELECT migration_name FROM "_prisma_migrations" WHERE finished_at IS NULL AND rolled_back_at IS NULL')
-printf '%s
-' "$FAILED"
+printf '%s\n' "$FAILED"
 $C exec -T postgres psql -U "$PGU" -d makrai -v ON_ERROR_STOP=1 -Atc "SELECT semver FROM framework_versions WHERE status = 'published'"
 $C exec -T postgres psql -U "$PGU" -d makrai -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM pg_tables WHERE schemaname = 'public' AND tablename = 'project_facts'"
 ```
@@ -3211,7 +3230,8 @@ with P3009.
 
 6. People kept saving meanwhile, so BACKUP no longer holds their work. Take a fresh backup with 8.2's block for a release
    that adds a migration.
-7. Run 8.3 steps 4 and 5. The migrator must print "All migrations have been successfully applied.". If it prints "No pending
+7. Run 8.3 steps 4 and 5, under the same conditions as the first time: nobody working, the teams told, not between :05 and
+   :12. The migrator must print "All migrations have been successfully applied.". If it prints "No pending
    migrations to apply.", stop: step 4 was missed.
 
 In the rehearsal the resolve and the second run applied everything for each of the five. Steps 1, 4 and 6 were not
