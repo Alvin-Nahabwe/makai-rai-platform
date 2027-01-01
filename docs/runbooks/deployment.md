@@ -3007,7 +3007,21 @@ salt gives every project a new code. A redeploy of v0.14.0 makes the report run 
 
 None of this has run on a host.
 
-### 9.12 v0.15.0: content 5.4.0, open items and a rollback to v0.14.0
+### 9.12 v0.15.0: content 5.4.0, open items and a rollback
+
+**Which release the host leaves.** Below, PREV is the release that runs on the host, the tag that 8.2 has you write down.
+When this was written, staging ran v0.14.0, and the last record of production, of 19 December 2026, showed v0.13.1. The two
+have the same database, the same code for answers, findings and seals, and the same journey script. Release day was
+rehearsed from each.
+
+**From v0.13.1, the steps of v0.14.0 that the host has not had come with this release** (9.11):
+
+- Everyone who accepted version 2 of the privacy notice is asked once to accept the current one. **That includes the
+  synthetic account.** Until it has accepted, its hourly run gets 403 and shows red. Sign in as that account right after the
+  swap and accept, as 8.6 step 4 describes.
+- After 8.4: 7.5 (the error watch), then the 7.4 chain, then 7.6 (the usage report), in that order. `.env` needs
+  `HC_ERRORS_PING_URL` and `USAGE_REPORT_SALT`, as those sections say.
+- The compose file's nginx mount gets a variable that is unset on production. It stays `default.conf`.
 
 **What v0.15.0 changes for an operator.** Five migrations, applied in this order by one migrator run:
 
@@ -3021,16 +3035,20 @@ None of this has run on a host.
 
 So 8.2's block for a release that adds a migration applies, with its backup, and so does 8.3 step 4. nginx has a new
 image digest and the same `default.conf`: 8.3 step 7a applies, and 7b does not. Postgres keeps its digest, so step 6
-does not apply. `.env` needs no new line. The migrator image is smaller: it holds the Prisma command line, the
+does not apply. From v0.14.0, `.env` needs no new line. The migrator image is smaller: it holds the Prisma command line, the
 migrations and the seed, and every command in this file that uses it is written as before.
 
 **How each file is applied.** Observed with Prisma 7 on PostgreSQL 16, by an event trigger that noted the transaction
-of every statement: the first, third and fourth files each ran as one transaction. The second ran as four, one for
-each statement, although it holds function bodies, so 9.9's rule for such files is not general. The fifth is one
-statement. A run that stops inside the second file can leave a replaced function behind. That is harmless: v0.14.0
+of every statement: the first, third and fourth files each ran as one transaction. The second did not: it
+committed each of its two functions and its grant by itself, although it holds function bodies, so 9.9's rule for such files is not general. The fifth is one
+statement. A run that stops inside the second file can leave a replaced function behind. That is harmless: PREV
 never fills the new columns, and the same statements run again on the next try.
 
-**Host files, in the same session.** Install this one before the swap. The copy on the host sends an answer without the
+**Each of the first four files waits at most 5 seconds for a lock.** A long query or an open transaction at that moment makes the
+migrator stop. That is the case "A failed migration" below: once the query has ended, nothing else is wrong.
+
+**Host files, in the same session.** Install this one **after 8.3 step 1 and before step 4**: the block copies it from the
+checkout, which holds the earlier file until step 1, and then prints `FAILED` and installs nothing. The copy on the host sends an answer without the
 version of its questions, and v0.15.0 refuses that with 422. The new copy works with both releases:
 
 ```bash
@@ -3043,12 +3061,12 @@ printf '%s  %s\n' \
 ```
 
 Not run on the host. It prints one line ending `OK`. In the rehearsal the new script passed all six steps against
-v0.14.0 and against v0.15.0, and the old one stopped at `save` with 422 against v0.15.0.
+v0.13.1 and against v0.15.0, and the old one stopped at `save` with 422 against v0.15.0.
 
 The hourly journey answers one question. Before the swap, this must print `0`:
 
 ```bash
-grep -c '^SYNTHETIC_QUESTION_ID=Q-IP-06$' /srv/makrai/app/.env
+grep -c "^SYNTHETIC_QUESTION_ID=[\"']\?Q-IP-06[\"']\?$" /srv/makrai/app/.env
 ```
 
 Not run on the host. A `1` means that the setting names Q-IP-06, whose options and names change in 5.4.0, so its hourly
@@ -3087,51 +3105,57 @@ printf '%s  %s\n' \
 ```
 
 Not run on the host. It prints seven lines ending `OK`; if any ends `FAILED`, nothing is installed. The five `.mjs`
-files and `makrai-restore-test.sh` belong together. Without `itemState.mjs` every nightly test ends
+files belong together. Without `itemState.mjs` every nightly test ends
 `Restore test FAILED: seals`. The next morning the log's last line ends `Restore test PASSED`. A line
 `seal=<id> warnings=<n> first=<path>` is no failure (ops/host/README.md); report it in the session, because nobody is
-told otherwise. Then install the usage report's SQL file with 7.6's block: the old one counts no answer given under
-5.4.0. Its figures on findings cannot be compared with those of an earlier report.
+told otherwise. Then run 7.6's install block, also where the report is installed already: an older SQL file
+counts no answer given under 5.4.0. Its figures on findings cannot be compared with those of an earlier report.
 
 `ops/host/51makrai-docker-origin` changed too. On Ubuntu 24.04 it names the same release as before, so it can wait for the
 next time the host's files are installed.
 
-**A restore has more steps than under v0.14.0.** `backup-restore.md` 4.1b and 4.4c now also block each password that was
-changed or reset after the backup, and close open reset links. Each such person sets a new password with "Forgot your
-password?", and one command there gives the platform administrator a new one.
+**A restore has more steps than before.** `backup-restore.md` 4.1b and 4.4c now also block each password that was
+changed or reset after the backup, and close open reset links. The list of those people can only be read from the old
+database, before the restore. Without it, 4.4c cannot tell whose password had changed, and an old one works again. Each
+person on the list sets a new password with "Forgot your password?", and one command there gives the platform
+administrator a new one.
 
-**There are two windows, as in 9.9.** Rehearsed on 1 January 2027 on the build machine, with v0.14.0 and the release
-built from their source and run with `next start`, on one organisation with 69 answers, 17 findings, four seals and
-three issued documents. No container image, no nginx and no host took part.
+**Tell the teams first.** From the migration to the swap nobody can save, and most project pages fail. **Nobody may create a
+project in that time**: PREV can, and a project that it creates as "Retired" counts later as one that was in use.
 
-- **W1, from the migration to the swap.** v0.14.0 refuses a save, a withdrawal and a seal with 503 and writes no row. The
+**There are two windows, as in 9.9.** Rehearsed on 1 January 2027 on the build machine, from v0.13.1 and from v0.14.0, each
+built from its source and run with `next start`, on one organisation with 69 answers, 17 findings, four seals and three
+issued documents. No container image, no nginx and no host took part. PREV behaved the same as either release.
+
+- **W1, from the migration to the swap.** PREV refuses a save, a withdrawal and a seal with 503 and writes no row. The
   pages of the project, its stages, questions, working report, review, seal and documents answer 500. The list
   of projects, the findings pages, a question's history, the download of records and every issued PDF answer 200.
-- **W2, from the first save under 5.4.0.** The same, and once an open item is stored the findings pages answer 500 too.
-  v0.14.0 wrote no row here either. Issued PDFs and earlier seals stay readable.
+- **W2, PREV started again after the first save under 5.4.0.** The same, and once an open item is stored the findings pages
+  answer 500 too. PREV wrote no row here either. Issued PDFs and earlier seals stay readable.
 
-The migrator took 1.3 to 1.7 seconds on that small database. Run it when nobody is working, and run the swap straight
-after it. **Nobody may create a project in W1**: v0.14.0 can, and a project that it creates as "Retired" counts later as
-one that was in use.
+The migrator took between 1 and 2 seconds on that small database. Run it when nobody is working, not between :05 and :12 past
+the hour, when the hourly journey would meet W1 and report a fault, and run the swap straight after it.
 
-**The rule: fix forward with a v0.15.x.** An application rollback to v0.14.0 (9.2) is an emergency stop, with the effects
-above. A restore to BACKUP (9.3) is the only clean return, and it loses every write since BACKUP. It is the owner's
-decision, taken in the session. In the rehearsal the restored database held the same rows as at the backup, and v0.14.0
-then saved, withdrew and sealed. Going forward again from W2 printed "No pending migrations to apply." and every page
-opened.
+**The rule: fix forward with a v0.15.x.** An application rollback to PREV (9.2) is an emergency stop, with the effects
+above. Pause the hourly synthetic journey with the lines of 8.5 step 6, and its check, for as long as PREV serves the
+migrated database: every save of the journey fails there. A restore to BACKUP (9.3) is the only clean return, and it
+loses every write since BACKUP. When PREV is v0.13.1 and v0.14.0's host jobs are already installed, 9.11 says what each of them needs
+on either way back. A restore is the owner's decision, taken in the session. In the rehearsal the restored database held
+the same rows as at the backup, and PREV then saved, withdrew and sealed. Going forward again from W2 printed "No pending
+migrations to apply." and each of the 16 pages that were asked for opened.
 
 **The seal files on a rollback.**
 
 | Database | Installed files | Result |
 |---|---|---|
-| migrated, before the first new seal | v0.14.0's or v0.15.0's | every seal valid |
+| migrated, before the first new seal | PREV's or v0.15.0's | every seal valid |
 | with seals made by v0.15.0 | v0.15.0's | every seal valid |
-| the same | v0.14.0's | each new seal `mismatch first_difference=format`, exit 1 |
-| restored to BACKUP | v0.14.0's | every seal valid |
+| the same | PREV's | each new seal `mismatch first_difference=format`, exit 1 |
+| restored to BACKUP | PREV's | every seal valid |
 | the same | v0.15.0's | stops, exit 2 |
 
-After an application rollback keep the new files. After a restore to BACKUP, with the checkout back on v0.14.0, put the
-earlier ones back:
+After an application rollback keep the new files. After a restore to BACKUP, with the checkout back on PREV, put the
+four seal files back. They are the same files in v0.13.1 and v0.14.0:
 
 ```bash
 install -d -m 0700 /root/makrai-stage
@@ -3139,31 +3163,59 @@ install -m 0600 /srv/makrai/app/ops/host/seal-check.mjs /root/makrai-stage/seal-
 install -m 0600 /srv/makrai/app/lib/integrity/canonical.mjs /root/makrai-stage/canonical.mjs
 install -m 0600 /srv/makrai/app/lib/integrity/sealCheck.mjs /root/makrai-stage/sealCheck.mjs
 install -m 0600 /srv/makrai/app/lib/findings/state.mjs /root/makrai-stage/state.mjs
-install -m 0600 /srv/makrai/app/ops/host/makrai-restore-test.sh /root/makrai-stage/makrai-restore-test.sh
-install -m 0600 /srv/makrai/app/ops/host/makrai-auditlog-ship.sh /root/makrai-stage/makrai-auditlog-ship.sh
 printf '%s  %s\n' \
   4d9fc98f1d4d0b731e04f5b5faada2a48263527e298775d182230af82f0c4202 /root/makrai-stage/seal-check.mjs \
   e4983ed1e8d28b98987a7dfeea8625a85e4212fc37384e528f58ee9673a77f96 /root/makrai-stage/canonical.mjs \
   84785ab6750020f596c789f1b6368328ed9025669669089bbe8396863fa32a7b /root/makrai-stage/sealCheck.mjs \
   f5ab10c2a8558db41b9d6472240a4a15ae3ff9e64344fd00c5c14887d80edc5b /root/makrai-stage/state.mjs \
-  dd6b07173e13518408257f3d2580f938f9ffd73cb8084daa3f525259b689a184 /root/makrai-stage/makrai-restore-test.sh \
-  c374e114f88c8d8eeebfd5590966fb9ee3031a392443e9df542634a10eceab7b /root/makrai-stage/makrai-auditlog-ship.sh \
   | sha256sum -c --strict \
   && install -m 0644 /root/makrai-stage/seal-check.mjs /usr/local/lib/makrai/seal-check.mjs \
   && install -m 0644 /root/makrai-stage/canonical.mjs /usr/local/lib/makrai/integrity/canonical.mjs \
   && install -m 0644 /root/makrai-stage/sealCheck.mjs /usr/local/lib/makrai/integrity/sealCheck.mjs \
-  && install -m 0644 /root/makrai-stage/state.mjs /usr/local/lib/makrai/findings/state.mjs \
-  && install -m 0755 /root/makrai-stage/makrai-restore-test.sh /usr/local/bin/makrai-restore-test.sh \
-  && install -m 0755 /root/makrai-stage/makrai-auditlog-ship.sh /usr/local/sbin/makrai-auditlog-ship.sh
+  && install -m 0644 /root/makrai-stage/state.mjs /usr/local/lib/makrai/findings/state.mjs
 ```
 
-Not run, in the rehearsal or on the host. It prints six lines ending `OK`. `itemState.mjs` stays and does no harm,
-because nothing of v0.14.0 reads it. The new `synthetic-journey.mjs` works with v0.14.0 and stays too.
+Not run on the host. It ran on the build machine with other folders in place of the host's, and printed four lines ending
+`OK`. `itemState.mjs` stays and does no harm, because nothing of PREV reads it. The new `synthetic-journey.mjs`,
+`makrai-restore-test.sh` and `makrai-auditlog-ship.sh` work with either release and stay too.
 
-**A failed migration.** v0.14.0 keeps serving, saving and sealing with 5.3.0 published, whichever file failed: each of the
-five was made to fail in the rehearsal. The next migrator run stops with P3009. Follow 9.9's steps, with this release's
-names: put the checkout and `.env` back, read the name of the failed migration, clear its cause, take a fresh backup,
-mark it rolled back, and run the migrator again. In the rehearsal that second run applied everything for each of the five.
+**A failed migration.** PREV keeps serving, saving and sealing with 5.3.0 published, whichever file failed: each of the five was
+made to fail in the rehearsal, from v0.13.1. **Do not run the swap.** Then, in this order:
+
+1. Put the checkout and `.env` back to PREV with the first three commands of 9.2.
+2. Read which file failed and what it left, as the owner role (`PGU`, set at the top of section 8):
+
+```bash
+FAILED=$($C exec -T postgres psql -U "$PGU" -d makrai -v ON_ERROR_STOP=1 -Atc 'SELECT migration_name FROM "_prisma_migrations" WHERE finished_at IS NULL AND rolled_back_at IS NULL')
+printf '%s
+' "$FAILED"
+$C exec -T postgres psql -U "$PGU" -d makrai -v ON_ERROR_STOP=1 -Atc "SELECT semver FROM framework_versions WHERE status = 'published'"
+$C exec -T postgres psql -U "$PGU" -d makrai -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM pg_tables WHERE schemaname = 'public' AND tablename = 'project_facts'"
+```
+
+Not run on the host. Expect one migration name, then `5.3.0`, then `0` for the first three files or `1` for
+`20261230110000_first_project_facts` and `20270102090000_content_5_4_0`. Anything else: stop and say so in the session.
+
+3. Find and clear the cause in the session.
+4. **Set the checkout and `.env` forward again** with 8.3 steps 1 and 2. Without this step the next command and the migrator are
+   PREV's, whose image does not hold the five files: it prints "No pending migrations to apply.", which looks like success,
+   and a swap after it would start v0.15.0 on a database that was never migrated.
+5. Mark the failed migration, in the same shell, so that `FAILED` still holds the name:
+
+```bash
+$C --profile tools run --rm --no-deps migrator npx prisma migrate resolve --rolled-back "$FAILED"
+```
+
+Not run on the host. It prints "Migration", the name, and "marked as rolled back.". Until then every migrator run stops
+with P3009.
+
+6. People kept saving meanwhile, so BACKUP no longer holds their work. Take a fresh backup with 8.2's block for a release
+   that adds a migration.
+7. Run 8.3 steps 4 and 5. The migrator must print "All migrations have been successfully applied.". If it prints "No pending
+   migrations to apply.", stop: step 4 was missed.
+
+In the rehearsal the resolve and the second run applied everything for each of the five. Steps 1, 4 and 6 were not
+rehearsed.
 
 **Content retention.** The release lists 5.0.0 to 5.4.0. No later release drops one (9.9).
 

@@ -113,7 +113,7 @@ export function sittingSheets(from: LoadedContent, fromVersion: ContentSemver, t
   const [oldSuggested, newSuggested] = [suggestedOf(oldMap), suggestedOf(newMap)];
 
   const intro = (what: string): string[] => [
-    `This sheet shows ${what} that differs between content ${fromVersion} and content ${toVersion}, in both wordings. What is not listed here is the same in both, except that a changed order of questions, modules or document fields is not shown: \`texts/\` gives each in its order. The sheet was made to be read before the signing. Nothing in it was signed then, and people used ${fromVersion}.`, '',
+    `This sheet shows ${what} that differs between content ${fromVersion} and content ${toVersion}, in both wordings. What is not listed here is the same in both, except for two things that only \`texts/\` shows: a changed order of questions, modules or document fields, and the codes that stand behind a document field whose words changed. The sheet was made to be read before the signing. Nothing in it was signed then, and people used ${fromVersion}.`, '',
     'The texts were written and read with AI tools. No person outside that work has checked them. Where a text touches people\'s data, consent or the law, no legal reader and no advocate has read it.', '',
     'A mark "(new)" means that the earlier version has no such text. "(not on a page)" means that no page shows it. `texts/` holds every text of the version in full.', '',
   ];

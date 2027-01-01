@@ -307,19 +307,23 @@
     },
     "9aacf4e2a3f5a039": {
       "status": "not-run",
-      "reason": "deployment.md 9.12, the hourly journey script: not run on the host. On the build machine the block ran with /root, /usr/local and /srv/makrai/app replaced by scratch folders: one line OK, every file installed. The hashes are those of the files at the commit that carries this block; scripts that change before the tag change them."
+      "reason": "deployment.md 9.12, the hourly journey script: not run on the host. On the build machine the block ran with /root, /usr/local and /srv/makrai/app replaced by scratch folders: one line OK, every file installed. The hashes are those of the files at the commit that carries this block. If one of these files changes before the tag, its hash here has to be worked out again."
     },
     "4e538fefebccd92c": {
       "status": "not-run",
-      "reason": "deployment.md 9.12, the files of the nightly seal check and the log shipper: not run on the host. On the build machine the block ran with /root, /usr/local and /srv/makrai/app replaced by scratch folders: seven lines OK, every file installed. The hashes are those of the files at the commit that carries this block; scripts that change before the tag change them."
+      "reason": "deployment.md 9.12, the files of the nightly seal check and the log shipper: not run on the host. On the build machine the block ran with /root, /usr/local and /srv/makrai/app replaced by scratch folders: seven lines OK, every file installed. The hashes are those of the files at the commit that carries this block. If one of these files changes before the tag, its hash here has to be worked out again."
     },
-    "72ffc7f87276c9dc": {
+    "5712786c8ca85e6f": {
       "status": "not-run",
-      "reason": "deployment.md 9.12, the files of v0.14.0 after a restore: not run on the host. On the build machine the block ran on the files of the tag v0.14.0 with the same three folders replaced: six lines OK, every file installed."
+      "reason": "deployment.md 9.12, the question of the hourly journey: not run on the host. It counts lines of the host's .env and changes nothing. On the build machine it printed 1 for a file that names Q-IP-06, bare or in either kind of quotes, and 0 for Q-IP-01."
     },
-    "de98c74f5d0ce5c7": {
+    "45475d45ad635c19": {
       "status": "not-run",
-      "reason": "deployment.md 9.12, the question of the hourly journey: not run on the host. It counts lines of the host's .env and changes nothing. On the build machine it printed 0 for a file that names another question and 1 for one that names Q-IP-06."
+      "reason": "deployment.md 9.12, the four seal files of the release before, after a restore: not run on the host. On the build machine the block ran on the files of the tags v0.13.1 and v0.14.0, with /root, /usr/local and /srv/makrai/app replaced by scratch folders: four lines OK and four files installed each time."
+    },
+    "fd406bebf856e7c1": {
+      "status": "not-run",
+      "reason": "deployment.md 9.12, which migration failed and what it left: not run on the host. On the build machine the block ran against two throwaway databases, with a script in place of docker compose, after 20261230100000_findings_by_type and after 20261230110000_first_project_facts had been made to fail. It printed the name, 5.3.0 and the two versions of the test content, and 0 and then 1."
     }
   }
 }

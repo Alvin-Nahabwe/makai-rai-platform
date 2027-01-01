@@ -16,6 +16,8 @@ The screen still shows every group. What is different is what the notebook saves
 
 In seven notebooks a group that is too small is put together with the next smallest groups, until the joined group is large enough, and the saved tables and pictures are worked out again from those groups. What counts as large enough differs, so a group of 30 or more people can be joined too. **Joining can hide the very gap between groups that a file is there to show.**
 
+On C-13's own example data, the gap between races in how many true cases the model finds (the equal opportunity difference) is 0.344 on the screen and 0.128 in the saved file. Three groups of 133, 447 and 113 people are one group there, because one or more of them had fewer than 10 people of some kind of result. Passing the notebooks accepts this exchange: small counts stay out of the files, and a team that attaches the file alone shows a smaller gap than it saw. The summary inside each file asks the team to say so when the screen showed more.
+
 | Notebook | A group stands alone in the files when it has |
 |---|---|
 | C-03 | at least 10 people; in the table of missing values, 10 people with a missing value and 10 without |
