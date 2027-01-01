@@ -4862,5 +4862,13 @@
     "property": "The page of a kind lists every version before the current one, each with its link, and does not list the current one among them.",
     "proof": "In legal-pages.test.tsx, the replacement case holds the same checks over the terms (versions 1 and 2 past, 3 current) and the consent to storage abroad (1 past, 2 current).",
     "task": "terms version 3"
+  },
+  {
+    "kind": "rule",
+    "deleted": "__tests__/lint/public-files.test.ts::robots.txt is exactly the two rules, with no comment",
+    "replacedBy": "__tests__/lint/public-files.test.ts::robots.txt opens About and Help to search engines and closes everything else, with no comment",
+    "property": "The file for search engines holds its rules and no internal note. The rule changed: About and Help may be listed, and everything else stays closed.",
+    "proof": "In public-files.test.ts, the replacement case requires the whole file to equal the four lines and both page files to exist.",
+    "task": "D-305"
   }
 ]
