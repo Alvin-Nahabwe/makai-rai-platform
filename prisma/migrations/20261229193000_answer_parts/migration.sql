@@ -6,7 +6,8 @@
 -- now on and to no row before, where ADD COLUMN with this default would rewrite the table and fill every row.
 --
 -- The two rules hold for every stored row, whose columns are NULL. The check reads the table once under the ACCESS EXCLUSIVE lock
--- that the statement holds; a lock it cannot get within 5 seconds fails the deploy, which can be retried.
+-- that the statement holds. A lock it cannot get within 5 seconds fails the deploy; the next one runs after this migration is marked
+-- as rolled back (docs/runbooks/deployment.md, "A failed content migration").
 SET lock_timeout = '5s';
 
 ALTER TABLE "decision_versions"
@@ -18,7 +19,8 @@ ALTER TABLE "decision_versions"
   -- the default mode unpacks a list and would pass ["none"]; the last argument makes a value that is no object give NULL, not an error.
   ADD CONSTRAINT "decision_versions_partCodes_check"
     CHECK (jsonb_typeof("partCodes") = 'object' AND NOT jsonb_path_exists("partCodes", 'strict $.* ? (@.type() != "string")', '{}', true)),
-  -- An answer without a set of codes has no parts, so it has no texts. NULL codes with NULL texts is every other answer.
-  ADD CONSTRAINT "decision_versions_partTexts_check" CHECK ("partTexts" IS NULL OR "partCodes" IS NOT NULL);
+  -- An answer without a set of codes has no parts, so it has no texts. NULL codes with NULL texts is every other answer. The texts stay
+  -- TEXT, not JSONB, because a seal holds the digest of the stored characters.
+  ADD CONSTRAINT "decision_versions_partTexts_check" CHECK ("partTexts" IS NULL OR ("partCodes" IS NOT NULL AND "partTexts" IS JSON OBJECT));
 
 RESET lock_timeout;

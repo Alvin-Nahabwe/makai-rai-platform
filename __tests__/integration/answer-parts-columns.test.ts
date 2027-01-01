@@ -56,6 +56,9 @@ describe('FR-DEC-02: the columns of the parts of an answer', () => {
   it('texts without a set of codes are refused', async () => {
     await expect(insert(', "partTexts"', `, '{"missing":"x"}'`)).rejects.toMatchObject({ code: '23514', constraint: 'decision_versions_partTexts_check' });
   });
+  it.each([['a list', '[]'], ['a text', '"x"'], ['the JSON null', 'null'], ['words that are no JSON', 'x'], ['nothing', '']])('%s is no set of texts', async (_what, texts) => {
+    await expect(insert(', "partCodes", "partTexts"', `, '{}', '${texts}'`)).rejects.toMatchObject({ code: '23514', constraint: 'decision_versions_partTexts_check' });
+  });
   it('the exception for an erasure covers a text with its salt and nothing beside them, whatever the operator role may update', async () => {
     const erase = (more: string) => insert(', "partCodes", "partTexts", "withdrawalCode"', `, '{}', '{"missing":"x"}', 'entered_in_error'`,
       `GRANT UPDATE ON decision_versions TO makrai_operator_fn; SELECT set_config('app.current_org_id', 'ap_o', true); SET LOCAL ROLE makrai_operator_fn;

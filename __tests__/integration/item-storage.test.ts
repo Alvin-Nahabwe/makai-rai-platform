@@ -234,6 +234,12 @@ describe('a decision', () => {
     await expect(decide(A, c, 'accepted', { bearer: 'project', lastDay: '2027-06-30' })).rejects.toThrow(/end_check/);
   });
 
+  it('FR-FND-07: the texts are an object in JSON, which every page and document reads', async () => {
+    const i = await item(A, 'concern');
+    for (const texts of ['[]', '"x"', 'null', 'x', '']) await expect(decide(A, i, 'accepted', { bearer: 'project', texts, ...END }), texts).rejects.toThrow(/item_decisions_texts_check/);
+    await decide(A, i, 'accepted', { bearer: 'project', texts: '{"reason":"Small."}', ...END });
+  });
+
   it('FR-FND-07: a kind is refused on an item of a type that it does not fit', async () => {
     for (const type of ['unknown', 'required']) await expect(decide(A, await item(A, type), 'accepted', { bearer: 'project', ...END }), type).rejects.toThrow(/no decision for an item of type/);
     for (const type of ['concern', 'not_in_place', 'general']) await decide(A, await item(A, type), 'accepted', { bearer: 'project', ...END });

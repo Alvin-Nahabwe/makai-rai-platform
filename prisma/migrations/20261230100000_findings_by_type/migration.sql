@@ -248,6 +248,8 @@ CREATE TABLE "item_decisions" (
   CONSTRAINT "item_decisions_item_check" CHECK ("itemId" IS NULL OR num_nonnulls("questionId", "answerVersionId") = 2),
   CONSTRAINT "item_decisions_seq_check" CHECK (("findingId" IS NOT NULL) = ("findingSeq" IS NOT NULL)),
   CONSTRAINT "item_decisions_decider_check" CHECK (num_nonnulls("decidedByUserId", "decidedByRole") <= 1),
+  -- Texts by name, or NULL once erased. TEXT, not JSONB: a seal holds the digest of the stored characters.
+  CONSTRAINT "item_decisions_texts_check" CHECK ("texts" IS JSON OBJECT),
   CONSTRAINT "item_decisions_end_check" CHECK (("lastDay" IS NULL) = ("endsAt" IS NULL)),
   -- Which fields each kind has, and which it must not have.
   CONSTRAINT "item_decisions_kind_check" CHECK (CASE "kind"
