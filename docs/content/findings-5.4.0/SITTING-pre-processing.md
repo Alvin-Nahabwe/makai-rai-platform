@@ -577,7 +577,7 @@ Have you checked whether your data represents the people your system will serve?
 - **Part result (choice), choice `none`, means (new)**
   - 5.4.0: none
 - **Part result (choice), choice `fixed` (new)**
-  - 5.4.0: A shortfall that we have dealt with
+  - 5.4.0: A group under-represented at first, which we have dealt with
 - **Part result (choice), choice `fixed`, a document prints (new)**
   - 5.4.0: The team found at least one group under-represented in the data and says it has dealt with it.
 - **Part result (choice), choice `fixed`, means (new)**
@@ -2149,7 +2149,7 @@ The group `other-content` also holds texts and settings that did not change and 
 
 | Group | Code (hash) |
 |---|---|
-| `pre-processing` | `471e1a8c2116c14ae4e8d5c35c0ea7b11049ac626467a46a37d9d4282620de9d` |
+| `pre-processing` | `9d48b568fbeb3234a4ec4d510133fe31f8a006aa35e430fe0efc996de00a711f` |
 | `question-set:pre-processing` | `a5e286a349f6875de7516a9dcbe02ab0d97daacd37fb975fc2a200befcb4335c` |
 | `risk-mapping` | `79fdd0284601cc4fc088a549c48cf249d995d7ce105b25b299adc9aefdb4effd` |
 | `other-content` | `3570c1241b283691f64bb139aabd843f93d4aefde3828cb97d04f83150ad83b5` |

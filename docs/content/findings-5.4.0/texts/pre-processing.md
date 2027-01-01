@@ -374,7 +374,7 @@
 | Part result (choice), choice `none` | No under-represented group that concerns us |
 | Part result (choice), choice `none`, a document prints | Among the groups it compared, the team saw no under-represented group that concerns it. |
 | Part result (choice), choice `none`, means | none |
-| Part result (choice), choice `fixed` | A shortfall that we have dealt with |
+| Part result (choice), choice `fixed` | A group under-represented at first, which we have dealt with |
 | Part result (choice), choice `fixed`, a document prints | The team found at least one group under-represented in the data and says it has dealt with it. |
 | Part result (choice), choice `fixed`, means | fixed |
 | Part result (choice), choice `concern` | At least one group is under-represented, and that concerns us |
@@ -1188,4 +1188,4 @@
 | Evidence example 2 | a list of corrections made after the review |
 | Evidence example 3 | terms of reference for the reviewers, saying what data they may see |
 
-Batch `pre-processing` sha256: `471e1a8c2116c14ae4e8d5c35c0ea7b11049ac626467a46a37d9d4282620de9d`
+Batch `pre-processing` sha256: `9d48b568fbeb3234a4ec4d510133fe31f8a006aa35e430fe0efc996de00a711f`

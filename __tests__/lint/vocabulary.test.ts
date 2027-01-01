@@ -349,6 +349,10 @@ const CONTENT_EXCLUSIONS: ContentExclusions = {
     area: 'risk-area ids in optionGapMap', role: 'the mapping role code (primary, supporting, supplementary)',
     primaryArea: 'the risk-area id of a question\'s area finding (5.3.0)', tier: 'the tier code (must-have, good-practice; 5.3.0)',
     noControlCovers: 'a flag, true or absent: no control covers the question (5.3.0)',
+    kind: 'the kind code of a question (5.4.0)', due: 'the code of the moment an open item can wait for (5.4.0)', ruleBehind: 'the code of the rule behind a question (5.4.0)',
+    needsUse: 'a flag, true or absent: not asked while nobody uses the system (5.4.0)', code: 'the code of a choice (5.4.0)', meaning: 'the code of what a choice means (5.4.0)',
+    part: 'the id of a part of an answer (5.4.0)', none: 'a flag, true or absent: a part does not fit the question (5.4.0)', besideForm: 'the key of a field of the project form (5.4.0)',
+    controlsNotSuggested: 'control ids (5.4.0)', controlsForProblem: 'control ids (5.4.0)', in: 'content versions', answers: 'the keys of answers', changed: 'the names of fields',
   },
   'reasonCodes.json': { code: 'the reason code id (na_…, ny_…)', status: 'the status code it belongs to (not_applicable, not_yet)' },
   'assessmentAreas.json': {
@@ -386,7 +390,9 @@ const SIGNED_KEYS_MAY_BE_ABSENT = ['helpText', 'example', 'reasonPrompt', 'answe
  * version, and that change is the moment to record its count here; a field that vanishes or a key newly excluded
  * then shows as a different number, never as a quiet pass.
  */
-const CONTENT_STRINGS: Record<string, number> = { 'data/content/5.3.0': 1770 };
+const CONTENT_STRINGS: Record<string, number> = { 'data/content/5.3.0': 1770, 'data/content/5.4.0': 3043 };
+/** The running version, and the newest one listed: a draft is read before it is signed, not on the day it runs. */
+const READ_VERSIONS = [...new Set([RUNNING, `data/content/${(JSON.parse(readFileSync('data/content/index.json', 'utf8')) as { versions: string[] }).versions.at(-1)!}`])];
 
 /** Today's counts (13 Nov 2026), as floors: a scope that reads fewer strings has lost a file or a field. */
 const COPY_STRINGS_FLOOR = 206;
@@ -401,18 +407,19 @@ describe('the vocabulary lint, on the repository', () => {
     expect(TERM_WORKING_REPORT.defineOnFirstUse).toBe(true);
   });
 
-  it('scope (2): every string of the running content bundle, signed and unsigned, holds no retired phrase', () => {
-    const bundle = readBundle(RUNNING);
-    const units = contentStrings(bundle, RUNNING, CONTENT_EXCLUSIONS, SIGNED_KEYS);
-    console.log(`vocabulary lint: ${RUNNING}: ${units.length} strings (${units.filter((u) => u.signed).length} signed)`);
+  it.each(READ_VERSIONS)('scope (2): every string of %s, signed and unsigned, holds no retired phrase', (version) => {
+    const bundle = readBundle(version);
+    const units = contentStrings(bundle, version, CONTENT_EXCLUSIONS, SIGNED_KEYS);
+    console.log(`vocabulary lint: ${version}: ${units.length} strings (${units.filter((u) => u.signed).length} signed)`);
     const hits = scopeContent(units);
     expect(hits.map((h) => `${h.signed ? 'signed' : 'unsigned'} ${formatHit(h)} in: ${h.text}`)).toEqual([]);
-    expect(units.length, `strings read in ${RUNNING}`).toBe(CONTENT_STRINGS[RUNNING]);
+    expect(units.length, `strings read in ${version}`).toBe(CONTENT_STRINGS[version]);
   });
 
   it('scope (2): every excluded key exists, and every signed key occurs in the bundle and in lib/content/signoffs.ts', () => {
-    const bundle = readBundle(RUNNING);
-    expect(Object.keys(bundle).sort()).toEqual([...CONTENT_FILES].sort());
+    // A key may have come with the newest version, so each is looked for in every version that is read.
+    const bundles = READ_VERSIONS.map(readBundle);
+    for (const b of bundles) expect(Object.keys(b).sort()).toEqual([...CONTENT_FILES].sort());
     const keysIn = (v: unknown, out = new Set<string>()): Set<string> => {
       if (Array.isArray(v)) v.forEach((x) => keysIn(x, out));
       else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) { out.add(k); keysIn(x, out); }
@@ -420,13 +427,13 @@ describe('the vocabulary lint, on the repository', () => {
     };
     const missing: string[] = [];
     for (const [file, keys] of Object.entries(CONTENT_EXCLUSIONS)) {
-      const present = keysIn(bundle[file]);
+      const present = keysIn(bundles.map((b) => b[file]));
       for (const k of Object.keys(keys)) if (!present.has(k)) missing.push(`excluded ${file}:${k}`);
     }
     const signoffs = readFileSync(join(__dirname, '../../lib/content/signoffs.ts'), 'utf8');
     for (const [file, keys] of Object.entries(SIGNED_KEYS)) {
       if (keys === '*') continue;
-      const present = keysIn(bundle[file]);
+      const present = keysIn(bundles.map((b) => b[file]));
       for (const k of keys) {
         if (!present.has(k) && !SIGNED_KEYS_MAY_BE_ABSENT.includes(k)) missing.push(`signed ${file}:${k}`);
         if (!new RegExp(`\\b${k}\\b`).test(signoffs)) missing.push(`signed ${k} not in lib/content/signoffs.ts`);
