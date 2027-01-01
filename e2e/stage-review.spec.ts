@@ -94,7 +94,7 @@ test('FR-REV-01 FR-REV-02 FR-REV-03 FR-REV-05 M-28 NFR-A11Y-02: J-08 by keyboard
   await expect(page.getByText(REVIEW_COPY.sealPage.noDecision(0).replace('(0)', '('))).toBeVisible();
   await tabTo(page, page.getByRole('button', { name: REVIEW_COPY.confirm.sealNow }));
   await page.keyboard.press('Enter');
-  await expect(sealedStatus(page)).toHaveText(/^Sealed as seal 1 on \d{1,2} [A-Z][a-z]{2} 2026 at .+\. Fingerprint [0-9a-f]{4} [0-9a-f]{4} \.\.\. [0-9a-f]{4}\.$/);
+  await expect(sealedStatus(page)).toHaveText(/^Sealed as seal 1 on \d{1,2} [A-Z][a-z]{2} \d{4} at .+\. Fingerprint [0-9a-f]{4} [0-9a-f]{4} \.\.\. [0-9a-f]{4}\.$/);
   await expect(sealedStatus(page)).toBeFocused();
   await expectFocusVisibleAndUncovered(page);
 
