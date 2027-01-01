@@ -24,15 +24,16 @@ rebuilds its manifest from the database years later, on a host without the appli
   was erased. Codes, days and people's ids are held as they are.
 - The items of a question, its answers, the decisions on it, and the stages, statements on use and archiving of a project are numbered
   without gaps. The builder refuses a gap and the check calls it a broken seal.
-- Other omissions are warnings and no broken seal, because a save that was still running when the seal was taken looks the same: a later row
-  of the stage that was received before the seal and is not named in it, and a record linked to a sealed answer or action that the seal
-  does not name. So is a number missing below the last one that the seal names, among the acts on a finding, the values of the other
-  two facts or the answers to a question without an open item. An act removed from the end before the seal was taken leaves no sign.
-  No later answer is looked for on a question that another answer switches off, unless the seal holds its history. The nightly check prints one line for each seal that has a
-  warning. A document prints only the linked records that the seal names.
+- Other omissions are warnings and no broken seal, because a save that was still running when the seal was taken looks the same: a
+  later row of the stage that was received before the seal and is not named in it, and a record linked to the current answer or to an
+  action that the seal does not name. So is a number missing below the last one that the seal names, among the acts on a finding, the
+  values of the other two facts or the answers to a question without an open item. An act removed from the end before the seal was
+  taken leaves no sign. No later or missing answer is looked for on a question that another answer switches off, unless the seal holds
+  its history. The nightly check prints one line for each seal that has a warning. A document prints only the linked records that the
+  seal names.
 - Every seal of a stage takes this format when the running content asks for parts or raises items in any stage, or the stage holds an
   item. Otherwise it takes `/2`. Formats 1 and 2 keep their own rules, and a later format does not change them.
-- The format is fixed by the nineteen examples in `docs/formats/seal-3-vectors`. A change to any byte of them is another format with
+- The format is fixed by the twenty examples in `docs/formats/seal-3-vectors`. A change to any byte of them is another format with
   another number. `UNFINISHED_SEAL_FORMATS` in `lib/seal/manifest.ts` is empty from here on; a new format goes into it until its own
   examples are published, and the release command refuses content that would seal in it.
 
