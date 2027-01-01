@@ -11,7 +11,7 @@ export type ManifestDecider = { userId: string | null; outsideRole: OutsideRole 
 export interface ManifestEvidence {
   id: string; kind: EvidenceKind; sha256: string | null;
   fileName: SaltedDigest | null; url: SaltedDigest | null; label: SaltedDigest | null;
-  /** Format 3: when it was attached. A document lists the records in this order. */
+  /** Format 3: when it was added to the platform. A document lists the records in this order. */
   at?: UtcInstant;
 }
 export type ManifestDecision =
