@@ -1,6 +1,6 @@
 # To sign: content 5.4.0, in-processing
 
-This sheet shows each text and setting of this stage's questions and risk areas that differs between content 5.3.0 and content 5.4.0, in both wordings. What is not listed here is the same in both. Nothing here is signed, and 5.3.0 is the version that people use.
+This sheet shows each text and setting of this stage's questions and risk areas that differs between content 5.3.0 and content 5.4.0, in both wordings. What is not listed here is the same in both, except that a changed order of questions, modules or document fields is not shown: `texts/` gives each in its order. The sheet was made to be read before the signing. Nothing in it was signed then, and people used 5.3.0.
 
 The texts were written and read with AI tools. No person outside that work has checked them. Where a text touches people's data, consent or the law, no legal reader and no advocate has read it.
 
@@ -1193,6 +1193,10 @@ Which of these evaluation methods have you used?
   - 5.3.0: 5.0.0, 5.1.0, 5.2.0, 5.2.1
   - 5.4.0: 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0
 - **Marked as changed since 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 (new)**
+  - 5.4.0: for every answer: the question
+- **Marked as changed since 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 (2) (new)**
+  - 5.4.0: for an answer done: the label of done
+- **Marked as changed since 5.0.0, 5.1.0, 5.2.0, 5.2.1, 5.3.0 (3) (new)**
   - 5.4.0: for an answer not_applicable: the label of not_applicable
 - **Kind (not on a page) (new)**
   - 5.4.0: examination

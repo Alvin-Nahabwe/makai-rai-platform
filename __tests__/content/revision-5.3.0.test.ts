@@ -39,8 +39,7 @@ const problems = (dir = NEW): string[] =>
   validateContentVersion(dir, { baselineDir: 'data', proposalFile: PROPOSAL_FILE, completeness: true });
 
 describe('content 5.3.0, signed', () => {
-  // 25 Dec 2026: the list begins with 5.0.0 to 5.3.0 in that order; a later draft may follow (5.4.0 is listed unsigned while
-  // 5.3.0 still runs).
+  // 25 Dec 2026: the list begins with 5.0.0 to 5.3.0 in that order; later versions follow.
   it('index.json begins with 5.0.0 to 5.3.0 in order, and 5.4.0 runs', () => {
     const index = JSON.parse(readFileSync('data/content/index.json', 'utf8')) as { running: string; versions: string[] };
     expect(index.running).toBe('5.4.0');

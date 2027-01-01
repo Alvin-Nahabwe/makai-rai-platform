@@ -14,9 +14,27 @@ The reviewer is the product owner, MAK-AI, who passes C-10 as its privacy-compet
 
 The screen still shows every group. What is different is what the notebook saves for the team to attach.
 
-- **C-03, C-04, C-05, C-13, C-14, C-15 and C-16:** a group of fewer than 10 people (rows in C-16) is put together with the next smallest groups, until the joined group has at least 10. The saved tables and pictures are worked out again from those groups. C-03 also gives its counts of repeats, broken rules, outliers and missing values roughly.
-- **C-21:** small categories are joined in the same way, and errors by group are saved for a period only when every group has at least 10 rows in it.
-- **C-10:** the average of a group stays on the screen only when it rests on fewer than 10 values, when 1 to 9 values were removed from it or merged into it, or when merging made the group. C-10's files can still show small counts, because that is what it measures, and its last page now says so.
+In seven notebooks a group that is too small is put together with the next smallest groups, until the joined group is large enough, and the saved tables and pictures are worked out again from those groups. What counts as large enough differs, so a group of 30 or more people can be joined too. **Joining can hide the very gap between groups that a file is there to show.**
+
+| Notebook | A group stands alone in the files when it has |
+|---|---|
+| C-03 | at least 10 people; in the table of missing values, 10 people with a missing value and 10 without |
+| C-04 | 10 people with the favourable label and 10 without it; in the table of the other columns, 10 people, and each category of those columns 10 people from every protected group; in the table of the annotators, 10 items |
+| C-05 | at least 10 people; in the class balance, 10 people of each class |
+| C-13, C-14 and C-15 | 10 people of each of the four kinds of result: rightly flagged, wrongly flagged, missed, and rightly not flagged; in C-15 for every model it compares |
+| C-16 | 10 rows in the test part and 10 in the development part |
+
+What is left out of the files altogether:
+
+- **C-04, C-05, C-13 and C-14:** the crossed groups, such as sex by region, when any one of them is too small.
+- **C-04, C-05, C-13 and C-14:** a grouping in which joining leaves one group only.
+
+The summary that each of the seven notebooks saves states its rule, and a plus sign joins the names of groups that were put together. C-03 also gives its counts of repeats, broken rules, outliers and missing values roughly.
+
+The other notebooks:
+
+- **C-21:** a category needs 10 values in each of the two periods, or 10 in one and none in the other; the rest are joined in the same way. Errors by group are saved for a period only when every group has at least 10 rows in it.
+- **C-10:** the average of a group is shown on the screen and left out of the files when it rests on fewer than 10 values, when 1 to 9 values were removed from it or merged into it, or when merging made the group. C-10's files can still show small counts, because that is what it measures, and its last page now says so.
 - **C-18:** nothing in its saved files changed.
 - The last page of the other eight notebooks says how someone could still work out a small count, and asks the team to read the files before it attaches them.
 
@@ -39,11 +57,11 @@ Cells are counted from 1. The full text of every changed line: `git diff` of `no
 
 ## The template of C-28
 
-Two lines differ, the page's title and its heading. Both read "C-28: Deployment Documentation" in place of "C-28: Codebook & Deployment Documentation", which is the control's new name in content 5.4.0. The new file waits in `docs/content/findings-5.4.0/templates/`.
+Two lines differ, the page's title and its heading. Both read "C-28: Deployment Documentation" in place of "C-28: Codebook & Deployment Documentation", which is the control's new name in content 5.4.0. The new file is in `docs/content/findings-5.4.0/templates/`.
 
 ## Hashes
 
-| File | First 12 | SHA-256 | Bytes | Served today |
+| File | First 12 | SHA-256 | Bytes | Served when this sheet was made |
 |---|---|---|---|---|
 | C-03 | `23b36e48f584` | `23b36e48f584fac55473bcb15b5e1672016c08ad395ec531e25843cedff968d1` | 50,035 | `498fdbc26114` |
 | C-04 | `cf5c232eb348` | `cf5c232eb34896087bfebfc27bf659157e5f3e934148f445b2faced7d425f309` | 39,632 | `326ca9d47e03` |

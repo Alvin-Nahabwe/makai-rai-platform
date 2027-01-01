@@ -34,6 +34,13 @@ export function withSharedFieldMaps(semver: ContentSemver): LoadedContent {
 
 const cells = (line: string): string[] => line.slice(2, -2).split(/(?<!\\) \| /);
 
+/** Adds a row. A label that the heading has already gets a number, so that no row takes the place of another. */
+function add(rows: Rows, label: string, text: string): void {
+  let name = label;
+  for (let n = 2; rows.has(name); n += 1) name = `${label} (${n})`;
+  rows.set(name, text);
+}
+
 /** The rows of a rendered sheet under each of its headings. A table of more than two columns gives a row for each cell, named by its first cell and its column. */
 function sectionsOf(sheet: string): Sections {
   const out: Sections = new Map();
@@ -46,13 +53,13 @@ function sectionsOf(sheet: string): Sections {
     if (line.startsWith('| ')) {
       const c = cells(line);
       if (head === null) { head = c; continue; }
-      if (head.length === 2) rows.set(c[0], c[1]);
-      else c.slice(1).forEach((v, i) => rows.set(`${c[0]}: ${head![i + 1].toLowerCase()}`, v));
+      if (head.length === 2) add(rows, c[0], c[1]);
+      else c.slice(1).forEach((v, i) => add(rows, `${c[0]}: ${head![i + 1].toLowerCase()}`, v));
       continue;
     }
     const q = /^\*\*Question:\*\* (.*)$/.exec(line)?.[1];
-    if (q !== undefined) rows.set('Question', q);
-    else if (!line.startsWith('Batch `')) { plain += 1; rows.set(plain === 1 ? 'Line' : `Line ${plain}`, line); }
+    if (q !== undefined) add(rows, 'Question', q);
+    else if (!line.startsWith('Batch `')) { plain += 1; add(rows, plain === 1 ? 'Line' : `Line ${plain}`, line); }
   }
   return out;
 }
@@ -106,7 +113,7 @@ export function sittingSheets(from: LoadedContent, fromVersion: ContentSemver, t
   const [oldSuggested, newSuggested] = [suggestedOf(oldMap), suggestedOf(newMap)];
 
   const intro = (what: string): string[] => [
-    `This sheet shows ${what} that differs between content ${fromVersion} and content ${toVersion}, in both wordings. What is not listed here is the same in both. Nothing here is signed, and ${fromVersion} is the version that people use.`, '',
+    `This sheet shows ${what} that differs between content ${fromVersion} and content ${toVersion}, in both wordings. What is not listed here is the same in both, except that a changed order of questions, modules or document fields is not shown: \`texts/\` gives each in its order. The sheet was made to be read before the signing. Nothing in it was signed then, and people used ${fromVersion}.`, '',
     'The texts were written and read with AI tools. No person outside that work has checked them. Where a text touches people\'s data, consent or the law, no legal reader and no advocate has read it.', '',
     'A mark "(new)" means that the earlier version has no such text. "(not on a page)" means that no page shows it. `texts/` holds every text of the version in full.', '',
   ];

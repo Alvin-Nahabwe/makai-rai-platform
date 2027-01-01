@@ -42,13 +42,15 @@ describe('the sheets that compare a version with the one before it', () => {
 
   it.each(STAGES)('%s: change with every field of a question that the signature covers', (stage) => {
     type Json = Record<string, unknown>;
-    const withoutHash = (c: LoadedContent): string => renderTextTables(c, TO)[stage].replace(/sha256: .*/g, '');
-    const before = withoutHash(to);
-    // One place for each field: its path without the numbers of the lists on the way.
+    const withoutHash = (s: string): string => s.replace(/sha256: .*/g, '').replace(/`[0-9a-f]{64}`/g, '');
+    /** The full text of the stage, and the sheet that compares it: each has to change with the field. */
+    const shown = (c: LoadedContent): string[] => [renderTextTables(c, TO)[stage], sittingSheets(from, FROM, c, TO)[stage]].map(withoutHash);
+    const before = shown(to);
+    // One place for each field: its path without the numbers of the lists on the way. The marks of a changed question are one row each, so each has its place.
     const places = new Map<string, { id: string; path: (string | number)[]; value: string | boolean }>();
     const walk = (id: string, v: unknown, path: (string | number)[]): void => {
       if (typeof v === 'string' || typeof v === 'boolean') {
-        const key = path.map((x) => (typeof x === 'number' ? '#' : x)).join('/');
+        const key = path[0] === 'askedOtherwise' ? [id, ...path].join('/') : path.map((x) => (typeof x === 'number' ? '#' : x)).join('/');
         if (!places.has(key)) places.set(key, { id, path, value: v });
       } else if (Array.isArray(v)) v.forEach((x, i) => walk(id, x, [...path, i]));
       else if (v !== null && typeof v === 'object') for (const [k, x] of Object.entries(v)) walk(id, x, [...path, k]);
@@ -61,10 +63,11 @@ describe('the sheets that compare a version with the one before it', () => {
       const holder = path.slice(0, -1).reduce<Json>((o, k) => o[k] as Json, q);
       expect(holder[last], `${id} ${key}`).toBe(value);
       holder[last] = typeof value === 'boolean' ? !value : `${value} changed`;
-      return withoutHash({ ...to, questions: new Map(to.questions).set(id, q as never) }) === before ? [key] : [];
+      const now = shown({ ...to, questions: new Map(to.questions).set(id, q as never) });
+      return ['texts', 'sheet'].filter((_, i) => now[i] === before[i]).map((where) => `${key} (${where})`);
     });
     expect(unseen).toEqual([]);
-  });
+  }, 120_000);   // it makes the sheets once for each field
 
   it('name the hash of each of the nine groups', () => {
     for (const b of BATCHES) expect(Object.values(sheets).some((s) => s.includes(`| \`${b}\` | \`${signOffHash(payload(to, b))}\` |`)), b).toBe(true);
