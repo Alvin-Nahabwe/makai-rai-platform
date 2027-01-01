@@ -157,6 +157,8 @@ describe('the end of a decision', () => {
     expect(own.stage('deployed').of('not_in_place')).toEqual({ state: 'open', after: { decision: 'd1', how: 'first_use', fact: 5 } });
     expect(own.stage('development').of('not_in_place').state).toBe('open');
     expect(missing().decide('accepted').stage('deployed').of('not_in_place').state).toBe('accepted');
+    // Given up without having been used is no first use.
+    expect(missing().decide('accepted', { bearer: 'project' }).stage('retired').of('not_in_place').state).toBe('accepted');
     const unexamined = new Question().answer('examination', { status: 'not_yet' }).decide('not_examining').stage('deployed');
     expect(unexamined.of('unknown')).toEqual({ state: 'open', after: { decision: 'd1', how: 'first_use', fact: 2 } });
     // A use before the decision ends nothing.

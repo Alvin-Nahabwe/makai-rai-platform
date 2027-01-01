@@ -83,6 +83,8 @@ export interface ManifestItem {
  */
 export interface ManifestAnswer {
   id: string; question: string; number: number; at: UtcInstant; status: RuleAnswer['status']; code: 'waived' | null; result: string | null;
+  /** What it chose and said, of an earlier answer as of the current one: documents print both. */
+  parts: ManifestParts | null;
   /** Of the question in the version that the answer was given under: from the content, which the check does not read. */
   kind: RuleKind;
   /** The version whose words the answer was given in. */
@@ -99,19 +101,23 @@ export interface ManifestItemDecision {
 export interface ManifestFact { id: string; fact: 'development_stage' | 'data_collection_started' | 'uses_personal_data' | 'use_of_system' | 'archived'; number: number; value: string | null; by: string | null; at: UtcInstant }
 /** A second person's word that a version of an action was done; it may be an earlier version than the one the seal shows. */
 export interface ManifestConfirmation { id: string; version: { id: string; number: number }; by: string; byRole: OrgRole; at: UtcInstant; evidence: ManifestEvidence[] }
-export type ManifestFindingV3 = Omit<ManifestFinding, 'state' | 'events' | 'mitigations'> & {
+export type ManifestFindingV3 = Omit<ManifestFinding, 'state' | 'events' | 'mitigations' | 'acceptedRisk'> & {
   state: FindingState | ItemFindingState; type: ItemType | null;
+  /** When it was raised. */
+  at: UtcInstant; acceptedRisk: (ManifestAcceptedRisk & { at: UtcInstant }) | null;
   /** Of a finding of a single question from before findings had types: the number of the answer that raised it. */
   raisingNumber: number | null;
   /** The questions that stand on a newer finding now, and since when. */
   moved: Array<{ question: string; finding: string; at: UtcInstant }>;
   reportedBy: SaltedDigest | null; reportedHow: SaltedDigest | null; reportedOn: CalendarDate | null;
   events: Array<ManifestFindingEvent & { at: UtcInstant }>;
-  mitigations: Array<ManifestMitigation & { at: UtcInstant; heldBy: SaltedDigest | null; askedOn: CalendarDate | null; confirmations: ManifestConfirmation[] }>;
+  /** `closureDecision`: the answer whose change closed the action, where no person did. */
+  mitigations: Array<ManifestMitigation & { at: UtcInstant; closureDecision: string | null; heldBy: SaltedDigest | null; askedOn: CalendarDate | null; confirmations: ManifestConfirmation[] }>;
 };
 export type ManifestLineV3 = Omit<ManifestLine, 'status'> & { status: ManifestLine['status'] | 'moved' };
-export type SealManifestV3 = Omit<SealManifestV2, 'format' | 'decisions' | 'findings' | 'lines'> & {
-  format: 'makrai.seal/3'; decisions: ManifestDecisionV3[]; findings: ManifestFindingV3[]; lines: ManifestLineV3[];
+export type SealManifestV3 = Omit<SealManifestV2, 'format' | 'seal' | 'decisions' | 'findings' | 'lines'> & {
+  /** `reviewNumber`: of the stage review among those of its stage, as its name says it. */
+  format: 'makrai.seal/3'; seal: SealManifestV1['seal'] & { reviewNumber: number }; decisions: ManifestDecisionV3[]; findings: ManifestFindingV3[]; lines: ManifestLineV3[];
   items: ManifestItem[]; answers: ManifestAnswer[]; itemDecisions: ManifestItemDecision[]; facts: ManifestFact[];
 };
 /** Any format a stored seal may hold: `/1` (every seal before the findings release), `/2`, or `/3`. */

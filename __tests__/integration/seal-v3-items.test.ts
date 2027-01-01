@@ -8,7 +8,7 @@ import Ajv from 'ajv';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { OrgRole } from '@prisma/client';
 import { loadContent } from '@/lib/content/loader';
-import { liveDecisionRows, readDraftRecord } from '@/lib/data/documents';
+import { liveDecisionRows, readDocumentSnapshot, readDraftRecord } from '@/lib/data/documents';
 import { loadRecords } from '@/lib/data/findingRecords';
 import { lineStates } from '@/lib/data/oldFindings';
 import { confirmAction } from '@/lib/data/actionConfirmations';
@@ -521,7 +521,13 @@ describe('damage and erasure after the seal', () => {
         const out = spawnSync(process.execPath, [join(dir, 'ops/host/seal-check.mjs'), 'check'], { input, encoding: 'utf8', cwd: dir });
         return [out.status, out.stdout.trim(), out.stderr.trim()];
       };
-      expect(await run()).toEqual([0, 'seals=1 valid=1 mismatched=0 erased_fields=0 erased_files=0', '']);
+      const good = 'seals=1 valid=1 mismatched=0 erased_fields=0 erased_files=0';
+      expect(await run()).toEqual([0, good, '']);
+      const entry = s.manifest.decisions.find((d) => d.question === 'Q-PP-05') as { id: string };
+      const ev = await addEvidence(fx, p, { kind: 'file' });
+      await testDb.decisionEvidence.create({ data: { orgId: fx.org.id, versionId: entry.id, evidenceId: ev.id } });
+      expect(await run()).toEqual([0, `${good}\nseal=${s.row.id} warnings=1 first=decisions[Q-PP-05].evidence[${ev.id}]`, '']);
+      await withTriggersDisabled('decision_evidence', async () => { await testDb.decisionEvidence.deleteMany({ where: { evidenceId: ev.id } }); });
       await withTriggersDisabled('project_facts', async () => { await testDb.$executeRaw`UPDATE project_facts SET value = 'testing' WHERE "projectId" = ${p} AND fact = 'development_stage'`; });
       const { id, value } = s.manifest.facts.find((f) => f.fact === 'development_stage')!;
       expect(await run()).toEqual([1, `seals=1 valid=0 mismatched=1 erased_fields=0 erased_files=0\nseal=${s.row.id} result=mismatch first_difference=facts[${id}].value`, '']);
@@ -531,6 +537,22 @@ describe('damage and erasure after the seal', () => {
       });
       expect(await run()).toEqual([1, `seals=1 valid=0 mismatched=1 erased_fields=0 erased_files=0\nseal=${s.row.id} result=mismatch first_difference=facts[${use[0]!.id}].value`, '']);
     } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+  it('a record linked to an answer or an action after the seal is not printed as part of it, and the check says so', async () => {
+    await release();
+    await say({ 'Q-PP-05': { status: 'done', result: 'concern' } });
+    const f = (await testDb.finding.findFirstOrThrow({ where: { projectId: p, source: 'item' } })).id;
+    const m = (await act(f, 'planned')).value;
+    const s = await seal();
+    const ev = await addEvidence(fx, p, { kind: 'file' });
+    const entry = s.manifest.decisions.find((d) => d.question === 'Q-PP-05') as { id: string };
+    await withOrg(ctxFor(fx, 'owner'), (tx) => tx.decisionEvidence.create({ data: { orgId: fx.org.id, versionId: entry.id, evidenceId: ev.id } }));
+    await withOrg(ctxFor(fx, 'owner'), (tx) => tx.mitigationEvidence.create({ data: { orgId: fx.org.id, versionId: m.id, evidenceId: ev.id } }));
+    expect(await check(s)).toMatchObject({ kind: 'valid', clockWarnings: [`decisions[Q-PP-05].evidence[${ev.id}]`, `findings[${f}].mitigations[${m.mitigationId}].evidence[${ev.id}]`] });
+    const snap = await withOrg(ctxFor(fx, 'owner'), (tx) => readDocumentSnapshot(tx, { projectId: p, reviewId: s.manifest.seal.stageReviewId, sealId: s.row.id, documentType: 'data_card' }), { isolationLevel: 'RepeatableRead' });
+    const own = snap.stages['pre-processing']!.decisions.get('Q-PP-05')!;
+    const action = snap.stages['pre-processing']!.findings.find((x) => x.finding.id === f)!.mitigations[0]!;
+    expect([own.evidence, own.row.evidenceIds, action.id, action.evidence]).toEqual([[], [], m.id, []]);
   });
   it('a row changed or gone behind the application\'s back breaks the seal', async () => {
     await release();

@@ -7,7 +7,7 @@
 --
 -- The two rules hold for every stored row, whose columns are NULL. The check reads the table once under the ACCESS EXCLUSIVE lock
 -- that the statement holds. A lock it cannot get within 5 seconds fails the deploy; the next one runs after this migration is marked
--- as rolled back (docs/runbooks/deployment.md, "A failed content migration").
+-- as rolled back (`prisma migrate resolve --rolled-back`, as docs/runbooks/deployment.md shows it in section 9.9).
 SET lock_timeout = '5s';
 
 ALTER TABLE "decision_versions"

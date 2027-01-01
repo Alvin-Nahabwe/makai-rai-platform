@@ -11,17 +11,25 @@ rebuilds its manifest from the database years later, on a host without the appli
 
 ## Decision
 
-- `makrai.seal/3` is `/2`'s manifest plus the parts of each answer, `items`, `answers`, `itemDecisions` and `facts`, and for an
-  action who holds it and who confirmed it. `docs/formats/seal-3.schema.json` lists every field.
-- It names, by id and number, every row that a state rests on, and holds the state too. The check works the state out again from the
+- `makrai.seal/3` is `/2`'s manifest plus the parts of each answer, `items`, `answers`, `itemDecisions` and `facts`. A finding adds
+  its type, the day it was raised, who reported it, and where its questions went. Its events, its actions and an older acceptance add
+  their times, and an action adds who holds it, who confirmed it and which answer closed it. The seal adds the number of its review.
+  `docs/formats/seal-3.schema.json` lists every field.
+- What a document prints from a seal is in the seal. `answers` therefore holds what an earlier answer chose and said, because a
+  document prints both for a problem that a later answer did not settle.
+- It names every row that the state of an item rests on, and holds the state too. The check works the state out again from the
   rows with the same function and compares. The time in the rule is the seal's own.
 - Typed text is never in a manifest. Each text is held as a salted digest, so an erasure leaves the seal valid and says that a text
   was erased. Codes, days and people's ids are held as they are.
-- The rows of one question or project are numbered without gaps, and the check reports a gap below the last number a seal names. A
-  row beyond the last, received before the seal, is a warning and no broken seal: a save that was still running looks the same.
+- The items of a question, its answers, the decisions on it, and the stages, statements on use and archiving of a project are numbered
+  without gaps. The builder refuses a gap and the check calls it a broken seal.
+- Other omissions are warnings and no broken seal, because a save that was still running when the seal was taken looks the same: a row
+  of the stage that was received before the seal and is not named in it, a record linked to a sealed answer or action that the seal
+  does not name, and a number missing among the acts on a finding or the values of the other two facts. The nightly check prints one
+  line for each seal that has any. A document prints only the linked records that the seal names.
 - Every seal of a stage takes this format when the running content asks for parts or raises items in any stage, or the stage holds an
   item. Otherwise it takes `/2`. Formats 1 and 2 keep their own rules, and a later format does not change them.
-- The format is fixed by the sixteen examples in `docs/formats/seal-3-vectors`. A change to any byte of them is another format with
+- The format is fixed by the eighteen examples in `docs/formats/seal-3-vectors`. A change to any byte of them is another format with
   another number. `UNFINISHED_SEAL_FORMATS` in `lib/seal/manifest.ts` is empty from here on; a new format goes into it until its own
   examples are published, and the release command refuses content that would seal in it.
 
@@ -31,9 +39,16 @@ rebuilds its manifest from the database years later, on a host without the appli
   were made with, so that rule stays in the code.
 - The host's check needs `lib/findings/itemState.mjs` beside the files it has. A checker without it does not load, and every nightly
   check fails until it is installed (`ops/host/README.md`).
-- The check trusts what it cannot see in the rows: a question's kind, its rule mark and its due point come from the content, and the
-  plan carries them from the manifest.
-- A seal is larger, by every version of each question that holds an item.
+- The check takes two things as the seal says them, because only the content knows them: the kind of the question that each answer was
+  given to, and which answer switches a conditional question off. An item's own kind, rule mark and due point are rows and are compared.
+- The lists of values (types, kinds of decision, due points, facts) are closed. One new value in any of them needs a fourth format.
+- The schema does not give the rule of the states. Somebody who wants to work a state out without this code needs
+  `lib/findings/itemState.mjs`, which the examples pin.
+- "Valid" does not cover everything in the database. Not in a seal: who raised a finding, the code of a withdrawal, the type and size
+  of a file, what an earlier version of a confirmed action said, and the names behind ids, which a document reads as they are today.
+  No document prints the first four.
+- A seal is larger, by every version of each question that holds an item or is recorded as impossible to find out, and by the
+  decisions and facts.
 
 ## Alternatives rejected
 

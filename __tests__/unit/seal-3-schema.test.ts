@@ -13,7 +13,7 @@ const less = (d: Shape, names: readonly string[]): Shape =>
 
 /** docs/formats/seal-3.schema.json: version 2 with the parts of an answer, and the open items with all that their states rest on; nothing else changed. */
 describe('docs/formats/seal-3.schema.json', () => {
-  const ADDED = { decision: ['parts', 'code'], findingEvent: ['at'], mitigation: ['at', 'heldBy', 'askedOn', 'confirmations'], finding: ['type', 'raisingNumber', 'moved', 'reportedBy', 'reportedHow', 'reportedOn'] } as const;
+  const ADDED = { decision: ['parts', 'code'], findingEvent: ['at'], mitigation: ['at', 'closureDecision', 'heldBy', 'askedOn', 'confirmations'], acceptedRisk: ['at'], seal: ['reviewNumber'], finding: ['type', 'at', 'raisingNumber', 'moved', 'reportedBy', 'reportedHow', 'reportedOn'] } as const;
   const OWN = ['parts', 'item', 'itemState', 'answer', 'itemDecision', 'fact', 'answerRef', 'confirmation'];
   const [two, three] = [read(2), read(3)];
 
@@ -44,7 +44,7 @@ describe('docs/formats/seal-3.schema.json', () => {
     expect(keys('parts')).toEqual(Object.keys({ codes: 1, texts: 1 } satisfies Record<keyof ManifestParts, 1>).sort());
     expect(keys('item')).toEqual(Object.keys({ id: 1, finding: 1, question: 1, type: 1, kind: 1, ruleBehind: 1, due: 1, number: 1, answer: 1, at: 1, gate: 1, state: 1 } satisfies Record<keyof ManifestItem, 1>).sort());
     expect(keys('itemState')).toEqual(Object.keys({ state: 1, by: 1, after: 1, beside: 1 } satisfies Record<keyof ManifestItem['state'], 1>).sort());
-    expect(keys('answer')).toEqual(Object.keys({ id: 1, question: 1, number: 1, at: 1, status: 1, code: 1, result: 1, kind: 1, content: 1 } satisfies Record<keyof ManifestAnswer, 1>).sort());
+    expect(keys('answer')).toEqual(Object.keys({ id: 1, question: 1, number: 1, at: 1, status: 1, code: 1, result: 1, parts: 1, kind: 1, content: 1 } satisfies Record<keyof ManifestAnswer, 1>).sort());
     expect(keys('confirmation')).toEqual(Object.keys({ id: 1, version: 1, by: 1, byRole: 1, at: 1, evidence: 1 } satisfies Record<keyof ManifestConfirmation, 1>).sort());
     expect(keys('fact')).toEqual(Object.keys({ id: 1, fact: 1, number: 1, value: 1, by: 1, at: 1 } satisfies Record<keyof ManifestFact, 1>).sort());
     expect(keys('itemDecision')).toEqual(Object.keys({

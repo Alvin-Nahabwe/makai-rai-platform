@@ -993,6 +993,8 @@ and creates nothing in its place):
 4. The next 01:00 UTC log holds a `seals=<n> valid=<n> mismatched=0 ...` line and ends
    `Restore test PASSED` (deployment.md 8.5 step 14). A pass without the `seals=` line ran the
    earlier script.
+   A line `seal=<id> warnings=<n> first=<path>` after it is no failure: the seal is valid, and the database holds a
+   row, a link or a gap that the seal does not name. Report it in the session, because nobody is told otherwise.
 
 **Drift.** The host copies are the application's own code, so they must match the image. Re-run
 this install-map step on every deploy, whether or not the five files changed, so that the host

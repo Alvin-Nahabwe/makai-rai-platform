@@ -152,8 +152,14 @@ async function readRawStage(tx: TenantTx, stage: Stage, origin: StageOrigin, man
   if (events.length !== ids.findingEvents.length || mitigations.length !== ids.mitigationVersions.length || risks.length !== ids.acceptedRisks.length) {
     throw new Error(`documents: ${of} names events, mitigation versions or accepted risks that have no row`);
   }
+  // A record is printed as part of an answer or an action only where the manifest names it there: a link made later is none of the record's.
+  const named = new Map<string, ReadonlySet<string>>([
+    ...manifest.decisions.flatMap((d) => ('id' in d ? [[d.id, new Set(d.evidence.map((e) => e.id))] as const] : [])),
+    ...manifest.findings.flatMap((f) => f.mitigations.map((m) => [m.versionId, new Set(m.evidence.map((e) => e.id))] as const)),
+  ]);
+  const withNamed = <T extends { id: string; evidence: { evidenceId: string }[] }>(rows: T[]): T[] => rows.map((r) => ({ ...r, evidence: r.evidence.filter((e) => named.get(r.id)?.has(e.evidenceId) === true) }));
   const derived = new Map(manifest.decisions.flatMap((d) => ('derived' in d ? [[d.question, d.from] as [string, string]] : [])));
-  return { stage, origin, manifest, derived, decisions, findings, events, mitigations, risks };
+  return { stage, origin, manifest, derived, decisions: withNamed(decisions), findings, events, mitigations: withNamed(mitigations), risks };
 }
 
 /** The review a sealed origin names; a draft origin names none (it reads reviews only for their names and states, ADR 0023). */
