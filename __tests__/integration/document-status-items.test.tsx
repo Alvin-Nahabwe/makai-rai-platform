@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { IssuedDocumentsList } from '@/components/documents/IssuedDocumentsList';
 import { documentStatuses } from '@/lib/data/documentStatus';
+import * as documents from '@/lib/data/documents';
 import { issueDocument, listDocuments } from '@/lib/data/documents';
 import { requestDigest } from '@/lib/data/idempotency';
 import { sealStageReview } from '@/lib/data/seals';
@@ -206,9 +207,14 @@ describe('what is no change', () => {
     await answer(fx, p, 'Q-PP-04', PROBLEM);
     const { value: [d] } = await decide(fx, p, 'Q-PP-04', 'accepted', { lastDay: '2099-06-30' });
     const id = await plan();
-    await testDb.project.update({ where: { id: p }, data: { archivedAt: new Date() } });
-    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2099-08-01T09:00:00.000Z') });
-    try { expect(await states(id)).toEqual([false]); } finally { vi.useRealTimers(); }
+    // The reading takes its time from the database, so the day is set where the page reads it.
+    const read = documents.readManifestNow;
+    const later = vi.spyOn(documents, 'readManifestNow').mockImplementation(async (...x) => ({ ...(await read(...x)), at: new Date('2099-08-01T09:00:00.000Z') }));
+    try {
+      expect(await states(id)).toEqual([true]);
+      await testDb.project.update({ where: { id: p }, data: { archivedAt: new Date() } });
+      expect(await states(id)).toEqual([false]);
+    } finally { later.mockRestore(); }
     expect(d.lastDay).toBe('2099-06-30');
   });
 
