@@ -4846,5 +4846,13 @@
     "replacedBy": "__tests__/unit/mitigation-plan-resolve.test.ts::FR-DOC-01 (MP-02, MP-03): overdue is by the day of the seal; a due date that has passed since is said apart",
     "property": "A mitigation due on the day is not overdue, and from the day after it is. In a document from a seal the day is that of the seal.",
     "proof": "The replacement sets the due date against the day of the seal and the day of the document. A date that passed between the two reads \"the due date has passed since the stage was sealed\" and not \"(overdue)\"."
+  },
+  {
+    "task": "step 2, findings by type",
+    "kind": "structure",
+    "changed": "__tests__/integration/findings-mitigations.test.ts::FR-ORG-09 FR-DEC-09: entered by, role at the time and received time come from the session and the database",
+    "replacedBy": "__tests__/integration/findings-mitigations.test.ts::FR-ORG-09 FR-DEC-09: entered by, role at the time and received time come from the session and the database",
+    "property": "The time at which an action was received is the server's, whatever the request names.",
+    "proof": "The case expected the year 2026, so it failed from 1 January 2027 on with nothing wrong. It now expects a time within one minute of the test's own clock; the forged time in the request is of the year 2000, so a server that took it still fails."
   }
 ]

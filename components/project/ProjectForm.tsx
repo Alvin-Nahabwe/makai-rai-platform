@@ -184,8 +184,8 @@ function Preview({ preview, now, saved, on }: { preview?: FormPreview; now: Choi
 function StillAsked({ questions, project }: { questions: NonNullable<FormOnUse['notYet']>; project: string }): ReactElement {
   return (
     <div id="useOfSystem-not-yet" className="project-form__preview">
-      <p>{C.preview.notYet(questions.length)}</p>
-      <ul>{questions.map((q) => <li key={q.id}><a href={`${project}/stages/${q.stage}/questions/${q.id}`}>{q.text}</a></li>)}</ul>
+      <p id="useOfSystem-not-yet-why">{C.preview.notYet(questions.length)}</p>
+      <ul aria-labelledby="useOfSystem-not-yet-why">{questions.map((q) => <li key={q.id}><a href={`${project}/stages/${q.stage}/questions/${q.id}`}>{q.text}</a></li>)}</ul>
     </div>
   );
 }

@@ -78,4 +78,8 @@ it('FR-DOC-03: a box to type in is marked where an answer with groups prints in 
   const marked = (from: string, content = c) => DOCUMENT_TYPES.flatMap((t) => typedBoxes(parseFieldMap(JSON.parse(readFileSync(`${from}/${t}.json`, 'utf8')), content), content).filter((f) => f.groupsPrint).map((f) => f.fieldId)).sort();
   expect(marked('data/content/5.4.0/fieldmaps')).toEqual(['DC-09', 'DC-23', 'MC-15', 'MC-17', 'MC-18', 'MC-19', 'MC-20']);
   expect(marked('data/fieldmaps', buildLoadedContent('5.3.0', (f) => readFileSync(`data/content/5.3.0/${f}`)))).toEqual([]);
+  // A field that prints one ticked option of such a question, which no map of 5.4.0 has, is marked too.
+  const map = parseFieldMap(JSON.parse(readFileSync('data/content/5.4.0/fieldmaps/model_card.json', 'utf8')), c);
+  const only = { ...map, fields: map.fields.filter((f) => f.fieldId === 'MC-19').map((f) => ({ ...f, sources: [...f.sources.filter((s) => s.kind !== 'record'), { kind: 'record_option', questionId: 'Q-IP-04', option: 'x' }] })) } as typeof map;
+  expect(typedBoxes(only, c).map((f) => f.groupsPrint)).toEqual([true]);
 });

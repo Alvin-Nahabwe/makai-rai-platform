@@ -204,12 +204,12 @@ describe('what is no change', () => {
 
   it('a day that passed after the project was archived', async () => {
     await answer(fx, p, 'Q-PP-04', PROBLEM);
-    const { value: [d] } = await decide(fx, p, 'Q-PP-04', 'accepted', { lastDay: '2026-12-31' });
+    const { value: [d] } = await decide(fx, p, 'Q-PP-04', 'accepted', { lastDay: '2099-06-30' });
     const id = await plan();
     await testDb.project.update({ where: { id: p }, data: { archivedAt: new Date() } });
-    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2027-02-01T09:00:00.000Z') });
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2099-08-01T09:00:00.000Z') });
     try { expect(await states(id)).toEqual([false]); } finally { vi.useRealTimers(); }
-    expect(d.lastDay).toBe('2026-12-31');
+    expect(d.lastDay).toBe('2099-06-30');
   });
 
   it('anything about a document whose seal is from before questions stood on a list one by one', async () => {

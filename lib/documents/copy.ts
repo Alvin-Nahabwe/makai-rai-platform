@@ -330,7 +330,7 @@ export const DOCUMENTS_COPY = Object.freeze({
     typedHeading: (title: string): string => `${title}: fields to type in`,
     typedNote: `Type these for this document only. They are not part of the sealed record. When you issue the document, the platform keeps what you typed and fills it in next time. If you leave a field empty, the document prints what the record or the project details hold for it, or "${NOT_RECORDED}".`,
     /** Above a box in whose field an answer prints with the groups it compared. The answer leaves out a figure of fewer than 10 cases, and nothing checks what is typed here. */
-    groupsPrint: "If the team answered a question on this, the answer also prints here, with any groups it listed. Preview the document to read it, and type only what it leaves out. Do not type a figure for a group unless the group has 10 cases or more.",
+    groupsPrint: "If the sealed record holds an answer on this, it also prints here, with any groups it listed. Preview the document to read it, and type only what it leaves out. Do not type a figure for a group unless the group has 10 cases or more.",
     printNotRecorded: `Print "${NOT_RECORDED}"`,
     committee: 'Committee',
     reference: 'Reference',

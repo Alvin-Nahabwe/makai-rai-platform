@@ -8,7 +8,8 @@ import { withOrg } from '@/lib/data/tenant';
 import { eatDate } from '@/lib/followup/overdue';
 import { erasureDates } from '@/lib/data/views';
 import { loadFieldMapOf } from '@/lib/documents/fieldMaps';
-import { layoutStage, typedEntries, type DocumentSnapshot, type SealedSnapshot, type SnapshotStage } from '@/lib/documents/resolve';
+import { runningContent } from '@/lib/content/loader';
+import { layoutStage, typedBoxes, type DocumentSnapshot, type SealedSnapshot, type SnapshotStage } from '@/lib/documents/resolve';
 import type { DocumentType, Stage } from '@/types/record';
 import { useFixtureContent as publishFixtureContent } from '../helpers/content';
 import { resetDb, testDb } from '../helpers/db';
@@ -155,7 +156,7 @@ describe('the layout of a card', () => {
     await answer(fx, p, 'Q-IP-04', { status: 'done', result: 'none' });
     await seal(IN);
     const figures = (await documentSummaries(ctxFor(fx, 'owner'), { projectId: p, ...older }, { data_card: {}, model_card: {}, mitigation_plan: {} })).model_card!;
-    expect(figures.typedFields).toEqual(typedEntries(loadFieldMapOf('model_card', '0.0.8-fixture')));
+    expect(figures.typedFields).toEqual(typedBoxes(loadFieldMapOf('model_card', '0.0.8-fixture'), runningContent()));
     expect(figures.fields).toBe(loadFieldMapOf('model_card', '0.0.8-fixture').fields.length);
     const a = { projectId: p, ...older, documentType: 'model_card' as const, typedFields: {}, requestId: randomUUID() };
     await issueDocument(ctxFor(fx, 'owner'), owner(), a, requestDigest({ path: { id: p, reviewId: older.reviewId }, body: { ...a } }));

@@ -174,7 +174,7 @@ describe('addMitigation, updateMitigation and mitigationOwnerCandidates (FR-FND-
   it('FR-ORG-09 FR-DEC-09: entered by, role at the time and received time come from the session and the database', async () => {
     const m = (await add({ enteredById: 'forged', enteredByRole: 'owner', receivedAt: '2000-01-01T00:00:00Z' } as never)).value;
     expect(m).toMatchObject({ enteredBy: { userId: fx.members.assessor.userId }, enteredByRole: 'assessor' });
-    expect(new Date(m.receivedAt).getUTCFullYear()).toBe(2026);
+    expect(Math.abs(Date.parse(m.receivedAt) - Date.now())).toBeLessThan(60_000);
   });
 
   it('FR-DEC-07 NFR-INT-02: the same request replays the first version; another body under the id answers 409 request_id_reused', async () => {
