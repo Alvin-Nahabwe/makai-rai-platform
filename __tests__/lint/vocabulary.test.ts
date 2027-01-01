@@ -95,16 +95,16 @@ describe('the vocabulary lint, on fixtures', () => {
     expect(lintTs('a/copy.ts', src)).toHaveLength(1);
   });
 
-  it('"Google Model Card Toolkit" passes as a proper name', () => {
-    expect(PROPER_NAMES).toContain('Google Model Card Toolkit');
-    expect(lintText('t', 'Google Model Card Toolkit')).toEqual([]);
-    expect(lintText('t', 'the Google Model Card Toolkit')).toEqual([]);
+  it('"IBM AI Fairness 360 (AIF360): Bias Detection Toolkit" passes as a proper name', () => {
+    expect(PROPER_NAMES).toContain('IBM AI Fairness 360 (AIF360): Bias Detection Toolkit');
+    expect(lintText('t', 'IBM AI Fairness 360 (AIF360): Bias Detection Toolkit')).toEqual([]);
+    expect(lintText('t', 'the IBM AI Fairness 360 (AIF360): Bias Detection Toolkit')).toEqual([]);
   });
 
   it('a proper name inside a sentence that also holds a retired phrase still fails on the phrase', () => {
-    const hits = lintText('t', 'Use the Google Model Card Toolkit with the Toolkit.');
+    const hits = lintText('t', 'Use the IBM AI Fairness 360 (AIF360): Bias Detection Toolkit with the Toolkit.');
     expect(hits.map((h) => [h.match, h.rule.id])).toEqual([['the Toolkit', 'product']]);
-    expect(lintText('t', 'Google Model Card Toolkit, from the Dashboard').map((h) => h.rule.id)).toEqual(['dashboard']);
+    expect(lintText('t', 'IBM AI Fairness 360 (AIF360): Bias Detection Toolkit, from the Dashboard').map((h) => h.rule.id)).toEqual(['dashboard']);
   });
 
   it('masking: a proper name that itself holds a retired phrase passes, and only its exact span is masked', () => {
