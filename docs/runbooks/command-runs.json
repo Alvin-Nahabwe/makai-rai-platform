@@ -213,6 +213,10 @@
       "status": "run",
       "record": "docs/runbooks/runs/12.6-list-question-decisions.txt"
     },
+    "920a0e390e84716b": {
+      "status": "run",
+      "record": "docs/runbooks/runs/12.6-list-project-texts.txt"
+    },
     "54ab386f52328e12": {
       "status": "run",
       "record": "docs/runbooks/runs/12.6-list-answer-versions.txt"

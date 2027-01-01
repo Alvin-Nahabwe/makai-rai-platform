@@ -158,13 +158,18 @@ describe('deployment.md 12.6, every version of a text', () => {
     const elsewhere = await decided({ kind: 'not_examining', itemId: b.line, questionId: 'Q-PP-02', answerVersionId: b.dv });
     const list = async (finding: string) => (await testDb.$queryRawUnsafe<Record<string, unknown>[]>(fill(LIST_FINDING, { org: fx.org.id, finding }))).map((x) => `${x.tbl}.${x.field} ${x.record} ${x.id}`);
     expect((await list(a.f)).sort()).toEqual([onItem, onQuestion].map((id) => `item_decisions.texts ${id} ${id}`).sort());
+    expect(await testDb.$queryRawUnsafe(fill(sqlFrom(DEPLOYMENT, 'select d."kind", d."id" from item_decisions d'), { org: fx.org.id, project: p.id, question: 'Q-PP-01' })))
+      .toEqual([{ kind: 'cannot_establish', id: onQuestion }, { kind: 'not_examining', id: onItem }]);
     await testDb.$executeRawUnsafe(fill(ERASE_RECORD, { org: fx.org.id, table: 'item_decisions', field: 'texts', record: onItem, code: 'ER-1', ref: 'INSTR-7' }));
     expect(await list(a.f)).toEqual([`item_decisions.texts ${onQuestion} ${onQuestion}`]);
     expect(await list(b.f)).toEqual([`item_decisions.texts ${elsewhere} ${elsewhere}`]);
 
     const team = await run('findings', { source: 'team', title: 't', raisedById: who, reportedBy: 'A made-up clinic', reportedHow: 'by phone', reportedOn: '2026-12-01' });
     const accepted = await decided({ kind: 'accepted', findingId: team, bearer: 'project', lastDay: '2027-06-30', endsAt: '2027-06-30T21:00:00Z' });
-    expect((await list(team)).sort()).toEqual([`findings.reportedBy ${team} ${team}`, `findings.reportedHow ${team} ${team}`, `findings.title ${team} ${team}`, `item_decisions.texts ${team} ${accepted}`]);
+    const named = await decided({ kind: 'accepted', findingId: team, questionId: 'Q-PP-01', bearer: 'project', lastDay: '2027-06-30', endsAt: '2027-06-30T21:00:00Z' });
+    expect(await testDb.$queryRawUnsafe(fill(sqlFrom(DEPLOYMENT, 'select d."kind", d."id" from item_decisions d'), { org: fx.org.id, project: p.id, question: 'Q-PP-01' })))
+      .toEqual([{ kind: 'accepted', id: named }, { kind: 'cannot_establish', id: onQuestion }]);
+    expect((await list(team)).sort()).toEqual([`findings.reportedBy ${team} ${team}`, `findings.reportedHow ${team} ${team}`, `findings.title ${team} ${team}`, `item_decisions.texts ${team} ${accepted}`, `item_decisions.texts ${team} ${named}`].sort());
   });
 
   it('FR-REV-08: the question list names the texts of every decision about one question, also with no answer and no finding, and the single call erases one', async () => {
@@ -187,6 +192,23 @@ describe('deployment.md 12.6, every version of a text', () => {
     expect(await list()).toEqual([first, second].map((id) => ({ kind: 'cannot_establish', id })));
     await testDb.$executeRaw`SELECT erase_text_field(${fx.org.id}, 'item_decisions', ${first}, 'texts', 'ER-1', 'INSTR-7')`;
     expect(await list()).toEqual([{ kind: 'cannot_establish', id: second }]);
+  });
+
+  it('FR-REV-08 FR-EVD-05: the project list names the evidence and the reviews that hold text, by day, and nothing of the text', async () => {
+    const listProject = sqlFrom(DEPLOYMENT, `select x.tbl, k.field, to_char(x.made at time zone 'UTC'`);
+    const file = await addEvidence(fx, p.id, { kind: 'file', fileName: 'made-up name.pdf' });
+    const link = await addEvidence(fx, p.id, { kind: 'link', url: 'https://example.org/made-up', label: 'made-up label' });
+    const review = await addStageReview(fx, p.id, { stage: 'pre-processing', preparedFor: 'A made-up committee' });
+    await addStageReview(fx, p.id, { stage: 'in-processing' });
+    await addEvidence(fx, (await addProject(fx)).id, { kind: 'file', fileName: 'elsewhere.pdf' });
+    const list = async () => (await testDb.$queryRawUnsafe<{ tbl: string; field: string; made: string; id: string }[]>(fill(listProject, { org: fx.org.id, project: p.id })));
+    const rows = await list();
+    expect(rows.every((r) => /^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(r.made))).toBe(true);
+    expect(rows.every((r) => Object.keys(r).sort().join() === 'field,id,made,tbl')).toBe(true);
+    expect(rows.map((r) => `${r.tbl}.${r.field} ${r.id}`).sort())
+      .toEqual([`evidence.fileName ${file.id}`, `evidence.label ${link.id}`, `evidence.url ${link.id}`, `stage_reviews.preparedFor ${review.id}`].sort());
+    for (const r of rows) await testDb.$executeRaw`SELECT erase_text_field(${fx.org.id}, ${r.tbl}, ${r.id}, ${r.field}, 'ER-1', 'INSTR-7')`;
+    expect(await list()).toEqual([]);
   });
 });
 

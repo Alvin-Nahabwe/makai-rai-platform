@@ -608,6 +608,9 @@ describe('deployment.md 12.6: erasure on a controller\'s written instruction', (
       `union all select 'accepted_risks', a."id", a."findingId", a."findingSeq", to_jsonb(a) from accepted_risks a ${scope('a')}`,
       `union all select 'item_decisions', d."id", coalesce(d."findingId", d."id"), d."number", to_jsonb(d) from item_decisions d where d."orgId" = :'org' and (d."findingId" = :'finding' or exists (select 1 from finding_lines l where l."orgId" = d."orgId" and l."areaFindingId" = :'finding' and (l."id" = d."itemId" or (d."itemId" is null and d."findingId" is null and l."projectId" = d."projectId" and l."questionId" = d."questionId"))))`,
       `select v."id", erase_text_field(v."orgId", :'table', v."id", :'field', :'code', :'ref') from :"table" v`,
+      `select x.tbl, k.field, to_char(x.made at time zone 'UTC', 'YYYY-MM-DD HH24:MI') as made, x.id from (`,
+      `select 'evidence' as tbl, e."id" as id, e."uploadedAt" as made, jsonb_build_object('fileName', e."filename", 'url', e."url", 'label', e."label") as j from evidence e where e."orgId" = :'org' and e."projectId" = :'project'`,
+      `union all select 'stage_reviews', r."id", r."openedAt", jsonb_build_object('preparedFor', r."preparedFor") from stage_reviews r where r."orgId" = :'org' and r."projectId" = :'project'`,
       `docker compose --env-file ../.env -f docker-compose.prod.yml exec -T postgres psql -U "$(sed -n 's/^POSTGRES_USER=//p' ../.env)" -d makrai -v ON_ERROR_STOP=1 -c ${LIST_COPY} < /dev/null`,
     ]);
     const ofOneAnswer = `where v."orgId" = :'org' and v."projectId" = :'project' and v."questionId" = :'question' and to_jsonb(v) ->> :'field' <> ''`;
@@ -618,6 +621,7 @@ describe('deployment.md 12.6: erasure on a controller\'s written instruction', (
       `${answer} -v "ref=$REF" -v "code=$CODE" <<'SQL'`,
       `${psql} -At -v ON_ERROR_STOP=1 -v "org=$ORG" -v "project=$PROJECT" -v "question=$QUESTION" <<'SQL'`,
       `${psql} -At -v ON_ERROR_STOP=1 -v "org=$ORG" -v "finding=$FINDING" <<'SQL'`,
+      `${psql} -At -v ON_ERROR_STOP=1 -v "org=$ORG" -v "project=$PROJECT" <<'SQL'`,
       `${psql} -At -v ON_ERROR_STOP=1 -v "org=$ORG" -v "table=$TABLE" -v "field=$FIELD" -v "record=$RECORD" -v "ref=$REF" -v "code=$CODE" <<'SQL'`,
     ];
     // The commands in 12.6 that start with $C are the three calls, their three VACUUM lines, the database-wide one, the
@@ -642,14 +646,19 @@ describe('deployment.md 12.6: erasure on a controller\'s written instruction', (
     // Every text of an answer is offered at the step's prompt.
     const prompt = fenced(section('### 12.6')).find((l) => l.startsWith("read -r -p 'Field, "))!;
     for (const e of erasable.filter((x) => x.table === 'decision_versions')) expect(prompt).toContain(e.field);
-    const code = fenced(section('### 12.6')).join('\n');
-    const listed = [...code.matchAll(/(?:select|union all select) '(\w+)'(?: as tbl)?,/g)].map((m) => m[1]!);
-    const fields = [...code.match(/unnest\(array\[([^\]]*)\]\)/)![1]!.matchAll(/'(\w+)'/g)].map((m) => m[1]!);
-    expect(listed.sort()).toEqual(['accepted_risks', 'finding_events', 'findings', 'item_decisions', 'mitigation_versions']);
-    // Evidence, the answer itself and a review's "prepared for" are erased by their own steps.
-    const own = ['decision_versions', 'evidence', 'stage_reviews'];
-    expect([...new Set(erasable.filter((e) => !own.includes(e.table)).map((e) => e.field))].sort()).toEqual(fields.sort());
-    expect([...new Set(erasable.map((e) => e.table))].filter((t) => !own.includes(t)).sort()).toEqual(listed);
+    /** The tables and the fields of one list: the statement that begins so, to its end. */
+    const listOf = (start: string) => {
+      const sql = fenced(section('### 12.6')).join('\n').split(start)[1]!.split(';')[0]!;
+      return {
+        tables: [...sql.matchAll(/select '(\w+)'(?: as tbl)?,/g)].map((m) => m[1]!).sort(),
+        fields: [...sql.match(/unnest\(array\[([^\]]*)\]\)/)![1]!.matchAll(/'(\w+)'/g)].map((m) => m[1]!).sort(),
+      };
+    };
+    const [finding, project] = [listOf('select x.tbl, k.field, x.record, x.n, x.id'), listOf('select x.tbl, k.field, to_char(')];
+    expect(finding.tables).toEqual(['accepted_risks', 'finding_events', 'findings', 'item_decisions', 'mitigation_versions']);
+    expect(project.tables).toEqual(['evidence', 'stage_reviews']);
+    expect([...new Set(erasable.map((e) => e.table))].sort()).toEqual(['decision_versions', ...finding.tables, ...project.tables].sort());
+    for (const list of [finding, project]) expect([...new Set(erasable.filter((e) => list.tables.includes(e.table)).map((e) => e.field))].sort()).toEqual(list.fields);
   });
 
   it('D-581: a restore saves the list of erasures before the database is dropped and repeats them before the application starts', () => {

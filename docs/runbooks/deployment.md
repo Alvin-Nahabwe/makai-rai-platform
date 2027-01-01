@@ -3118,7 +3118,7 @@ Not run on the host. It prints seven lines ending `OK`; if any ends `FAILED`, no
 files belong together. Without `itemState.mjs` every nightly test ends
 `Restore test FAILED: seals`. The next morning the log's last line ends `Restore test PASSED`. A line
 `seal=<id> warnings=<n> first=<path>` is no failure (ops/host/README.md); report it in the session, because nobody is
-told otherwise. Then run 7.6's install block, also where the report is installed already: an older SQL file
+told otherwise. Then run 7.6's install block (from v0.13.1, after the 7.4 chain), also where the report is installed already: an older SQL file
 counts no answer given under 5.4.0. Its figures on findings cannot be compared with those of an earlier report.
 
 `ops/host/51makrai-docker-origin` changed too. On Ubuntu 24.04 it names the same release as before, so it can wait for the
@@ -3157,7 +3157,7 @@ the hour, when the hourly journey would meet W1 and report a fault, and run the 
 **The rule: fix forward with a v0.15.x.** An application rollback to PREV (9.2) is an emergency stop, with the effects
 above. Pause the hourly synthetic journey with the lines of 8.5 step 6, and its check, for as long as PREV serves the
 migrated database: every save of the journey fails there. If the error watch has to come out of the crontab (9.11), take it
-out before you pause the journey, because resuming restores the crontab as it was when you paused it. 8.5's last steps show
+out before you pause the journey, because resuming restores the crontab as it was when you paused it. 8.5 step 11 shows
 how to resume, once v0.15.0 or a restored PREV serves. A restore to BACKUP (9.3) is the only clean return, and it
 loses every write since BACKUP. When PREV is v0.13.1 and v0.14.0's host jobs are already installed, 9.11 says what each of them needs
 on either way back. A restore is the owner's decision, taken in the session. In the rehearsal the restored database held
@@ -3580,7 +3580,8 @@ which are the evidence id; or the table, the row id and the field name (for exam
 `decision_versions` and field `reason`; the function accepts only the pairs it lists, and refuses
 any other); or the document id and the typed field id; and the erasure code and the instruction
 reference that the instruction gives. For the texts of an answer, the project id and the question
-id do instead of row ids; for the texts of a finding and of its mitigations, the finding id. Never
+id do instead of row ids; for the texts of a finding and of its mitigations, the finding id; for
+evidence and for a review's "prepared for", the project id. Never
 the text to be erased: no procedure needs it, and nothing in this section prints a record field, so
 nothing erased reaches the screen or a log.
 
@@ -3675,7 +3676,8 @@ SQL
 ```
 
 Each line is a decision of its own, perhaps by another person. Erase each one that the instruction covers with the single call
-above: table `item_decisions`, the row id, field `texts`. Then make the list again.
+above: table `item_decisions`, the row id, field `texts`. Then make the list again. No line means that an id was mistyped or that
+no decision holds a text: read the ids again.
 
 For a finding, list every text that it and its mitigations, accepted risks, decisions and events hold.
 The texts of one decision are kept and erased together, in the field `texts`; the list also names a
@@ -3721,9 +3723,29 @@ where v."orgId" = :'org' and coalesce(to_jsonb(v) ->> 'mitigationId', to_jsonb(v
 SQL
 ```
 
+The name, link and label of a piece of evidence, and what a stage review was "prepared for", belong to no answer or finding.
+List those of one project. Each line is the table, the field, when the row was made (UTC), which the pages show by day, and
+the row id:
+
+```bash
+read -r -p 'Organisation id: ' ORG
+read -r -p 'Project id: ' PROJECT
+$C exec -T postgres psql -U "$PGU" -d makrai -At -v ON_ERROR_STOP=1 -v "org=$ORG" -v "project=$PROJECT" <<'SQL'
+select x.tbl, k.field, to_char(x.made at time zone 'UTC', 'YYYY-MM-DD HH24:MI') as made, x.id from (
+  select 'evidence' as tbl, e."id" as id, e."uploadedAt" as made, jsonb_build_object('fileName', e."filename", 'url', e."url", 'label', e."label") as j from evidence e where e."orgId" = :'org' and e."projectId" = :'project'
+  union all select 'stage_reviews', r."id", r."openedAt", jsonb_build_object('preparedFor', r."preparedFor") from stage_reviews r where r."orgId" = :'org' and r."projectId" = :'project'
+) x cross join unnest(array['fileName', 'url', 'label', 'preparedFor']) as k(field)
+where x.j ->> k.field <> ''
+order by 1, 3, 2, 4;
+SQL
+```
+
+Erase each one that the instruction covers with the single call above. If more than one line could be meant, ask the
+organisation's owner which, by its day.
+
 Each of the two erasing commands is one transaction: if one row fails, none is erased. Run the list
-again afterwards. For an answer it must print nothing; for a finding, no line that the instruction
-covers. A version saved while you worked shows up there.
+again afterwards. For an answer it must print nothing; for a finding, or for the decisions about a
+question, no line that the instruction covers. A version saved while you worked shows up there.
 
 **The same words elsewhere.** The functions erase the rows named to them and the documents that printed
 those rows. Ask the organisation's owner whether the words were also typed in another answer, a decision
