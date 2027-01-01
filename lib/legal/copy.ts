@@ -50,9 +50,9 @@ export const MY_ACCEPTANCES_COPY = Object.freeze({
 });
 
 /**
- * What changed in each published version after version 1 of an accepted kind, by version: the
- * owner-approved summaries, one paragraph per text. Plain summaries, not quoted legal text, so they are not wrapped in
- * `verbatim` and the vocabulary lint reads them. Never reworded here: __tests__/unit/legal-change-summaries.test.ts pins
+ * What changed in each published version after version 1 of an accepted kind, by version: one
+ * paragraph per text. Plain summaries, not quoted legal text, so they are not wrapped in
+ * `verbatim` and the vocabulary lint reads them. A new wording is a decision of its own: __tests__/unit/legal-change-summaries.test.ts pins
  * the object's sha256. Server code only, like the rest of this module: S-04's bundle never carries them.
  */
 export const LEGAL_CHANGE_SUMMARIES: Readonly<Record<AcceptedKind, Readonly<Record<string, string>>>> = Object.freeze({
