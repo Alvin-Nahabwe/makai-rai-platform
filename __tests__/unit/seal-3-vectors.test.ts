@@ -34,7 +34,7 @@ const FINGERPRINTS: Record<string, string> = {
   '17-a-no-that-the-form-contradicts': 'a7e6943262abb5128b4eed4a89b6f6ae2d06634c1df4cb63686ac26e8497c00e',
   '18-dealt-with-and-a-waiver-that-ended': '3758d07e7896f8b39bb21475660554e1b9c1b18c9b760dc5b858cc961bf7bc4a',
   '19-records-of-an-answer-and-an-action': 'f0a635b10cca6386fc409f7bb4f269adb178242c2fee37092dd4c583c86054ca',
-  '20-confirmed-twice-and-a-withdrawn-switch': '138167e49d00f14bd9c4a967efe94b7f7d96928c4d5f03169907a87d86650024',
+  '20-confirmed-twice-and-a-withdrawn-switch': '8bb3c308a4aa574f91ea30f76e743ffd5edfbf9f63e62353fe76887899ab0f2e',
 };
 
 type Schema = { $ref?: string; enum?: unknown[]; properties?: Record<string, Schema>; items?: Schema; anyOf?: Schema[]; type?: string };
