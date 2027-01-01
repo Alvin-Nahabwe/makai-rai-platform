@@ -3010,16 +3010,20 @@ None of this has run on a host.
 ### 9.12 v0.15.0: content 5.4.0, open items and a rollback
 
 **Which release the host leaves.** Below, PREV is the release that runs on the host, the tag that 8.2 has you write down.
-When this was written, staging ran v0.14.0, and the last record of production, of 19 December 2026, showed v0.13.1. The two
+When this was written, staging ran v0.14.0 and production v0.13.1. Production goes straight to this release. The two
 have the same database, the same code for answers, findings and seals, and the same journey script. Release day was
 rehearsed from each.
 
+**Everyone is asked once to accept two new texts:** version 3 of the Terms and version 4 of the Privacy Notice
+(`data/legal/terms/3.md` and `data/legal/privacy/4.md`, files, not a migration). The consent to storage abroad is not asked
+again. **That includes the synthetic account.** Until it has accepted, its hourly run gets 403 and shows red. Sign in as that
+account right after the swap, tick "I accept the terms of service." and "I have read the privacy notice.", and choose
+"Accept and continue". Do the same as the platform administrator. After a rollback the earlier application asks for its own
+versions: whoever had accepted those goes on, and an account made under this release is asked to accept them. Rows of the new versions
+stay and count again when this release returns.
+
 **From v0.13.1, the steps of v0.14.0 that the host has not had come with this release** (9.11):
 
-- Everyone who accepted version 2 of the privacy notice is asked once to accept the current one. **That includes the
-  synthetic account.** Until it has accepted, its hourly run gets 403 and shows red. Sign in as that account right after the
-  swap, tick "I have read the privacy notice." and choose "Accept and continue" (9.11). Do the same as the platform
-  administrator.
 - After 8.4: 7.5 (the error watch), then the 7.4 chain, then 7.6 (the usage report), in that order. `.env` needs
   `HC_ERRORS_PING_URL` and `USAGE_REPORT_SALT`, as those sections say. **Use the blocks of 7.5 and 7.6 in this file, not those
   of v0.14.0's notes,** which hold the hashes of two earlier files and would print `FAILED` and install nothing. For the chain
@@ -3748,7 +3752,7 @@ name or address.
 A file added with v0.5.0 belongs to an assessment, not to a project. The list shows it, and the team export leaves it out.
 If its day does not tell the owner which file is meant, send the owner the row id: a member who opens
 `/api/v1/orgs/<short name>/evidence/<row id>` on the platform gets the file under its name, unless its bytes were erased.
-Until then, erase none of them.
+The short name is the part after `/orgs/` in the address of the organisation's pages. Until then, erase none of them.
 
 Each of the two erasing commands is one transaction: if one row fails, none is erased. Run the list
 again afterwards. For an answer it must print nothing; for a finding, for the decisions about a
