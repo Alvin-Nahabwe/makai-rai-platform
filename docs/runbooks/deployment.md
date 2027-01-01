@@ -3746,7 +3746,9 @@ address of its download. The id of a link, or of a file that was erased, is in `
 name or address.
 
 A file added with v0.5.0 belongs to an assessment, not to a project. The list shows it, and the team export leaves it out.
-If the owner cannot tell from its day which file is meant, erase none of them until that is settled.
+If its day does not tell the owner which file is meant, send the owner the row id: a member who opens
+`/api/v1/orgs/<short name>/evidence/<row id>` on the platform gets the file under its name, unless its bytes were erased.
+Until then, erase none of them.
 
 Each of the two erasing commands is one transaction: if one row fails, none is erased. Run the list
 again afterwards. For an answer it must print nothing; for a finding, for the decisions about a
