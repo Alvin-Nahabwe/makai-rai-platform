@@ -200,7 +200,9 @@ describe('deployment.md 12.6, every version of a text', () => {
     const link = await addEvidence(fx, p.id, { kind: 'link', url: 'https://example.org/made-up', label: 'made-up label' });
     const review = await addStageReview(fx, p.id, { stage: 'pre-processing', preparedFor: 'A made-up committee' });
     await addStageReview(fx, p.id, { stage: 'in-processing' });
-    await addEvidence(fx, (await addProject(fx)).id, { kind: 'file', fileName: 'elsewhere.pdf' });
+    const other = await addProject(fx);
+    await addEvidence(fx, other.id, { kind: 'file', fileName: 'elsewhere.pdf' });
+    await addStageReview(fx, other.id, { stage: 'pre-processing', preparedFor: 'A committee elsewhere' });
     const list = async () => (await testDb.$queryRawUnsafe<{ tbl: string; field: string; made: string; id: string }[]>(fill(listProject, { org: fx.org.id, project: p.id })));
     const rows = await list();
     expect(rows.every((r) => /^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(r.made))).toBe(true);

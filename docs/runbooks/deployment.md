@@ -3724,8 +3724,7 @@ SQL
 ```
 
 The name, link and label of a piece of evidence, and what a stage review was "prepared for", belong to no answer or finding.
-List those of one project. Each line is the table, the field, when the row was made (UTC), which the pages show by day, and
-the row id:
+List those of one project. Each line is the table, the field, when the row was made (UTC) and the row id:
 
 ```bash
 read -r -p 'Organisation id: ' ORG
@@ -3740,12 +3739,15 @@ order by 1, 3, 2, 4;
 SQL
 ```
 
-Erase each one that the instruction covers with the single call above. If more than one line could be meant, ask the
-organisation's owner which, by its day.
+Erase each one that the instruction covers with the single call above. No line means that an id was
+mistyped or that none of them holds a text: read the ids again. If more than one line could be meant, ask the organisation's
+owner for the row id; the day alone does not settle it. A review's id is in the address of its page, and a file's in the
+address of its download. The id of a link, or of a file that was erased, is in `export.json` of the team export, beside its
+name or address.
 
 Each of the two erasing commands is one transaction: if one row fails, none is erased. Run the list
-again afterwards. For an answer it must print nothing; for a finding, or for the decisions about a
-question, no line that the instruction covers. A version saved while you worked shows up there.
+again afterwards. For an answer it must print nothing; for a finding, for the decisions about a
+question, or for a project's evidence and reviews, no line that the instruction covers. A version saved while you worked shows up there.
 
 **The same words elsewhere.** The functions erase the rows named to them and the documents that printed
 those rows. Ask the organisation's owner whether the words were also typed in another answer, a decision

@@ -658,6 +658,9 @@ describe('deployment.md 12.6: erasure on a controller\'s written instruction', (
     expect(finding.tables).toEqual(['accepted_risks', 'finding_events', 'findings', 'item_decisions', 'mitigation_versions']);
     expect(project.tables).toEqual(['evidence', 'stage_reviews']);
     expect([...new Set(erasable.map((e) => e.table))].sort()).toEqual(['decision_versions', ...finding.tables, ...project.tables].sort());
+    // The project list builds its own object for each table, so a field must be named there too.
+    const built = [...section('### 12.6').matchAll(/select '(\w+)'(?: as tbl)?,[^\n]*?jsonb_build_object\(([^)]*)\)/g)].flatMap(([, table, keys]) => [...keys!.matchAll(/'(\w+)'/g)].map((k) => `${table}.${k[1]!}`));
+    expect(built.sort()).toEqual(erasable.filter((e) => project.tables.includes(e.table)).map((e) => `${e.table}.${e.field}`).sort());
     for (const list of [finding, project]) expect([...new Set(erasable.filter((e) => list.tables.includes(e.table)).map((e) => e.field))].sort()).toEqual(list.fields);
   });
 
