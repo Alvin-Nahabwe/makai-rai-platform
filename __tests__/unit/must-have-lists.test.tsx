@@ -23,6 +23,12 @@ import { firstUseProblems } from '../helpers/firstUseHtml';
  * `__tests__/integration/must-have-lists.test.ts`; here the drawing, and the sentences that say nothing is open.
  */
 vi.unmock('@/lib/content/root');
+// These lists belong to content without types of findings. They are drawn with 5.3.0 whatever version runs, because a report is
+// built from the running content only.
+vi.mock('@/lib/content/loader', async (original) => {
+  const real = await original<typeof import('@/lib/content/loader')>();
+  return { ...real, runningContent: () => real.loadContent('5.3.0') };
+});
 vi.mock('next/navigation', async (original) => ({
   ...(await original<typeof import('next/navigation')>()), useRouter: () => ({ push() {}, refresh() {} }), usePathname: () => '/x',
 }));
