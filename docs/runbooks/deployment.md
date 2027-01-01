@@ -996,7 +996,7 @@ release notes check them against the merge commit first (the SQL file is mode 06
 install -d -m 0700 /root/makrai-stage \
   && install -m 0600 /srv/makrai/app/ops/host/makrai-usage-report.sh /root/makrai-stage/makrai-usage-report.sh \
   && install -m 0600 /srv/makrai/app/ops/host/makrai-usage-report.sql /root/makrai-stage/makrai-usage-report.sql \
-  && printf '%s  %s\n' 'f5a9b4acbaeb6d2175641c6d2a3d10e3f97decc49b4f58b37f6b80b89b49be0e' /root/makrai-stage/makrai-usage-report.sh 'ce6f7c17b4ba0369f7396ed716d4ff0c55cb67561b2bd57ce062ae78eb5f0019' /root/makrai-stage/makrai-usage-report.sql | sha256sum -c --strict \
+  && printf '%s  %s\n' 'f5a9b4acbaeb6d2175641c6d2a3d10e3f97decc49b4f58b37f6b80b89b49be0e' /root/makrai-stage/makrai-usage-report.sh '6276900d46d9609ea4d90b59afb907c0e8a80a8b1682f9207c6628c7bb4a3892' /root/makrai-stage/makrai-usage-report.sql | sha256sum -c --strict \
   && install -m 0755 /root/makrai-stage/makrai-usage-report.sh /usr/local/sbin/makrai-usage-report.sh \
   && install -m 0644 /root/makrai-stage/makrai-usage-report.sql /usr/local/sbin/makrai-usage-report.sql
 ```
@@ -3006,6 +3006,149 @@ intended: the notice that tells people about the counting goes with the app. Kee
 salt gives every project a new code. A redeploy of v0.14.0 makes the report run again.
 
 None of this has run on a host.
+
+### 9.12 v0.15.0: content 5.4.0, open items and a rollback to v0.14.0
+
+**What v0.15.0 changes for an operator.** Five migrations, applied in this order by one migrator run:
+
+- `20261229193000_answer_parts` adds three columns to `decision_versions` for the parts of an answer.
+- `20261229200000_erase_answer_part_texts` replaces two functions, so that the texts of those parts can be erased.
+- `20261230100000_findings_by_type` adds the tables and columns of open items, of the decisions on them and of what
+  is known about a project.
+- `20261230110000_first_project_facts` writes one row for each value that a project's form holds, and one for each
+  archived project.
+- `20270102090000_content_5_4_0` publishes content 5.4.0 (`fv_5_4_0`) and marks 5.3.0 as no longer published.
+
+So 8.2's block for a release that adds a migration applies, with its backup, and so does 8.3 step 4. nginx has a new
+image digest and the same `default.conf`: 8.3 step 7a applies, and 7b does not. Postgres keeps its digest, so step 6
+does not apply. `.env` needs no new line. The migrator image is smaller: it holds the Prisma command line, the
+migrations and the seed, and every command in this file that uses it is written as before.
+
+**How each file is applied.** Observed with Prisma 7 on PostgreSQL 16, by an event trigger that noted the transaction
+of every statement: the first, third and fourth files each ran as one transaction. The second ran as four, one for
+each statement, although it holds function bodies, so 9.9's rule for such files is not general. The fifth is one
+statement. A run that stops inside the second file can leave a replaced function behind. That is harmless: v0.14.0
+never fills the new columns, and the same statements run again on the next try.
+
+**Host files, in the same session.** Install this one before the swap. The copy on the host sends an answer without the
+version of its questions, and v0.15.0 refuses that with 422. The new copy works with both releases:
+
+```bash
+install -d -m 0700 /root/makrai-stage
+install -m 0600 /srv/makrai/app/scripts/synthetic-journey.mjs /root/makrai-stage/synthetic-journey.mjs
+printf '%s  %s\n' \
+  64d6ea6c2f68767ce33665376c908e5969a77debc9047fa67902dddba0b214fe /root/makrai-stage/synthetic-journey.mjs \
+  | sha256sum -c --strict \
+  && install -m 0644 /root/makrai-stage/synthetic-journey.mjs /usr/local/lib/makrai/synthetic-journey.mjs
+```
+
+Not run on the host. It prints one line ending `OK`. In the rehearsal the new script passed all six steps against
+v0.14.0 and against v0.15.0, and the old one stopped at `save` with 422 against v0.15.0.
+
+Install these after a migrator run that succeeded, and outside 00:00 to 01:10 UTC, so that the next restore test checks a
+migrated backup with them:
+
+```bash
+install -d -m 0700 /root/makrai-stage
+install -d -m 0755 /usr/local/lib/makrai/integrity /usr/local/lib/makrai/findings
+install -m 0600 /srv/makrai/app/ops/host/seal-check.mjs /root/makrai-stage/seal-check.mjs
+install -m 0600 /srv/makrai/app/lib/integrity/canonical.mjs /root/makrai-stage/canonical.mjs
+install -m 0600 /srv/makrai/app/lib/integrity/sealCheck.mjs /root/makrai-stage/sealCheck.mjs
+install -m 0600 /srv/makrai/app/lib/findings/state.mjs /root/makrai-stage/state.mjs
+install -m 0600 /srv/makrai/app/lib/findings/itemState.mjs /root/makrai-stage/itemState.mjs
+install -m 0600 /srv/makrai/app/ops/host/makrai-restore-test.sh /root/makrai-stage/makrai-restore-test.sh
+install -m 0600 /srv/makrai/app/ops/host/makrai-auditlog-ship.sh /root/makrai-stage/makrai-auditlog-ship.sh
+printf '%s  %s\n' \
+  1d49eed9f96b80a1200d21e8285ca798677e34cf2921f1a9732e2905ea390bfd /root/makrai-stage/seal-check.mjs \
+  36be8752c6d5a10f11f586b50be6350a94e58e738f2e45f601fba6a79d770d26 /root/makrai-stage/canonical.mjs \
+  57af4e91ee5a854b77aa94beb97c500a7c57ec94064a531e27b3bc51c203c458 /root/makrai-stage/sealCheck.mjs \
+  45528049bb0b0c44bc1370af4dcdc14f845955e1bcf2258e2af328d22671ed47 /root/makrai-stage/state.mjs \
+  c76cb6bdb8897859f0482ed163587c5f3ae473508ba9a219895243da1022846a /root/makrai-stage/itemState.mjs \
+  97cd962a8c3eb06bf2072ae22bc5c7f6f60b6f08446ce2f25c3e87680beda789 /root/makrai-stage/makrai-restore-test.sh \
+  9e81ae02fa731e84363e60481d578e7e4886c253fc17ff1c66784471ab7df509 /root/makrai-stage/makrai-auditlog-ship.sh \
+  | sha256sum -c --strict \
+  && install -m 0644 /root/makrai-stage/seal-check.mjs /usr/local/lib/makrai/seal-check.mjs \
+  && install -m 0644 /root/makrai-stage/canonical.mjs /usr/local/lib/makrai/integrity/canonical.mjs \
+  && install -m 0644 /root/makrai-stage/sealCheck.mjs /usr/local/lib/makrai/integrity/sealCheck.mjs \
+  && install -m 0644 /root/makrai-stage/state.mjs /usr/local/lib/makrai/findings/state.mjs \
+  && install -m 0644 /root/makrai-stage/itemState.mjs /usr/local/lib/makrai/findings/itemState.mjs \
+  && install -m 0755 /root/makrai-stage/makrai-restore-test.sh /usr/local/bin/makrai-restore-test.sh \
+  && install -m 0755 /root/makrai-stage/makrai-auditlog-ship.sh /usr/local/sbin/makrai-auditlog-ship.sh
+```
+
+Not run on the host. It prints seven lines ending `OK`; if any ends `FAILED`, nothing is installed. The five `.mjs`
+files and `makrai-restore-test.sh` belong together. Without `itemState.mjs` every nightly test ends
+`Restore test FAILED: seals`. The next morning the log's last line ends `Restore test PASSED`. A line
+`seal=<id> warnings=<n> first=<path>` is no failure (ops/host/README.md); report it in the session, because nobody is
+told otherwise. Then install the usage report's SQL file with 7.6's block: the old one counts no answer given under
+5.4.0. Its figures on findings cannot be compared with those of an earlier report.
+
+**There are two windows, as in 9.9.** Rehearsed on 1 January 2027 on the build machine, with v0.14.0 and the release
+built from their source and run with `next start`, on one organisation with 69 answers, 17 findings, four seals and
+three issued documents. No container image, no nginx and no host took part.
+
+- **W1, from the migration to the swap.** v0.14.0 refuses a save, a withdrawal and a seal with 503 and writes no row. The
+  pages of the project, its stages, questions, working report, review, seal and documents answer 500. The list
+  of projects, the findings pages, a question's history, the download of records and every issued PDF answer 200.
+- **W2, from the first save under 5.4.0.** The same, and once an open item is stored the findings pages answer 500 too.
+  v0.14.0 wrote no row here either. Issued PDFs and earlier seals stay readable.
+
+The migrator took 1.3 to 1.7 seconds on that small database. Run it when nobody is working, and run the swap straight
+after it. **Nobody may create a project in W1**: v0.14.0 can, and a project that it creates as "Retired" counts later as
+one that was in use.
+
+**The rule: fix forward with a v0.15.x.** An application rollback to v0.14.0 (9.2) is an emergency stop, with the effects
+above. A restore to BACKUP (9.3) is the only clean return, and it loses every write since BACKUP. It is the owner's
+decision, taken in the session. In the rehearsal the restored database held the same rows as at the backup, and v0.14.0
+then saved, withdrew and sealed. Going forward again from W2 printed "No pending migrations to apply." and every page
+opened.
+
+**The seal files on a rollback.**
+
+| Database | Installed files | Result |
+|---|---|---|
+| migrated, before the first new seal | v0.14.0's or v0.15.0's | every seal valid |
+| with seals made by v0.15.0 | v0.15.0's | every seal valid |
+| the same | v0.14.0's | each new seal `mismatch first_difference=format`, exit 1 |
+| restored to BACKUP | v0.14.0's | every seal valid |
+| the same | v0.15.0's | stops, exit 2 |
+
+After an application rollback keep the new files. After a restore to BACKUP, with the checkout back on v0.14.0, put the
+earlier ones back:
+
+```bash
+install -d -m 0700 /root/makrai-stage
+install -m 0600 /srv/makrai/app/ops/host/seal-check.mjs /root/makrai-stage/seal-check.mjs
+install -m 0600 /srv/makrai/app/lib/integrity/canonical.mjs /root/makrai-stage/canonical.mjs
+install -m 0600 /srv/makrai/app/lib/integrity/sealCheck.mjs /root/makrai-stage/sealCheck.mjs
+install -m 0600 /srv/makrai/app/lib/findings/state.mjs /root/makrai-stage/state.mjs
+install -m 0600 /srv/makrai/app/ops/host/makrai-restore-test.sh /root/makrai-stage/makrai-restore-test.sh
+install -m 0600 /srv/makrai/app/ops/host/makrai-auditlog-ship.sh /root/makrai-stage/makrai-auditlog-ship.sh
+printf '%s  %s\n' \
+  4d9fc98f1d4d0b731e04f5b5faada2a48263527e298775d182230af82f0c4202 /root/makrai-stage/seal-check.mjs \
+  e4983ed1e8d28b98987a7dfeea8625a85e4212fc37384e528f58ee9673a77f96 /root/makrai-stage/canonical.mjs \
+  84785ab6750020f596c789f1b6368328ed9025669669089bbe8396863fa32a7b /root/makrai-stage/sealCheck.mjs \
+  f5ab10c2a8558db41b9d6472240a4a15ae3ff9e64344fd00c5c14887d80edc5b /root/makrai-stage/state.mjs \
+  dd6b07173e13518408257f3d2580f938f9ffd73cb8084daa3f525259b689a184 /root/makrai-stage/makrai-restore-test.sh \
+  c374e114f88c8d8eeebfd5590966fb9ee3031a392443e9df542634a10eceab7b /root/makrai-stage/makrai-auditlog-ship.sh \
+  | sha256sum -c --strict \
+  && install -m 0644 /root/makrai-stage/seal-check.mjs /usr/local/lib/makrai/seal-check.mjs \
+  && install -m 0644 /root/makrai-stage/canonical.mjs /usr/local/lib/makrai/integrity/canonical.mjs \
+  && install -m 0644 /root/makrai-stage/sealCheck.mjs /usr/local/lib/makrai/integrity/sealCheck.mjs \
+  && install -m 0644 /root/makrai-stage/state.mjs /usr/local/lib/makrai/findings/state.mjs \
+  && install -m 0755 /root/makrai-stage/makrai-restore-test.sh /usr/local/bin/makrai-restore-test.sh \
+  && install -m 0755 /root/makrai-stage/makrai-auditlog-ship.sh /usr/local/sbin/makrai-auditlog-ship.sh
+```
+
+Not run, in the rehearsal or on the host. It prints six lines ending `OK`. `itemState.mjs` stays and does no harm,
+because nothing of v0.14.0 reads it. The new `synthetic-journey.mjs` works with v0.14.0 and stays too.
+
+**A failed migration.** v0.14.0 keeps serving, saving and sealing with 5.3.0 published, whichever file failed: each of the
+five was made to fail in the rehearsal. The next migrator run stops with P3009. Follow 9.9's steps, with this release's
+names: put the checkout and `.env` back, read the name of the failed migration, clear its cause, take a fresh backup,
+mark it rolled back, and run the migrator again. In the rehearsal that second run applied everything for each of the five.
+
+**Content retention.** The release lists 5.0.0 to 5.4.0. No later release drops one (9.9).
 
 ---
 
