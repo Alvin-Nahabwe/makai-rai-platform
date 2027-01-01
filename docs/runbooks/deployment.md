@@ -3020,7 +3020,7 @@ again. **That includes the synthetic account.** Until it has accepted, its hourl
 account right after the swap, tick "I accept the terms of service." and "I have read the privacy notice.", and choose
 "Accept and continue". Do the same as the platform administrator. After a rollback the earlier application asks for its own
 versions: whoever had accepted those goes on, and an account made under this release is asked to accept them. Rows of the new versions
-stay and count again when this release returns.
+stay and count again when this release returns. Until then My account wrongly calls them an older version; that is expected.
 
 **From v0.13.1, the steps of v0.14.0 that the host has not had come with this release** (9.11):
 

@@ -204,8 +204,8 @@ describe('FR-ACC-02: version 3 of the terms and version 4 of the privacy notice'
       'Do not put datasets, or data about patie', 'For each organisation: its name, its mem', '- a notice to the owners and admins of e', 'No email holds the text of any record.',
       '- The MAK-AI administrator creates organ', '- The people at MAK-AI who run the serve', '- a list of the records in your current ', 'To correct something in your team\'s reco',
       'Turn them off on the My account page.', '- Remote access to the server needs a ke']);
-    // One line for each that went, and ten new ones: four on results by group and notices, one on the new mail, two on what stays, two on erasing.
-    expect(added).toHaveLength(removed.length + 9);
+    // One line for each that went, and ten new ones: four on results by group and notices, one on the new mail, one on the last project, two on what stays, two on erasing.
+    expect(added).toHaveLength(removed.length + 10);
   });
 
   it('NFR-PRIV-02 FR-ACC-02: the terms and the notice say the same about results by group, and neither still forbids them', () => {
