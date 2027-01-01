@@ -25,8 +25,8 @@ rebuilds its manifest from the database years later, on a host without the appli
 - The items of a question, its answers, the decisions on it, and the stages, statements on use and archiving of a project are numbered
   without gaps. The builder refuses a gap and the check calls it a broken seal.
 - Other omissions are warnings and no broken seal, because a save that was still running when the seal was taken looks the same: a
-  later row of the stage that was received before the seal and is not named in it, and a record linked to the current answer or to an
-  action that the seal does not name. So is a number missing below the last one that the seal names, among the acts on a finding, the
+  later row of the stage that was received before the seal and is not named in it, and a record that the seal does not name, linked to
+  the current answer or to an action. So is a number missing below the last one that the seal names, among the acts on a finding, the
   values of the other two facts or the answers to a question without an open item. An act removed from the end before the seal was
   taken leaves no sign. No later or missing answer is looked for on a question that another answer switches off, unless the seal holds
   its history. The nightly check prints one line for each seal that has a warning. A document prints only the linked records that the
