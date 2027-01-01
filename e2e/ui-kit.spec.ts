@@ -202,7 +202,7 @@ test.describe('StatusMark', () => {
     await openKit(page);
     for (const size of [16, 20, 24]) {
       const shapes = section(page, 'status-marks').locator(`table:has(caption:text-is("Every kind at ${size} px")) .ui-mark__shape`);
-      await expect(shapes).toHaveCount(7);
+      await expect(shapes).toHaveCount(8);
       for (const shape of await shapes.all()) {
         const box = await shape.boundingBox();
         expect(box?.width, `mark at ${size} px`).toBeCloseTo(size, 1);
