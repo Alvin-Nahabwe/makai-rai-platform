@@ -820,6 +820,67 @@ describe('the linked-content generator', () => {
 });
 
 // ---------------------------------------------------------------------------
+// Words beside every code, and the words are the content's
+// ---------------------------------------------------------------------------
+
+describe('a reader never meets a question code without words', () => {
+  const CODE = /Q-(?:PP|IP|PO)-[A-Z0-9-]+/g;
+  /** Codes that stand in a bare list: another code, or the word "questions", is all that comes before them. */
+  const bareCodes = (line: string): string[] =>
+    [...line.matchAll(CODE)].filter((m) => /(?:Q-(?:PP|IP|PO)-[A-Z0-9-]+`?,? (?:and )?`?|\bquestions? \(?`?)$/.test(line.slice(0, m.index))).map((m) => m[0]);
+
+  it('the check tells a bare list from codes with words', () => {
+    expect(bareCodes('to the decision it supports (questions Q-PP-14, Q-PP-21).')).toEqual(['Q-PP-14', 'Q-PP-21']);
+    expect(bareCodes('- `Q-PO-01` and `Q-PO-02`: have you set up monitoring?')).toEqual(['Q-PO-02']);
+    expect(bareCodes('(details that could identify a person, Q-PP-14; rules for access, Q-PP-21)')).toEqual([]);
+  });
+
+  // The linked-content cell is generated: it lists the codes of a control under the names of its areas.
+  it.each(CONTROLS)('%s', (c) => {
+    const nb = readNotebook(c);
+    const cells = nb.cells.filter((x) => primaryTag(x) !== 'linked-content');
+    expect(cells.flatMap((x) => text(x).split('\n').flatMap(bareCodes)), `${c}: codes without words`).toEqual([]);
+    expect(cells.some((x) => /\bny_[a-z_]+/.test(text(x))), `${c}: a reason is named in words, not by its code`).toBe(false);
+  });
+});
+
+describe('the notebooks give questions, options and controls in the running content\'s words', () => {
+  const NEWEST = (readJson<{ versions: string[] }>('data', 'content', 'index.json')).versions.at(-1)!;
+  const bank = readJson<QuestionBankFile>('data', 'content', NEWEST, 'questionBank.json') as unknown;
+  const found = new Map<string, { text: string; options?: string[] }>();
+  const walk = (o: unknown): void => {
+    if (Array.isArray(o)) o.forEach(walk);
+    else if (o !== null && typeof o === 'object') {
+      const q = o as { id?: unknown; text?: unknown; options?: string[] };
+      if (typeof q.id === 'string' && q.id.startsWith('Q-') && typeof q.text === 'string') found.set(q.id, { text: q.text, options: q.options });
+      Object.values(o).forEach(walk);
+    }
+  };
+  walk(bank);
+
+  // A version that is listed and not yet run has new words, and the notebooks change with the switch.
+  it.runIf(NEWEST === RUNNING).each(CONTROLS)('%s: each question in the when-to-use list is the content\'s own text', (c) => {
+    const lines = text(cellsTagged(readNotebook(c), 'when-to-use')[0]).split('\n').filter((l) => /^- .*`Q-/.test(l));
+    expect(lines.length, `${c}: the list names questions`).toBeGreaterThan(0);
+    for (const line of lines) {
+      const id = /`(Q-[A-Z0-9-]+)`/.exec(line)![1];
+      expect(line.startsWith(`- ${found.get(id)?.text} (\`${id}\`)`), `${c}: ${line}`).toBe(true);
+    }
+  });
+
+  it.runIf(NEWEST === RUNNING)('C-13: the table of measures names the options as the question does', () => {
+    const table = readNotebook('C-13').cells.map(text).find((t) => t.includes('Option of the question on fairness measures'))!;
+    const options = found.get('Q-IP-06')!.options!;
+    const rows = table.split('\n').filter((l) => l.startsWith('| ')).slice(1).map((l) => l.split(' | ').at(-1)!.replace(/ \|$/, ''));
+    expect(rows.length).toBe(7);
+    for (const r of rows) for (const part of r.replace(/^Both of these: /, '').split('; ')) expect(options).toContain(part);
+    const others = table.split('\n').filter((l) => l.startsWith('- ')).map((l) => l.slice(2));
+    const named = new Set([...rows.flatMap((r) => r.replace(/^Both of these: /, '').split('; ')), ...others]);
+    expect([...named].sort(), 'every option is in the table or in the list of those not computed').toEqual([...options].sort());
+  });
+});
+
+// ---------------------------------------------------------------------------
 // Release: the owner's pass is recorded, and only passed notebooks are served
 // ---------------------------------------------------------------------------
 
