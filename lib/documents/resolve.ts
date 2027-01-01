@@ -612,7 +612,7 @@ export function typedEntries(map: FieldMap): Array<{ fieldId: string; label: str
 /** The boxes S-18 shows for a map, each marked where an answer that prints in its field is asked for groups: a person would type the same figures again. */
 export function typedBoxes(map: FieldMap, content: LoadedContent): Array<ReturnType<typeof typedEntries>[number] & { groupsPrint: boolean }> {
   const asksGroups = (id: string) => content.questions.get(id)?.answerParts?.some((p) => p.id === 'groups') === true;
-  const marked = new Set(map.fields.filter((e) => e.sources.some((s) => s.kind === 'record' && asksGroups(s.questionId))).map((e) => e.fieldId));
+  const marked = new Set(map.fields.filter((e) => e.sources.some((s) => (s.kind === 'record' || s.kind === 'record_option') && asksGroups(s.questionId))).map((e) => e.fieldId));
   return typedEntries(map).map((e) => ({ ...e, groupsPrint: marked.has(e.fieldId) }));
 }
 

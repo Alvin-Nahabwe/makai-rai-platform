@@ -4,7 +4,7 @@ import type { IssuedDocumentView } from '@/types/api';
 import type { SendOutcome } from '@/lib/client/retrySafeWrite';
 import { DOCUMENTS_COPY, MSG_ISSUE_NO_REPLY, MSG_PREVIEW_SERVER, MSG_SEAL_CHECK_FAILED, SEAL_CHECK_FAILED } from '@/lib/documents/copy';
 import { generateReducer, isKnownFieldMessage, type GenerateState } from '@/lib/documents/generate';
-import { GenerateDocumentForm, NeverSealed, fromRecordLine, issuedMessage } from '@/components/documents/GenerateDocumentForm';
+import { GenerateDocumentForm, NeverSealed, TypedGroup, fromRecordLine, issuedMessage } from '@/components/documents/GenerateDocumentForm';
 import { IssuedDocumentsList } from '@/components/documents/IssuedDocumentsList';
 import { ReviewDocumentsList } from '@/components/documents/ReviewDocumentsList';
 
@@ -60,10 +60,13 @@ describe('S-18 words (plan 1A Task 18c (c))', () => {
   it('a box in whose field an answer prints with its groups says what to type, and no other box does', () => {
     const base = form();
     const html = renderToStaticMarkup(<GenerateDocumentForm {...base} documents={[{ ...base.documents[0], typedFields: [{ fieldId: 'MC-19', label: 'Performance for each group', groupsPrint: true }, { fieldId: 'MC-08', label: 'Licence' }] }]} />);
-    expect(html).toContain('<p id="typed-hint-MC-19" class="ui-field__hint">The team&#x27;s answers about this print in this field too, with the groups they list. Type only what the answers do not say.</p>');
+    expect(html).toContain('<p id="typed-hint-MC-19" class="ui-field__hint">If the team answered a question on this, the answer also prints here, with any groups it listed. Preview the document to read it, and type only what it leaves out. Do not type a figure for a group unless the group has 10 cases or more.</p><input');
     expect(html).toMatch(/<input[^>]*id="typed-MC-19"[^>]*aria-describedby="typed-mark-data_card typed-hint-MC-19"/);
     expect(html).toMatch(/<input[^>]*id="typed-MC-08"[^>]*aria-describedby="typed-mark-data_card"/);
     expect(html.split('typed-hint-').length - 1).toBe(2);
+    // A refusal is heard before the hint.
+    const refused = renderToStaticMarkup(<TypedGroup doc={{ type: 'model_card', title: 'Model card', typedFields: [{ fieldId: 'MC-19', label: 'Performance for each group', groupsPrint: true }] }} values={{}} set={() => {}} hidden={false} refused={new Map([['MC-19', 'Too long.']])} />);
+    expect(refused).toContain('aria-describedby="typed-mark-model_card typed-error-MC-19 typed-hint-MC-19"');
   });
 
   it('a seal that cannot be used is explained beside the list of seals, and the list points to the words', () => {

@@ -133,9 +133,9 @@ export function TypedGroup({ doc, values, set, hidden, refused }: { doc: Pick<Ge
   const input = (id: string, label: string, hint?: string) => (
     <div className="ui-field" key={id}>
       <label className="ui-field__label" htmlFor={`typed-${id}`}>{label}</label>
-      <input className={refused.has(id) ? 'ui-input ui-input--invalid' : 'ui-input'} id={`typed-${id}`} type="text" value={values[id] ?? ''} onChange={(e) => set(id, e.target.value)} autoComplete="off"
-        aria-invalid={refused.has(id) ? true : undefined} aria-describedby={[markId, ...(hint === undefined ? [] : [`typed-hint-${id}`]), ...(refused.has(id) ? [`typed-error-${id}`] : [])].join(' ')} />
       {hint === undefined ? null : <p id={`typed-hint-${id}`} className="ui-field__hint">{hint}</p>}
+      <input className={refused.has(id) ? 'ui-input ui-input--invalid' : 'ui-input'} id={`typed-${id}`} type="text" value={values[id] ?? ''} onChange={(e) => set(id, e.target.value)} autoComplete="off"
+        aria-invalid={refused.has(id) ? true : undefined} aria-describedby={[markId, ...(refused.has(id) ? [`typed-error-${id}`] : []), ...(hint === undefined ? [] : [`typed-hint-${id}`])].join(' ')} />
       {refused.has(id) ? <p id={`typed-error-${id}`} className="field-error">{refused.get(id)}</p> : null}
     </div>
   );
