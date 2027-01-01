@@ -600,6 +600,7 @@ describe('deployment.md 12.6: erasure on a controller\'s written instruction', (
     expect(reads).toEqual([
       'select v."versionNumber", v."id" from decision_versions v',
       `select v."versionNumber", v."id", erase_text_field(v."orgId", 'decision_versions', v."id", :'field', :'code', :'ref') from decision_versions v`,
+      'select d."kind", d."id" from item_decisions d',
       'select x.tbl, k.field, x.record, x.n, x.id',
       `select 'findings' as tbl, f."id" as id, f."id" as record, 1 as n, to_jsonb(f) as j from findings f where f."orgId" = :'org' and f."id" = :'finding'`,
       `union all select 'finding_events', e."id", e."findingId", e."findingSeq", to_jsonb(e) from finding_events e ${scope('e')}`,
@@ -615,6 +616,7 @@ describe('deployment.md 12.6: erasure on a controller\'s written instruction', (
     const allVersions = [
       `${answer} <<'SQL'`,
       `${answer} -v "ref=$REF" -v "code=$CODE" <<'SQL'`,
+      `${psql} -At -v ON_ERROR_STOP=1 -v "org=$ORG" -v "project=$PROJECT" -v "question=$QUESTION" <<'SQL'`,
       `${psql} -At -v ON_ERROR_STOP=1 -v "org=$ORG" -v "finding=$FINDING" <<'SQL'`,
       `${psql} -At -v ON_ERROR_STOP=1 -v "org=$ORG" -v "table=$TABLE" -v "field=$FIELD" -v "record=$RECORD" -v "ref=$REF" -v "code=$CODE" <<'SQL'`,
     ];

@@ -3662,6 +3662,21 @@ order by v."versionNumber";
 SQL
 ```
 
+**Then list the decisions recorded about the same question, every time, also when the question has no answer.** A reason typed
+there, for example why something cannot be found out or why a check is not done, is no part of the answer, so the list above
+does not show it. Each line is the kind of decision and the row id:
+
+```bash
+$C exec -T postgres psql -U "$PGU" -d makrai -At -v ON_ERROR_STOP=1 -v "org=$ORG" -v "project=$PROJECT" -v "question=$QUESTION" <<'SQL'
+select d."kind", d."id" from item_decisions d
+where d."orgId" = :'org' and d."projectId" = :'project' and d."questionId" = :'question' and d."texts" <> ''
+order by d."kind", d."number", d."id";
+SQL
+```
+
+Each line is a decision of its own, perhaps by another person. Erase each one that the instruction covers with the single call
+above: table `item_decisions`, the row id, field `texts`. Then make the list again.
+
 For a finding, list every text that it and its mitigations, accepted risks, decisions and events hold.
 The texts of one decision are kept and erased together, in the field `texts`; the list also names a
 decision about the finding's question that belongs to no finding. Each line is the table, the field,
@@ -3711,8 +3726,8 @@ again afterwards. For an answer it must print nothing; for a finding, no line th
 covers. A version saved while you worked shows up there.
 
 **The same words elsewhere.** The functions erase the rows named to them and the documents that printed
-those rows. Ask the organisation's owner whether the words were also typed in another answer, a finding,
-a mitigation, an accepted risk, a stage review's "prepared for", a field of an issued document, or the
+those rows. Ask the organisation's owner whether the words were also typed in another answer, a decision
+about another question, a finding, a mitigation, an accepted risk, a stage review's "prepared for", a field of an issued document, or the
 name, link or label of a piece of evidence; each is its own call. A member can change two other places
 in the application: a project's name, description and details, and a document field that has not been
 issued. These changes write no erasure record, so `backup-restore.md` 4.4b cannot repeat them. When the

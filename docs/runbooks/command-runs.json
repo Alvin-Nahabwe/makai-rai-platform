@@ -209,6 +209,10 @@
       "status": "not-run",
       "reason": "staging.md step 10 item 5, OFFSITE_AUDIT_TARGET written only after checking that OFFSITE_TARGET is a sub-account and the name given is a different sub-account, then the two-sub-accounts check: not run on a host. On the build machine it ran against a scratch .env: the backups sub-account's name and a main account's were refused and not written, a second sub-account printed two-sub-accounts, a third replaced it, mode 600 kept, and a directory-style OFFSITE_TARGET was refused. The two-sub-accounts check runs only after a write, so a refused name prints only the refusal (run again with a valid target already present)."
     },
+    "5c2412bba3d04a05": {
+      "status": "run",
+      "record": "docs/runbooks/runs/12.6-list-question-decisions.txt"
+    },
     "54ab386f52328e12": {
       "status": "run",
       "record": "docs/runbooks/runs/12.6-list-answer-versions.txt"

@@ -166,6 +166,28 @@ describe('deployment.md 12.6, every version of a text', () => {
     const accepted = await decided({ kind: 'accepted', findingId: team, bearer: 'project', lastDay: '2027-06-30', endsAt: '2027-06-30T21:00:00Z' });
     expect((await list(team)).sort()).toEqual([`findings.reportedBy ${team} ${team}`, `findings.reportedHow ${team} ${team}`, `findings.title ${team} ${team}`, `item_decisions.texts ${team} ${accepted}`]);
   });
+
+  it('FR-REV-08: the question list names the texts of every decision about one question, also with no answer and no finding, and the single call erases one', async () => {
+    const listQuestion = sqlFrom(DEPLOYMENT, 'select d."kind", d."id" from item_decisions d');
+    const who = fx.members.owner.userId;
+    const record = async (projectId: string, questionId: string, number: number, texts: string | null) => {
+      const id = randomUUID();
+      await testDb.$executeRaw`INSERT INTO item_decisions ("id", "orgId", "projectId", "stage", "questionId", "number", "kind", "lookAgainOn", "texts", "enteredById", "enteredByRole", "requestId", "requestDigest")
+        VALUES (${id}, ${fx.org.id}, ${projectId}, 'pre-processing', ${questionId}, ${number}, 'cannot_establish', '2027-06-01', ${texts}, ${who}, 'owner', ${randomUUID()}::uuid, 'd')`;
+      return id;
+    };
+    const words = '{"reason":"made-up words"}';
+    const [first, second] = [await record(p.id, 'Q-PP-01', 1, words), await record(p.id, 'Q-PP-01', 2, words)];
+    await record(p.id, 'Q-PP-02', 1, words);
+    await record((await addProject(fx)).id, 'Q-PP-01', 1, words);
+    const vars = { org: fx.org.id, project: p.id, question: 'Q-PP-01' };
+    // The lists of the answer have nothing to show: the question has no answer and no finding.
+    for (const field of ['reason', 'partTexts']) expect(await testDb.$queryRawUnsafe(fill(LIST_ANSWER, { ...vars, field }))).toEqual([]);
+    const list = () => testDb.$queryRawUnsafe(fill(listQuestion, vars));
+    expect(await list()).toEqual([first, second].map((id) => ({ kind: 'cannot_establish', id })));
+    await testDb.$executeRaw`SELECT erase_text_field(${fx.org.id}, 'item_decisions', ${first}, 'texts', 'ER-1', 'INSTR-7')`;
+    expect(await list()).toEqual([{ kind: 'cannot_establish', id: second }]);
+  });
 });
 
 describe('backup-restore.md 4.4b, the erasures repeated after a restore', () => {
