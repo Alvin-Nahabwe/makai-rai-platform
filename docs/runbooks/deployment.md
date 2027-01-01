@@ -3045,6 +3045,16 @@ printf '%s  %s\n' \
 Not run on the host. It prints one line ending `OK`. In the rehearsal the new script passed all six steps against
 v0.14.0 and against v0.15.0, and the old one stopped at `save` with 422 against v0.15.0.
 
+The hourly journey answers one question. Before the swap, this must print `0`:
+
+```bash
+grep -c '^SYNTHETIC_QUESTION_ID=Q-IP-06$' /srv/makrai/app/.env
+```
+
+Not run on the host. A `1` means that the setting names Q-IP-06, whose options and names change in 5.4.0, so its hourly
+answer would be marked as given to an earlier question. Choose another question first (`ops/host/README.md`, "Hourly
+synthetic journey").
+
 Install these after a migrator run that succeeded, and outside 00:00 to 01:10 UTC, so that the next restore test checks a
 migrated backup with them:
 
@@ -3082,6 +3092,13 @@ files and `makrai-restore-test.sh` belong together. Without `itemState.mjs` ever
 `seal=<id> warnings=<n> first=<path>` is no failure (ops/host/README.md); report it in the session, because nobody is
 told otherwise. Then install the usage report's SQL file with 7.6's block: the old one counts no answer given under
 5.4.0. Its figures on findings cannot be compared with those of an earlier report.
+
+`ops/host/51makrai-docker-origin` changed too. On Ubuntu 24.04 it names the same release as before, so it can wait for the
+next time the host's files are installed.
+
+**A restore has more steps than under v0.14.0.** `backup-restore.md` 4.1b and 4.4c now also block each password that was
+changed or reset after the backup, and close open reset links. Each such person sets a new password with "Forgot your
+password?", and one command there gives the platform administrator a new one.
 
 **There are two windows, as in 9.9.** Rehearsed on 1 January 2027 on the build machine, with v0.14.0 and the release
 built from their source and run with `next start`, on one organisation with 69 answers, 17 findings, four seals and

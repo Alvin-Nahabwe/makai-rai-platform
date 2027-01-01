@@ -316,6 +316,10 @@
     "72ffc7f87276c9dc": {
       "status": "not-run",
       "reason": "deployment.md 9.12, the files of v0.14.0 after a restore: not run on the host. On the build machine the block ran on the files of the tag v0.14.0 with the same three folders replaced: six lines OK, every file installed."
+    },
+    "de98c74f5d0ce5c7": {
+      "status": "not-run",
+      "reason": "deployment.md 9.12, the question of the hourly journey: not run on the host. It counts lines of the host's .env and changes nothing. On the build machine it printed 0 for a file that names another question and 1 for one that names Q-IP-06."
     }
   }
 }
