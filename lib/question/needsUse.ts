@@ -1,4 +1,5 @@
 import type { LoadedContent } from '@/types/content';
+import type { Stage } from '@/types/record';
 
 /** What the project's form can say on use. Only `nobody` has an effect. */
 export const USE_VALUES = ['yes', 'nobody', 'undecided'] as const;
@@ -6,6 +7,9 @@ export type UseValue = (typeof USE_VALUES)[number];
 
 /** What a project said about its use, and every development stage it has stated, in the order of their numbers. `by` is null where nobody is known to have said it. */
 export interface UseFacts { use: string | null; stages: ReadonlyArray<{ value: string | null; by: string | null }> }
+
+/** What the project's form is told about the statement (`formOnUse`, lib/data/needsUse.ts). */
+export interface FormOnUse { everInUse: boolean; notYet?: ReadonlyArray<{ id: string; stage: Stage; text: string }> }
 
 /**
  * Whether the project has said at any time that the system was in use. That is for good: a system that is retired was used, whatever the form

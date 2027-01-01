@@ -213,6 +213,24 @@ describe('nobody has used the system and nobody will', () => {
     expect([await asked(null), await asked(p)]).toEqual([undefined, undefined]);
   });
 
+  it('tells the form which of its questions were answered "Not yet", by their current answer', async () => {
+    const listed = () => withOrg(ctxFor(fx, 'owner'), async (tx) => (await formOnUse(tx, p))?.notYet?.map((q) => q.id));
+    expect(await listed()).toBeUndefined();
+    const [a, b, c] = needing();
+    await answer(fx, p, a, { status: 'not_yet' }); await answer(fx, p, b, { status: 'done' }); await answer(fx, p, c, { status: 'not_yet' });
+    await answer(fx, p, 'Q-PO-03', { status: 'not_yet' });
+    expect(await listed()).toEqual([a, c]);
+    await answer(fx, p, a, { status: 'not_applicable' }); await answer(fx, p, c, { status: 'withdrawn' }); await answer(fx, p, b, { status: 'not_yet' });
+    expect(await listed()).toEqual([b]);
+    // Another project's answers are its own, and the page draws the list.
+    const other = (await addProject(fx)).id;
+    expect(await withOrg(ctxFor(fx, 'owner'), (tx) => formOnUse(tx, other))).toEqual({ everInUse: false });
+    await stageIs(fx, p, 'testing'); await statesUse(fx, p, 'nobody');
+    sessionFor(fx.members.owner.userId);
+    const { default: Edit } = await import('@/app/(authenticated)/orgs/[slug]/projects/[id]/edit/page');
+    expect(renderToStaticMarkup(await Edit({ params: Promise.resolve({ slug: fx.org.slug, id: p }) }))).toMatch(new RegExp(`<div id="useOfSystem-not-yet"[^]*?href="/orgs/[^/"]*/projects/${p}/stages/${POST}/questions/${b}"`));
+  });
+
   it('is asked on the page for changing a project, and named on the page of each question it sets aside', async () => {
     sessionFor(fx.members.owner.userId);
     const { default: Edit } = await import('@/app/(authenticated)/orgs/[slug]/projects/[id]/edit/page');

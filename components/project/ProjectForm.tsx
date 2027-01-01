@@ -20,6 +20,7 @@ import { PROJECT_WRITE_COPY } from '@/lib/project/write/copy';
 import { datePartsOf, parseDateParts } from '@/lib/ui/dateParts';
 import { signInAgainHref } from '@/lib/auth/idle';
 import { formRefusalOf } from '@/lib/projects/writeRefusal';
+import type { FormOnUse } from '@/lib/question/needsUse';
 import type { DateParts } from '@/components/ui/types';
 import type { CalendarDate, FieldError as ApiFieldError } from '@/types/record';
 import type { PROJECT_METADATA_FIELDS } from '@/lib/validate';
@@ -32,8 +33,8 @@ const C = PROJECT_FORM_COPY;
 export type ProjectFormValues = { name: string; description: string } &
   Partial<Record<(typeof PROJECT_METADATA_FIELDS)[number], string | boolean | number | null>>;
 
-/** `use`: the questions in use depend on whether anybody uses the system, so the form asks. `everInUse`: the project has said before that it was in use, which counts for good. */
-type Mode = ({ mode: 'create' } | { mode: 'edit'; projectId: string; initial: ProjectFormValues; preview?: FormPreview }) & { use?: { everInUse: boolean } };
+/** `use`: the questions in use depend on whether anybody uses the system, so the form asks. `everInUse`: the project has said before that it was in use, which counts for good. `notYet`: what the statement leaves asked. */
+type Mode = ({ mode: 'create' } | { mode: 'edit'; projectId: string; initial: ProjectFormValues; preview?: FormPreview }) & { use?: FormOnUse };
 
 /** Every text-like field of the form, as strings. */
 const TEXT_FIELDS = [
@@ -143,21 +144,21 @@ const PREVIEW_ID = 'project-form-preview';
 type Choices = Record<'developmentStage' | 'dataCollectionStarted' | 'processesPersonalData', string> & { useOfSystem?: string };
 
 /** What the statement on use does, before the save, and that it does nothing where the system was in use. It counts while the system was never in use, as the server's rule has it (lib/question/needsUse.ts). */
-function onUse(now: Choices, saved: Choices, everInUse: boolean): { lines: string[]; note: string[] } {
+function onUse(now: Choices, saved: Choices, { everInUse, notYet = [] }: FormOnUse): { lines: string[]; note: string[] } {
   const W = C.preview;
   const inUse = everInUse || now.developmentStage === 'deployed';
   const [was, is] = [saved.useOfSystem === 'nobody' && !everInUse, now.useOfSystem === 'nobody' && !inUse];
   // The first "Deployed" is what cannot be taken back. Beside "Yes" nothing is said of it: the team has said that somebody has used the system or will.
   const first = !everInUse && inUse;
   const forGood = !first || now.useOfSystem === undefined || now.useOfSystem === 'yes' ? [] : [now.useOfSystem === 'nobody' ? W.forGood : W.fromThenOn];
-  if (is && !was) return { lines: [W.noUse], note: [] };
+  if (is && !was) return { lines: [W.noUse, ...(notYet.length === 0 ? [] : [W.stillAsked(notYet.length)])], note: [] };
   if (was && !is) return { lines: [W.askedAgain, ...forGood], note: [] };
   if (now.useOfSystem === 'nobody' && inUse) return { lines: [], note: [W.noEffect, ...forGood] };
   return { lines: forGood, note: [] };
 }
 
 /** What the choices do to the list of findings and to the questions, before the save. The region is there from the start, so that a change is announced. */
-function Preview({ preview, now, saved, everInUse }: { preview?: FormPreview; now: Choices; saved: Choices; everInUse: boolean }): ReactElement {
+function Preview({ preview, now, saved, on }: { preview?: FormPreview; now: Choices; saved: Choices; on: FormOnUse }): ReactElement {
   const e = preview?.[previewKey(now.developmentStage, now.dataCollectionStarted, now.processesPersonalData)];
   const W = C.preview;
   const ends = e?.ends ?? [];
@@ -167,7 +168,7 @@ function Preview({ preview, now, saved, everInUse }: { preview?: FormPreview; no
     ...(e.opens > 0 ? [W.opens(e.opens)] : []), ...(e.waits > 0 ? [W.waits(e.waits)] : []), ...(e.back > 0 ? [W.back(e.back)] : []),
     ...(n > 0 ? [now.developmentStage === '' ? W.endNoStage(n) : W.endInUse(n)] : []),
   ];
-  const use = onUse(now, saved, everInUse);
+  const use = onUse(now, saved, on);
   const all = [...use.lines, ...lines];
   const changed = (Object.keys(now) as Array<keyof Choices>).some((k) => now[k] !== saved[k]);
   return (
@@ -175,6 +176,16 @@ function Preview({ preview, now, saved, everInUse }: { preview?: FormPreview; no
       {all.length > 0 ? <p>{[W.lead, ...all].join(' ')}</p> : changed && preview !== undefined ? <p>{W.nothing}</p> : null}
       {use.note.length === 0 ? null : <p>{use.note.join(' ')}</p>}
       {n === 0 ? null : <ul>{ends.map((name, i) => <li key={i}>{name}</li>)}</ul>}
+    </div>
+  );
+}
+
+/** The questions that the saved statement leaves asked because their answer is "Not yet", each with the way to its page: only a person closes one. No announcement: it is there when the page opens. */
+function StillAsked({ questions, project }: { questions: NonNullable<FormOnUse['notYet']>; project: string }): ReactElement {
+  return (
+    <div id="useOfSystem-not-yet" className="project-form__preview">
+      <p>{C.preview.notYet(questions.length)}</p>
+      <ul>{questions.map((q) => <li key={q.id}><a href={`${project}/stages/${q.stage}/questions/${q.id}`}>{q.text}</a></li>)}</ul>
     </div>
   );
 }
@@ -378,8 +389,10 @@ export default function NewProjectForm(p: Mode) {
             </div>
 
             {p.use === undefined ? null : select('useOfSystem', L.useOfSystem, USE_WORDS, true, C.help.useOfSystem)}
+            {p.mode === 'edit' && p.use?.notYet !== undefined && !p.use.everInUse && saved.useOfSystem === 'nobody' && form.useOfSystem === 'nobody' && form.developmentStage !== 'deployed'
+              ? <StillAsked questions={p.use.notYet} project={`/orgs/${orgSlug}/projects/${p.projectId}`} /> : null}
 
-            {previewed ? <Preview preview={preview} everInUse={p.use?.everInUse === true} saved={saved} now={{ developmentStage: form.developmentStage, dataCollectionStarted: form.dataCollectionStarted, processesPersonalData: form.processesPersonalData, ...(p.use !== undefined && { useOfSystem: form.useOfSystem }) }} /> : null}
+            {previewed ? <Preview preview={preview} on={p.use ?? { everInUse: false }} saved={saved} now={{ developmentStage: form.developmentStage, dataCollectionStarted: form.dataCollectionStarted, processesPersonalData: form.processesPersonalData, ...(p.use !== undefined && { useOfSystem: form.useOfSystem }) }} /> : null}
 
             <div className="form-row">
               {text('fundingSource', L.fundingSource)}

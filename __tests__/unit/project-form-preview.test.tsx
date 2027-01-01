@@ -147,6 +147,45 @@ describe('the project form', () => {
       expect(said()).toBe('This changes nothing on your list of findings.');
     });
 
+    describe('and lists the questions that were answered "Not yet"', () => {
+      const TWO = [{ id: 'Q-PO-06', stage: 'post-processing' as const, text: 'Have you trained the users?' }, { id: 'Q-PO-16', stage: 'post-processing' as const, text: 'Have you introduced it in stages?' }];
+      const withThem = (initial: Record<string, string>, notYet = TWO, everInUse = false) => render(<ProjectForm mode="edit" projectId="p1" initial={{ name: 'P', description: '', ...initial }} preview={{}} use={{ everInUse, notYet }} />);
+      const list = () => document.getElementById('useOfSystem-not-yet');
+
+      it('in a number before the save, without a link that would lose what was typed', () => {
+        withThem({ developmentStage: 'testing' });
+        expect(said()).toBe('');
+        choose('useOfSystem', 'nobody');
+        expect(said()).toBe(`If you save this: ${MARKED} 2 questions answered "Not yet" will still be asked. After the save, this form lists them.`);
+        expect(list()).toBeNull();
+        cleanup(); withThem({ developmentStage: 'testing' }, TWO.slice(0, 1));
+        choose('useOfSystem', 'nobody');
+        expect(said()).toBe(`If you save this: ${MARKED} 1 question answered "Not yet" will still be asked. After the save, this form lists it.`);
+      });
+
+      it('by name and with a link after it, as long as the statement counts', () => {
+        withThem({ developmentStage: 'testing', useOfSystem: 'nobody' });
+        expect(said()).toBe('');
+        expect(list()!.querySelector('p')!.textContent).toBe('These 2 questions are still asked, because the answer to each is "Not yet". For each that does not fit your project, open it, choose the answer that counts as "Not applicable", and give the reason.');
+        expect([...list()!.querySelectorAll('li a')].map((a) => [a.getAttribute('href'), a.textContent])).toEqual(TWO.map((q) => [`/orgs/o/projects/p1/stages/post-processing/questions/${q.id}`, q.text]));
+        expect(list()!.closest('[role="status"]')).toBeNull();
+        for (const [id, value] of [['useOfSystem', 'yes'], ['developmentStage', 'deployed']] as const) {
+          const was = (document.getElementById(id) as HTMLSelectElement).value;
+          choose(id, value); expect(list(), id).toBeNull();
+          choose(id, was); expect(list(), id).not.toBeNull();
+        }
+        cleanup(); withThem({ developmentStage: 'testing', useOfSystem: 'nobody' }, TWO.slice(0, 1));
+        expect(list()!.querySelector('p')!.textContent).toBe('This question is still asked, because the answer to it is "Not yet". If it does not fit your project, open it, choose the answer that counts as "Not applicable", and give the reason.');
+      });
+
+      it('not where the statement has no effect', () => {
+        withThem({ developmentStage: 'testing', useOfSystem: 'nobody' }, TWO, true);
+        expect([list(), said()]).toEqual([null, NO_EFFECT]);
+        cleanup(); ask({ developmentStage: 'testing', useOfSystem: 'nobody' });
+        expect(list()).toBeNull();
+      });
+    });
+
     it('in a new project too, and sends the answer only where it is asked', () => {
       render(<ProjectForm mode="create" use={{ everInUse: false }} />);
       choose('useOfSystem', 'nobody');

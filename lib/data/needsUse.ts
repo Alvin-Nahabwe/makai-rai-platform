@@ -1,6 +1,6 @@
 import { runningContent } from '@/lib/content/loader';
 import type { TenantTx } from '@/lib/data/tenant';
-import { nobodyUses, notAskedForUse, questionsNeedingUse, wasInUse, type UseFacts } from '@/lib/question/needsUse';
+import { nobodyUses, notAskedForUse, questionsNeedingUse, wasInUse, type FormOnUse, type UseFacts } from '@/lib/question/needsUse';
 
 const NONE: ReadonlySet<string> = new Set();
 
@@ -16,10 +16,22 @@ async function statedBy(tx: TenantTx, projectIds: readonly string[]): Promise<Ma
   }]));
 }
 
-/** What the project's form needs to ask whether anybody uses the system (`everInUse`: it was in use before, which counts for good); undefined where no question depends on it. `projectId`: null for a new project. */
-export async function formOnUse(tx: TenantTx, projectId: string | null): Promise<{ everInUse: boolean } | undefined> {
-  if (questionsNeedingUse(runningContent()).length === 0) return undefined;
-  return { everInUse: projectId !== null && wasInUse((await statedBy(tx, [projectId])).get(projectId)?.stages ?? []) };
+/**
+ * What the project's form needs to ask whether anybody uses the system (`everInUse`: it was in use before, which counts for good); undefined
+ * where no question depends on it. `notYet`: the questions that the statement does not set aside because their current answer is "Not yet";
+ * absent where there are none, or where the statement has no effect. `projectId`: null for a new project.
+ */
+export async function formOnUse(tx: TenantTx, projectId: string | null): Promise<FormOnUse | undefined> {
+  const content = runningContent();
+  const needing = questionsNeedingUse(content);
+  if (needing.length === 0) return undefined;
+  if (projectId === null) return { everInUse: false };
+  if (wasInUse((await statedBy(tx, [projectId])).get(projectId)?.stages ?? [])) return { everInUse: true };
+  // The current answer is the highest version over all the project's versions of the question, as everywhere (`currentDecisionRows`).
+  const current = await tx.decisionVersion.findMany({ where: { projectId, questionId: { in: needing } }, distinct: ['questionId'], orderBy: [{ questionId: 'asc' }, { versionNumber: 'desc' }], select: { questionId: true, status: true } });
+  const open = new Set(current.filter((r) => r.status === 'not_yet').map((r) => r.questionId));
+  const notYet = [...content.questions.values()].filter((q) => open.has(q.id)).map((q) => ({ id: q.id, stage: q.stage, text: q.text }));
+  return { everInUse: false, ...(notYet.length > 0 && { notYet }) };
 }
 
 /**

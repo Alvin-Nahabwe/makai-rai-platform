@@ -89,6 +89,9 @@ export const PROJECT_FORM_COPY = Object.freeze({
     /** Then what each decision was about, one under the other. */
     endInUse: (n: number): string => `${decisions(n)} will end, because the system is then in use. ${listed(n)}`,
     noUse: 'Questions that need a user and have nothing recorded on them will be marked "Does not apply".',
+    /** Beside it, and the lead of the list under the field after the save: an answer "Not yet" is never set aside. */
+    stillAsked: (n: number): string => `${n} ${n === 1 ? 'question' : 'questions'} answered "Not yet" will still be asked. After the save, this form lists ${n === 1 ? 'it' : 'them'}.`,
+    notYet: (n: number): string => `${n === 1 ? 'This question is still asked, because the answer to it is "Not yet". If it' : `These ${n} questions are still asked, because the answer to each is "Not yet". For each that`} does not fit your project, open it, choose the answer that counts as "Not applicable", and give the reason.`,
     askedAgain: 'Questions that need a user will be asked again.',
     /** Beside the development status "Deployed", which no later status undoes. */
     forGood: 'This stays so, also if you change the development status back.',

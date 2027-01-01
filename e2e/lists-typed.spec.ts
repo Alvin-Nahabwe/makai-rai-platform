@@ -130,6 +130,18 @@ test('a project says that nobody uses the system: the questions that need a user
   await expect(page.getByText(/Questions that do not apply because the project form says that nobody has used the system and nobody will: [1-9]/)).toBeVisible();
   await sound(page, 'seal-no-use');
 
+  // The answer "Not yet" above stays asked. The form lists it with a link, and not while another answer is chosen.
+  await page.goto(`${base(project)}/edit`);
+  const left = page.locator('#useOfSystem-not-yet');
+  await expect(left).toContainText(P.notYet(1));
+  await sound(page, 'form-use-left');
+  await use.selectOption('yes');
+  await expect(left).toHaveCount(0);
+  await use.selectOption('nobody');
+  await left.getByRole('link').click();
+  await waitForQuestionPage(page);
+  expect(new URL(page.url()).pathname).toBe(questionPath(project, NEEDS_USER));
+
   await page.goto(`${base(project)}/edit`);
   await page.getByLabel(PROJECT_FORM_COPY.labels.developmentStage).selectOption('deployed');
   await expect(told).toContainText(`${P.askedAgain} ${P.forGood}`);
