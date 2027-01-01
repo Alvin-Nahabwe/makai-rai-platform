@@ -13,9 +13,9 @@ import { closeOpenedContexts } from './helpers/contexts';
 test.afterEach(closeOpenedContexts);
 
 /**
- * Version 3 of the privacy notice adds the usage-count purpose and is `acceptance: required`. An account that
- * accepted version 2 of all three texts is asked about the privacy notice alone, sees the approved summary of what
- * changed, ticks one box and continues. The terms and the consent to storage abroad stay at version 2 and are not asked again.
+ * Version 3 of the terms and version 4 of the privacy notice are `acceptance: required`. An account that accepted version 2
+ * of all three texts, as every account of v0.13.1 did, is asked about those two alone, sees the summary of each version
+ * since its own, ticks two boxes and continues. The consent to storage abroad stays at version 2 and is not asked again.
  * Each context signs in from its own client address, as legal-v2-reacceptance.spec.ts does.
  */
 let ipSeq = 0;
@@ -55,10 +55,10 @@ test.afterAll(async () => {
   await testDb.$disconnect();
 });
 
-test.describe('version 3 of the privacy notice', () => {
-  test('D-431: an account that accepted version 2 is asked about the privacy notice only, sees what changed, accepts, and reaches Home', async ({ browser }) => {
-    expect(currentLegalText('privacy').version, 'privacy version 3 is current').toBe('3');
-    const fx = await buildOrg({ label: 'vthreeprivacy', acceptances: 'none' });
+test.describe('version 3 of the terms and version 4 of the privacy notice', () => {
+  test('FR-ACC-04: an account that accepted version 2 is asked about the terms and the privacy notice only, sees what changed since, accepts, and reaches Home', async ({ browser }) => {
+    expect(ACCEPTED_KINDS.map((k) => `${k} ${currentLegalText(k).version}`)).toEqual(['terms 3', 'privacy 4', 'cross-border-consent 2']);
+    const fx = await buildOrg({ label: 'vlaterlegal', acceptances: 'none' });
     const user = fx.members.assessor;
     await acceptVersionTwo(user.userId);
     const page = await signedIn(browser, user);
@@ -66,23 +66,24 @@ test.describe('version 3 of the privacy notice', () => {
     await expect(page).toHaveURL(/\/acceptances$/);
 
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(LEGAL_COPY.changes.heading);
-    await expect(page.getByRole('checkbox')).toHaveCount(1);
-    await expect(page.getByLabel(ACCEPT_LABEL.privacy, { exact: true })).not.toBeChecked();
-    await expect(page.getByLabel(ACCEPT_LABEL.terms, { exact: true })).toHaveCount(0);
+    await expect(page.getByRole('checkbox')).toHaveCount(2);
     await expect(page.getByLabel(ACCEPT_LABEL['cross-border-consent'], { exact: true })).toHaveCount(0);
-    await expect(page.getByRole('heading', { level: 2, name: LEGAL_COPY.changes.title(LEGAL_KIND_NAMES.privacy, '2', '3') })).toBeVisible();
-    await expect(page.getByText(LEGAL_CHANGE_SUMMARIES.privacy['3'], { exact: true })).toBeVisible();
-    await expect(page.getByRole('link', { name: new RegExp(`^${LEGAL_COPY.changes.readFull(LEGAL_KIND_NAMES.privacy)}`) })).toHaveAttribute('href', '/legal/privacy/3');
-    // Version 2 rows of privacy no longer open the app; terms and consent still count.
-    expect(await countingRows(user.userId, ['privacy'])).toBe(0);
-    expect(await countingRows(user.userId, ['terms', 'cross-border-consent'])).toBe(2);
+    for (const [kind, version, since] of [['terms', '3', ['3']], ['privacy', '4', ['3', '4']]] as const) {
+      await expect(page.getByLabel(ACCEPT_LABEL[kind], { exact: true })).not.toBeChecked();
+      await expect(page.getByRole('heading', { level: 2, name: LEGAL_COPY.changes.title(LEGAL_KIND_NAMES[kind], '2', version) })).toBeVisible();
+      for (const v of since) await expect(page.getByText(LEGAL_CHANGE_SUMMARIES[kind][v], { exact: true })).toBeVisible();
+      await expect(page.getByRole('link', { name: new RegExp(`^${LEGAL_COPY.changes.readFull(LEGAL_KIND_NAMES[kind])}`) })).toHaveAttribute('href', `/legal/${kind}/${version}`);
+    }
+    // Version 2 rows of the two no longer open the app; the consent still counts.
+    expect(await countingRows(user.userId, ['terms', 'privacy'])).toBe(0);
+    expect(await countingRows(user.userId, ['cross-border-consent'])).toBe(1);
 
-    await page.getByLabel(ACCEPT_LABEL.privacy, { exact: true }).check();
+    for (const kind of ['terms', 'privacy'] as const) await page.getByLabel(ACCEPT_LABEL[kind], { exact: true }).check();
     await page.getByRole('button', { name: 'Accept and continue' }).click();
     await page.waitForURL((url) => url.pathname !== '/acceptances');
     expect(await countingRows(user.userId, ACCEPTED_KINDS)).toBe(3);
-    // Consent records are append-only: the three version-2 rows stay, and one privacy row is added.
-    expect(await testDb.consentRecord.count({ where: { userId: user.userId } })).toBe(4);
+    // Consent records are append-only: the three version-2 rows stay, and two rows are added.
+    expect(await testDb.consentRecord.count({ where: { userId: user.userId } })).toBe(5);
     const res = await page.goto(`/orgs/${fx.org.slug}/dashboard`);
     expect(res?.status()).toBe(200);
     await expect(page).toHaveURL(new RegExp(`/orgs/${fx.org.slug}/dashboard$`));
@@ -97,6 +98,19 @@ test.describe('version 3 of the privacy notice', () => {
     await expect(page.getByText('MAK-AI counts how the platform is used from its own records (section 5).')).toBeVisible();
     await expect(page.getByText('Counting how far projects get, how long each stage takes, and which parts of the platform teams use, so MAK-AI can improve it.')).toBeVisible();
     await expect(page.getByText("Lawful basis: MAK-AI's legitimate interest (a reason the law accepts) in improving the platform.")).toBeVisible();
+    await page.context().close();
+  });
+
+  test('FR-ACC-02: the current terms and notice say what may be entered about groups, each at its own address', async ({ browser }) => {
+    const fx = await buildOrg({ label: 'vlaterread' });
+    const page = await signedIn(browser, fx.members.viewer);
+    for (const [address, sentence] of [
+      ['/legal/terms/3', 'You may type or attach results for groups of people where the platform asks for them'],
+      ['/legal/privacy/4', 'The platform asks teams not to give results for groups of fewer than 10. It does not stop them.'],
+    ] as const) {
+      expect((await page.goto(address))?.status(), address).toBe(200);
+      await expect(page.getByText(sentence), address).toBeVisible();
+    }
     await page.context().close();
   });
 });

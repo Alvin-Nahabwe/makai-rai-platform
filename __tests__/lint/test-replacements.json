@@ -4002,17 +4002,17 @@
   {
     "kind": "removed",
     "deleted": "__tests__/unit/legal-texts.test.ts::FR-ACC-02: version 2 of each accepted kind is current, required, and published on 12 November 2026",
-    "replacedBy": "__tests__/unit/legal-texts.test.ts::FR-ACC-02: version 2 of each accepted kind is required and published on 12 November 2026; terms and consent are still current",
-    "property": "Version 2 of each accepted kind is required and published on 12 November 2026. Privacy version 3 (D-431) is now the current privacy notice, so the case no longer says version 2 is current for privacy; it still pins version 2 as current for the terms and the consent to storage abroad.",
-    "proof": "In legal-texts.test.ts, the replacement case checks publishedOn and acceptance of version 2 for all three kinds and currentLegalText for terms and cross-border-consent; the D-431 case beside it pins privacy version 3 as current, required and published on 2026-12-04.",
+    "replacedBy": "__tests__/unit/legal-texts.test.ts::FR-ACC-02: version 2 of each accepted kind is required and published on 12 November 2026; the consent is still current",
+    "property": "Version 2 of each accepted kind is required and published on 12 November 2026. Later versions of the terms (3) and the privacy notice (4) are current now, so the case pins version 2 as current for the consent to storage abroad only.",
+    "proof": "In legal-texts.test.ts, the replacement case checks publishedOn and acceptance of version 2 for all three kinds and currentLegalText for the consent; 'FR-ACC-02: both are current and required, and keep every heading of the version before' pins terms version 3 and privacy version 4 as current.",
     "task": "D-431 Task 3"
   },
   {
     "kind": "removed",
     "deleted": "__tests__/unit/legal-registry.test.ts::FR-ACC-02: the shipped registry holds versions 1 and 2 of the three accepted kinds and version 1 of the retired agreement, and hashes its own files",
-    "replacedBy": "__tests__/unit/legal-registry.test.ts::FR-ACC-02: the shipped registry holds versions 1 and 2 of terms and consent, versions 1 to 3 of the privacy notice, and version 1 of the retired agreement, and hashes its own files",
-    "property": "The shipped registry lists each kind's versions in order, makes the last one current, and every file's sha256 equals the hash of its bytes. Privacy now lists version 3 (D-431); the other kinds are unchanged.",
-    "proof": "In legal-registry.test.ts, the replacement case holds the same loop over the four kinds with privacy: 1, 2, 3, and compares each version's sha256 with the file's hash.",
+    "replacedBy": "__tests__/unit/legal-registry.test.ts::FR-ACC-02: the shipped registry holds every published version of each kind, the last one current, and hashes its own files",
+    "property": "The shipped registry lists each kind's versions in order, makes the last one current, and every file's sha256 equals the hash of its bytes. Terms now list versions 1 to 3 and privacy 1 to 4; the other kinds are unchanged.",
+    "proof": "In legal-registry.test.ts, the replacement case holds the same loop over the four kinds with terms 1 to 3 and privacy 1 to 4, and compares each version's sha256 with the file's hash.",
     "task": "D-431 Task 3"
   },
   {
@@ -4854,5 +4854,13 @@
     "replacedBy": "__tests__/integration/findings-mitigations.test.ts::FR-ORG-09 FR-DEC-09: entered by, role at the time and received time come from the session and the database",
     "property": "The time at which an action was received is the server's, whatever the request names.",
     "proof": "The case expected the year 2026, so it failed from 1 January 2027 on with nothing wrong. It now expects a time within one minute of the test's own clock; the forged time in the request is of the year 2000, so a server that took it still fails."
+  },
+  {
+    "kind": "structure",
+    "deleted": "__tests__/unit/legal-pages.test.tsx::FR-ACC-02: a kind with two versions lists version 1 as a past version, with its link, and not the current version",
+    "replacedBy": "__tests__/unit/legal-pages.test.tsx::FR-ACC-02: a kind with several versions lists each past version, with its link, and not the current version",
+    "property": "The page of a kind lists every version before the current one, each with its link, and does not list the current one among them.",
+    "proof": "In legal-pages.test.tsx, the replacement case holds the same checks over the terms (versions 1 and 2 past, 3 current) and the consent to storage abroad (1 past, 2 current).",
+    "task": "terms version 3"
   }
 ]

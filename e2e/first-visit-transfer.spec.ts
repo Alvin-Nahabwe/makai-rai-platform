@@ -178,7 +178,7 @@ test.describe('the signed-in budget', () => {
 });
 
 test.describe('the public budget', () => {
-  /** Page files that answer with a permanent redirect; the visit lands on the target. */
+  /** Addresses that answer with a permanent redirect (next.config.ts) and have no page file; the visit lands on the target. */
   const REDIRECTS_TO: Record<string, string> = { '/terms': '/legal/terms', '/privacy': '/legal/privacy' };
   const S05 = 'app/(gate)/acceptances/page.tsx';
   let token: string;
@@ -225,8 +225,7 @@ test.describe('the public budget', () => {
   test('NFR-PERF-02: every public page transfers at most 220 KB on first visit, and S-04 at most 224 KB', async ({ browser }) => {
     const baseURL = test.info().project.use.baseURL!;
     const over: string[] = [];
-    for (const file of publicPages()) {
-      const path = pathFor(file);
+    for (const path of [...publicPages().map(pathFor), ...Object.keys(REDIRECTS_TO)]) {
       const shown = path.includes(token) ? path.replace(token, '[token]') : path;
       // S-04 must be the invitation itself, not its "Invitation" error page, which renders at the same address.
       const check = path.startsWith('/invitations/') ? invitedHeading : undefined;
@@ -235,6 +234,7 @@ test.describe('the public budget', () => {
       const budget = path.startsWith('/invitations/') ? S04_BUDGET : path === '/help' ? HELP_BUDGET : PUBLIC_BUDGET;
       report(shown, m, budget);
       expectRendered(m, path, REDIRECTS_TO[path] ?? path, shown, throughNginx());
+      if (path in REDIRECTS_TO) expect(m.redirectHops, `${path} redirects once`).toBe(1);
       if (m.total > budget) over.push(`${shown} ${m.total} (limit ${budget})`);
     }
     expect(over, 'public pages over their limits (220000 B; S-04 224000 B; /help 223000 B)').toEqual([]);

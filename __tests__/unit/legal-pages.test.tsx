@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { LegalTextVersion } from '@/types/legal';
 import { HOSTILE_STRINGS } from '../helpers/hostile';
@@ -237,23 +237,25 @@ describe('S-06 /legal/[kind] and /legal/[kind]/[version]', () => {
     expect(html.match(/href="\/legal\/organisation-agreement\/[^"]*"/g)).toEqual(['href="/legal/organisation-agreement/1"']);   // the link to this version only
   });
 
-  it('FR-ACC-02: a kind with two versions lists version 1 as a past version, with its link, and not the current version', async () => {
-    for (const kind of ['terms', 'cross-border-consent'] as const) {
+  it('FR-ACC-02: a kind with several versions lists each past version, with its link, and not the current version', async () => {
+    for (const [kind, earlier, current] of [['terms', ['1', '2'], '3'], ['cross-border-consent', ['1'], '2']] as const) {
       const html = await kindPage(kind);
       const past = html.slice(html.indexOf('<h2>Past versions</h2>'));
       expect(past, kind).not.toContain('<p>None</p>');
-      expect(past, kind).toContain(`href="/legal/${kind}/1"`);
+      for (const version of earlier) expect(past, kind).toContain(`href="/legal/${kind}/${version}"`);
       expect(past, kind).toContain('Version 1, published 2 Nov 2026');
-      expect(past, kind).not.toContain(`href="/legal/${kind}/2"`);
-      expect(html, kind).toContain(`href="/legal/${kind}/2"`);
+      expect(past, kind).not.toContain(`href="/legal/${kind}/${current}"`);
+      expect(html, kind).toContain(`href="/legal/${kind}/${current}"`);
     }
   });
 
   it('FR-ACC-02: each kind is headed by its 7.5.7 name, and the hash shown is the SHA-256 of the file of its current version', async () => {
-    // The page of a kind shows its CURRENT text: version 2 of the three accepted kinds (12 November 2026), and version 1
-    // of the retired agreement (2 November 2026). Each hash is computed here from that file's bytes.
+    // The page of a kind shows its CURRENT text: version 3 of the terms, version 2 of the consent (12 November 2026) and
+    // version 1 of the retired agreement (2 November 2026). Each hash is computed here from that file's bytes. The day of
+    // the terms is read from their header: it is written on the day they are published.
+    const termsDay = /^published: (.+)$/m.exec(readFileSync('data/legal/terms/3.md', 'utf8'))![1];
     const names = {
-      terms: ['Terms of service', '2', '12 Nov 2026'],
+      terms: ['Terms of service', '3', `${Number(termsDay.slice(8))} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][Number(termsDay.slice(5, 7)) - 1]} ${termsDay.slice(0, 4)}`],
       'cross-border-consent': ['Consent to storage abroad', '2', '12 Nov 2026'],
       'organisation-agreement': ['Organisation agreement', '1', '2 Nov 2026'],
     } as const;
@@ -372,11 +374,12 @@ describe('S-06 /legal/[kind] and /legal/[kind]/[version]', () => {
 
 describe('the old pages of the two texts (FR-ACC-02)', () => {
   it('FR-ACC-02: /terms and /privacy redirect permanently to S-06', async () => {
-    const { default: TermsPage } = await import('@/app/(public)/terms/page');
-    const { default: PrivacyPage } = await import('@/app/(public)/privacy/page');
-    for (const [Page, to] of [[TermsPage, '/legal/terms'], [PrivacyPage, '/legal/privacy']] as const) {
-      // permanentRedirect throws Next's redirect error, digest "NEXT_REDIRECT;replace;<to>;308;".
-      expect(() => Page(), to).toThrow(expect.objectContaining({ digest: expect.stringMatching(new RegExp(`^NEXT_REDIRECT;[a-z]+;${to};308;`)) }));
+    const { default: config } = await import('@/next.config');
+    const redirects = await config.redirects!();
+    for (const from of ['/terms', '/privacy']) {
+      expect(redirects, from).toContainEqual({ source: from, destination: `/legal${from}`, permanent: true });
+      // In the configuration, so the answer has no page in it: a page that redirects sends about 3 KB first.
+      expect(existsSync(`app/(public)${from}/page.tsx`), from).toBe(false);
     }
   });
 });

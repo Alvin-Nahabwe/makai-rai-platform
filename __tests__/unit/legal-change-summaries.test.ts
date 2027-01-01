@@ -15,7 +15,7 @@ const { LEGAL_CHANGE_SUMMARIES } = await import('@/lib/legal/copy');
  * (privacy version 2), and what members, owners and admins can do (terms version 2). The pin below is the sha256 of the
  * object's JSON, so a reworded summary fails here.
  */
-const APPROVED_SUMMARIES_SHA256 = '39cf6bf562d02952faaa3a5c9f09e3cd4cc3bb1442d76d428cd529ce33dee550';
+const APPROVED_SUMMARIES_SHA256 = '6dcbafe36ee94e5e3d6947ea8b943e9566db97bd38dd1d75f3b78a63e0c4fe52';
 
 describe('LEGAL_CHANGE_SUMMARIES', () => {
   it('Review Focus 5: every published version after 1 of an accepted kind has an approved summary', () => {
@@ -40,6 +40,11 @@ describe('LEGAL_CHANGE_SUMMARIES', () => {
   it('the version 2 summaries say what the two texts hold: where each company handles data, and what every member can read', () => {
     expect(LEGAL_CHANGE_SUMMARIES.privacy['2']).toContain('It names every company that stores or carries your data, including the one that runs the server, and says where each one handles it. ');
     expect(LEGAL_CHANGE_SUMMARIES.terms['2']).toContain('They explain what it means to use the platform for your institution, what every member can read, what owners and admins can do, and what MAK-AI promises when it handles your team\'s records. ');
+  });
+
+  it('FR-ACC-02: the summaries of terms version 3 and privacy version 4 are the wording of the draft that the owner chose to publish on 1 January 2027', () => {
+    expect(LEGAL_CHANGE_SUMMARIES.terms['3']).toBe('You may now type or attach results for groups of people, such as an error rate, where the platform asks for them. Datasets, and data about a single patient or participant, are still not allowed. If a group has fewer than 10 people or cases, merge it with another, or write "fewer than 10" and leave out its result. The terms also correct what they said about project details that keep their history, and about sign-ins at the server\'s emergency console.');
+    expect(LEGAL_CHANGE_SUMMARIES.privacy['4']).toBe('The notice now covers results by group: when documents leave out the result of a group, and where it can still be seen. It says what teams may record about people outside the team, and whose names documents print. It names a new email, which tells owners and admins that a decision is due to end, and says how to turn it off. It says what is erased together, which project details keep their history, and what stays after you delete your account. It also corrects what it said about sign-ins at the server\'s emergency console.');
   });
 
   it('keys are the three accepted kinds, each summary one paragraph of plain text', () => {

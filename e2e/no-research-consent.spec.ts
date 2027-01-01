@@ -65,20 +65,15 @@ function owner(): FixtureManifestUser {
  */
 const OWNER_LANDING: Record<string, string> = {
   '/': '/orgs/[slug]/dashboard',
-  // The old text pages redirect permanently to S-06, whose page is checked where it lands.
-  '/terms': '/legal/terms',
-  '/privacy': '/legal/privacy',
 };
 
 /**
  * Where the administrator pass ends: `/` sends the platform administrator to S-23 (UX-01 gate 4), and so does S-05,
- * which the administrator, holding every acceptance, is sent on from; the old text pages redirect as for the owner.
+ * which the administrator, holding every acceptance, is sent on from.
  */
 const ADMIN_LANDING: Record<string, string> = {
   '/': '/admin/organisations',
   '/acceptances': '/admin/organisations',
-  '/terms': '/legal/terms',
-  '/privacy': '/legal/privacy',
 };
 
 /**

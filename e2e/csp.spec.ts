@@ -187,9 +187,6 @@ function whoFor(file: string): Who {
   throw new Error(`${file}: not under a route group this spec knows how to sign in for`);
 }
 
-/** Page files that only redirect permanently: the sweep follows them and checks S-06 where they land. */
-const REDIRECTS_TO: Record<string, string> = { '/terms': '/legal/terms', '/privacy': '/legal/privacy' };
-
 function buildRoutes(values: DynamicValues): Route[] {
   return pageFiles().map((file) => {
     const template = routeTemplate(file);
@@ -318,7 +315,7 @@ async function visit(context: BrowserContext, route: Route): Promise<Visit> {
     // stage page when `after` is missing or unknown (lib/question/nextUnanswered.ts nextTarget), as in this sweep's visit.
     const stage = route.path.replace(/\/next$/, '');
     const nextLands = route.template.endsWith('/stages/[stage]/next') && (landed === stage || landed === `${stage}/end` || landed.startsWith(`${stage}/questions/`));
-    if (landed !== route.path && REDIRECTS_TO[route.path] !== landed && !nextLands && !(route.path === '/' && landed.startsWith('/orgs/'))) {
+    if (landed !== route.path && !nextLands && !(route.path === '/' && landed.startsWith('/orgs/'))) {
       problems.push(`${route.path}: landed on ${landed}`);
     }
 

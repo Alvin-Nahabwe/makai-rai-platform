@@ -70,10 +70,15 @@ const nextConfig: NextConfig = {
   /**
    * The About page moved from `/explore/about` (signed-in only) to `/about`
    * (public, S-28). The sidebar and bookmarks still point at the old address.
+   * The terms and the privacy notice moved to the legal text pages (S-06); old links and bookmarks still reach them.
    * `redirects()` only; `headers()` stays out of this file on purpose, see above.
    */
   async redirects() {
-    return [{ source: '/explore/about', destination: '/about', permanent: true }];
+    return [
+      { source: '/explore/about', destination: '/about', permanent: true },
+      { source: '/terms', destination: '/legal/terms', permanent: true },
+      { source: '/privacy', destination: '/legal/privacy', permanent: true },
+    ];
   },
 };
 

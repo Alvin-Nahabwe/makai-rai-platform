@@ -69,13 +69,6 @@ const ERROR_PAGE_HEADING = ERRORS_COPY.error.heading;
  * picks it up. A key that is not a page file, or that a crawl did reach, fails the completeness check, so
  * the list cannot go stale.
  */
-/**
- * Page files that only redirect permanently: a crawl that reaches the target has read the words
- * the old path serves, so the page file counts as reached; a signed-out start at the old path must end there.
- */
-const REDIRECTS_TO: Record<string, string> = { '/terms': '/legal/terms', '/privacy': '/legal/privacy' };
-const withRedirects = (pages: string[]): string[] => [...pages, ...Object.keys(REDIRECTS_TO).filter((from) => pages.includes(REDIRECTS_TO[from]))];
-
 const NOT_CRAWLED: Record<string, string> = {
   '/acceptances': 'S-05 renders only for an account missing an acceptance, and every fixture seat holds all three (FR-ACC-04); e2e/acceptances.spec.ts renders it, and S-04\'s second step, and runs claimMatches over each',
   '/invitations/[token]': 'needs an invitation token that only a member invitation makes (csp.spec.ts makes one); ACC-a and ORG rebuild invitations',
@@ -551,7 +544,7 @@ test('FR-PUB-01 (helper): the word reader refuses a page whose body has no words
 test('FR-PUB-01 (helper): the page list comes from the files, and a page file nobody reads or names is reported', () => {
   const files = pageFiles();
   expect(files.some((f) => f.template === '/about' && f.group === '(public)')).toBe(true);
-  expect(staticPagesIn('(public)')).toContain('/terms');
+  expect(staticPagesIn('(public)')).toContain('/login');
   expect(staticPagesIn('(public)').every((p) => !p.includes('['))).toBe(true);
   // Visiting nothing leaves every page file of the group unaccounted for except those named.
   const none = unaccounted('(public)', [], { '/invitations/[token]': 'x' });
@@ -561,7 +554,7 @@ test('FR-PUB-01 (helper): the page list comes from the files, and a page file no
   expect(templateRegExp('/orgs/[slug]/dashboard').test('/orgs/acme-1/dashboard')).toBe(true);
   expect(templateRegExp('/orgs/[slug]/dashboard').test('/orgs/acme-1/dashboard/x')).toBe(false);
   expect(unaccounted('(public)', ['/about'], { '/nowhere': 'x' }).some((p) => p.startsWith('/nowhere:'))).toBe(true);
-  expect(unaccounted('(public)', ['/about', '/terms', '/login'], { '/about': 'x' }).some((p) => p.startsWith('/about:'))).toBe(true);
+  expect(unaccounted('(public)', ['/about', '/login'], { '/about': 'x' }).some((p) => p.startsWith('/about:'))).toBe(true);
 });
 
 test('FR-PUB-01: no interim exemption is left at the release candidate', () => {
@@ -582,8 +575,8 @@ test('FR-PUB-01: no page reachable signed out shows a product claim', async ({ b
   await signedOut.finish();
   console.log(`[claims-crawl] signed out: ${pages.length} pages: ${pages.join(' ')}`);
   // These were also given as starts, so this proves each answers 200 signed out and is not sent to /login.
-  for (const must of mustReach) expect(pages, `signed out answered ${must} without sending it elsewhere`).toContain(REDIRECTS_TO[must] ?? must);
-  expect(unaccounted('(public)', withRedirects(pages), NOT_CRAWLED), 'public page files no crawl reads').toEqual([]);
+  for (const must of mustReach) expect(pages, `signed out answered ${must} without sending it elsewhere`).toContain(must);
+  expect(unaccounted('(public)', pages, NOT_CRAWLED), 'public page files no crawl reads').toEqual([]);
 
   expect(signedOut.claims, 'claims on pages reachable signed out').toEqual([]);
   await context.close();
