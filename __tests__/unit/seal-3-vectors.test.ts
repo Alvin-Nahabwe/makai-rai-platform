@@ -17,12 +17,12 @@ const manifestOf = (v: Vector): unknown => JSON.parse(Buffer.from(v.manifestBase
 const FINGERPRINTS: Record<string, string> = {
   '01-answer-parts': 'bfad084367e9eebbb9839b5ad020a87f316aa100318d6336be6d6e3d32ddc1c3',
   '02-texts-erased-before-the-seal': 'bfad084367e9eebbb9839b5ad020a87f316aa100318d6336be6d6e3d32ddc1c3',
-  '03-one-of-everything': '60c46c9036e6c74ccbc9cb9bd6c9810e8c50b76b3b245b0df406d9ed03469a73',
+  '03-one-of-everything': 'bcafa85994d96bf63f744ff7f65b9b826188f31b05b5d1e3db377cd7e36d4c99',
   '04-decisions-of-every-kind': '5055e41054d5d4b9bd25d850f93107bc85a53fc4cc287d5efe6b20a025c9b8cb',
   '05-older-findings': '5a7bb664869ec0360414eaf9971e4592bfc69900b13b364ea462a91f65c4adaf',
   '06-nobody-uses-it-yet': 'b248de322f495f7496006b6db99f486601d9fc65c0c30fc36c635239ff2d518e',
   '07-in-use': 'b61f93f9cdd939214d50dd0979f828034996a93ab76edcd16c1601e4ce9b73a4',
-  '08-history-and-an-erased-text': '4ac36ad46f3a5f42113fbfdda75c815d63e1ba988304fec1a5265ac528977259',
+  '08-history-and-an-erased-text': '3039eb8c4711c88ad6e500b800516b746a4b93f7d8d4bc346bddc9eac36441f1',
   '09-nothing-open': 'e45b7a4edb46a114e59302f259e2b911e9ea33705638ee7727b0313b31167863',
   '10-ends-and-replies': 'e4b21e28622de12ed0d1df9b72ba9e58cd58b2e5bb93c3ef49fa0d35c311030b',
   '11-closed-before-the-new-kinds': '21661050d942eb0b73fb367a708a7f882d1e1fbd28a30c9fa73b8c86425d3a44',
@@ -30,7 +30,7 @@ const FINGERPRINTS: Record<string, string> = {
   '13-a-rule-without-an-exception': 'ecb6cd52101cad39b91a041795723d20f88251c0606a35ba523ca176e953af19',
   '14-decisions-that-stopped-counting': '93e799f600d9a4e964ecba0dc5e8bd6fa9c415fb8b3cb6739c7817b5eb2ddf87',
   '15-not-sure-about-personal-data': '66106d339d501514c107feeab12da9a357440549c5f6ff4fc67b7966553b1b60',
-  '16-after-a-last-day': 'ac5f508e0f60acebe13ba6aef60a401dea6503d3834a5b0b721dec1a6707178d',
+  '16-after-a-last-day': '56e15fec9fad2d9d7775e843828f65b3b8aba636fa7b1aac05b127615ffcc2fa',
   '17-a-no-that-the-form-contradicts': 'a7e6943262abb5128b4eed4a89b6f6ae2d06634c1df4cb63686ac26e8497c00e',
   '18-dealt-with-and-a-waiver-that-ended': '3758d07e7896f8b39bb21475660554e1b9c1b18c9b760dc5b858cc961bf7bc4a',
 };

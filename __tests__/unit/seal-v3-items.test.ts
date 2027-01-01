@@ -42,7 +42,7 @@ const decision = (id: string, extra: Row): Row => ({
 });
 const fact = (name: string, number: number, value: string | null, d: number): Row => ({ id: `${name}/${number}`, orgId: ORG, projectId: PROJECT, fact: name, number, value, byId: 'u-owner', at: day(d) });
 
-const EVIDENCE: Row = { ...Object.fromEntries(Object.keys({ id: 1, kind: 1, sha256: 1, filename: 1, filenameSalt: 1, url: 1, urlSalt: 1, label: 1, labelSalt: 1 }).map((k) => [k, null])), id: 'ev-1', orgId: ORG, kind: 'link', url: 'x', urlSalt: salt };
+const EVIDENCE: Row = { ...Object.fromEntries(Object.keys({ id: 1, kind: 1, sha256: 1, filename: 1, filenameSalt: 1, url: 1, urlSalt: 1, label: 1, labelSalt: 1 }).map((k) => [k, null])), id: 'ev-1', orgId: ORG, kind: 'link', url: 'x', urlSalt: salt, uploadedAt: day(1) };
 
 /**
  * A stage with one of everything: an examination that found a problem which was accepted until 31 October, an exception on a rule-bound
@@ -367,13 +367,53 @@ describe('what the check says beside "valid"', () => {
     expect(valid(linked('decision_evidence', 'Q-1/3'))).toEqual(['decisions[Q-1].evidence[ev-9]']);
     expect(valid(linked('mitigation_evidence', 'm-2/2'))).toEqual(['findings[f-general].mitigations[m-2].evidence[ev-9]']);
     expect(valid(linked('mitigation_evidence', 'm-2/1'))).toEqual([]);   // of a version that the seal does not show
+    const one = { ...linked('decision_evidence', 'Q-1/3'), decision_evidence: [{ orgId: ORG, versionId: 'Q-1/3', evidenceId: 'ev-1' }] };
+    const two = { ...one, decision_evidence: [...one.decision_evidence, { orgId: ORG, versionId: 'Q-1/3', evidenceId: 'ev-9' }] };
+    expect(valid(two, build(one))).toEqual(['decisions[Q-1].evidence[ev-9]']);   // beside one that it names
+  });
+  it('the day a record was attached is in the seal, because a document lists the records in that order', () => {
+    const rows = { ...base(), decision_evidence: [{ orgId: ORG, versionId: 'Q-1/3', evidenceId: 'ev-1' }] };
+    const m = build(rows);
+    expect(m.decisions.find((d) => d.question === 'Q-1')).toMatchObject({ evidence: [{ id: 'ev-1', at: iso(1) }] });
+    expect(m.itemDecisions.find((d) => d.id === 'd-2')).toMatchObject({ evidence: [{ id: 'ev-1', at: iso(1) }] });
+    expect(verdict(change(rows, 'evidence', 'ev-1', { uploadedAt: day(2) }), m)).toMatchObject({ kind: 'mismatch' });
+  });
+  it('an answer to a question without an open item: a later one received before the seal, and an earlier one that is gone', () => {
+    const p = plan();
+    // G answered twice, Q-7 switched off by G, Q-8 withdrawn, Q-9 never answered.
+    const rows: Rows = { ...base(), decision_versions: [...base().decision_versions, answer('G', 2, null as never, 3, { scopeAnswer: 'yes' }), answer('Q-7', 1, 'done', 2), answer('Q-8', 1, 'done', 2), answer('Q-8', 2, 'withdrawn' as never, 3)] };
+    const m = build(rows, {
+      ...p, questions: [...p.questions.map((q) => (q.question === 'G' ? { ...q, version: 'G/2' } : q)), { question: 'Q-7', derivedFrom: 'G/2', version: null }, { question: 'Q-8', derivedFrom: null, version: 'Q-8/2' }, { question: 'Q-9', derivedFrom: null, version: null }],
+      items: p.items!.map((i) => ({ ...i, gate: i.gate === null ? null : 'G/2' })), ids: { ...p.ids, decisionVersions: [...p.ids.decisionVersions.filter((id) => id !== 'G/1'), 'G/2', 'Q-8/2'].sort() },
+    });
+    expect(valid(rows, m)).toEqual([]);
+    const late = (d: number) => valid({ ...rows, decision_versions: [...rows.decision_versions, ...['G', 'Q-8', 'Q-9'].map((q) => answer(q, 3, 'done', d))] }, m);
+    expect([late(19), late(21)]).toEqual([['answers[G/3]', 'answers[Q-8/3]', 'answers[Q-9/3]'], []]);
+    const gone = without(without(rows, 'decision_versions', 'G/1'), 'decision_versions', 'Q-8/1');
+    const ofAnother = { ...answer('G', 1, null as never, 1), id: 'of-another', projectId: 'another' };
+    expect(valid({ ...gone, decision_versions: [...gone.decision_versions, ofAnother] }, m)).toEqual(['decisions[G].number[1]', 'decisions[Q-8].number[1]']);
   });
   it('a number missing among what was done to a finding, or among the values of a fact', () => {
     const noFirst = without(base(), 'mitigation_versions', 'm-2/1');
     const p = plan();
     const without1 = { ...noFirst, action_confirmations: [] };
     expect(valid(without1, build(without1, { ...p, ids: { ...p.ids, confirmations: [] } }))).toEqual(['findings[f-general].findingSeq[1]']);
-    expect(valid(without(base(), 'project_facts', 'data_collection_started/1'))).toEqual(['facts[data_collection_started].number[1]']);
+    const gone = without(base(), 'project_facts', 'data_collection_started/1');
+    expect(valid(gone)).toEqual(['facts[data_collection_started].number[1]']);
+    expect(valid({ ...gone, project_facts: [...gone.project_facts, { ...fact('data_collection_started', 1, 'false', 1), id: 'of-another', projectId: 'another' }] })).toEqual(['facts[data_collection_started].number[1]']);
+  });
+  it.each<[string, (seq: number) => Partial<Rows>, Partial<ManifestPlan['ids']>]>([
+    ['an event', (seq) => ({ finding_events: [{ ...event(seq, day(12)), findingId: 'f-one' }] }), { findingEvents: ['e-9'] }],
+    ['an acceptance', (seq) => ({ accepted_risks: [{ ...risk(day(12)), findingId: 'f-one', findingSeq: seq }] }), { acceptedRisks: ['ar-9'] }],
+    ['a decision', (seq) => ({ item_decisions: [...base().item_decisions, decision('d-9', { findingId: 'f-one', findingSeq: seq, bearer: 'project' })] }), { itemDecisions: ['d-1', 'd-2', 'd-3', 'd-4', 'd-9'] }],
+    ['an action', (seq) => ({ mitigation_versions: [...base().mitigation_versions, { ...base().mitigation_versions[0], id: 'm-9/1', mitigationId: 'm-9', findingId: 'f-one', findingSeq: seq }] }), { mitigationVersions: ['m-1/1', 'm-2/2', 'm-9/1'] }],
+  ])('%s counts among what was done to a finding, as the last and as one before it', (_what, rows, ids) => {
+    const p = plan();
+    const as = (seq: number): SealManifestV3 => build({ ...base(), ...rows(seq) }, { ...p, ids: { ...p.ids, ...ids } });
+    expect([valid({ ...base(), ...rows(1) }, as(1)), valid({ ...base(), ...rows(2) }, as(2))]).toEqual([[], ['findings[f-one].findingSeq[1]']]);
+    // Present, it fills its own place below a later act.
+    const next = { ...base(), ...rows(1), mitigation_versions: [...(rows(1).mitigation_versions ?? base().mitigation_versions), { ...base().mitigation_versions[0], id: 'm-8/1', mitigationId: 'm-8', findingId: 'f-one', findingSeq: 2 }] };
+    expect(valid(next, build(next, { ...p, ids: { ...p.ids, ...ids, mitigationVersions: [...(ids.mitigationVersions ?? p.ids.mitigationVersions), 'm-8/1'].sort() } }))).toEqual([]);
   });
   it('the day of an older acceptance is in the seal', () => {
     // Accepted twice: the seal names the last one, and the one before it is no news.
@@ -382,6 +422,8 @@ describe('what the check says beside "valid"', () => {
     const m = build(rows, { ...p, ids: { ...p.ids, acceptedRisks: ['ar-9'] } });
     expect(m.findings.find((f) => f.id === 'f-area')!.acceptedRisk).toMatchObject({ id: 'ar-9', at: iso(12) });
     expect(valid(rows, m)).toEqual([]);
+    const again = { ...rows, accepted_risks: [...rows.accepted_risks, { ...risk(day(19)), id: 'ar-10', findingSeq: 4 }] };
+    expect(valid(again, m)).toEqual(['acceptedRisks[ar-10]']);
     expect(verdict(change(rows, 'accepted_risks', 'ar-9', { receivedAt: day(13) }), m)).toMatchObject({ kind: 'mismatch' });
   });
 });

@@ -13,7 +13,7 @@ const less = (d: Shape, names: readonly string[]): Shape =>
 
 /** docs/formats/seal-3.schema.json: version 2 with the parts of an answer, and the open items with all that their states rest on; nothing else changed. */
 describe('docs/formats/seal-3.schema.json', () => {
-  const ADDED = { decision: ['parts', 'code'], findingEvent: ['at'], mitigation: ['at', 'closureDecision', 'heldBy', 'askedOn', 'confirmations'], acceptedRisk: ['at'], seal: ['reviewNumber'], finding: ['type', 'at', 'raisingNumber', 'moved', 'reportedBy', 'reportedHow', 'reportedOn'] } as const;
+  const ADDED = { evidence: ['at'], decision: ['parts', 'code'], findingEvent: ['at'], mitigation: ['at', 'closureDecision', 'heldBy', 'askedOn', 'confirmations'], acceptedRisk: ['at'], seal: ['reviewNumber'], finding: ['type', 'at', 'raisingNumber', 'moved', 'reportedBy', 'reportedHow', 'reportedOn'] } as const;
   const OWN = ['parts', 'item', 'itemState', 'answer', 'itemDecision', 'fact', 'answerRef', 'confirmation'];
   const [two, three] = [read(2), read(3)];
 

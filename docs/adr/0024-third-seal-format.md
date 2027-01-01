@@ -13,9 +13,10 @@ rebuilds its manifest from the database years later, on a host without the appli
 
 - `makrai.seal/3` is `/2`'s manifest plus the parts of each answer, `items`, `answers`, `itemDecisions` and `facts`. A finding adds
   its type, the day it was raised, who reported it, and where its questions went. Its events, its actions and an older acceptance add
-  their times, and an action adds who holds it, who confirmed it and which answer closed it. The seal adds the number of its review.
+  their times, and an action adds who holds it, who confirmed it and which answer closed it. A linked record adds the time it was
+  attached. The seal adds the number of its review.
   `docs/formats/seal-3.schema.json` lists every field.
-- What a document prints from a seal is in the seal. `answers` therefore holds what an earlier answer chose and said, because a
+- What a document prints of an answer, a finding or an action is in the seal, with the exceptions under Consequences. `answers` therefore holds what an earlier answer chose and said, because a
   document prints both for a problem that a later answer did not settle.
 - It names every row that the state of an item rests on, and holds the state too. The check works the state out again from the
   rows with the same function and compares. The time in the rule is the seal's own.
@@ -24,9 +25,11 @@ rebuilds its manifest from the database years later, on a host without the appli
 - The items of a question, its answers, the decisions on it, and the stages, statements on use and archiving of a project are numbered
   without gaps. The builder refuses a gap and the check calls it a broken seal.
 - Other omissions are warnings and no broken seal, because a save that was still running when the seal was taken looks the same: a row
-  of the stage that was received before the seal and is not named in it, a record linked to a sealed answer or action that the seal
-  does not name, and a number missing among the acts on a finding or the values of the other two facts. The nightly check prints one
-  line for each seal that has any. A document prints only the linked records that the seal names.
+  of the stage that was received before the seal and is not named in it, and a record linked to a sealed answer or action that the seal
+  does not name. So is a number missing below the last one that the seal names, among the acts on a finding, the values of the other
+  two facts or the answers to a question without an open item. An act removed from the end before the seal was taken leaves no sign.
+  Nothing is looked for on a question that another answer switches off. The nightly check prints one line for each seal that has a
+  warning. A document prints only the linked records that the seal names.
 - Every seal of a stage takes this format when the running content asks for parts or raises items in any stage, or the stage holds an
   item. Otherwise it takes `/2`. Formats 1 and 2 keep their own rules, and a later format does not change them.
 - The format is fixed by the eighteen examples in `docs/formats/seal-3-vectors`. A change to any byte of them is another format with
@@ -44,9 +47,11 @@ rebuilds its manifest from the database years later, on a host without the appli
 - The lists of values (types, kinds of decision, due points, facts) are closed. One new value in any of them needs a fourth format.
 - The schema does not give the rule of the states. Somebody who wants to work a state out without this code needs
   `lib/findings/itemState.mjs`, which the examples pin.
-- "Valid" does not cover everything in the database. Not in a seal: who raised a finding, the code of a withdrawal, the type and size
-  of a file, what an earlier version of a confirmed action said, and the names behind ids, which a document reads as they are today.
-  No document prints the first four.
+- "Valid" does not cover everything that a document prints. Outside the seal are the day on which a text was erased, which is most
+  often later than the seal; the names behind ids, the project's name and its details, which a document reads as they are on the day
+  of issue and marks as not sealed; what changed since the seal; and the day on which a content version was approved.
+- Nor does it cover these, which no document prints: who raised a finding, the code of a withdrawal, the type and size of a file, and
+  what an earlier version of a confirmed action said.
 - A seal is larger, by every version of each question that holds an item or is recorded as impossible to find out, and by the
   decisions and facts.
 

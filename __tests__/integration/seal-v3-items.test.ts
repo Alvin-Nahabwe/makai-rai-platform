@@ -527,7 +527,11 @@ describe('damage and erasure after the seal', () => {
       const ev = await addEvidence(fx, p, { kind: 'file' });
       await testDb.decisionEvidence.create({ data: { orgId: fx.org.id, versionId: entry.id, evidenceId: ev.id } });
       expect(await run()).toEqual([0, `${good}\nseal=${s.row.id} warnings=1 first=decisions[Q-PP-05].evidence[${ev.id}]`, '']);
-      await withTriggersDisabled('decision_evidence', async () => { await testDb.decisionEvidence.deleteMany({ where: { evidenceId: ev.id } }); });
+      // Two of them: the line counts both. A path that is no plain path is not written to the log.
+      const odd = await testDb.evidence.create({ data: { ...(await testDb.evidence.findUniqueOrThrow({ where: { id: ev.id } })), id: '!odd id', requestId: randomUUID() } });
+      await testDb.decisionEvidence.create({ data: { orgId: fx.org.id, versionId: entry.id, evidenceId: odd.id } });
+      expect(await run()).toEqual([0, `${good}\nseal=${s.row.id} warnings=2 first=-`, '']);
+      await withTriggersDisabled('decision_evidence', async () => { await testDb.decisionEvidence.deleteMany({ where: { evidenceId: { in: [ev.id, odd.id] } } }); });
       await withTriggersDisabled('project_facts', async () => { await testDb.$executeRaw`UPDATE project_facts SET value = 'testing' WHERE "projectId" = ${p} AND fact = 'development_stage'`; });
       const { id, value } = s.manifest.facts.find((f) => f.fact === 'development_stage')!;
       expect(await run()).toEqual([1, `seals=1 valid=0 mismatched=1 erased_fields=0 erased_files=0\nseal=${s.row.id} result=mismatch first_difference=facts[${id}].value`, '']);
