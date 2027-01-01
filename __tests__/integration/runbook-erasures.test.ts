@@ -202,13 +202,21 @@ describe('deployment.md 12.6, every version of a text', () => {
     await addStageReview(fx, p.id, { stage: 'in-processing' });
     const other = await addProject(fx);
     await addEvidence(fx, other.id, { kind: 'file', fileName: 'elsewhere.pdf' });
+    // A file of v0.5.0 names an assessment and no project.
+    const oldFile = async (projectId: string, filename: string) => {
+      const version = await testDb.frameworkVersion.findFirstOrThrow();
+      const assessment = await testDb.assessment.create({ data: { orgId: fx.org.id, projectId, userId: fx.members.owner.userId, frameworkVersionId: version.id, engineState: {} } });
+      return testDb.evidence.create({ data: { orgId: fx.org.id, assessmentId: assessment.id, frameworkVersionId: version.id, questionId: 'Q-PP-01', filename, mimeType: 'application/pdf', byteSize: 1, sha256: '0'.repeat(64) } });
+    };
+    const old = await oldFile(p.id, 'an old made-up name.pdf');
+    await oldFile(other.id, 'old and elsewhere.pdf');
     await addStageReview(fx, other.id, { stage: 'pre-processing', preparedFor: 'A committee elsewhere' });
     const list = async () => (await testDb.$queryRawUnsafe<{ tbl: string; field: string; made: string; id: string }[]>(fill(listProject, { org: fx.org.id, project: p.id })));
     const rows = await list();
     expect(rows.every((r) => /^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(r.made))).toBe(true);
     expect(rows.every((r) => Object.keys(r).sort().join() === 'field,id,made,tbl')).toBe(true);
     expect(rows.map((r) => `${r.tbl}.${r.field} ${r.id}`).sort())
-      .toEqual([`evidence.fileName ${file.id}`, `evidence.label ${link.id}`, `evidence.url ${link.id}`, `stage_reviews.preparedFor ${review.id}`].sort());
+      .toEqual([`evidence.fileName ${file.id}`, `evidence.fileName ${old.id}`, `evidence.label ${link.id}`, `evidence.url ${link.id}`, `stage_reviews.preparedFor ${review.id}`].sort());
     for (const r of rows) await testDb.$executeRaw`SELECT erase_text_field(${fx.org.id}, ${r.tbl}, ${r.id}, ${r.field}, 'ER-1', 'INSTR-7')`;
     expect(await list()).toEqual([]);
   });

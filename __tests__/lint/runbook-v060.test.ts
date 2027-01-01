@@ -609,7 +609,7 @@ describe('deployment.md 12.6: erasure on a controller\'s written instruction', (
       `union all select 'item_decisions', d."id", coalesce(d."findingId", d."id"), d."number", to_jsonb(d) from item_decisions d where d."orgId" = :'org' and (d."findingId" = :'finding' or exists (select 1 from finding_lines l where l."orgId" = d."orgId" and l."areaFindingId" = :'finding' and (l."id" = d."itemId" or (d."itemId" is null and d."findingId" is null and l."projectId" = d."projectId" and l."questionId" = d."questionId"))))`,
       `select v."id", erase_text_field(v."orgId", :'table', v."id", :'field', :'code', :'ref') from :"table" v`,
       `select x.tbl, k.field, to_char(x.made at time zone 'UTC', 'YYYY-MM-DD HH24:MI') as made, x.id from (`,
-      `select 'evidence' as tbl, e."id" as id, e."uploadedAt" as made, jsonb_build_object('fileName', e."filename", 'url', e."url", 'label', e."label") as j from evidence e where e."orgId" = :'org' and e."projectId" = :'project'`,
+      `select 'evidence' as tbl, e."id" as id, e."uploadedAt" as made, jsonb_build_object('fileName', e."filename", 'url', e."url", 'label', e."label") as j from evidence e where e."orgId" = :'org' and (e."projectId" = :'project' or e."assessmentId" in (select a."id" from assessments a where a."orgId" = :'org' and a."projectId" = :'project'))`,
       `union all select 'stage_reviews', r."id", r."openedAt", jsonb_build_object('preparedFor', r."preparedFor") from stage_reviews r where r."orgId" = :'org' and r."projectId" = :'project'`,
       `docker compose --env-file ../.env -f docker-compose.prod.yml exec -T postgres psql -U "$(sed -n 's/^POSTGRES_USER=//p' ../.env)" -d makrai -v ON_ERROR_STOP=1 -c ${LIST_COPY} < /dev/null`,
     ]);

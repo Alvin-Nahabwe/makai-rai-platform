@@ -1,22 +1,23 @@
-Command block: 920a0e390e84716b
+Command block: 97bfc7f268eb809a
 Runbook: docs/runbooks/deployment.md
 Run on: 2027-01-01 (UTC)
 Where: build machine
-Input: the ids of a project with one file, one link with a label, one review "prepared for" somebody and one review without; made-up records only, in a throwaway Postgres 16 container that holds the tables of every migration. $C was a script that passed the command after `exec -T postgres` to that container
+Input: the ids of a project with one file, one file as v0.5.0 stored it, one link with a label, one review "prepared for" somebody and one review without; made-up records only, in a throwaway Postgres 16 container that holds the tables of every migration. $C was a script that passed the command after `exec -T postgres` to that container
 Exit: 0
 Command:
 read -r -p 'Organisation id: ' ORG
 read -r -p 'Project id: ' PROJECT
 $C exec -T postgres psql -U "$PGU" -d makrai -At -v ON_ERROR_STOP=1 -v "org=$ORG" -v "project=$PROJECT" <<'SQL'
 select x.tbl, k.field, to_char(x.made at time zone 'UTC', 'YYYY-MM-DD HH24:MI') as made, x.id from (
-  select 'evidence' as tbl, e."id" as id, e."uploadedAt" as made, jsonb_build_object('fileName', e."filename", 'url', e."url", 'label', e."label") as j from evidence e where e."orgId" = :'org' and e."projectId" = :'project'
+  select 'evidence' as tbl, e."id" as id, e."uploadedAt" as made, jsonb_build_object('fileName', e."filename", 'url', e."url", 'label', e."label") as j from evidence e where e."orgId" = :'org' and (e."projectId" = :'project' or e."assessmentId" in (select a."id" from assessments a where a."orgId" = :'org' and a."projectId" = :'project'))
   union all select 'stage_reviews', r."id", r."openedAt", jsonb_build_object('preparedFor', r."preparedFor") from stage_reviews r where r."orgId" = :'org' and r."projectId" = :'project'
 ) x cross join unnest(array['fileName', 'url', 'label', 'preparedFor']) as k(field)
 where x.j ->> k.field <> ''
 order by 1, 3, 2, 4;
 SQL
 Output:
-evidence|fileName|2027-01-01 15:25|085674b5-3e61-495f-916e-0fe70d41dfba
-evidence|label|2027-01-01 15:25|ddf98e54-b4aa-4251-93f7-72c46afbd6b2
-evidence|url|2027-01-01 15:25|ddf98e54-b4aa-4251-93f7-72c46afbd6b2
-stage_reviews|preparedFor|2027-01-01 15:25|47bc03db-0bf1-4d8a-aeec-9a74ccc8bdbe
+evidence|fileName|2027-01-01 16:12|4bdfe28f-3054-4330-aec5-926e78d9cd8f
+evidence|fileName|2027-01-01 16:12|ed0ebe70-c5fc-4af5-b19f-3862dbeccd8d
+evidence|label|2027-01-01 16:12|5c04ee5e-d0be-4b33-92e6-79b25adfc2b2
+evidence|url|2027-01-01 16:12|5c04ee5e-d0be-4b33-92e6-79b25adfc2b2
+stage_reviews|preparedFor|2027-01-01 16:12|e8904e5c-d04f-487d-9b7b-61bc3fb0bd52

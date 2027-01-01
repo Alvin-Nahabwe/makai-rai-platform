@@ -3731,7 +3731,7 @@ read -r -p 'Organisation id: ' ORG
 read -r -p 'Project id: ' PROJECT
 $C exec -T postgres psql -U "$PGU" -d makrai -At -v ON_ERROR_STOP=1 -v "org=$ORG" -v "project=$PROJECT" <<'SQL'
 select x.tbl, k.field, to_char(x.made at time zone 'UTC', 'YYYY-MM-DD HH24:MI') as made, x.id from (
-  select 'evidence' as tbl, e."id" as id, e."uploadedAt" as made, jsonb_build_object('fileName', e."filename", 'url', e."url", 'label', e."label") as j from evidence e where e."orgId" = :'org' and e."projectId" = :'project'
+  select 'evidence' as tbl, e."id" as id, e."uploadedAt" as made, jsonb_build_object('fileName', e."filename", 'url', e."url", 'label', e."label") as j from evidence e where e."orgId" = :'org' and (e."projectId" = :'project' or e."assessmentId" in (select a."id" from assessments a where a."orgId" = :'org' and a."projectId" = :'project'))
   union all select 'stage_reviews', r."id", r."openedAt", jsonb_build_object('preparedFor', r."preparedFor") from stage_reviews r where r."orgId" = :'org' and r."projectId" = :'project'
 ) x cross join unnest(array['fileName', 'url', 'label', 'preparedFor']) as k(field)
 where x.j ->> k.field <> ''
@@ -3744,6 +3744,9 @@ mistyped or that none of them holds a text: read the ids again. If more than one
 owner for the row id; the day alone does not settle it. A review's id is in the address of its page, and a file's in the
 address of its download. The id of a link, or of a file that was erased, is in `export.json` of the team export, beside its
 name or address.
+
+A file added with v0.5.0 belongs to an assessment, not to a project. The list shows it, and the team export leaves it out.
+If the owner cannot tell from its day which file is meant, erase none of them until that is settled.
 
 Each of the two erasing commands is one transaction: if one row fails, none is erased. Run the list
 again afterwards. For an answer it must print nothing; for a finding, for the decisions about a
