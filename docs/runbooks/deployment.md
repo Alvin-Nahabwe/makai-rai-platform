@@ -3531,8 +3531,8 @@ what was written since step 4:
   && echo back
 ```
 
-Not run on the host. It prints `ALTER DATABASE` twice and `back`. If it prints nothing at all, `makrai_pilot` does not exist: the way back has
-been taken already, or step 11 has been done. Nothing was stopped, so stop here. If it says that the database is being accessed by other users, no name
+Not run on the host. It prints `ALTER DATABASE` twice and `back`. If it prints nothing at all, this block stopped nothing, because
+`makrai_pilot` does not exist. If step 11 has not been done, an earlier run has changed the names already: go on with what follows. If it has, there is no way back. If it says that the database is being accessed by other users, no name
 has changed, even if `ALTER DATABASE` stands above the message, and the application is stopped: wait a minute and run the block again. Without `back` for any other reason, stop and say so in the
 session: the names are not what the next step needs. Then 9.2 with PREV's references, 8.4 (its third line also counts lines of the release that
 you left), 9.12's block that puts the four seal files back, and the block
