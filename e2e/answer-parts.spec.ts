@@ -49,6 +49,19 @@ async function shoot(page: Page, what: Locator, name: string): Promise<void> {
   for (const width of [1280, 375]) { await page.setViewportSize({ width, height: 5000 }); await what.screenshot({ path: `${dir}/${name}-${width}.png` }); }
   await page.setViewportSize(before);
 }
+/**
+ * The boxes of an answer that the page opens with are fetched at once when the browser says that the person has already done something on
+ * the page, and else when they come on the screen (AnswerPartsOnDemand.tsx). Playwright's own checks of a page count as doing something, so
+ * which of the two happens turns on whether one of them ran before the form was drawn. A test therefore goes to the boxes, as a person
+ * does. The line that waits for them can leave the page while it is scrolled to, so the scroll is tried until the boxes are there.
+ */
+async function goToParts(page: Page): Promise<void> {
+  const waiting = page.locator('.answer-parts__waiting');
+  await expect(async () => {
+    if (await waiting.count() > 0) await waiting.first().scrollIntoViewIfNeeded({ timeout: 1000 });
+    await expect(page.locator('.answer-parts:not(.answer-parts__waiting)').first()).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 15_000 });
+}
 const sideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
 test('the parts show under "Yes" and "Partly", keep what was typed under another answer, and are saved and shown again', async ({ page, baseURL }) => {
@@ -80,6 +93,7 @@ test('the parts show under "Yes" and "Partly", keep what was typed under another
   expect(sent).toEqual([{ codes: { result: 'concern' }, texts: { threshold: 'A gap of 5 percentage points' } }]);
 
   await backToQuestion(page, project, 'Q-IP-04');
+  await goToParts(page);
   await expect(pick(page, CONCERN)).toBeChecked();
   await expect(box(page, THRESHOLD)).toHaveValue('A gap of 5 percentage points');
 });
@@ -91,6 +105,7 @@ test('a reload brings the typed parts back from this browser', async ({ page, ba
   await box(page, MISSING).fill('only 3 recordings');
   await expect.poll(async () => (await draftValues(page)).join()).toContain('only 3 recordings');
   await page.reload();
+  await goToParts(page);
   await expect(box(page, MISSING)).toHaveValue('only 3 recordings');
   await expect(pick(page, TOO_LITTLE)).toBeChecked();
 });
@@ -112,6 +127,7 @@ test('a draft typed under other questions says what they no longer ask for, keep
     }
   });
   await page.reload();
+  await goToParts(page);
   const said = page.locator('[data-changed-under]');
   await expect(said).toContainText(`The choice under "${RESULT}" was taken out when the question changed.`);
   await expect(said).toContainText('A box that was filled in is no longer in the question, so its text is not part of this answer.');
@@ -201,6 +217,7 @@ test('a checklist keeps its ticks and its parts apart', async ({ page, baseURL }
   await expectMovedOn(page, 'Q-PP-16');
   expect(sent).toEqual([{ codes: { result: 'concern' }, texts: {} }]);
   await backToQuestion(page, project, 'Q-PP-16');
+  await goToParts(page);
   await expect(ticks.nth(0)).toBeChecked();
   await expect(pick(page, CONCERN)).toBeChecked();
 });
@@ -351,12 +368,7 @@ test('an answer from before the parts is marked until it is saved again, and its
   await expect(stage).toContainText(`${RESULT_LABEL}: Not recorded`);
 
   await page.goto(questionPath(project, 'Q-IP-04'));
-  // The boxes of a saved answer are fetched when the person comes near them.
-  // The line that waits for them can leave the page while it is scrolled to, so the scroll is tried until the boxes are there.
-  await expect(async () => {
-    if (await pick(page, CONCERN).count() === 0) await page.locator('.answer-parts__waiting').scrollIntoViewIfNeeded({ timeout: 1000 });
-    await expect(pick(page, CONCERN)).toBeVisible({ timeout: 1000 });
-  }).toPass({ timeout: 15_000 });
+  await goToParts(page);
   await pick(page, CONCERN).check();
   await box(page, THRESHOLD).fill('A gap of 5 percentage points');
   await saveButton(page).click();
