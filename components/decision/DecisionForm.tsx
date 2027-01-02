@@ -462,8 +462,9 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
   // The one submit control: after a Retry's answer that leaves it reading "Save decision", focus moves to the bar.
   const submit = useRef<HTMLButtonElement | null>(null);
   const retryLabel = useRef(false);
-  // Set when a Retry's request is answered, when a send removed a focused control of the bar, or by "Save my version" and "Discard my
-  // version" in the conflict view: if nothing else took focus, the bar takes it.
+  // Set when a Retry's request is answered, when a send removed a focused control of the bar, when a Save that waits or is out turned a
+  // focused way off the page into text (`leaveHeldLink`), or by "Save my version" and "Discard my version" in the conflict view: if
+  // nothing else took focus, the bar takes it.
   const afterRetry = useRef(false);
 
   const store = useRef<DraftStore | null>(null);
