@@ -3279,7 +3279,7 @@ DB=$(sed -n 's/^POSTGRES_DB=//p' /srv/makrai/app/.env)
 ```
 
 Not run on the host. It prints `ready`. If it prints anything else, stop: the names below would be wrong. A later block that prints
-`exec: -T: invalid option` or `stop: command not found` was run in a session without these names. It has changed no database: run the two
+`exec: -T: invalid option`, `stop: command not found` or an error of `sudo` was run in a session without these names. It has changed no database: run the two
 blocks, and then that block again.
 
 **Step 1.** 8.2, with its block for a release that adds a migration. Write down PREV. BACKUP comes from step 4, because people can
@@ -3424,12 +3424,13 @@ Not run on the host. It prints `rc=0` and a line that begins `result=pass`.
 [ -e /srv/makrai/backups/.new-database ] || sudo -u "$OP" touch /srv/makrai/backups/.new-database
 [ -e /var/lib/makrai/auditlog-state.pilot ] || [ ! -e /var/lib/makrai/auditlog-state ] || mv /var/lib/makrai/auditlog-state /var/lib/makrai/auditlog-state.pilot
 ls /var/lib/makrai/auditlog-state 2>/dev/null | wc -l
-sudo -u "$OP" /usr/local/bin/makrai-backup.sh
-tail -n 2 /srv/makrai/backup.log | grep -cE '(watchdog pinged|Backup complete\.)$'
+sudo -u "$OP" /usr/local/bin/makrai-backup.sh \
+  && tail -n 2 /srv/makrai/backup.log | grep -cE '(watchdog pinged|Backup complete\.)$'
 ```
 
 Not run on the host. On this day the two counts are `0` and `2`. If the second is `1`, read the last two lines of the log: `Backup complete.`
-below a warning about the watchdog is a good backup. In the rehearsal the first backup of the new database held
+below a warning about the watchdog is a good backup. If there is no second count, the
+backup failed. In the rehearsal the first backup of the new database held
 38,523 bytes and the last of the old one 491,027. Without the marker the script discarded the new one; with it, it kept it, and
 the restore test then passed. With the old state the reconcile reported `chainBreaks=2`; without it, `0`. Leave both files:
 once the earlier backups are gone the marker changes nothing, and the old state is read by nobody. A second run of this
@@ -3492,11 +3493,13 @@ and nothing was deleted. When the list shows `makrai` alone: if an organisation 
 
 **If the migrator or the seed fails.** Nothing is lost: the old database is untouched. Read the message, and run the seed
 again if only the seed failed. For a second try of step 5 from the start, this sets the unfinished database aside and makes
-another. It does nothing while the old database still has its first name:
+another. It does nothing while the old database still has its first name, or once the new one holds an organisation:
 
 ```bash
 P=$($C exec -T postgres psql -U "$PGU" -d postgres -Atc "SELECT count(*) FROM pg_database WHERE datname = 'makrai_pilot'")
-[ "$P" = 1 ] && $C exec -T postgres psql -U "$PGU" -d postgres -v ON_ERROR_STOP=1 -c "ALTER DATABASE makrai RENAME TO makrai_failed_$(date -u +%H%M%S)" -c 'CREATE DATABASE makrai'
+R=$($C exec -T postgres psql -U "$PGU" -d makrai -Atc "SELECT to_regclass('public.organizations') IS NULL")
+[ "$R" = t ] || R=$($C exec -T postgres psql -U "$PGU" -d makrai -Atc "SELECT count(*) = 0 FROM organizations")
+[ "$P $R" = '1 t' ] && $C exec -T postgres psql -U "$PGU" -d postgres -v ON_ERROR_STOP=1 -c "ALTER DATABASE makrai RENAME TO makrai_failed_$(date -u +%H%M%S)" -c 'CREATE DATABASE makrai'
 ```
 
 Not run on the host. It prints `ALTER DATABASE` and `CREATE DATABASE`.
@@ -3508,14 +3511,14 @@ what was written since step 4:
 
 ```bash
 $C stop nextjs \
-  && $C exec -T postgres psql -U "$PGU" -d postgres -v ON_ERROR_STOP=1 -c 'ALTER DATABASE makrai RENAME TO makrai_v0150' -c 'ALTER DATABASE makrai_pilot RENAME TO makrai' \
+  && $C exec -T postgres psql -U "$PGU" -d postgres -v ON_ERROR_STOP=1 --single-transaction -c 'ALTER DATABASE makrai RENAME TO makrai_v0150' -c 'ALTER DATABASE makrai_pilot RENAME TO makrai' \
   && rm -f /srv/makrai/backups/.new-database \
   && { [ ! -e /var/lib/makrai/auditlog-state.pilot ] || mv -f /var/lib/makrai/auditlog-state.pilot /var/lib/makrai/auditlog-state; } \
   && echo back
 ```
 
 Not run on the host. It prints `ALTER DATABASE` twice and `back`. If it says that the database is being accessed by other users, no name
-has changed and the application is stopped: wait a minute and run the block again. Without `back` for any other reason, stop and say so in the
+has changed, even if `ALTER DATABASE` stands above the message, and the application is stopped: wait a minute and run the block again. Without `back` for any other reason, stop and say so in the
 session: the names are not what the next step needs. Then 9.2 with PREV's references, 9.12's block that puts the four seal files back, and the block
 of step 3. The hourly journey stays paused for as long as PREV serves: after step 7 `.env` names the new test account, which PREV's
 database does not have. If you turned back before step 7, `.env` still names the old one, and the first block of step 8 lets the
@@ -3527,11 +3530,11 @@ BACKUP. Its size must be close to the first BACKUP's; the other size shown is th
 
 ```bash
 $C stop nextjs \
-  && $C exec -T postgres psql -U "$PGU" -d postgres -v ON_ERROR_STOP=1 -c 'ALTER DATABASE makrai RENAME TO makrai_pilot' -c 'ALTER DATABASE makrai_v0150 RENAME TO makrai' \
+  && $C exec -T postgres psql -U "$PGU" -d postgres -v ON_ERROR_STOP=1 --single-transaction -c 'ALTER DATABASE makrai RENAME TO makrai_pilot' -c 'ALTER DATABASE makrai_v0150 RENAME TO makrai' \
   && echo forward
 ```
 
-Not run on the host. It prints `ALTER DATABASE` twice and `forward`. Then go on from the first step that the first attempt did not finish: step 5 if the
+Not run on the host. It prints `ALTER DATABASE` twice and `forward`. After a refusal, wait a minute and run it again, as on the way back. Then go on from the first step that the first attempt did not finish: step 5 if the
 migrator or the seed had not passed, and from there in order; step 6 and then step 7 if the test account was not made; otherwise steps 6,
 8 and 9.
 
