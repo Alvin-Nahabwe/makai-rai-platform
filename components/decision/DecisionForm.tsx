@@ -593,9 +593,10 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
 
   // After the answer to a Retry: a Retry still offered keeps its focus; the summary, and the line that says that
   // the conflict view is loading, take focus themselves (their effects run before this one); otherwise focus would fall to the page, so the save bar, which holds
-  // the status line, takes it.
+  // the status line, takes it. While the conflict view is open nothing is decided: a press in it sets the flag before the render that
+  // closes it, and the effects of an earlier render (the page's reload) can run in between, with the focus still on the pressed button.
   useEffect(() => {
-    if (!afterRetry.current) return;
+    if (!afterRetry.current || conflict !== null) return;
     afterRetry.current = false;
     // The Retry is the one submit control relabelled, not removed; when the answer leaves it reading "Save decision",
     // the Retry the person had is gone as before, and the bar takes focus as it did then.
@@ -1100,6 +1101,8 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
             const b = conflict.versionNumber;
             setConflictOpen(false); setBase(b); setStatus(null);
             deleted.current = false;
+            // The focus goes to the field below, not to the bar.
+            afterRetry.current = false;
             keep(b, value, retry);
             requestAnimationFrame(() => document.getElementById(data.question.type === 'gate' ? FIELD_TARGET.scopeAnswer : 'decision-reason')?.focus());
           }}
