@@ -414,7 +414,7 @@ describe('S-10 as three lines of stops (Route R5)', () => {
     expect(html.match(/data-term="working-report"/g)).toHaveLength(1);
   });
 
-  it('G7 display: a stage with applies false reads "By its development status, this project has not reached this stage yet." and still links to the stage', () => {
+  it('G7 display, FR-DOC-09 clause 8: a stage with applies false reads "By its development status, this project has not reached this stage yet." and still links to the stage', () => {
     const d = { ...data(), applies: { 'pre-processing': true, 'in-processing': false, 'post-processing': true } };
     const html = renderToStaticMarkup(<ProjectPage data={d} routes={routesOf(d)} continueTo={null} />);
     const l = lines(html);

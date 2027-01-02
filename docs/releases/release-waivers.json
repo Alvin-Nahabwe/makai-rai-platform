@@ -169,7 +169,7 @@
       "covers": [
         "docs/accessibility/screen-reader-walk-v0.6.0.md"
       ],
-      "decision": "NFR-A11Y-07, the screen-reader walk of J-05 and J-09: deferred again, for 0.15.0. The walk sheet stays unwalked; the release check skips only its walk-recorded and open-finding assertions. The answer form, the findings pages and the documents page are new in this release, and no screen reader user has tried them.",
+      "decision": "NFR-A11Y-07, the screen-reader walk of J-05 and J-09: deferred again, for 0.15.0. The walk sheet stays unwalked; the release check skips only its walk-recorded and open-finding assertions. The answer form is new in this release, the findings pages and the documents page have changed, and no screen reader user has tried them.",
       "owner_words": "Put it off again",
       "date": "2027-01-01",
       "register_row": "D-301",

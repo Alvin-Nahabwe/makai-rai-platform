@@ -52,7 +52,7 @@ describe('stage progress (G4, G7)', () => {
     expect(data!.applies).toEqual({ 'pre-processing': true, 'in-processing': true, 'post-processing': true });
   });
 
-  it('G7 active: with contentWith the owner table, a concept project has applies only for pre-processing, and its in-processing answers still count', async () => {
+  it('G7 active, FR-DOC-09 clause 8: with contentWith the owner table, a concept project has applies only for pre-processing, and its in-processing answers still count', async () => {
     const p = await conceptProject();
     await addDecision(fx, p.id, { stage: 'in-processing', questionId: 'Q-IP-01', contentVersionId: cv, status: 'done' });
     const data = await overview(p.id, contentWith({ stageApplicability: OWNER_TABLE }));
