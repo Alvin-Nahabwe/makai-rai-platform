@@ -3048,7 +3048,7 @@ b4a87f65a01c5b562ba527430c6d804a3b3c4f8e6c24c9a86f87df8572c52a0b  makrai-synthet
   is known about a project.
 - `20261230110000_first_project_facts` writes one row for each value that a project's form holds, and one for each
   archived project.
-- `20270102090000_content_5_4_0` publishes content 5.4.0 (`fv_5_4_0`) and marks 5.3.0 as no longer published.
+- `20270102084726_content_5_4_0` publishes content 5.4.0 (`fv_5_4_0`) and marks 5.3.0 as no longer published.
 
 So 8.2's block for a release that adds a migration applies, with its backup, and so does 8.3 step 4. nginx has a new
 image digest and the same `default.conf`: 8.3 step 7a applies, and 7b does not. Postgres keeps its digest, so step 6
@@ -3220,7 +3220,7 @@ $C exec -T postgres psql -U "$PGU" -d makrai -v ON_ERROR_STOP=1 -Atc "SELECT cou
 ```
 
 Not run on the host. Expect one migration name, then `5.3.0`, then `0` for the first three files or `1` for
-`20261230110000_first_project_facts` and `20270102090000_content_5_4_0`. Anything else: stop and say so in the session.
+`20261230110000_first_project_facts` and `20270102084726_content_5_4_0`. Anything else: stop and say so in the session.
 
 3. Find and clear the cause in the session.
 4. **Set the checkout and `.env` forward again** with 8.3 steps 1 and 2. Without this step the next command and the migrator are

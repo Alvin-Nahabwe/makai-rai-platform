@@ -1,6 +1,6 @@
 # Sitting 5.4.0: the ten technical notebooks and the template of C-28
 
-Not yet decided. Nobody has passed these files. Until a pass is recorded, `public/notebooks`, `public/templates` and `data/resources.json` hold the files passed earlier, and one test of `__tests__/content/notebooks.test.ts` fails on purpose.
+Decided on 2 January 2027, 11:46 EAT. The owner's words: "Pass all ten" and, for the template of C-28, "Pass it". What was read: commit 98316c6255237879d82381c3b4d9955b2cadb4eb of 2027-01-02T11:24:21+03:00. The eleven files below were copied to `public/` that day, and each notebook's record holds its pass.
 
 The reviewer is the product owner, MAK-AI, who passes C-10 as its privacy-competent reviewer (OD-03), as before.
 

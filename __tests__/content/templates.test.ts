@@ -504,7 +504,7 @@ const EXEMPT_CLAIMS: Record<string, { sha256: string; strings: string[] }> = {
   },
   // owner-passed, 6 Nov
   'C-28_codebook-deployment.html': {
-    sha256: '277ebffe57fb39305e1f05abdf89baae8bb93ce9bf5b454adf8de3b11cb437f3',
+    sha256: '34aea3c9c5c1366b3a17f24fc663806b8cdc3c203cacb996cd49bb8d4f472515',
     strings: [
       "Known failure modes",
       "Completed by",
