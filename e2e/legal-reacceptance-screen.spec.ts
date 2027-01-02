@@ -53,7 +53,8 @@ test.describe('S-05 tells a version-1 account what changed', () => {
       const { version } = currentLegalText(kind);
       const title = page.getByRole('heading', { level: 2, name: LEGAL_COPY.changes.title(LEGAL_KIND_NAMES[kind], '1', version) });
       await expect(title).toBeVisible();
-      const summary = page.getByText(LEGAL_CHANGE_SUMMARIES[kind][version], { exact: true });
+      // The last version that has one: a version published while the platform had no users has none.
+      const summary = page.getByText(Object.values(LEGAL_CHANGE_SUMMARIES[kind]).at(-1)!, { exact: true });
       await expect(summary).toBeVisible();
       // The summary comes before its box.
       const [s, b] = await Promise.all([summary.boundingBox(), page.getByLabel(ACCEPT_LABEL[kind], { exact: true }).boundingBox()]);

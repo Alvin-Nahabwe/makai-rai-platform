@@ -32,7 +32,7 @@
   {
     "kind": "privacy",
     "version": "4",
-    "sha256": "ff97e991eb4662d98b11bd24f5d23237e9308deee7228919de0537c192bf015f"
+    "sha256": "be250ed4af20557195b3140725c7be58d881d5c6657ac22ed35c07456974c0eb"
   },
   {
     "kind": "terms",
@@ -47,6 +47,6 @@
   {
     "kind": "terms",
     "version": "3",
-    "sha256": "8cd9672cde6357308f69f21a8eae271e9ba6903580efe6014b6c3ae8323afe50"
+    "sha256": "8cf22616a6ddb64aa08fc492b2add1344f5ed5659fb3e6e79c901e6f45c9efb8"
   }
 ]

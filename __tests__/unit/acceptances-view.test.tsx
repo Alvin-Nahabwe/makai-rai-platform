@@ -105,6 +105,19 @@ describe('AcceptancesView', () => {
     }
   });
 
+  it('FR-ACC-04: a version published while the platform had no users names the text and links its words, with no summary and no server line', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const out = html([{ kind: 'terms', current: text('terms', '3'), lastAccepted: '2', state: 'missing' }]);
+      expect(textOf(out)).toContain(LEGAL_COPY.changes.title(LEGAL_KIND_NAMES.terms, '2', '3'));
+      expect(out).toContain('href="/legal/terms/3"');
+      expect(out).not.toContain(LEGAL_COPY.changes.whatChanged);
+      expect(error).not.toHaveBeenCalled();
+    } finally {
+      error.mockRestore();
+    }
+  });
+
   it('review A-3: a null before-node counts as none, so its box keeps its own link to the words', () => {
     const t = { ...text('terms', '2'), text: '' };
     const out = renderToStaticMarkup(<AcceptancesFormView texts={[t]} mode="required" userId="u1" submitLabel="Accept" before={{ terms: null }}

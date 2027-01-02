@@ -50,20 +50,26 @@ export const MY_ACCEPTANCES_COPY = Object.freeze({
 });
 
 /**
+ * The versions published while the platform had no users. Nobody accepted the version before, so there is no summary of
+ * what changed, and S-05 shows none.
+ */
+export const LEGAL_VERSIONS_WITHOUT_SUMMARY: Readonly<Record<AcceptedKind, readonly string[]>> = Object.freeze({
+  terms: ['3'], privacy: ['4'], 'cross-border-consent': [],
+});
+
+/**
  * What changed in each published version after version 1 of an accepted kind, by version: one
  * paragraph per text. Plain summaries, not quoted legal text, so they are not wrapped in
- * `verbatim` and the vocabulary lint reads them. A new wording is a decision of its own: __tests__/unit/legal-change-summaries.test.ts pins
- * the object's sha256. Server code only, like the rest of this module: S-04's bundle never carries them.
+ * `verbatim` and the vocabulary lint reads them. A new wording is a decision
+ * of its own: __tests__/unit/legal-change-summaries.test.ts pins the object's sha256. Server code only, like the rest of this module: S-04's bundle never carries them.
  */
 export const LEGAL_CHANGE_SUMMARIES: Readonly<Record<AcceptedKind, Readonly<Record<string, string>>>> = Object.freeze({
   terms: Object.freeze({
     '2': "The terms now say who provides the platform, how to contact us, and that the law of Uganda applies. They say that the platform records your team's decisions and does not approve or vouch for any AI system. They explain what it means to use the platform for your institution, what every member can read, what owners and admins can do, and what MAK-AI promises when it handles your team's records. They also say how an account or an organisation's records can be deleted, and how the terms will change in future.",
-    '3': 'You may now type or attach results for groups of people, such as an error rate, where the platform asks for them. Datasets, and data about a single patient or participant, are still not allowed. If a group has fewer than 10 people or cases, merge it with another, or write "fewer than 10" and leave out its result. The terms now say which project details keep their history. They no longer promise that every owner and admin is emailed when someone signs in at the server\'s emergency console: at most 100 emails go out each time, so some people may get none.',
   }),
   privacy: Object.freeze({
     '2': "The earlier notice said you could not download your data or delete your account. You can do both on the My account page, and the notice explains what stays after deletion and why. It now says who is responsible for your data. It names every company that stores or carries your data, including the one that runs the server, and says where each one handles it. It also says how long each kind of data is kept, and how to use each of your rights. Finally, it describes the cookies and browser storage the platform uses, and how to complain.",
     '3': "MAK-AI now counts how far projects get, how long each stage takes, and which parts of the platform teams use, so it can improve the platform. Section 5 explains this new purpose and its lawful basis. The counts come from records the platform already keeps, show projects and organisations only as codes, and contain no names, email addresses or record text.",
-    '4': 'The notice now covers results by group: when documents leave out the result of a group, and where it can still be seen. It says what teams may record about people outside the team, and whose names documents print. It names a new email, which tells owners and admins that a decision is due to end, and says how to turn it off. It says what is erased together, which project details keep their history, and what stays after you delete your account. It no longer promises that every owner and admin is emailed when someone signs in at the server\'s emergency console: at most 100 emails go out each time, so some people may get none.',
   }),
   'cross-border-consent': Object.freeze({
     '2': "The earlier version of this text held no real content. It now says plainly that your data is stored in Finland, and that Cloudflare, around the world, and Resend, in the United States, carry or handle it. It states the main risk of storing your data outside your country, and that you can withdraw your consent by deleting your account.",

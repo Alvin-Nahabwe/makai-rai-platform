@@ -15,7 +15,7 @@ test.afterEach(closeOpenedContexts);
 /**
  * Version 3 of the terms and version 4 of the privacy notice are `acceptance: required`. An account that accepted version 2
  * of all three texts, as every account of v0.13.1 did, is asked about those two alone, sees the summary of each version
- * since its own, ticks two boxes and continues. The consent to storage abroad stays at version 2 and is not asked again.
+ * since its own that has one, ticks two boxes and continues. The consent to storage abroad stays at version 2 and is not asked again.
  * Each context signs in from its own client address, as legal-v2-reacceptance.spec.ts does.
  */
 let ipSeq = 0;
@@ -68,7 +68,7 @@ test.describe('version 3 of the terms and version 4 of the privacy notice', () =
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(LEGAL_COPY.changes.heading);
     await expect(page.getByRole('checkbox')).toHaveCount(2);
     await expect(page.getByLabel(ACCEPT_LABEL['cross-border-consent'], { exact: true })).toHaveCount(0);
-    for (const [kind, version, since] of [['terms', '3', ['3']], ['privacy', '4', ['3', '4']]] as const) {
+    for (const [kind, version, since] of [['terms', '3', []], ['privacy', '4', ['3']]] as const) {
       await expect(page.getByLabel(ACCEPT_LABEL[kind], { exact: true })).not.toBeChecked();
       await expect(page.getByRole('heading', { level: 2, name: LEGAL_COPY.changes.title(LEGAL_KIND_NAMES[kind], '2', version) })).toBeVisible();
       for (const v of since) await expect(page.getByText(LEGAL_CHANGE_SUMMARIES[kind][v], { exact: true })).toBeVisible();

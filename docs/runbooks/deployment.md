@@ -3014,11 +3014,11 @@ When this was written, staging ran v0.14.0 and production v0.13.1. Production go
 have the same database, the same code for answers, findings and seals, and the same journey script. Release day was
 rehearsed from each.
 
-**Everyone is asked once to accept two new texts:** version 3 of the Terms and version 4 of the Privacy Notice
-(`data/legal/terms/3.md` and `data/legal/privacy/4.md`, files, not a migration). The consent to storage abroad is not asked
-again. **That includes the synthetic account.** Until it has accepted, its hourly run gets 403 and shows red. Sign in as that
-account right after the swap, tick "I accept the terms of service." and "I have read the privacy notice.", and choose
-"Accept and continue". Do the same as the platform administrator. After a rollback the earlier application asks for its own
+**Two accounts must accept the current legal texts right after the swap:** the synthetic account and the platform
+administrator. The texts are version 3 of the Terms and version 4 of the Privacy Notice (`data/legal/terms/3.md` and
+`data/legal/privacy/4.md`, files, not a migration). Until the synthetic account has accepted, its hourly run gets 403 and
+shows red. Sign in as each, tick "I accept the terms of service." and "I have read the privacy notice.", and choose
+"Accept and continue". After a rollback the earlier application asks for its own
 versions: whoever had accepted those goes on, and an account made under this release is asked to accept them. Rows of the new versions
 stay and count again when this release returns. Until then My account wrongly calls them an older version; that is expected.
 

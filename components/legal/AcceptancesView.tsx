@@ -2,7 +2,7 @@ import type { ReactElement, ReactNode } from 'react';
 import { RecordAcceptances } from '@/components/legal/RecordAcceptances';
 import type { AcceptanceChange } from '@/lib/data/acceptances';
 import { ACCEPTANCES_COPY } from '@/lib/legal/acceptances/copy';
-import { LEGAL_CHANGE_SUMMARIES, LEGAL_COPY } from '@/lib/legal/copy';
+import { LEGAL_CHANGE_SUMMARIES, LEGAL_COPY, LEGAL_VERSIONS_WITHOUT_SUMMARY } from '@/lib/legal/copy';
 import { LEGAL_KIND_NAMES } from '@/lib/legal/kinds';
 import { legalTextHistory } from '@/lib/legal/registry';
 import type { AcceptedKind } from '@/types/legal';
@@ -10,14 +10,16 @@ import './AcceptancesView.css';
 
 /**
  * The summaries of every version after the one the person accepted, up to the current one, in published order: a person
- * two versions behind is told what changed in each. A version with no summary (legal-change-summaries.test.ts requires
- * one for every published version after 1, so none should ship) is left out and named in one server line, never thrown:
+ * two versions behind is told what changed in each. A version published before the platform had
+ * users has none, and is left out. Any other version with no summary (legal-change-summaries.test.ts requires one for
+ * every published version after 1, so none should ship) is left out and named in one server line, never thrown:
  * S-05 is the only way through gate 3, so a throw here would lock the account out.
  */
 function summariesSince(kind: AcceptedKind, lastAccepted: string, current: string): string[] {
   const versions = legalTextHistory(kind).map((t) => t.version);
   const after = versions.slice(versions.indexOf(lastAccepted) + 1, versions.indexOf(current) + 1);
   return after.flatMap((version) => {
+    if (LEGAL_VERSIONS_WITHOUT_SUMMARY[kind].includes(version)) return [];
     const summary = LEGAL_CHANGE_SUMMARIES[kind][version];
     if (summary === undefined) {
       console.error('legal_change_summary_missing', kind, version);
