@@ -332,6 +332,62 @@
     "308d4298edfc8800": {
       "status": "not-run",
       "reason": "deployment.md 9.12, which migration failed and what it left: not run on the host. On the build machine the block ran against two throwaway databases, with a script in place of docker compose, after 20261230100000_findings_by_type and after 20261230110000_first_project_facts had been made to fail. It printed the name, 5.3.0 and the two versions of the test content, and 0 and then 1."
+    },
+    "30f039b9e0971347": {
+      "status": "not-run",
+      "reason": "deployment.md 9.12a, the names: not run on the host. On the build machine, on 2027-01-02, the block ran with other folders in place of the host's and stand-ins for Compose, crontab and sudo: it printed ready."
+    },
+    "ce462b015139a665": {
+      "status": "not-run",
+      "reason": "deployment.md 9.12a, the backup script: not run on the host. On the build machine, on 2027-01-02, the block ran with other folders in place of the host's and stand-ins for Compose, crontab and sudo: one line OK, the file installed. The hash is that of the file at the commit that carries this block. If the file changes before the tag, its hash here has to be worked out again."
+    },
+    "0a6dac685e0d2b37": {
+      "status": "not-run",
+      "reason": "deployment.md 9.12a, the pause: not run on the host. On the build machine, on 2027-01-02, the block ran with other folders in place of the host's and stand-ins for Compose, crontab and sudo: it printed 1."
+    },
+    "cdb946d9c907ed12": {
+      "status": "not-run",
+      "reason": "deployment.md 9.12a, the change of databases: not run on the host. On the build machine, on 2027-01-02, the block ran with other folders in place of the host's and stand-ins for Compose, crontab and sudo: it printed ALTER DATABASE, CREATE DATABASE, makrai and makrai_pilot. With the application still connected, the rename was refused and the second command did not run."
+    },
+    "99b700664088ccc1": {
+      "status": "not-run",
+      "reason": "deployment.md 9.12a, the administrator: not run on the host. On the build machine, on 2027-01-02, the block ran with other folders in place of the host's and stand-ins for Compose, crontab and sudo: the counts were 1 and 2, and the seed made the account."
+    },
+    "4d16bac386de7c6d": {
+      "status": "not-run",
+      "reason": "deployment.md 9.12a, the settings of the hourly journey: not run on the host. On the build machine, on 2027-01-02, the block ran with other folders in place of the host's and stand-ins for Compose, crontab and sudo: it printed 6, 1 and ok."
+    },
+    "d5d5d5e69dd328bf": {
+      "status": "not-run",
+      "reason": "deployment.md 9.12a, the end of the pause: not run on the host. On the build machine, on 2027-01-02, the block ran with other folders in place of the host's and stand-ins for Compose, crontab and sudo: it printed 1."
+    },
+    "374a7a3a3c48d030": {
+      "status": "not-run",
+      "reason": "deployment.md 9.12a, one run of the hourly journey: not run on the host. It needs the host's own container. On the build machine the same script, started with node, passed its six steps against the new database."
+    },
+    "f49e3197e2d67c30": {
+      "status": "not-run",
+      "reason": "deployment.md 9.12a, the two nightly jobs: not run on the host. On the build machine, on 2027-01-02, the block ran with other folders in place of the host's and stand-ins for Compose, crontab and sudo: the counts were 0 and 1, because no watchdog address was set there, so the line about it was missing. The script of the host kept the first backup of the new database, which it had refused without the marker."
+    },
+    "907d5139acd552c4": {
+      "status": "not-run",
+      "reason": "deployment.md 9.12a, the two logs: not run on the host. On the build machine the host's restore test ended PASSED on the new backup. The reconcile's program, given the rows of the new database, reported no failure without the old state and chainBreaks=2 with it. The reconcile script itself did not run."
+    },
+    "7426ea2288d69783": {
+      "status": "not-run",
+      "reason": "deployment.md 9.12a, the check before the deletion: not run on the host. On the build machine, on 2027-01-02, the block ran with other folders in place of the host's and stand-ins for Compose, crontab and sudo: it printed 1 and 0."
+    },
+    "c3f625bda24304ae": {
+      "status": "not-run",
+      "reason": "deployment.md 9.12a, the deletion: not run on the host. On the build machine, on 2027-01-02, the block ran with other folders in place of the host's and stand-ins for Compose, crontab and sudo: it printed DROP DATABASE."
+    },
+    "6ecd0a12ac7bc9c6": {
+      "status": "not-run",
+      "reason": "deployment.md 9.12a, a second try: not run on the host. On the build machine, on 2027-01-02, the block ran with other folders in place of the host's and stand-ins for Compose, crontab and sudo: it printed ALTER DATABASE and CREATE DATABASE, and the migrator then applied every migration."
+    },
+    "5e2549aa3463c00c": {
+      "status": "not-run",
+      "reason": "deployment.md 9.12a, the way back: not run on the host. On the build machine, on 2027-01-02, the block ran with other folders in place of the host's and stand-ins for Compose, crontab and sudo: it printed ALTER DATABASE twice. v0.13.1 then served the old records, and after the names were changed back the release served the new ones."
     }
   }
 }

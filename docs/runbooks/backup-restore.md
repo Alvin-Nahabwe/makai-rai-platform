@@ -91,7 +91,9 @@ installed again, and `sha256sum /usr/local/bin/makrai-*.sh` against the same
 command run in `ops/host/` says whether the host has drifted.
 
 Each guard in `makrai-backup.sh` carries a comment naming the failure it closes.
-Do not remove one without reproducing that failure first.
+Do not remove one without reproducing that failure first. One guard discards a dump under half the size
+of the largest backup in the folder. After a start on an empty database, the file
+`/srv/makrai/backups/.new-database` makes it compare only with backups taken since (deployment.md 9.12a, step 9).
 
 **Keep the passphrase somewhere other than this server.** The backups are
 encrypted with `BACKUP_PASSPHRASE`, which lives in `/srv/makrai/app/.env` on the

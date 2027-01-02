@@ -595,6 +595,7 @@ in each the release notes say that staging was skipped and why:
 
 On the staging host:
 
+- v0.15.0 starts on an empty database: deployment.md 9.12a gives the order of that day, on staging too.
 - Run 8.2 to 8.4 as written, except the first `curl` line of 8.2 and the first of 8.4. Both name
   `https://makrai.org`, which from the staging host is production. Run on staging, each prints production's `200`,
   a green line about the wrong host that says nothing about staging, so never run the literal. Use staging's name:
