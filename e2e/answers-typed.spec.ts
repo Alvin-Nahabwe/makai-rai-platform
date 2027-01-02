@@ -11,7 +11,7 @@ import { STANDING_COPY } from '../lib/question/standing/copy';
 import { expectNoSeriousA11yViolations } from './helpers/a11y';
 import { closeOpenedContexts } from './helpers/contexts';
 import { org } from './helpers/s18';
-import { actAsSeat, expectMovedOn, historyPath, newProject, openQuestion, questionPath, seatRequest, stageOf } from './helpers/session';
+import { actAsSeat, expectMovedOn, goToParts, historyPath, newProject, openQuestion, questionPath, seatRequest, stageOf } from './helpers/session';
 
 /**
  * The question form under content whose findings have types (FR-DEC-01, FR-FND-05), in the browser: the answer that a body waived it, an exception
@@ -91,6 +91,7 @@ test('a waiver is an answer of its own: refused until its boxes are filled, then
   await expect(page.locator('[data-version-number="1"]')).toContainText(WAIVED);
   // The saved waiver opens with its boxes as they were filled in.
   await page.goto(questionPath(project, 'Q-PP-13'));
+  await goToParts(page);
   await expect(page.getByRole('radio', { name: WAIVED })).toBeChecked();
   await expect(page.getByLabel(X.coverage)).toHaveValue('The recordings of 2024');
 });
@@ -129,6 +130,7 @@ test('an accepted problem: a new check asks whether it is worse, says what each 
   });
   await actAsSeat(page, 'assessor');
   await page.goto(questionPath(project, 'Q-PP-18'));
+  await goToParts(page);
   const ask = page.getByRole('group', { name: STANDING_COPY.legend.worse });
   await expect(ask).toBeVisible();
   await expect(form(page)).toContainText('We check by hand.');

@@ -233,6 +233,22 @@ export async function backToQuestion(page: Page, projectId: string, questionId: 
   await waitForQuestionPage(page);
 }
 
+/**
+ * Goes to the boxes of an answer that the page opens with, and waits until they are there. The page fetches them at once when the browser
+ * says that the person has already done something on it, and else when they come on the screen (AnswerPartsOnDemand.tsx). Playwright's own
+ * checks of a page count as doing something, so which of the two happens turns on whether one of them ran before the form was drawn. A test
+ * that reads the boxes therefore goes to them first, as a person does. The line that waits for them can leave the page while it is scrolled
+ * to, so the scroll is tried until no such line is left.
+ */
+export async function goToParts(page: Page): Promise<void> {
+  const waiting = page.locator('.answer-parts__waiting');
+  await expect(async () => {
+    if (await waiting.count() > 0) await waiting.first().scrollIntoViewIfNeeded({ timeout: 1000 });
+    await expect(page.locator('.answer-parts:not(.answer-parts__waiting)').first()).toBeVisible({ timeout: 1000 });
+    await expect(waiting).toHaveCount(0, { timeout: 1000 });
+  }).toPass({ timeout: 15_000 });
+}
+
 /** The ids Q-PP-<from> to Q-PP-<to>. */
 export const ppRange = (from: number, to: number): string[] => Array.from({ length: to - from + 1 }, (_, i) => `Q-PP-${String(from + i).padStart(2, '0')}`);
 

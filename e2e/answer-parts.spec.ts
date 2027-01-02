@@ -11,7 +11,7 @@ import { QUESTION_COPY } from '../lib/question/copy';
 import { expectNoSeriousA11yViolations } from './helpers/a11y';
 import { closeOpenedContexts } from './helpers/contexts';
 import { org, seat, signIn } from './helpers/s18';
-import { actAsSeat, backToQuestion, draftValues, expectMovedOn, fillValid, historyPath, newProject, openQuestion, questionPath, seatRequest, stagePath } from './helpers/session';
+import { actAsSeat, backToQuestion, draftValues, expectMovedOn, fillValid, goToParts, historyPath, newProject, openQuestion, questionPath, seatRequest, stagePath } from './helpers/session';
 
 /**
  * The parts of an answer on the question page, in the browser (FR-DEC-01). The server must run 0.0.5-fixture: run this file alone with
@@ -48,19 +48,6 @@ async function shoot(page: Page, what: Locator, name: string): Promise<void> {
   const before = page.viewportSize()!;
   for (const width of [1280, 375]) { await page.setViewportSize({ width, height: 5000 }); await what.screenshot({ path: `${dir}/${name}-${width}.png` }); }
   await page.setViewportSize(before);
-}
-/**
- * The boxes of an answer that the page opens with are fetched at once when the browser says that the person has already done something on
- * the page, and else when they come on the screen (AnswerPartsOnDemand.tsx). Playwright's own checks of a page count as doing something, so
- * which of the two happens turns on whether one of them ran before the form was drawn. A test therefore goes to the boxes, as a person
- * does. The line that waits for them can leave the page while it is scrolled to, so the scroll is tried until the boxes are there.
- */
-async function goToParts(page: Page): Promise<void> {
-  const waiting = page.locator('.answer-parts__waiting');
-  await expect(async () => {
-    if (await waiting.count() > 0) await waiting.first().scrollIntoViewIfNeeded({ timeout: 1000 });
-    await expect(page.locator('.answer-parts:not(.answer-parts__waiting)').first()).toBeVisible({ timeout: 1000 });
-  }).toPass({ timeout: 15_000 });
 }
 const sideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
@@ -292,6 +279,7 @@ test('a card made from an answer with parts prints them, and the form changes it
   const project = await newProject(baseURL!);
   const review = await sealedBefore(baseURL!, project);
   await openQuestion(page, 'owner', 'Q-IP-04', baseURL!, project);
+  await goToParts(page);
   await pick(page, 'Done').check();
   await pick(page, CONCERN).check();
   await box(page, THRESHOLD).fill('A gap of 5 percentage points');
@@ -426,6 +414,7 @@ test('the groups are typed in rows, and a document prints neither the number nor
   await saveButton(page).click();
   await expectMovedOn(page, Q);
   await page.goto(questionPath(project, Q));
+  await goToParts(page);
   await expect(row(1).getByLabel(C.cases)).toHaveValue('1204');
   await expect(row(2).getByLabel(C.figure)).toHaveValue('sensitivity 0.42');
   await page.goto(historyPath(project, Q));
