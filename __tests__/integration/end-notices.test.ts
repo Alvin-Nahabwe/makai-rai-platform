@@ -89,19 +89,21 @@ describe('who gets it, when and what it says', () => {
     for (const secret of [...typed, fx.members.owner.name, SAFEGUARD, DECIDE_COPY.heading.accepted]) expect(`${m.subject}\n${m.text}\n${m.html}`).not.toContain(secret);
   });
 
-  it('NFR-PRIV-02: with a marker in the project\'s name, the reason of the answer and every box of the decision, only the name\'s marker is in the mail', async () => {
+  it('NFR-PRIV-02: with a marker in the project\'s name, the reasons of the answers and every typed box of an acceptance, a decision not to examine and an exception, only the name\'s marker is in the mail', async () => {
     const [name, reason, wait] = ['projectName', 'answerReason', 'goOnWithout'].map((field, i) => markerFor(field, i + 1));
     const p = await addProject(fx, { name });
     await stageIs(fx, p.id, 'testing');
     await answer(fx, p.id, SAFEGUARD, { status: 'not_yet' }, { reason });
-    await decide(fx, p.id, SAFEGUARD, 'accepted', { lastDay: day(40), inCharge: markerFor('inCharge', 4), onBehalfOf: markerFor('onBehalfOf', 5), reference: markerFor('reference', 6) });
+    await decide(fx, p.id, SAFEGUARD, 'accepted', { lastDay: day(40), reason: markerFor('decisionReason', 8), inCharge: markerFor('inCharge', 4), onBehalfOf: markerFor('onBehalfOf', 5), reference: markerFor('reference', 6) });
     await answer(fx, p.id, EXAMINATION, { status: 'not_yet' }, { reason });
-    await decide(fx, p.id, EXAMINATION, 'not_examining', { lastDay: day(40), goOnWithout: wait, bringBack: markerFor('bringBack', 7) });
+    await decide(fx, p.id, EXAMINATION, 'not_examining', { lastDay: day(40), reason: markerFor('decisionReason', 9), goOnWithout: wait, bringBack: markerFor('bringBack', 7) });
+    await answer(fx, p.id, RULE, { status: 'not_yet' }, { reason });
+    await decide(fx, p.id, RULE, 'exception', { lastDay: day(40), noLastDay: false, body: markerFor('body', 10), coverage: markerFor('coverage', 11), reference: markerFor('exceptionReference', 12) });
     await run(at(10));
     expect(sent()).toHaveLength(2);
     // The markers are in the record: a mail that leaked a box would show one.
     const stored = JSON.stringify(await testDb.itemDecision.findMany({ where: { projectId: p.id } })).match(MARKER_PATTERN) ?? [];
-    expect(new Set(stored).size).toBe(5);
+    expect(new Set(stored).size).toBe(10);
     for (const m of sent()) for (const part of [m.subject, m.text, m.html]) expect(new Set(part.match(MARKER_PATTERN)), part).toEqual(new Set([name]));
   });
 
