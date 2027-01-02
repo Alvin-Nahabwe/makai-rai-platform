@@ -3279,7 +3279,7 @@ DB=$(sed -n 's/^POSTGRES_DB=//p' /srv/makrai/app/.env)
 ```
 
 Not run on the host. It prints `ready`. If it prints anything else, stop: the names below would be wrong. A later block that prints
-`exec: -T: invalid option`, `stop: command not found` or an error of `sudo` was run in a session without these names. It has changed no database: run the two
+`exec: -T: invalid option`, `stop: command not found` or lines that begin `usage: sudo` was run in a session without these names. It has changed no database: run the two
 blocks, and then that block again.
 
 **Step 1.** 8.2, with its block for a release that adds a migration. Write down PREV. BACKUP comes from step 4, because people can
