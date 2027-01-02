@@ -333,10 +333,6 @@
       "status": "not-run",
       "reason": "deployment.md 9.12, which migration failed and what it left: not run on the host. On the build machine the block ran against two throwaway databases, with a script in place of docker compose, after 20261230100000_findings_by_type and after 20261230110000_first_project_facts had been made to fail. It printed the name, 5.3.0 and the two versions of the test content, and 0 and then 1."
     },
-    "244eefbd117b5d8b": {
-      "status": "not-run",
-      "reason": "deployment.md 9.12a, the names: not run on the host. On the build machine, on 2027-01-02, the block ran with other folders in place of the host's and stand-ins for Compose, crontab and sudo: it printed ready. In a shell without the names of section 8 it did not."
-    },
     "6332e0b0042efb8f": {
       "status": "not-run",
       "reason": "deployment.md 9.12a, the backup script: not run on the host. On the build machine, on 2027-01-02, the block ran with other folders in place of the host's and stand-ins for Compose, crontab and sudo: one line OK, the file installed. The hash is that of the file at the commit that carries this block. If the file changes before the tag, its hash here has to be worked out again."
@@ -397,13 +393,25 @@
       "status": "not-run",
       "reason": "deployment.md 9.12a, a second try: not run on the host. On the build machine, on 2027-01-02, the block ran with other folders in place of the host's and stand-ins for Compose, crontab and sudo: it printed ALTER DATABASE and CREATE DATABASE, and the migrator then applied every migration. Run against a database that held an organisation, it did nothing."
     },
-    "3b76c4b1e83d5b71": {
+    "c6a7ce3de10fe9a9": {
       "status": "not-run",
-      "reason": "deployment.md 9.12a, the way back: not run on the host. On the build machine, on 2027-01-02, the block ran with other folders in place of the host's and stand-ins for Compose, crontab and sudo: it printed ALTER DATABASE twice and back. v0.13.1 then served the old records. With a session connected to either database it was refused, and no name was changed."
+      "reason": "deployment.md 9.12a, the names: not run on the host. On the build machine, on 2027-01-02, the block ran with another folder in place of the host's. It printed ready: staging with MAKRAI_ENVIRONMENT=staging in the file, and ready: production without that line and with an empty value."
     },
-    "845a914aeb84087b": {
+    "0179569014c7a4ba": {
       "status": "not-run",
-      "reason": "deployment.md 9.12a, forward again: not run on the host. On the build machine, on 2027-01-02, the block ran with other folders in place of the host's and stand-ins for Compose, crontab and sudo: it printed ALTER DATABASE twice and forward. The release then served the new records. With a session still connected it was refused, and no name was changed."
+      "reason": "deployment.md 9.12a, the nginx image: not run on the host, and not on the build machine, where it would download the image."
+    },
+    "7475acac17881906": {
+      "status": "not-run",
+      "reason": "deployment.md 9.12a, step 4, whether anything was renamed: not run on the host. On the build machine, on 2027-01-02, the block ran against PostgreSQL 16 with empty databases of other names, and with a script in place of docker compose: it printed not-renamed before the rename, and nothing after it."
+    },
+    "b3518658ade2a3c0": {
+      "status": "not-run",
+      "reason": "deployment.md 9.12a, the way back: not run on the host. On the build machine, on 2027-01-02, the block ran against PostgreSQL 16 with empty databases of other names, and with a script in place of docker compose: it printed ALTER DATABASE twice and back, and removed the marker. Before the rename and on a second run it printed nothing and did not stop the application. The move of the reconcile's state was rehearsed with the block's earlier form, which had no first condition."
+    },
+    "c84c50ae49856cb8": {
+      "status": "not-run",
+      "reason": "deployment.md 9.12a, forward again: not run on the host. On the build machine, on 2027-01-02, the block ran against PostgreSQL 16 with empty databases of other names, and with a script in place of docker compose: it printed ALTER DATABASE twice and forward. On a second run it printed nothing and did not stop the application."
     }
   }
 }

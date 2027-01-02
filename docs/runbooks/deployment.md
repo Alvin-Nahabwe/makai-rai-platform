@@ -3275,18 +3275,26 @@ session, so also before steps 10 and 11 and before the way back, run the block a
 ```bash
 OP=$(stat -c %U /srv/makrai/app)
 DB=$(sed -n 's/^POSTGRES_DB=//p' /srv/makrai/app/.env)
-[ "$DB" = makrai ] && [ -n "$PGU" ] && [ -n "$OP" ] && [ -n "$C" ] && type unset_env >/dev/null && echo ready
+[ "$DB" = makrai ] && [ -n "$PGU" ] && [ -n "$OP" ] && [ -n "$C" ] && type unset_env >/dev/null \
+  && echo "ready: $(grep -qx 'MAKRAI_ENVIRONMENT=staging' /srv/makrai/app/.env && echo staging || echo production)"
 ```
 
-Not run on the host. It prints `ready`. If it prints anything else, stop: the names below would be wrong. A later block that prints
+Not run on the host. It prints `ready: staging` on staging and `ready: production` on production. If it prints anything else, or the other server's name, stop: the names below would be wrong. A later block that prints
 `exec: -T: invalid option`, `stop: command not found` or lines that begin `usage: sudo` was run in a session without these names. It has changed no database: run the two
 blocks, and then that block again.
 
 **Step 1.** 8.2, with its block for a release that adds a migration. Write down PREV. BACKUP comes from step 4, because people can
 still save until then.
 
-**Step 2.** 8.3 steps 1, 2 and 3: the checkout, the two references in `.env`, and the pull. Then install the backup script,
-which knows the marker of step 9:
+**Step 2.** 8.3 steps 1, 2 and 3: the checkout, the two references in `.env`, and the pull. Fetch the new nginx image too, while the
+platform still runs. Otherwise step 6 downloads it with the platform down, and stops there if the download fails:
+
+```bash
+$C pull nginx
+```
+
+Not run on the host. It ends without an error, and the running nginx does not change. Then install the backup script, which knows the
+marker of step 9:
 
 ```bash
 install -d -m 0700 /root/makrai-stage
@@ -3331,10 +3339,15 @@ F=$(grep -o 'fetched=[^ ]*' /srv/makrai/restore-test.log | tail -n 1); echo "$F"
 ```
 
 Not run on the host. It prints `RESTORE MATCH`, the name of BACKUP after `fetched=`, and `proven`. **Go on only on `proven`.** If the first
-block prints `BACKUP=none` or this one does not print `proven`, nothing has been renamed yet: put the checkout and `.env` back to PREV
-with the first three commands of 9.2, start it with `$C up -d --no-deps nextjs`, and find the cause. One case is different: if `makrai_pilot`
-already exists, the first block does nothing and prints `BACKUP=none`. Then the
-rename is done: go on at the list of names below, and do not start PREV.
+block prints `BACKUP=none` or this one does not print `proven`, ask first whether anything was renamed:
+
+```bash
+[ "$($C exec -T postgres psql -U "$PGU" -d postgres -Atc "SELECT count(*) FROM pg_database WHERE datname = 'makrai_pilot'")" = 0 ] && echo not-renamed
+```
+
+Not run on the host. On `not-renamed`, put the checkout and `.env` back to PREV with the first three commands of 9.2, start it with
+`$C up -d --no-deps nextjs`, run 8.4, and find the cause. If it prints nothing, `makrai_pilot` exists, so the rename is done: go on at the
+list of names below, and **do not start PREV**, which would meet the new database.
 
 Then set the old database aside under another name, and make an empty one:
 
@@ -3408,7 +3421,7 @@ crontab -l | grep -c '^7 \* \* \* \* /usr/local/sbin/makrai-synthetic.sh'
 ```
 
 Not run on the host. It prints `1`. A second run changes nothing. After that, from v0.13.1, 7.5, the 7.4 chain and 7.6 in that
-order, or from v0.14.0 7.6's install block. Run the journey once by hand, and resume its check in the dashboard when it has
+order, or from v0.14.0 7.6's salt line, which changes nothing where a salt exists, and its install block. Run the journey once by hand, and resume its check in the dashboard when it has
 passed:
 
 ```bash
@@ -3510,16 +3523,19 @@ Not run on the host. It prints `ALTER DATABASE` and `CREATE DATABASE`.
 what was written since step 4:
 
 ```bash
-$C stop nextjs \
+[ "$($C exec -T postgres psql -U "$PGU" -d postgres -Atc "SELECT count(*) FROM pg_database WHERE datname = 'makrai_pilot'")" = 1 ] \
+  && $C stop nextjs \
   && $C exec -T postgres psql -U "$PGU" -d postgres -v ON_ERROR_STOP=1 --single-transaction -c 'ALTER DATABASE makrai RENAME TO makrai_v0150' -c 'ALTER DATABASE makrai_pilot RENAME TO makrai' \
   && rm -f /srv/makrai/backups/.new-database \
   && { [ ! -e /var/lib/makrai/auditlog-state.pilot ] || mv -f /var/lib/makrai/auditlog-state.pilot /var/lib/makrai/auditlog-state; } \
   && echo back
 ```
 
-Not run on the host. It prints `ALTER DATABASE` twice and `back`. If it says that the database is being accessed by other users, no name
+Not run on the host. It prints `ALTER DATABASE` twice and `back`. If it prints nothing at all, `makrai_pilot` does not exist: the way back has
+been taken already, or step 11 has been done. Nothing was stopped, so stop here. If it says that the database is being accessed by other users, no name
 has changed, even if `ALTER DATABASE` stands above the message, and the application is stopped: wait a minute and run the block again. Without `back` for any other reason, stop and say so in the
-session: the names are not what the next step needs. Then 9.2 with PREV's references, 9.12's block that puts the four seal files back, and the block
+session: the names are not what the next step needs. Then 9.2 with PREV's references, 8.4 (its third line also counts lines of the release that
+you left), 9.12's block that puts the four seal files back, and the block
 of step 3. The hourly journey stays paused for as long as PREV serves: after step 7 `.env` names the new test account, which PREV's
 database does not have. If you turned back before step 7, `.env` still names the old one, and the first block of step 8 lets the
 journey run again. When PREV is v0.13.1 and v0.14.0's host jobs are installed,
@@ -3529,12 +3545,13 @@ journey run again. When PREV is v0.13.1 and v0.14.0's host jobs are installed,
 BACKUP. Its size must be close to the first BACKUP's; the other size shown is that of the new database. Then 8.3 steps 1 and 2, so that the checkout and `.env` name v0.15.0, and the names change back:
 
 ```bash
-$C stop nextjs \
+[ "$($C exec -T postgres psql -U "$PGU" -d postgres -Atc "SELECT count(*) FROM pg_database WHERE datname = 'makrai_v0150'")" = 1 ] \
+  && $C stop nextjs \
   && $C exec -T postgres psql -U "$PGU" -d postgres -v ON_ERROR_STOP=1 --single-transaction -c 'ALTER DATABASE makrai RENAME TO makrai_pilot' -c 'ALTER DATABASE makrai_v0150 RENAME TO makrai' \
   && echo forward
 ```
 
-Not run on the host. It prints `ALTER DATABASE` twice and `forward`. After a refusal, wait a minute and run it again, as on the way back. Then go on from the first step that the first attempt did not finish: step 5 if the
+Not run on the host. It prints `ALTER DATABASE` twice and `forward`. If it prints nothing at all, `makrai_v0150` does not exist and nothing was stopped. After a refusal, wait a minute and run it again, as on the way back. Then go on from the first step that the first attempt did not finish: step 5 if the
 migrator or the seed had not passed, and from there in order; step 6 and then step 7 if the test account was not made; otherwise steps 6,
 8 and 9.
 
