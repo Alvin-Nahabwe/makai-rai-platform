@@ -3250,18 +3250,23 @@ rehearsed.
 
 The owner chose on 2 January 2027 to start this release on an empty database. This is the order of that day, on staging
 first and then on production. The records and accounts of the pilot are not brought over, and nothing of them can be added
-later. Anyone who wants to keep something from it downloads it before step 4. The platform is down from step 4 to the
-end of step 6; the uptime monitor reports that.
+later. Anyone who wants to keep something from it has to download it before step 4, so tell them the day in good time. The
+platform is down from step 4 to the end of step 6; the uptime monitor reports that.
+
+**Work from the day's own list.** This section sends you to others, and some of their commands hold blanks. When the tag and
+the two image digests exist, the session writes one list for staging and one for production: every command of this section
+and of those it names, in order, with every value filled in. On staging, `staging.md` section 5 says which two `curl` lines
+of 8.2 and 8.4 name production and what to run in their place.
 
 Why the jobs on the host need a step of their own: two of them remember the old database. The nightly backup refuses a
 dump of less than half the size of the largest one it keeps, which would be every dump of a new database for about a
 month. The nightly reconcile remembers the number of the last integrity entry, and a new database counts from 1 again.
 
-Rehearsed on 2 January 2027 on the build machine, on a PostgreSQL 16 server that held records made under v0.13.1. The blocks
+Rehearsed on 2 January 2027 on the build machine, from records made under v0.13.1, on a PostgreSQL 16 server. The blocks
 below ran with other folders in place of the host's and with stand-ins for Compose, `crontab` and `sudo`, except two: the
-hourly journey of step 8 ran from its script without the host's container, and the log of the reconcile in step 10 was not
-read, only its program was run. The application ran with `next start`, and Chrome did step 7. No container image of the
-release, no nginx and no host took part.
+hourly journey of step 8 ran from its script without the host's container, and of step 10 the reconcile's program was run
+and its log was not read. The application ran with `next start`, and Chrome did step 7. Not rehearsed: a container image of
+the release, nginx, a host, a start from v0.14.0's records, and the blocks of the other sections.
 
 Run everything as root in one session, after the block at the top of section 8. Keep away from 00:00 to 02:30 UTC, and from
 :05 to :25 past the hour between steps 4 and 6. Then set this once:
@@ -3274,8 +3279,8 @@ DB=$(sed -n 's/^POSTGRES_DB=//p' /srv/makrai/app/.env)
 
 Not run on the host. It prints `ready`. If it prints nothing, stop: the names below would be wrong.
 
-**Step 1.** 8.2, with its block for a release that adds a migration. Write down PREV and BACKUP. BACKUP is the last copy
-of the old records besides the old database.
+**Step 1.** 8.2, with its block for a release that adds a migration. Write down PREV. BACKUP comes from step 4, because people can
+still save until then.
 
 **Step 2.** 8.3 steps 1, 2 and 3: the checkout, the two references in `.env`, and the pull. Then install the backup script,
 which knows the marker of step 9:
@@ -3284,7 +3289,7 @@ which knows the marker of step 9:
 install -d -m 0700 /root/makrai-stage
 install -m 0600 /srv/makrai/app/ops/host/makrai-backup.sh /root/makrai-stage/makrai-backup.sh
 printf '%s  %s\n' \
-  d0aae1389e84405de22ad247158fa543d1fd730760237993864de257379ba446 /root/makrai-stage/makrai-backup.sh \
+  c1c39c39289ccec93fab0a32eeba9ad8e95545e03ca03808034bd7e3e1220c30 /root/makrai-stage/makrai-backup.sh \
   | sha256sum -c --strict \
   && install -m 0755 /root/makrai-stage/makrai-backup.sh /usr/local/bin/makrai-backup.sh
 ```
@@ -3295,30 +3300,46 @@ Not run on the host. It prints one line ending `OK`.
 pause the check `makrai-synthetic` (`staging-synthetic` on staging) too.
 
 ```bash
-crontab -l > /root/makrai-stage/crontab.root.v0150-pause
-sed 's|^7 \* \* \* \* /usr/local/sbin/makrai-synthetic.sh|#v0150-pause &|' /root/makrai-stage/crontab.root.v0150-pause > /root/makrai-stage/crontab.root.v0150-paused
-[ "$(grep -c '^#v0150-pause ' /root/makrai-stage/crontab.root.v0150-paused)" = 1 ] && crontab /root/makrai-stage/crontab.root.v0150-paused
-crontab -l | grep -c '^#v0150-pause '
+T=$(crontab -l) && [ -n "$T" ] && printf '%s\n' "$T" | sed 's|^7 \* \* \* \* /usr/local/sbin/makrai-synthetic.sh|#v0150-pause &|' | crontab -
+crontab -l | grep -c '^#v0150-pause 7 '
 ```
 
-Not run on the host. It prints `1`. Do not run it a second time: the saved copy would then be the paused one.
+Not run on the host. It prints `1`. A second run changes nothing.
 
-**Step 4.** Stop the application, set the old database aside under another name, and make an empty one:
+**Step 4.** Stop the application and take the backup that holds everything of the pilot:
 
 ```bash
 $C stop nextjs
+sudo -u "$OP" /usr/local/bin/makrai-backup.sh
+tail -n 2 /srv/makrai/backup.log | grep -cE '(watchdog pinged|Backup complete\.)$'
+ls -t /srv/makrai/backups/makrai-*.sql.gz.gpg | head -n 1
+```
+
+Not run on the host. It prints `2` and then a name. **Write the name down as BACKUP.** If the count is not `2`, go no further:
+put the checkout and `.env` back to PREV with the first three commands of 9.2, start it with `$C up -d --no-deps nextjs`, and
+find the cause.
+
+Then set the old database aside under another name, and make an empty one:
+
+```bash
 $C exec -T postgres psql -U "$PGU" -d postgres -v ON_ERROR_STOP=1 -c 'ALTER DATABASE makrai RENAME TO makrai_pilot' -c 'CREATE DATABASE makrai'
 $C exec -T postgres psql -U "$PGU" -d postgres -Atc "SELECT datname FROM pg_database WHERE datname LIKE 'makrai%' ORDER BY 1"
 ```
 
 Not run on the host. It prints `ALTER DATABASE` and `CREATE DATABASE`, then `makrai` and `makrai_pilot`. If the first fails because
 the database "is being accessed by other users", nothing has changed and nothing was created: a job on the host still reads
-it. Wait a minute and run the second line again.
+it. Wait a minute and run the block again. If the list shows `makrai_pilot` alone, only the second failed: run this.
+
+```bash
+$C exec -T postgres psql -U "$PGU" -d postgres -v ON_ERROR_STOP=1 -c 'CREATE DATABASE makrai'
+```
+
+Not run on the host. It prints `CREATE DATABASE`.
 
 **Step 5.** 8.3 step 4, the migrator. It applies every migration since the first and prints "All migrations have been successfully
 applied.". The passwords of the two application roles belong to the server and not to one database, so 6.4 is not needed.
 Then make the administrator's account. Choose a password of at least 12 letters and digits in the password manager; the
-first sign-in asks for another one:
+first sign-in asks for another one, and this one then opens nothing:
 
 ```bash
 unset_env ADMIN_PASSWORD
@@ -3331,8 +3352,10 @@ $C --profile tools run --rm --no-deps migrator npx prisma db seed
 Not run on the host. The two counts are `1` and `2`. Then it prints that the admin user was created and "Database seeded
 successfully". The account's address is the value of `ADMIN_EMAIL`.
 
-**Step 6.** 8.3 step 5 and step 7a, then 8.4. Every line of 8.4 gives its normal result: there is no window in which the
-earlier application meets the new database, so no error line is expected.
+**Step 6.** 8.3 step 5 and step 7a, then 8.4. The release never meets the old database, and PREV never meets the new one, so no
+error line comes from the change itself. The third line of 8.4 counts the last ten minutes, in which PREV may still have served: a
+line stamped before the stop of step 4 is PREV's. **If 8.3 or 8.4 tells you to roll back, use "The way back" below, never 9.2
+alone:** 9.2 would start PREV on the empty database.
 
 **Step 7.** In a browser, sign in as the administrator and set a new password. The application signs you out: sign in again with
 the new one and accept the texts. Then make the test account of the hourly journey:
@@ -3359,93 +3382,115 @@ sudo -u "$OP" bash -c '. /usr/local/bin/makrai-lib.sh; load_env; echo ok'
 Not run on the host. It asks six times, in the order address, password, organisation, project id, stage, question id, and
 prints `6`, `1` and `ok`.
 
-**Step 8.** Put root's crontab back as it was, outside :05 to :12 past the hour:
+**Step 8.** Install the host files of 9.12: first the one for the journey, then the seven for after the migration. Then, outside
+:05 to :12 past the hour, let the hourly journey run again:
 
 ```bash
-[ "$(grep -c '^#v0150-pause ' /root/makrai-stage/crontab.root.v0150-pause)" = 0 ] && [ -s /root/makrai-stage/crontab.root.v0150-pause ] && crontab /root/makrai-stage/crontab.root.v0150-pause
+T=$(crontab -l) && [ -n "$T" ] && printf '%s\n' "$T" | sed 's|^#v0150-pause ||' | crontab -
 crontab -l | grep -c '^7 \* \* \* \* /usr/local/sbin/makrai-synthetic.sh'
 ```
 
-Not run on the host. It prints `1`. Then install the host files of 9.12: the one for the journey, then the seven for after the
-migration, and after them, from v0.13.1, 7.5, the 7.4 chain and 7.6 in that order, or from v0.14.0 7.6's install
-block. Run the journey once by hand, and resume its check in the dashboard when it has passed:
+Not run on the host. It prints `1`. A second run changes nothing. After that, from v0.13.1, 7.5, the 7.4 chain and 7.6 in that
+order, or from v0.14.0 7.6's install block. Run the journey once by hand, and resume its check in the dashboard when it has
+passed:
 
 ```bash
 /usr/local/sbin/makrai-synthetic.sh >> /var/log/makrai/synthetic.log 2>&1; echo rc=$?
 tail -n 1 /var/log/makrai/synthetic.log
 ```
 
-Not run on the host. It prints `rc=0` and a line that begins `result=pass`.
+Not run on the host. It prints `rc=0` and a line that begins `result=pass`. If `.env` has organisations in
+`USAGE_REPORT_EXCLUDE_ORGS`, they are the pilot's: take them out, or a new organisation with the same short name is missing
+from the usage report.
 
 **Step 9.** Tell the two nightly jobs about the new database, and take its first backup:
 
 ```bash
-sudo -u "$OP" touch /srv/makrai/backups/.new-database
-[ ! -e /var/lib/makrai/auditlog-state ] || mv -n /var/lib/makrai/auditlog-state /var/lib/makrai/auditlog-state.pilot
+[ -e /srv/makrai/backups/.new-database ] || sudo -u "$OP" touch /srv/makrai/backups/.new-database
+[ -e /var/lib/makrai/auditlog-state.pilot ] || [ ! -e /var/lib/makrai/auditlog-state ] || mv /var/lib/makrai/auditlog-state /var/lib/makrai/auditlog-state.pilot
 ls /var/lib/makrai/auditlog-state 2>/dev/null | wc -l
 sudo -u "$OP" /usr/local/bin/makrai-backup.sh
 tail -n 2 /srv/makrai/backup.log | grep -cE '(watchdog pinged|Backup complete\.)$'
 ```
 
-Not run on the host. The two counts are `0` and `2`. In the rehearsal the first backup of the new database held 38,523 bytes
-and the last of the old one 491,027. Without the marker the script discarded the new one; with it, it kept it, and the restore
-test then passed. With the old state the reconcile reported `chainBreaks=2`; without it, `0`. The marker stays: once the earlier backups are gone it changes nothing.
-Without its state the reconcile starts 26 hours back, as on its first night. An entry that a console login of the last day
-left in the old database is not found, and that login is then reported as one without an entry.
+Not run on the host. On this day the two counts are `0` and `2`. In the rehearsal the first backup of the new database held
+38,523 bytes and the last of the old one 491,027. Without the marker the script discarded the new one; with it, it kept it, and
+the restore test then passed. With the old state the reconcile reported `chainBreaks=2`; without it, `0`. Leave both files:
+once the earlier backups are gone the marker changes nothing, and the old state is read by nobody. A second run of this
+block moves nothing.
+
+Without its state the reconcile starts 26 hours back, as on its first night. If somebody logged in at the console in the last day
+before the change, its entry is in the old database, and the next report counts it in `consoleLoginsWithoutEntry` and
+`hashMismatches`. The nightly search for addresses in the logs now looks for the addresses of the new accounts only.
 
 **Step 10.** The next morning, after 03:00 UTC:
 
 ```bash
 tail -n 1 /srv/makrai/restore-test.log
-tail -n 1 /var/log/makrai/auditlog-reconcile.log
+tail -n 1 /var/log/makrai/auditlog-reconcile.log | grep -oE '(chainBreaks|hashMismatches|consoleLoginsWithoutEntry)=[0-9]+'
 ```
 
-Not run on the host. The first line ends `Restore test PASSED`. The restore test needs one organisation, which step 7 made. In
-the second, `consoleLoginsWithoutEntry=0`, unless somebody used the console on the day before.
+Not run on the host. The first line ends `Restore test PASSED`. The restore test needs one organisation, which step 7 made. The
+other three end `=0`, but for the console login of step 9.
 
 **Step 11. Delete the old database.** Do this when step 10 has passed and the release stays. **Nothing undoes it.** After it
-the old records are only in the backups, which run out by themselves after about 43 days.
+the pilot's records are only in the backups, which run out by themselves about 43 days after the last one of the pilot, as
+long as the nightly backup succeeds. The logs, which hold account and organisation ids, are kept for 90 days. The block deletes the old
+database only if the database in use holds this release and the old one does not:
 
 ```bash
-$C exec -T postgres psql -U "$PGU" -d makrai -Atc "SELECT count(*) FROM framework_versions WHERE semver = '5.4.0' AND status = 'published'"
-$C exec -T postgres psql -U "$PGU" -d makrai_pilot -Atc "SELECT count(*) FROM framework_versions WHERE semver = '5.4.0'"
+N=$($C exec -T postgres psql -U "$PGU" -d makrai -Atc "SELECT count(*) FROM framework_versions WHERE semver = '5.4.0' AND status = 'published'")
+O=$($C exec -T postgres psql -U "$PGU" -d makrai_pilot -Atc "SELECT count(*) FROM framework_versions WHERE semver = '5.4.0'")
+echo "$N $O"
+[ "$N $O" = '1 0' ] && $C exec -T postgres psql -U "$PGU" -d postgres -v ON_ERROR_STOP=1 -c 'DROP DATABASE makrai_pilot'
+$C exec -T postgres psql -U "$PGU" -d postgres -Atc "SELECT datname FROM pg_database WHERE datname LIKE 'makrai%' ORDER BY 1"
+ls -l /root/legal-names-kept.txt /root/legal-names-now.txt /srv/makrai/*-before-restore.csv 2>/dev/null
 ```
 
-Not run on the host. It prints `1` and then `0`: the database in use holds this release, and the one to delete does not. Anything
-else: stop. Then:
-
-```bash
-$C exec -T postgres psql -U "$PGU" -d postgres -v ON_ERROR_STOP=1 -c 'DROP DATABASE makrai_pilot'
-rm -f /var/lib/makrai/auditlog-state.pilot /root/makrai-stage/crontab.root.v0150-pause /root/makrai-stage/crontab.root.v0150-paused
-```
-
-Not run on the host. It prints `DROP DATABASE`.
+Not run on the host. It prints `1 0`, `DROP DATABASE` and `makrai`. If it says that the database is being accessed by other users, nothing
+was deleted: wait a minute and run it again. A name that begins `makrai_failed_` is an unfinished try of step 5 and holds no
+record of anybody; delete it the same way, by its name. A file that the last line lists holds names or ids of the pilot from an earlier step (9.5a, or a
+restore): delete it too.
 
 **If the migrator or the seed fails.** Nothing is lost: the old database is untouched. Read the message, and run the seed
-again if only the seed failed. For a second try of step 5 from the start, set the unfinished database aside instead of
-deleting it, and make another:
+again if only the seed failed. For a second try of step 5 from the start, this sets the unfinished database aside and makes
+another. It does nothing while the old database still has its first name:
 
 ```bash
-$C exec -T postgres psql -U "$PGU" -d postgres -v ON_ERROR_STOP=1 -c "ALTER DATABASE makrai RENAME TO makrai_failed_$(date -u +%H%M%S)" -c 'CREATE DATABASE makrai'
+P=$($C exec -T postgres psql -U "$PGU" -d postgres -Atc "SELECT count(*) FROM pg_database WHERE datname = 'makrai_pilot'")
+[ "$P" = 1 ] && $C exec -T postgres psql -U "$PGU" -d postgres -v ON_ERROR_STOP=1 -c "ALTER DATABASE makrai RENAME TO makrai_failed_$(date -u +%H%M%S)" -c 'CREATE DATABASE makrai'
 ```
 
 Not run on the host. It prints `ALTER DATABASE` and `CREATE DATABASE`.
 
 **People who were signed in to the old platform** are sent to the sign-in page, where their account no longer exists.
 
-**The way back, until step 11.** Fix forward with a v0.15.x where you can. To return to PREV with every old record, and without
+**The way back, until step 11.** Fix forward with a v0.15.x where you can. This returns to PREV with every old record, and without
 what was written since step 4:
 
 ```bash
 $C stop nextjs
-$C exec -T postgres psql -U "$PGU" -d postgres -v ON_ERROR_STOP=1 -c 'ALTER DATABASE makrai RENAME TO makrai_v0150' -c 'ALTER DATABASE makrai_pilot RENAME TO makrai'
-rm -f /srv/makrai/backups/.new-database
-[ ! -e /var/lib/makrai/auditlog-state.pilot ] || mv -f /var/lib/makrai/auditlog-state.pilot /var/lib/makrai/auditlog-state
+$C exec -T postgres psql -U "$PGU" -d postgres -v ON_ERROR_STOP=1 -c 'ALTER DATABASE makrai RENAME TO makrai_v0150' -c 'ALTER DATABASE makrai_pilot RENAME TO makrai' \
+  && rm -f /srv/makrai/backups/.new-database \
+  && { [ ! -e /var/lib/makrai/auditlog-state.pilot ] || mv -f /var/lib/makrai/auditlog-state.pilot /var/lib/makrai/auditlog-state; } \
+  && echo back
 ```
 
-Not run on the host. It prints `ALTER DATABASE` twice. Then 9.2 with PREV's references, and 9.12's block that puts the four seal
-files back. Pause the hourly journey with step 3's block: `.env` names the new test account, which PREV's database does not
-have. To go forward again, rename the two back in the other order and run steps 6 and 9.
+Not run on the host. It prints `ALTER DATABASE` twice and `back`. Without `back`, stop and say so in the session: the names are not
+what the next step needs. Then 9.2 with PREV's references, 9.12's block that puts the four seal files back, and the block
+of step 3: `.env` names the new test account, which PREV's database does not have. When PREV is v0.13.1 and v0.14.0's host jobs are installed,
+9.11 says what each of them needs.
+
+**Forward again after the way back.** First step 4's first block, because people saved under PREV in between: its backup is the new
+BACKUP. Then 8.3 steps 1 and 2, so that the checkout and `.env` name v0.15.0, and the names change back:
+
+```bash
+$C stop nextjs
+$C exec -T postgres psql -U "$PGU" -d postgres -v ON_ERROR_STOP=1 -c 'ALTER DATABASE makrai RENAME TO makrai_pilot' -c 'ALTER DATABASE makrai_v0150 RENAME TO makrai' \
+  && echo forward
+```
+
+Not run on the host. It prints `ALTER DATABASE` twice and `forward`. Then steps 6, 8 and 9.
 
 ---
 

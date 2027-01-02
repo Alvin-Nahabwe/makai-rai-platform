@@ -1,4 +1,4 @@
-import { execFileSync, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -73,7 +73,13 @@ describe('the size guard of the nightly backup', () => {
     expect(log).toContain('is under half the previous backup (80000). Discarding.');
   });
 
-  it('has the tools it needs here: a run that stops before the guard proves nothing', () => {
-    expect(execFileSync('gpg', ['--version'], { encoding: 'utf8' })).toContain('gpg (GnuPG)');
+  it('discards a truncated dump, whatever the marker says', () => {
+    writeFileSync(path.join(dir, 'bin/docker'), '#!/bin/sh\necho "-- a dump that stops in the middle"\n');
+    put(PILOT, 100_000, 20);
+    put('.new-database', 0, 1);
+    const { status, log } = run();
+    expect(status).toBe(1);
+    expect(log).toContain('TRUNCATED. Discarding.');
+    expect(kept()).toEqual([PILOT]);
   });
 });

@@ -196,7 +196,7 @@ BYTES=$(stat -c %s "${PLAIN_FILE}")
 # substituting one -- yielding "8075\n0" and `[: integer expression expected`.
 # A host that starts again on an empty database has small dumps, and every earlier backup is larger until
 # the prune takes it: each night would be discarded for a month. The marker file says when the new
-# database began (deployment.md 9.12); only backups taken after it are compared. No marker, or one that
+# database began (deployment.md 9.12a); only backups taken after it are compared. No marker, or one that
 # is older than every backup, and the guard is as it was.
 SINCE=()
 [ ! -e "${BACKUP_DIR}/.new-database" ] || SINCE=(-newer "${BACKUP_DIR}/.new-database")
