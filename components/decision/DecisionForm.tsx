@@ -462,8 +462,8 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
   // The one submit control: after a Retry's answer that leaves it reading "Save decision", focus moves to the bar.
   const submit = useRef<HTMLButtonElement | null>(null);
   const retryLabel = useRef(false);
-  // Set when a Retry's request is answered, or a send removed a focused control of the bar: if nothing else took focus,
-  // the bar takes it.
+  // Set when a Retry's request is answered, when a send removed a focused control of the bar, or by "Save my version" and "Discard my
+  // version" in the conflict view: if nothing else took focus, the bar takes it.
   const afterRetry = useRef(false);
 
   const store = useRef<DraftStore | null>(null);
@@ -593,8 +593,8 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
 
   // After the answer to a Retry: a Retry still offered keeps its focus; the summary, and the line that says that
   // the conflict view is loading, take focus themselves (their effects run before this one); otherwise focus would fall to the page, so the save bar, which holds
-  // the status line, takes it. While the conflict view is open nothing is decided: a press in it sets the flag before the render that
-  // closes it, and the effects of an earlier render (the page's reload) can run in between, with the focus still on the pressed button.
+  // the status line, takes it. While the conflict view is open nothing is decided: its Save and Discard set the flag before the
+  // render that closes it, and the effects of an earlier render (the page's reload) can run in between, with the focus still on the pressed button.
   useEffect(() => {
     if (!afterRetry.current || conflict !== null) return;
     afterRetry.current = false;

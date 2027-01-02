@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { readFileSync } from 'node:fs';
 import { startTransition, useEffect, useState, type ReactElement } from 'react';
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { QuestionPanelData } from '@/lib/question/panel';
@@ -52,13 +52,17 @@ function Page(): ReactElement {
 const bar = () => document.querySelector('.decision-save-bar');
 const focused = () => `${document.activeElement?.tagName}.${document.activeElement?.className}`;
 
-/** A save refused because version 2 was saved meanwhile; the save after it gets no answer yet. */
-async function refused(): Promise<void> {
+/**
+ * A save refused because version 2 was saved meanwhile; the save after it gets no answer yet. `by`: the press of Save, which itself asks
+ * for the focus to go to the bar, or Enter in a field, which does not, so that only the buttons of the view ask for it.
+ */
+async function refused(by: 'press' | 'enter'): Promise<void> {
   const user = userEvent.setup();
   mocks.send.mockResolvedValueOnce({ kind: 'rejected', status: 409, body: { error: 'Newer version.', code: 'base_version_moved', current: THEIRS } });
   mocks.send.mockReturnValue(new Promise(() => {}));
   render(<Page />);
-  await user.click(screen.getByRole('button', { name: DECISION_FORM_COPY.save }));
+  if (by === 'press') await user.click(screen.getByRole('button', { name: DECISION_FORM_COPY.save }));
+  else { document.getElementById('decision-reason')!.focus(); await act(async () => { fireEvent.submit(document.querySelector('form[data-region-form="answer-form"]')!); }); }
   await waitFor(() => expect(document.activeElement?.textContent).toBe(C.heading));
 }
 /** Draws the page's reload as the router does, and presses the button after that drawing and before its effects have run. */
@@ -82,21 +86,21 @@ describe('focus when the conflict view closes', () => {
   afterEach(() => { cleanup(); localStorage.clear(); vi.restoreAllMocks(); });
 
   it('goes to the save bar after "Save my version"', async () => {
-    await refused();
+    await refused('enter');
     await userEvent.click(screen.getByRole('button', { name: C.saveMine }));
     expect(screen.queryByText(C.heading)).toBeNull();
     expect(document.activeElement, focused()).toBe(bar());
   });
 
   it('goes there too when the page\'s reload lands in the moment of the press', async () => {
-    await refused();
+    await refused('enter');
     await pressAsTheReloadLands(screen.getByRole('button', { name: C.saveMine }));
     expect(screen.queryByText(C.heading)).toBeNull();
     expect(document.activeElement, focused()).toBe(bar());
   });
 
-  it('goes there after "Discard my version" too, at any moment', async () => {
-    await refused();
+  it('goes there after "Discard my version" too, with the reload landing in the moment of the press', async () => {
+    await refused('enter');
     await userEvent.click(screen.getByRole('button', { name: C.discardMine }));
     await pressAsTheReloadLands(within(screen.getByRole('group', { name: C.discardObject })).getByRole('button', { name: C.discardMine }));
     expect(screen.queryByText(C.heading)).toBeNull();
@@ -104,7 +108,7 @@ describe('focus when the conflict view closes', () => {
   });
 
   it('goes to the reason after "Edit my version", and not to the save bar on the way', async () => {
-    await refused();
+    await refused('press');
     const barFocused = vi.fn();
     bar()!.addEventListener('focus', barFocused);
     await userEvent.click(screen.getByRole('button', { name: C.editMine }));
