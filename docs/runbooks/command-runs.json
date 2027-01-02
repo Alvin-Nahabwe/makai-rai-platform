@@ -389,9 +389,9 @@
       "status": "not-run",
       "reason": "deployment.md 9.12a, the deletion: not run on the host. On the build machine, on 2027-01-02, the block ran with other folders in place of the host's and stand-ins for Compose, crontab and sudo: it printed 1 0 and DROP DATABASE. With a session still connected it was refused, and nothing was deleted."
     },
-    "64d58acf797d71a2": {
+    "5ce9fe553eb1b70f": {
       "status": "not-run",
-      "reason": "deployment.md 9.12a, the cleaning: not run on the host. On the build machine, on 2027-01-02, the block ran with other folders in place of the host's and stand-ins for Compose, crontab and sudo: it printed DROP DATABASE twice and cleaned. Before the deletion it did nothing."
+      "reason": "deployment.md 9.12a, the cleaning: not run on the host. On the build machine, on 2027-01-02, the block ran with other folders in place of the host's and stand-ins for Compose, crontab and sudo: it printed DROP DATABASE twice and then makrai alone. With a session in one of the two it left that one, named it, and removed it when run again. Before the deletion, and after a way back, it deleted nothing."
     },
     "2b2bb2d0dedd0665": {
       "status": "not-run",
@@ -399,7 +399,7 @@
     },
     "dc9696d670f7efd8": {
       "status": "not-run",
-      "reason": "deployment.md 9.12a, the way back: not run on the host. On the build machine, on 2027-01-02, the block ran with other folders in place of the host's and stand-ins for Compose, crontab and sudo: it printed ALTER DATABASE twice and back. v0.13.1 then served the old records. With a session still connected it was refused, and nothing was changed."
+      "reason": "deployment.md 9.12a, the way back: not run on the host. On the build machine, on 2027-01-02, the block ran with other folders in place of the host's and stand-ins for Compose, crontab and sudo: it printed ALTER DATABASE twice and back. v0.13.1 then served the old records. With a session still connected it was refused, and no name was changed."
     },
     "dd2b926dd4559d4b": {
       "status": "not-run",

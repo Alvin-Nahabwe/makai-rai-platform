@@ -3331,7 +3331,8 @@ F=$(grep -o 'fetched=[^ ]*' /srv/makrai/restore-test.log | tail -n 1); echo "$F"
 Not run on the host. It prints `RESTORE MATCH`, the name of BACKUP after `fetched=`, and `proven`. **Go on only on `proven`.** If the first
 block prints `BACKUP=none` or this one does not print `proven`, nothing has been renamed yet: put the checkout and `.env` back to PREV
 with the first three commands of 9.2, start it with `$C up -d --no-deps nextjs`, and find the cause. One case is different: if `makrai_pilot`
-already exists, the first block does nothing and prints `BACKUP=none`. Then this step is done, and PREV must not be started.
+already exists, the first block does nothing and prints `BACKUP=none`. Then the
+rename is done: go on at the list of names below, and do not start PREV.
 
 Then set the old database aside under another name, and make an empty one:
 
@@ -3449,7 +3450,7 @@ other three end `=0`, but for the console login of step 9.
 **Step 11. Delete the old database.** Do this when step 10 has passed and the release stays. **Nothing undoes it.** After it
 the pilot's records are only in the backups, which run out by themselves about 43 days after the last one of the pilot, as
 long as the nightly backup succeeds. The logs, which hold account and organisation ids, are kept for 90 days; one of them,
-`/srv/makrai/restore-test.log`, is never shortened, so the last block empties it. The first block deletes the old
+`/srv/makrai/restore-test.log`, is never shortened, so the last block keeps only its last line. The first block deletes the old
 database only if the database in use holds this release and the old one does not:
 
 ```bash
@@ -3468,20 +3469,24 @@ have left of the pilot: the lists of names or ids from 9.5a or a restore, the id
 organisations in `USAGE_REPORT_EXCLUDE_ORGS`, where a new organisation with the same short name would be missing from the usage report.
 
 ```bash
+N=$($C exec -T postgres psql -U "$PGU" -d makrai -Atc "SELECT count(*) FROM framework_versions WHERE semver = '5.4.0' AND status = 'published'")
 P=$($C exec -T postgres psql -U "$PGU" -d postgres -Atc "SELECT count(*) FROM pg_database WHERE datname = 'makrai_pilot'")
 if [ "$N $P" = '1 0' ]; then
   for d in $($C exec -T postgres psql -U "$PGU" -d postgres -Atc "SELECT datname FROM pg_database WHERE datname ~ '^makrai_(failed_[0-9]{6}|v0150)$'"); do
     $C exec -T postgres psql -U "$PGU" -d postgres -v ON_ERROR_STOP=1 -c "DROP DATABASE $d"
   done
   rm -f /root/legal-names-kept.txt /root/legal-names-now.txt /srv/makrai/erasures-before-restore.csv /srv/makrai/access-before-restore.csv
-  truncate -s 0 /srv/makrai/restore-test.log
+  L=$(tail -n 1 /srv/makrai/restore-test.log); printf '%s\n' "$L" > /srv/makrai/restore-test.log
+  sed -n 's/^USAGE_REPORT_EXCLUDE_ORGS=/left out of the usage report until now: /p' /srv/makrai/app/.env
   unset_env USAGE_REPORT_EXCLUDE_ORGS
-  echo cleaned
+  $C exec -T postgres psql -U "$PGU" -d postgres -Atc "SELECT datname FROM pg_database WHERE datname LIKE 'makrai%' ORDER BY 1"
 fi
 ```
 
-Not run on the host. It prints `DROP DATABASE` for each of those names, if there are any, and `cleaned`. If an organisation of the new
-database has already asked to be left out of the usage report, add it again as section 7.6 says.
+Not run on the host. It prints `DROP DATABASE` for each of those names, the organisations that were left out of the usage report, if
+there are any, and at the end the names that are left: `makrai` alone. If another name still stands there, something has it open: wait a
+minute and run the block again. If it prints nothing at all, the old database is still there, or the one in use is not this release's,
+and nothing was deleted. When the list shows `makrai` alone: if an organisation of the new database stood among those left out, add it again as section 7.6 says.
 
 **If the migrator or the seed fails.** Nothing is lost: the old database is untouched. Read the message, and run the seed
 again if only the seed failed. For a second try of step 5 from the start, this sets the unfinished database aside and makes
@@ -3507,8 +3512,9 @@ $C stop nextjs \
   && echo back
 ```
 
-Not run on the host. It prints `ALTER DATABASE` twice and `back`. Without `back`, stop and say so in the session: the names are not
-what the next step needs. Then 9.2 with PREV's references, 9.12's block that puts the four seal files back, and the block
+Not run on the host. It prints `ALTER DATABASE` twice and `back`. If it says that the database is being accessed by other users, no name
+has changed and the application is stopped: wait a minute and run the block again. Without `back` for any other reason, stop and say so in the
+session: the names are not what the next step needs. Then 9.2 with PREV's references, 9.12's block that puts the four seal files back, and the block
 of step 3. The hourly journey stays paused for as long as PREV serves: after step 7 `.env` names the new test account, which PREV's
 database does not have. If you turned back before step 7, `.env` still names the old one, and the first block of step 8 lets the
 journey run again. When PREV is v0.13.1 and v0.14.0's host jobs are installed,
