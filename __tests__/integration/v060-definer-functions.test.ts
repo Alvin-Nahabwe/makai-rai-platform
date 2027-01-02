@@ -157,7 +157,7 @@ describe('definer functions and their wrappers', () => {
     expect(await fingerprint()).toEqual(before);
   });
 
-  it('FR-ORG-05 FR-ORG-10: record an agreement and correct the name, each with its row; the earlier name is kept in previousValue', async () => {
+  it('FR-ORG-10: record an agreement and correct the name, each with its row; the earlier name is kept in previousValue', async () => {
     const { orgId } = await orgWithMember();
     const { agreementId } = await recordAgreementSql(admin.id, orgId, '2');
     expect(await q(`SELECT "agreementVersion", "recordedById" FROM organization_agreements WHERE id = $1`, [agreementId])).toEqual([{ agreementVersion: '2', recordedById: admin.id }]);

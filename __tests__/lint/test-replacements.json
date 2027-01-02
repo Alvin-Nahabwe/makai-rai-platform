@@ -4878,5 +4878,45 @@
     "property": "The file for search engines holds its rules and no internal note. The rule changed: About and Help may be listed, and everything else stays closed.",
     "proof": "In public-files.test.ts, the replacement case requires the whole file to equal the four lines and both page files to exist.",
     "task": "D-305"
+  },
+  {
+    "kind": "structure",
+    "deleted": "__tests__/integration/admin-reads.test.ts::FR-ORG-05: the agreement records an organisation already holds stay in its history, newest first, beside its legal name",
+    "replacedBy": "__tests__/integration/admin-reads.test.ts::the agreement records an organisation already holds stay in its history, newest first, beside its legal name",
+    "property": "The same as before. Only the title changed: FR-ORG-05 was retired on 11 November 2026 and is no longer in the requirements, so no title may name it as a requirement that is met.",
+    "proof": "The case's checks are unchanged, line for line.",
+    "task": "requirements 5.4.0"
+  },
+  {
+    "kind": "structure",
+    "deleted": "__tests__/integration/v060-definer-functions.test.ts::FR-ORG-05 FR-ORG-10: record an agreement and correct the name, each with its row; the earlier name is kept in previousValue",
+    "replacedBy": "__tests__/integration/v060-definer-functions.test.ts::FR-ORG-10: record an agreement and correct the name, each with its row; the earlier name is kept in previousValue",
+    "property": "The same as before. Only the title changed: FR-ORG-05 was retired on 11 November 2026 and is no longer in the requirements, so no title may name it as a requirement that is met.",
+    "proof": "The case's checks are unchanged, line for line.",
+    "task": "requirements 5.4.0"
+  },
+  {
+    "kind": "structure",
+    "deleted": "__tests__/integration/v060-identity-tables.test.ts::FR-ORG-01 FR-ORG-05 NFR-SEC-01: organization_agreements is forced, app SELECT under org_isolation, identity SELECT, definer INSERT, append-only",
+    "replacedBy": "__tests__/integration/v060-identity-tables.test.ts::FR-ORG-01 NFR-SEC-01: organization_agreements is forced, app SELECT under org_isolation, identity SELECT, definer INSERT, append-only",
+    "property": "The same as before. Only the title changed: FR-ORG-05 was retired on 11 November 2026 and is no longer in the requirements, so no title may name it as a requirement that is met.",
+    "proof": "The case's checks are unchanged, line for line.",
+    "task": "requirements 5.4.0"
+  },
+  {
+    "kind": "structure",
+    "deleted": "__tests__/integration/record-fixture.test.ts::FR-AUTHZ-01 FR-ORG-05 (fixture): five roles, an agreement, and members that sign in with the fixture password",
+    "replacedBy": "__tests__/integration/record-fixture.test.ts::FR-AUTHZ-01 (fixture): five roles, an agreement, and members that sign in with the fixture password",
+    "property": "The same as before. Only the title changed: FR-ORG-05 was retired on 11 November 2026 and is no longer in the requirements, so no title may name it as a requirement that is met.",
+    "proof": "The case's checks are unchanged, line for line.",
+    "task": "requirements 5.4.0"
+  },
+  {
+    "kind": "rule",
+    "deleted": "__tests__/lint/test-ids.test.ts::NFR-MNT-03: the requirement list has 170 MUST ids (102 FR, 68 NFR) and 14 SHOULD ids",
+    "replacedBy": "__tests__/lint/test-ids.test.ts::NFR-MNT-03: the requirement list has 171 MUST ids (103 FR, 68 NFR) and 13 SHOULD ids",
+    "property": "The list of requirement ids that the gate reads is complete. The requirements merged on 2 January 2027 add FR-DOC-09 and no longer hold the retired FR-ORG-05.",
+    "proof": "The list was made again by scripts/requirements/must-ids.mjs from the merged requirements, and the case holds its new counts.",
+    "task": "requirements 5.4.0"
   }
 ]

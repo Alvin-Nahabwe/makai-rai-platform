@@ -128,7 +128,7 @@ describe('v0.6.0 step 2: identity-lane tables and columns', () => {
       .rejects.toThrow(/platform_events_action_check/);
   });
 
-  it('FR-ORG-01 FR-ORG-05 NFR-SEC-01: organization_agreements is forced, app SELECT under org_isolation, identity SELECT, definer INSERT, append-only', async () => {
+  it('FR-ORG-01 NFR-SEC-01: organization_agreements is forced, app SELECT under org_isolation, identity SELECT, definer INSERT, append-only', async () => {
     const [rls] = (await asOwner(`SELECT relrowsecurity, relforcerowsecurity FROM pg_class WHERE oid = 'organization_agreements'::regclass`)).rows;
     expect(rls).toEqual({ relrowsecurity: true, relforcerowsecurity: true });
     expect(await tablePrivileges('makrai_app', 'organization_agreements')).toEqual(['SELECT']);

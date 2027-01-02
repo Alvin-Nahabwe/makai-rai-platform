@@ -45,7 +45,7 @@ describe('record fixture builder', () => {
     expect(await acceptances(old.members.owner.userId)).toEqual(expect.arrayContaining([expect.objectContaining({ version: '1.0', textHash: null })]));
   });
 
-  it('FR-AUTHZ-01 FR-ORG-05 (fixture): five roles, an agreement, and members that sign in with the fixture password', async () => {
+  it('FR-AUTHZ-01 (fixture): five roles, an agreement, and members that sign in with the fixture password', async () => {
     const fx = await buildOrg({ label: 'a' });
     expect(Object.keys(fx.members).sort()).toEqual(['admin', 'assessor', 'owner', 'reviewer', 'viewer']);
     for (const m of Object.values(fx.members)) {

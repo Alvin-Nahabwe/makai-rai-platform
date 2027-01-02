@@ -128,10 +128,10 @@ function mustIdsWithoutTest(): string[] {
 
 // ---- the cases ---------------------------------------------------------------------------------------------
 
-it('NFR-MNT-03: the requirement list has 170 MUST ids (102 FR, 68 NFR) and 14 SHOULD ids', () => {
-  expect(IDS.must.filter((i) => i.startsWith('FR-'))).toHaveLength(102);
+it('NFR-MNT-03: the requirement list has 171 MUST ids (103 FR, 68 NFR) and 13 SHOULD ids', () => {
+  expect(IDS.must.filter((i) => i.startsWith('FR-'))).toHaveLength(103);
   expect(IDS.must.filter((i) => i.startsWith('NFR-'))).toHaveLength(68);
-  expect(IDS.should).toHaveLength(14);
+  expect(IDS.should).toHaveLength(13);
   // The list is data the check relies on, so its shape is pinned: ids, sorted, unique, and in one list each.
   for (const list of [IDS.must, IDS.should]) {
     expect(list.every((id) => /^N?FR-[A-Z0-9]+-\d+$/.test(id))).toBe(true);

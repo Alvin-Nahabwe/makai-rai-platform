@@ -634,7 +634,7 @@ describe('deployment.md 12.6: erasure on a controller\'s written instruction', (
     expect(t).toContain("ask the organisation's owner, who is the controller that gave the instruction, to open \"Check this seal\"");
     expect(t).toContain('the platform owner holds no membership');
     expect(t).not.toContain('in the app as the organisation');
-    expect(t).toMatch(/30 days \(NFR-PRIV-07\)/);
+    expect(t.replace(/\s+/g, ' ')).toContain('The requirement (NFR-PRIV-07) and the privacy notice say "about 31 days" and "about 43 days"');
   });
 
   it('FR-REV-08 D-580: the list for a finding covers every free text that erase_text_field erases on it', () => {

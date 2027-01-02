@@ -88,7 +88,7 @@ async function fixtureAccount(a: { email: string; name: string; admin?: boolean;
   return { userId: user.id, email: a.email, name: a.name, password: FIXTURE_ACCOUNT_PASSWORD };
 }
 
-/** One organisation, a member of each of the five roles (FR-AUTHZ-01), and by default its agreement record (FR-ORG-05). */
+/** One organisation, a member of each of the five roles (FR-AUTHZ-01), and by default its agreement record, a kind that no screen makes any more. */
 export async function buildOrg(opts: BuildOrgOptions = {}): Promise<OrgFixture> {
   const label = opts.label ?? randomUUID().slice(0, 6);
   const run = runId();

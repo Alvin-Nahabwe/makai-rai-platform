@@ -4146,11 +4146,11 @@ Keep it where the baseline of 12.2 is kept: outside any directory that an AI ses
 in a repository checkout.
 
 The old value stays in the write-ahead log and in backups until they age out: about 31 days on the
-server while nightly backups succeed, and about 41 to 42 days counting the off-site snapshots,
-longer than the 30 days (NFR-PRIV-07) the requirement sets (register D-324). The privacy notice says
-"about 43 days": 43 is the operating documents' safe upper bound, which `backup-restore.md`
-explains. Nothing more is done for them, unless a backup is restored: then `backup-restore.md` 4.4b
-repeats every erasure made since it was taken.
+server while nightly backups succeed, and about 41 to 42 days counting the off-site snapshots.
+The requirement (NFR-PRIV-07) and the privacy notice say "about 31 days" and "about 43 days": 43 is
+the operating documents' safe upper bound, which `backup-restore.md` explains. Nothing more is done
+for them, unless a backup is restored: then `backup-restore.md` 4.4b repeats every erasure made
+since it was taken.
 
 ### 12.7 Switching two-factor SSH on, on a new host
 
