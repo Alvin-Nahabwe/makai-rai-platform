@@ -345,9 +345,13 @@
       "status": "not-run",
       "reason": "deployment.md 9.12a, the pause: not run on the host. On the build machine, on 2027-01-02, the block ran with other folders in place of the host's and stand-ins for Compose, crontab and sudo: it printed 1, also when run twice."
     },
-    "2f41114dc649fbf2": {
+    "58515534e23223f2": {
       "status": "not-run",
-      "reason": "deployment.md 9.12a, the last backup of the pilot: not run on the host. On the build machine, on 2027-01-02, the block ran with other folders in place of the host's and stand-ins for Compose, crontab and sudo: it printed 1 and a name. No watchdog address was set there, so the line about it was missing."
+      "reason": "deployment.md 9.12a, the last backup of the pilot: not run on the host. On the build machine, on 2027-01-02, the block ran with other folders in place of the host's and stand-ins for Compose, crontab and sudo: it printed two sizes, 491,020 and 491,023 bytes, and the name. Run again after the change of databases, it did nothing and printed BACKUP=none."
+    },
+    "f27728b1ddb9f9e9": {
+      "status": "not-run",
+      "reason": "deployment.md 9.12a, the proof of that backup: not run on the host. On the build machine, on 2027-01-02, the block ran with other folders in place of the host's and stand-ins for Compose, crontab and sudo: it printed RESTORE MATCH, the name and proven, with a folder in place of the storage box. Without the wait, the copy refused the fresh file and the block did not print proven."
     },
     "ac8e57803fbb6d59": {
       "status": "not-run",
@@ -381,19 +385,23 @@
       "status": "not-run",
       "reason": "deployment.md 9.12a, the two logs: not run on the host. On the build machine the host's restore test ended PASSED on the new backup. The reconcile's program, given the rows of the new database, reported no failure without the old state and chainBreaks=2 with it. The reconcile script itself did not run."
     },
-    "f3714515068f1581": {
+    "e4e6e43586e32efb": {
       "status": "not-run",
       "reason": "deployment.md 9.12a, the deletion: not run on the host. On the build machine, on 2027-01-02, the block ran with other folders in place of the host's and stand-ins for Compose, crontab and sudo: it printed 1 0 and DROP DATABASE. With a session still connected it was refused, and nothing was deleted."
+    },
+    "64d58acf797d71a2": {
+      "status": "not-run",
+      "reason": "deployment.md 9.12a, the cleaning: not run on the host. On the build machine, on 2027-01-02, the block ran with other folders in place of the host's and stand-ins for Compose, crontab and sudo: it printed DROP DATABASE twice and cleaned. Before the deletion it did nothing."
     },
     "2b2bb2d0dedd0665": {
       "status": "not-run",
       "reason": "deployment.md 9.12a, a second try: not run on the host. On the build machine, on 2027-01-02, the block ran with other folders in place of the host's and stand-ins for Compose, crontab and sudo: it printed ALTER DATABASE and CREATE DATABASE, and the migrator then applied every migration."
     },
-    "53ca8b3d147e604e": {
+    "dc9696d670f7efd8": {
       "status": "not-run",
-      "reason": "deployment.md 9.12a, the way back: not run on the host. On the build machine, on 2027-01-02, the block ran with other folders in place of the host's and stand-ins for Compose, crontab and sudo: it printed ALTER DATABASE twice and back. v0.13.1 then served the old records."
+      "reason": "deployment.md 9.12a, the way back: not run on the host. On the build machine, on 2027-01-02, the block ran with other folders in place of the host's and stand-ins for Compose, crontab and sudo: it printed ALTER DATABASE twice and back. v0.13.1 then served the old records. With a session still connected it was refused, and nothing was changed."
     },
-    "5699abb80b7784ae": {
+    "dd2b926dd4559d4b": {
       "status": "not-run",
       "reason": "deployment.md 9.12a, forward again: not run on the host. On the build machine, on 2027-01-02, the block ran with other folders in place of the host's and stand-ins for Compose, crontab and sudo: it printed ALTER DATABASE twice and forward. The release then served the new records."
     }
