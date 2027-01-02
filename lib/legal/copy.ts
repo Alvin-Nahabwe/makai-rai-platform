@@ -50,8 +50,8 @@ export const MY_ACCEPTANCES_COPY = Object.freeze({
 });
 
 /**
- * The versions published while the platform had no users. Nobody accepted the version before, so there is no summary of
- * what changed, and S-05 shows none.
+ * The versions published while the platform had no users. Only a pilot's accounts and the platform's own had accepted the
+ * version before, so there is no summary of what changed, and S-05 shows none.
  */
 export const LEGAL_VERSIONS_WITHOUT_SUMMARY: Readonly<Record<AcceptedKind, readonly string[]>> = Object.freeze({
   terms: ['3'], privacy: ['4'], 'cross-border-consent': [],

@@ -5,6 +5,7 @@ import { DECIDE_COPY } from '@/lib/findings/items/form/copy';
 import { selectOpenMitigations } from '@/lib/followup/rules';
 import { reopenFinding } from '@/lib/data/findings';
 import { requestDigest } from '@/lib/data/idempotency';
+import { markerFor, MARKER_PATTERN } from '../helpers/markers';
 import { resetDb, testDb } from '../helpers/db';
 import { useFixtureContent as publishFixtureContent } from '../helpers/content';
 import { answer, BOXES, decide, decideOnFinding, end, gate, stageIs } from '../helpers/itemSave';
@@ -86,6 +87,22 @@ describe('who gets it, when and what it says', () => {
     const typed = Object.values(JSON.parse(kept.texts ?? '{}') as Record<string, string>).filter((x) => x.length > 3);
     expect(typed.length).toBeGreaterThan(0);
     for (const secret of [...typed, fx.members.owner.name, SAFEGUARD, DECIDE_COPY.heading.accepted]) expect(`${m.subject}\n${m.text}\n${m.html}`).not.toContain(secret);
+  });
+
+  it('NFR-PRIV-02: with a marker in the project\'s name, the reason of the answer and every box of the decision, only the name\'s marker is in the mail', async () => {
+    const [name, reason, wait] = ['projectName', 'answerReason', 'goOnWithout'].map((field, i) => markerFor(field, i + 1));
+    const p = await addProject(fx, { name });
+    await stageIs(fx, p.id, 'testing');
+    await answer(fx, p.id, SAFEGUARD, { status: 'not_yet' }, { reason });
+    await decide(fx, p.id, SAFEGUARD, 'accepted', { lastDay: day(40), inCharge: markerFor('inCharge', 4), onBehalfOf: markerFor('onBehalfOf', 5), reference: markerFor('reference', 6) });
+    await answer(fx, p.id, EXAMINATION, { status: 'not_yet' }, { reason });
+    await decide(fx, p.id, EXAMINATION, 'not_examining', { lastDay: day(40), goOnWithout: wait, bringBack: markerFor('bringBack', 7) });
+    await run(at(10));
+    expect(sent()).toHaveLength(2);
+    // The markers are in the record: a mail that leaked a box would show one.
+    const stored = JSON.stringify(await testDb.itemDecision.findMany({ where: { projectId: p.id } })).match(MARKER_PATTERN) ?? [];
+    expect(new Set(stored).size).toBe(5);
+    for (const m of sent()) for (const part of [m.subject, m.text, m.html]) expect(new Set(part.match(MARKER_PATTERN)), part).toEqual(new Set([name]));
   });
 
   it('comes once: a second run and the days after send nothing more', async () => {

@@ -118,6 +118,19 @@ describe('AcceptancesView', () => {
     }
   });
 
+  it('FR-ACC-04: where one version on the way has no summary, none is shown: what changed would read as the whole change', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const out = html([{ kind: 'privacy', current: text('privacy', '4'), lastAccepted: '2', state: 'missing' }]);
+      expect(textOf(out)).toContain(LEGAL_COPY.changes.title(LEGAL_KIND_NAMES.privacy, '2', '4'));
+      expect(out).not.toContain(LEGAL_COPY.changes.whatChanged);
+      expect(textOf(out)).not.toContain(LEGAL_CHANGE_SUMMARIES.privacy['3']);
+      expect(error).not.toHaveBeenCalled();
+    } finally {
+      error.mockRestore();
+    }
+  });
+
   it('review A-3: a null before-node counts as none, so its box keeps its own link to the words', () => {
     const t = { ...text('terms', '2'), text: '' };
     const out = renderToStaticMarkup(<AcceptancesFormView texts={[t]} mode="required" userId="u1" submitLabel="Accept" before={{ terms: null }}

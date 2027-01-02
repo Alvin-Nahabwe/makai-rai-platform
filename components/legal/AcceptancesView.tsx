@@ -10,16 +10,16 @@ import './AcceptancesView.css';
 
 /**
  * The summaries of every version after the one the person accepted, up to the current one, in published order: a person
- * two versions behind is told what changed in each. A version published before the platform had
- * users has none, and is left out. Any other version with no summary (legal-change-summaries.test.ts requires one for
- * every published version after 1, so none should ship) is left out and named in one server line, never thrown:
- * S-05 is the only way through gate 3, so a throw here would lock the account out.
+ * two versions behind is told what changed in each. Where one of them was published while the platform had no users, and so
+ * has none, no summary is shown: the others would read as the whole change. Any other version with no summary
+ * (legal-change-summaries.test.ts requires one for every published version after 1, so none should ship) is left out and
+ * named in one server line, never thrown: S-05 is the only way through gate 3, so a throw here would lock the account out.
  */
 function summariesSince(kind: AcceptedKind, lastAccepted: string, current: string): string[] {
   const versions = legalTextHistory(kind).map((t) => t.version);
   const after = versions.slice(versions.indexOf(lastAccepted) + 1, versions.indexOf(current) + 1);
+  if (after.some((version) => LEGAL_VERSIONS_WITHOUT_SUMMARY[kind].includes(version))) return [];
   return after.flatMap((version) => {
-    if (LEGAL_VERSIONS_WITHOUT_SUMMARY[kind].includes(version)) return [];
     const summary = LEGAL_CHANGE_SUMMARIES[kind][version];
     if (summary === undefined) {
       console.error('legal_change_summary_missing', kind, version);

@@ -4,7 +4,7 @@ import { testDb } from '../__tests__/helpers/db';
 import { buildOrg, type FixtureAccount } from '../__tests__/helpers/recordFixture';
 import { currentLegalText, legalTextVersion } from '../lib/legal/registry';
 import { ACCEPT_LABEL } from '../components/legal/AcceptancesForm';
-import { LEGAL_CHANGE_SUMMARIES, LEGAL_COPY } from '../lib/legal/copy';
+import { LEGAL_COPY } from '../lib/legal/copy';
 import { LEGAL_KIND_NAMES } from '../lib/legal/kinds';
 import { ACCEPTED_KINDS, CONSENT_TYPE_FOR } from '../types/legal';
 import { closeOpenedContexts } from './helpers/contexts';
@@ -14,8 +14,9 @@ test.afterEach(closeOpenedContexts);
 
 /**
  * Version 3 of the terms and version 4 of the privacy notice are `acceptance: required`. An account that accepted version 2
- * of all three texts, as every account of v0.13.1 did, is asked about those two alone, sees the summary of each version
- * since its own that has one, ticks two boxes and continues. The consent to storage abroad stays at version 2 and is not asked again.
+ * of all three texts, as every account of v0.13.1 did, is asked about those two alone, sees each text's name, versions
+ * and a link to its words, ticks two boxes and continues. No summary is shown, because the two versions have none. The
+ * consent to storage abroad stays at version 2 and is not asked again.
  * Each context signs in from its own client address, as legal-v2-reacceptance.spec.ts does.
  */
 let ipSeq = 0;
@@ -56,7 +57,7 @@ test.afterAll(async () => {
 });
 
 test.describe('version 3 of the terms and version 4 of the privacy notice', () => {
-  test('FR-ACC-04: an account that accepted version 2 is asked about the terms and the privacy notice only, sees what changed since, accepts, and reaches Home', async ({ browser }) => {
+  test('FR-ACC-04: an account that accepted version 2 is asked about the terms and the privacy notice only, sees which versions replaced which, accepts, and reaches Home', async ({ browser }) => {
     expect(ACCEPTED_KINDS.map((k) => `${k} ${currentLegalText(k).version}`)).toEqual(['terms 3', 'privacy 4', 'cross-border-consent 2']);
     const fx = await buildOrg({ label: 'vlaterlegal', acceptances: 'none' });
     const user = fx.members.assessor;
@@ -68,12 +69,12 @@ test.describe('version 3 of the terms and version 4 of the privacy notice', () =
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(LEGAL_COPY.changes.heading);
     await expect(page.getByRole('checkbox')).toHaveCount(2);
     await expect(page.getByLabel(ACCEPT_LABEL['cross-border-consent'], { exact: true })).toHaveCount(0);
-    for (const [kind, version, since] of [['terms', '3', []], ['privacy', '4', ['3']]] as const) {
+    for (const [kind, version] of [['terms', '3'], ['privacy', '4']] as const) {
       await expect(page.getByLabel(ACCEPT_LABEL[kind], { exact: true })).not.toBeChecked();
       await expect(page.getByRole('heading', { level: 2, name: LEGAL_COPY.changes.title(LEGAL_KIND_NAMES[kind], '2', version) })).toBeVisible();
-      for (const v of since) await expect(page.getByText(LEGAL_CHANGE_SUMMARIES[kind][v], { exact: true })).toBeVisible();
       await expect(page.getByRole('link', { name: new RegExp(`^${LEGAL_COPY.changes.readFull(LEGAL_KIND_NAMES[kind])}`) })).toHaveAttribute('href', `/legal/${kind}/${version}`);
     }
+    await expect(page.getByText(LEGAL_COPY.changes.whatChanged, { exact: true })).toHaveCount(0);
     // Version 2 rows of the two no longer open the app; the consent still counts.
     expect(await countingRows(user.userId, ['terms', 'privacy'])).toBe(0);
     expect(await countingRows(user.userId, ['cross-border-consent'])).toBe(1);
