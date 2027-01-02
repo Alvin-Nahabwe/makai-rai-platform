@@ -52,7 +52,7 @@ test.beforeAll(async () => {
   archived = await addProject(fx, { name: `Archived ${randomUUID().slice(0, 8)}`, archived: true });
 });
 
-test('C11 G5: an assessor on a fresh project sees the stage link Next: Question 1 · Continue, which opens the first question of Pre-processing', async ({ browser }) => {
+test('C11 G5 FR-DOC-09 clause 9: an assessor on a fresh project sees the stage link Next: Question 1 · Continue, which opens the first question of Pre-processing', async ({ browser }) => {
   const page = await signedIn(browser, fx.members.assessor);
   await page.goto(projectPage(project.id));
   // The one primary is the working report; recording starts from the stage's own link.
@@ -90,7 +90,7 @@ test('C11 G5 I1: after a saved decision, the in-processing stage link opens the 
 });
 
 for (const role of ['reviewer', 'viewer'] as const) {
-  test(`C11 O1: a ${role} sees the stage links as Next: Question N · View, never Continue, and the report as the one primary`, async ({ browser }) => {
+  test(`C11 O1 FR-DOC-09 clause 9: a ${role} sees the stage links as Next: Question N · View, never Continue, and the report as the one primary`, async ({ browser }) => {
     const page = await signedIn(browser, fx.members[role]);
     await page.goto(projectPage(project.id));
     await expect(page.locator('nav.project-actions').getByRole('link', { name: PROJECT_COPY.findings, exact: true })).toBeVisible();   // the page rendered, the role's own row

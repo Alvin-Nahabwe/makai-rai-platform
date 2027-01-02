@@ -41,7 +41,7 @@ function assertNotSealed(label: string, text: string): void {
   expect(t, `${label}: fingerprint`).not.toMatch(FINGERPRINT);
 }
 
-describe('anti-goal 1: a draft PDF cannot be mistaken for a sealed one', () => {
+describe('anti-goal 1: a draft PDF cannot be mistaken for a sealed one (FR-DOC-09 clause 4)', () => {
   it('anti-goal 1: every page of a draft PDF carries the draft line, in the header and in the footer', async () => {
     const r = fullRecord(running);
     const card = await renderWorkingReportPdf(composeWorkingReport(r, running, 'data_card').pages, DOCUMENT_TITLES.data_card);
@@ -184,7 +184,7 @@ describe('the whole report', () => {
   });
 });
 
-describe('page 1, "Where this project stands"', () => {
+describe('page 1, "Where this project stands" (FR-DOC-09 clauses 1, 2 and 7)', () => {
   it('prints how many recorded answers it could not show, only when there are some', () => {
     const base = recordOf(running, { 'pre-processing': { decisions: [decisionOf(running, 'Q-PP-12', 'done')] } });
     const [none] = composeWorkingReport(base, running, 'summary').pages;

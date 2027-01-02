@@ -39,7 +39,7 @@ beforeEach(async () => {
   p = await addProject(fx);
 });
 
-describe('the seal request (design G2)', () => {
+describe('the seal request (design G2, FR-DOC-09 clause 10)', () => {
   it('Review Focus 4: two seal requests in sequence, with different request ids, return the same review and one row exists', async () => {
     const first = await ask(p.id, { requestId: uuid(), stage: STAGE });
     const second = await ask(p.id, { requestId: uuid(), stage: STAGE });

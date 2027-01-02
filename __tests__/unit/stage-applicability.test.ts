@@ -7,7 +7,7 @@ import { contentWith, OWNER_TABLE } from '../helpers/contentWith';
 /** Stage applicability (G7, dormant until content carries the table) and the control switch (G6); see docs/content/mapping-5.2.0/. */
 const active = contentWith({ stageApplicability: OWNER_TABLE });
 
-describe('stage applicability', () => {
+describe('stage applicability (FR-DOC-09 clause 8)', () => {
   it('G7 active: the owner table', () => {
     expect([...stagesThatApply(active, 'concept')]).toEqual(['pre-processing']);
     expect([...stagesThatApply(active, 'development')]).toEqual(['pre-processing', 'in-processing']);

@@ -122,7 +122,7 @@ const text = (r: Resolved, id: string): string | null => {
 /** An issued field's text as a draft prints it: the same, with the draft's project mark in place of the issued one. */
 const asDraft = (t: string | null): string | null => (t === null ? null : t.split(PROJECT_MARK).join(DRAFT_PROJECT_MARK));
 
-describe('a draft document resolves through the sealed resolver (path to outputs, Task 5)', () => {
+describe('a draft document resolves through the sealed resolver (path to outputs, Task 5; FR-DOC-09 clause 3)', () => {
   it('D3 amended: in a draft, a record field of a stage with no answers reads Not recorded yet, once, and is listed in notRecordedFields', () => {
     const r = resolveFields(MAPS.data_card, draft('data_card', 'pre-processing'), {});
     expect(text(r, 'DC-01')).toBe(NOT_RECORDED_YET);

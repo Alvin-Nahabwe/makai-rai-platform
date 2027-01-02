@@ -59,7 +59,7 @@ export async function listOrganisationsForAdmin(): Promise<AdminOrganisationRow[
 
 /**
  * S-24's detail view: the organisation's row, its agreement records newest first (read-only; a newer
- * version is a new record, FR-ORG-05) and its first-owner invitations newest first. Name, creation date,
+ * version is a new record, the retired FR-ORG-05) and its first-owner invitations newest first. Name, creation date,
  * member count, agreements and invitation state only (W-10 note 2). `NotFoundError` for an unknown id.
  */
 export async function organisationForAdmin(orgId: string): Promise<{

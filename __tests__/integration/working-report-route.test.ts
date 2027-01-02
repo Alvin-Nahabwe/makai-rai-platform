@@ -101,7 +101,7 @@ describe('working report route: who may download', () => {
   });
 });
 
-describe('working report route: what it writes and sends', () => {
+describe('working report route: what it writes and sends (FR-DOC-09 clause 5)', () => {
   it('anti-goal 5: a download writes no row to issued_documents', async () => {
     const before = [await testDb.issuedDocument.count(), await testDb.seal.count(), await testDb.issuedDocumentSource.count()];
     for (const part of [undefined, 'summary', 'data_card', 'model_card', 'mitigation_plan:pre-processing']) {

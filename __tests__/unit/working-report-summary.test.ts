@@ -117,7 +117,7 @@ function typical(): DraftRecord {
   });
 }
 
-describe('buildWorkingReportSummary (Task 7)', () => {
+describe('buildWorkingReportSummary (Task 7; FR-DOC-09 clauses 1 and 7)', () => {
   it('page 1 lists the same open items as the draft mitigation plans of the stages with answers', () => {
     const r = typical();
     const s = buildWorkingReportSummary(r, plain);

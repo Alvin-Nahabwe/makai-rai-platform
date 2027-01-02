@@ -502,7 +502,7 @@ const EXEMPT_CLAIMS: Record<string, { sha256: string; strings: string[] }> = {
       "Completed by",
     ],
   },
-  // owner-passed, 6 Nov
+  // owner-passed, 2 Jan 2027
   'C-28_codebook-deployment.html': {
     sha256: '34aea3c9c5c1366b3a17f24fc663806b8cdc3c203cacb996cd49bb8d4f472515',
     strings: [
