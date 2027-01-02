@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { TEAM_EXPORT_FORMAT } from '@/lib/data/export';
 
 /**
  * The team export's format version 3 (`makrai.team-export/3`, docs/formats/team-export-3.json):
@@ -16,11 +15,10 @@ const read = (v: 2 | 3): Schema => JSON.parse(readFileSync(`docs/formats/team-ex
 const INSTANT = { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$' };
 
 describe('makrai.team-export/3', () => {
-  it('the export writes version 3, and version 3\'s file names it', () => {
-    expect(TEAM_EXPORT_FORMAT).toBe('makrai.team-export/3');
+  it('version 3\'s file names version 3, kept as released now that the export writes a later version', () => {
     const three = read(3);
-    expect(three.title).toBe(TEAM_EXPORT_FORMAT);
-    expect(three.properties.format.const).toBe(TEAM_EXPORT_FORMAT);
+    expect(three.title).toBe('makrai.team-export/3');
+    expect(three.properties.format.const).toBe('makrai.team-export/3');
   });
 
   it('version 3 is version 2 plus a project\'s required findingLines and a closed finding source, and nothing else', () => {

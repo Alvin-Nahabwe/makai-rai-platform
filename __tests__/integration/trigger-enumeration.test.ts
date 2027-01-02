@@ -403,6 +403,7 @@ describe('the findings service has its production triggers (FR-FND-01, NFR-MNT-0
   const FINDINGS = 'lib/data/findings.ts';
   // Area findings (findings release design §6.2): raiseAreaLine is the write onShortfallSaved hands an area save to.
   const AREA_FINDINGS = 'lib/data/areaFindings.ts';
+  const ITEM_DECISIONS = 'lib/data/itemDecisions.ts';
   // The shared record helpers (lockFinding, loadRecords) live here since Task 3; read too, so an insert added here is not missed (task-3-rereview N2).
   const RECORDS = 'lib/data/findingRecords.ts';
   const src = readFileSync(FINDINGS, 'utf8');
@@ -457,23 +458,31 @@ describe('the findings service has its production triggers (FR-FND-01, NFR-MNT-0
     return area !== -1 && finding !== -1 && insert !== -1 && area < finding && finding < insert;
   };
 
-  it('design §6.2: lockArea has exactly one production caller, lib/data/areaFindings.ts', () => {
-    expect(callersOf('lockArea')).toEqual([AREA_FINDINGS]);
+  it('design §6.2: lockArea has two production callers, lib/data/areaFindings.ts and the decisions on open items', () => {
+    expect(callersOf('lockArea')).toEqual([AREA_FINDINGS, ITEM_DECISIONS]);
+  });
+
+  it('a decision on an open item takes the key of its area before the lock of its finding', () => {
+    const decisions = topLevel(readFileSync(ITEM_DECISIONS, 'utf8')).map(([name, body]) => [name, code(body.replace(/^.*\n/, ''))] as const);
+    const taking = decisions.filter(([, c]) => /\block(Area|AreasOfOldFinding)\(/.test(c));
+    expect(taking.map(([name]) => name).sort()).toEqual(['endItemDecision', 'lockItems', 'lockWholeFinding', 'recordLimit']);
+    const late = (c: string) => { const finding = c.indexOf('lockFinding('); return finding !== -1 && c.search(/\block(Area|AreasOfOldFinding)\(/) > finding; };
+    expect(taking.filter(([, c]) => late(c)).map(([name]) => name)).toEqual([]);
   });
 
   // Design §6.2, §6.5 (Task 4): every action on an existing finding takes the area key (lockAreaOfFinding, which answers
   // null and takes nothing for a finding outside any area) before its first finding lock and before its first insert.
   const AREA_ACTIONS = ['writeMitigation', 'acceptRisk', 'writeEvent', 'closeByDecision'];
-  /** lockAreaOfFinding( first, then the first finding lock (lockFinding( or lockFindingAndQuestion(), then the first insert. */
+  /** lockAreaOfFinding( (or lockAreasOfOldFinding(, which takes the keys of the finding's questions too) first, then the first finding lock (lockFinding( or lockFindingAndQuestion(), then the first insert. */
   const actionOrdered = (body: string) => {
     const c = code(body.replace(/^.*\n/, ''));
-    const [area, finding, insert] = [c.indexOf('lockAreaOfFinding('), c.search(/\block(Finding|FindingAndQuestion)\(/), c.search(/\.create(Many)?\(/)];
+    const [area, finding, insert] = [c.search(/\block(AreaOfFinding|AreasOfOldFinding)\(/), c.search(/\block(Finding|FindingAndQuestion)\(/), c.search(/\.create(Many)?\(/)];
     return area !== -1 && finding !== -1 && insert !== -1 && area < finding && finding < insert;
   };
 
-  it('design §6.2: lockAreaOfFinding is called only from lib/data/findings.ts, by exactly the four finding actions', () => {
+  it('design §6.2: lockAreaOfFinding is called only from lib/data/findings.ts, and exactly the four finding actions take an area key', () => {
     expect(callersOf('lockAreaOfFinding', AREA_FINDINGS)).toEqual([FINDINGS]);
-    const calling = [...bodies.entries()].filter(([name, body]) => name !== 'lockAreaOfFinding' && /\blockAreaOfFinding\(/.test(code(body))).map(([n]) => n).sort();
+    const calling = [...bodies.entries()].filter(([name, body]) => !['lockAreaOfFinding', 'lockAreasOfOldFinding'].includes(name) && /\block(AreaOfFinding|AreasOfOldFinding)\(/.test(code(body))).map(([n]) => n).sort();
     expect(calling).toEqual([...AREA_ACTIONS].sort());
   });
 
@@ -487,8 +496,8 @@ describe('the findings service has its production triggers (FR-FND-01, NFR-MNT-0
     expect(actionOrdered('async function p() {\n  await lockAreaOfFinding(tx, p, id);\n  await lockFindingAndQuestion(tx, p, id);\n  await tx.x.create({});\n}\n')).toBe(true);
   });
 
-  it('ruling T4-R8: lockAreasForDecisionSave has exactly one production caller, lib/data/decisions.ts (the save and the withdrawal)', () => {
-    expect(callersOf('lockAreasForDecisionSave', AREA_FINDINGS)).toEqual(['lib/data/decisions.ts']);
+  it('ruling T4-R8: lockAreasForDecisionSave is called by lib/data/decisions.ts (the save and the withdrawal), and by lib/data/itemWrites.ts for the project form', () => {
+    expect(callersOf('lockAreasForDecisionSave', AREA_FINDINGS)).toEqual(['lib/data/decisions.ts', 'lib/data/itemWrites.ts']);
     const src = code(readFileSync('lib/data/decisions.ts', 'utf8'));
     expect((src.match(/\blockAreasForDecisionSave\(/g) ?? []).length).toBe(2);
   });
@@ -517,7 +526,8 @@ describe('archivedAt has its production triggers (FR-PRJ-03, Review Focus 4)', (
   const count = (f: string, re: RegExp) => (code(f).match(re) ?? []).length;
   // idempotentWrite( and the generic form idempotentWrite<View>( that seals.ts and reviews.ts write (REV-a RE-3).
   const WRITE_CALL = /\bidempotentWrite\s*(<[^>(]*>)?\(/g;
-  const GATE_CALL = /\bassertProjectWritable\(/g;
+  // Either guard of lib/data/projectGuard.ts, called directly.
+  const GATE_CALL = /\bassertProjectWritable(Alone)?\(/g;
   const RECEIPT_WRITE = /table: 'request_receipts'/g;
   const walk = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
     const p = `${dir}/${e.name}`;
@@ -576,5 +586,14 @@ describe('archivedAt has its production triggers (FR-PRJ-03, Review Focus 4)', (
     const probe = "await idempotentWrite<View>(ctx, { table: 'findings' });";
     expect((probe.match(WRITE_CALL) ?? []).length).toBe(1);
     expect((probe.match(GATE_CALL) ?? []).length).toBe(0);
+  });
+
+  it('FR-PRJ-03 RF-4 (lint self-test): a direct call of either project guard counts, and each of the save\'s two is one', () => {
+    const calls = (src: string) => (src.match(GATE_CALL) ?? []).length;
+    expect(calls('await assertProjectWritable(tx, id);')).toBe(1);
+    expect(calls('await assertProjectWritableAlone(tx, id);')).toBe(1);
+    expect(calls('await (alone ? assertProjectWritableAlone : assertProjectWritable)(tx, id);')).toBe(0);   // not seen: call them directly
+    // lib/data/decisions.ts: the withdrawal's guard, and one per branch of the save.
+    expect(count('lib/data/decisions.ts', GATE_CALL)).toBe(3);
   });
 });

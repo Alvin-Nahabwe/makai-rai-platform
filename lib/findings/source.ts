@@ -1,7 +1,7 @@
 import type { FindingSource } from '@/types/record';
 
 /**
- * A finding's `source` at the record boundary: the three kinds
+ * A finding's `source` at the record boundary: the four kinds
  * `findings_source_check` allows. Pure, with no server import, so the data layer and client-safe label modules share it.
  */
 
@@ -20,6 +20,6 @@ export function unknownFindingSource(source: never, where: string): never {
 
 /** A stored `source` read as a `FindingSource`, or `UnknownFindingSourceError`: used where a row becomes a view, instead of a cast. */
 export function parseFindingSource(source: string): FindingSource {
-  if (source === 'shortfall' || source === 'team' || source === 'area') return source;
+  if (source === 'shortfall' || source === 'team' || source === 'area' || source === 'item') return source;
   throw new UnknownFindingSourceError(source, 'parseFindingSource');
 }

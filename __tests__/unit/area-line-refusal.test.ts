@@ -34,8 +34,8 @@ describe('classifyAreaWriteRefusal', () => {
       .toBe('23514:findings_area_check');
     expect(classifyAreaWriteRefusal(adapterError('23503', 'insert or update on table "finding_lines" violates foreign key constraint "finding_lines_orgId_projectId_fkey"')))
       .toBe('23503:finding_lines_orgId_projectId_fkey');
-    expect(classifyAreaWriteRefusal(adapterError('23505', 'duplicate key value violates unique constraint "finding_lines_orgId_areaFindingId_questionId_key"', 'finding_lines_orgId_areaFindingId_questionId_key')))
-      .toBe('23505:finding_lines_orgId_areaFindingId_questionId_key');
+    expect(classifyAreaWriteRefusal(adapterError('23505', 'duplicate key value violates unique constraint "finding_lines_area_question_key"', 'finding_lines_area_question_key')))
+      .toBe('23505:finding_lines_area_question_key');
     expect(classifyAreaWriteRefusal(adapterError('42501', 'new row violates row-level security policy for table "finding_lines"')))
       .toBe('42501:insufficient_privilege');
   });
@@ -76,14 +76,14 @@ describe('AreaLineRefusedError', () => {
   });
 
   it('logs its cause on the one REQUEST_FAILED line, and the answer carries the sentence, not the code', async () => {
-    const e = new AreaLineRefusedError('23505:finding_lines_orgId_areaFindingId_questionId_key', new Error(`duplicate ${ID}`));
+    const e = new AreaLineRefusedError('23505:finding_lines_area_question_key', new Error(`duplicate ${ID}`));
     const { result, lines } = await captureLogs(async () => toResponse(e));
     const body = await result.json();
     expect(result.status).toBe(500);
     expect(body).toMatchObject({ code: 'area_line_refused', error: e.message });
     const logged = lines.map((l) => JSON.parse(l)).filter((l) => l.event === 'REQUEST_FAILED');
     expect(logged).toHaveLength(1);
-    expect(logged[0]).toMatchObject({ code: 'area_line_refused', cause: '23505:finding_lines_orgId_areaFindingId_questionId_key', reference: body.reference });
+    expect(logged[0]).toMatchObject({ code: 'area_line_refused', cause: '23505:finding_lines_area_question_key', reference: body.reference });
     expect(lines.join('\n')).not.toContain(ID);
   });
 

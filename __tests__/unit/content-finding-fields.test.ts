@@ -126,7 +126,7 @@ describe('findings fields in the content check', () => {
 
   it('refuses a gate that carries a finding field', () => {
     const dir = areaCopy(({ qs }) => { qs.find((q) => q.type === 'gate')!.tier = 'must-have'; });
-    expect(check(dir).join('\n')).toMatch(/question Q-PP-GATE-SENSITIVE: a gate carries no primaryArea, tier, gapSentence or noControlCovers/);
+    expect(check(dir).join('\n')).toMatch(/question Q-PP-GATE-SENSITIVE: a gate carries no primaryArea, tier, gapSentence, noControlCovers, controlsNotSuggested or controlsForProblem/);
   });
 
   it('refuses noControlCovers when it is not true', () => {

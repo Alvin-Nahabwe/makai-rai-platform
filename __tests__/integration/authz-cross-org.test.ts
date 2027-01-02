@@ -24,7 +24,7 @@ import { BODY_KEYS, callRoute, sessionAs, idsOf, rowCounts, validRequestFor, typ
  * append-only, since a write that renamed B's project would change no count.
  */
 
-const ID_SEGMENTS = ['id', 'questionId', 'findingId', 'mitigationId', 'reviewId', 'sealId', 'documentId', 'evidenceId', 'invitationId', 'userId'];
+const ID_SEGMENTS = ['id', 'questionId', 'findingId', 'mitigationId', 'reviewId', 'sealId', 'documentId', 'evidenceId', 'invitationId', 'userId', 'decisionId'];
 const segmentsOf = (f: string) => [...f.matchAll(/\[(\w+)\]/g)].map((m) => m[1]).filter((s) => s !== 'slug');
 const ROUTES_WITH_IDS = Object.keys(ROUTE_ACTIONS).filter((f) => segmentsOf(f).length > 0);
 
@@ -48,7 +48,7 @@ function objectIdsOf(file: string, method: Method): string[] {
   const placeholder = Object.fromEntries([...segs, ...BODY_IDS].map((k) => [k, `<${k}>`]));
   const body = validRequestFor(file, method, placeholder).body as Record<string, unknown> | undefined;
   const text = JSON.stringify(body ?? {});
-  return [...segs, ...BODY_IDS.filter((k) => text.includes(`"<${k}>"`)), ...(body && 'evidenceIds' in body ? ['body.evidenceId'] : [])];
+  return [...segs, ...BODY_IDS.filter((k) => text.includes(`"<${k}>"`)), ...(body && ('evidenceIds' in body || 'evidenceId' in body) ? ['body.evidenceId'] : [])];
 }
 
 const NOT_FOUND = { status: 404, code: 'not_found' };
@@ -61,7 +61,7 @@ const INVALID = { status: 422, code: 'validation' };
  * team finding); 404 for a seal of another organisation (DOC-a's D1). A body object with no answer here fails.
  */
 const BODY_ANSWER: Record<string, { status: number; code: string }> = {
-  'body.evidenceId': INVALID, 'body.ownerUserId': INVALID, 'body.decisionVersionId': INVALID, 'body.sealId': NOT_FOUND,
+  'body.evidenceId': INVALID, 'body.ownerUserId': INVALID, 'body.decisionVersionId': INVALID, 'body.sealId': NOT_FOUND, 'body.itemId': NOT_FOUND,
 };
 function foreignAnswer(foreign: string): { status: number; code: string } {
   if (!foreign.startsWith('body.')) return NOT_FOUND;

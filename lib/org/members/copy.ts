@@ -16,18 +16,18 @@ export type MemberRoleWords = Readonly<Record<OrgRole, MemberRoleWord>>;
 
 export const MEMBERS_COPY = Object.freeze({
   /** Shown while any write waits longer than usual. */
-  stillSaving: 'Still saving. The connection is slow.',
+  stillSaving: 'Still saving. No reply yet.',
   /**
    * A lost reply or no reply in time: one sentence per action, the same for both kinds. Each of
    * the first five is sent again with the same request id when pressed again unchanged, so "twice" is true of it.
    */
   lostReply: Object.freeze({
-    invite: 'Not sent yet. We did not get a reply, so the invitation may already be sent. Select Invite again. It will not be sent twice.',
-    resend: 'Not sent yet. We did not get a reply, so the invitation may already be sent again. Select Resend again. It will not be sent twice.',
-    cancel: 'Not cancelled yet. We did not get a reply, so the invitation may already be cancelled. Select Cancel invitation again. It will not happen twice.',
-    role: 'Not changed yet. We did not get a reply, so the role may already be changed. Select Change role again. It will not be changed twice.',
-    remove: (name: string): string => `Not removed yet. We did not get a reply, so ${name} may already be removed. Select Remove again. It will not happen twice.`,
-    leave: 'We did not get a reply, so you may already have left. Reload the page to check.',
+    invite: 'We did not get a clear reply, so the invitation may already be sent. Select Invite again. It will not be sent twice.',
+    resend: 'We did not get a clear reply, so the invitation may already be sent again. Select Resend again. It will not be sent twice.',
+    cancel: 'We did not get a clear reply, so the invitation may already be cancelled. Select Cancel invitation again. It will not happen twice.',
+    role: 'We did not get a clear reply, so the role may already be changed. Select Change role again. It will not be changed twice.',
+    remove: (name: string): string => `We did not get a clear reply, so ${name} may already be removed. Select Remove again. It will not happen twice.`,
+    leave: 'We did not get a clear reply, so you may already have left. Reload the page to check.',
   }),
   /** A 200 answer: the request had already been carried out. */
   replayed: Object.freeze({
@@ -43,14 +43,14 @@ export const MEMBERS_COPY = Object.freeze({
   refusals: Object.freeze({
     signedOut: 'Not saved. You have been signed out. Sign in again.',
     serverProblem: 'Not saved. The server had a problem. Try again in a moment.',
-    lastOwner: (name: string): string => `${name} is the last Owner. Make someone else an Owner first.`,
+    lastOwner: (name: string): string => `${name} is the only Owner with an active account. Make someone else an Owner first.`,
     /** The person leaving is the last Owner. */
-    lastOwnerLeaving: 'You are the last Owner. Make someone else an Owner before you leave.',
-    rateLimited: 'Too many invitations just now. Try again later.',
-    forbidden: 'Not saved. Your role in this organisation no longer allows this. Ask an Owner or Admin.',
-    notFound: 'That member or invitation no longer exists. Reload the page.',
+    lastOwnerLeaving: 'You are the only Owner with an active account. Make someone else an Owner before you leave.',
+    rateLimited: 'Not saved. Too many requests or invitations. Try again later.',
+    forbidden: 'Not saved. Your role in this organisation does not allow this. Ask an Owner.',
+    notFound: 'Not saved. That member or invitation is no longer here, or you no longer have access to this organisation. Reload the page.',
     alreadyMember: 'This person is already a member of this organisation.',
-    notPending: 'That invitation was already accepted, cancelled or expired. Reload the page.',
+    notPending: 'That invitation is no longer open. It was accepted, cancelled or replaced by a newer one, or it has expired. Reload the page.',
     other: 'Not saved. Reload the page and try again.',
   }),
   /** The members table. */
@@ -58,7 +58,7 @@ export const MEMBERS_COPY = Object.freeze({
     caption: 'Members',
     columns: Object.freeze({ name: 'Name', role: 'Role', actions: 'Actions' }),
     you: ' (you)',
-    copiedLink: ' account created from a copied link',
+    copiedLink: ' account created after the inviter asked to see the invitation link',
     roleFor: (name: string): string => `Role for ${name}`,
     changeRole: 'Change role',
     changeRoleFor: (name: string): string => `Change role for ${name}`,

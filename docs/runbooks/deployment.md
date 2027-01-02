@@ -399,8 +399,8 @@ said until 2026-08-29 and it cannot work: `prisma` and `tsx` are both
 devDependencies and neither reaches the serving image, so `npx` would try to
 fetch the CLI from the network at run time as an unprivileged user. Migrations
 run from their own short-lived image instead — `docker/Dockerfile`'s `migrator`
-stage, which is `builder` plus a default command, kept out of `up` by the
-`tools` profile.
+stage, which holds the Prisma command, the schema, the migrations and the seed,
+kept out of `up` by the `tools` profile.
 
 ```bash
 cd /srv/makrai/app/docker
@@ -512,7 +512,7 @@ holds no owner-role URL.
 
 ### 6.5 Seed the admin user
 
-Same image, same reason as 6.3. `prisma/seed.ts` imports `lib/data/identity` and
+Same image, same reason as 6.3. The seed (`prisma/seed.ts`, bundled into the image) imports `lib/data/identity` and
 `lib/data/preauth`, so it runs the application's own connection code and needs
 6.4 to have happened first.
 
@@ -996,7 +996,7 @@ release notes check them against the merge commit first (the SQL file is mode 06
 install -d -m 0700 /root/makrai-stage \
   && install -m 0600 /srv/makrai/app/ops/host/makrai-usage-report.sh /root/makrai-stage/makrai-usage-report.sh \
   && install -m 0600 /srv/makrai/app/ops/host/makrai-usage-report.sql /root/makrai-stage/makrai-usage-report.sql \
-  && printf '%s  %s\n' 'f5a9b4acbaeb6d2175641c6d2a3d10e3f97decc49b4f58b37f6b80b89b49be0e' /root/makrai-stage/makrai-usage-report.sh 'ce6f7c17b4ba0369f7396ed716d4ff0c55cb67561b2bd57ce062ae78eb5f0019' /root/makrai-stage/makrai-usage-report.sql | sha256sum -c --strict \
+  && printf '%s  %s\n' 'f5a9b4acbaeb6d2175641c6d2a3d10e3f97decc49b4f58b37f6b80b89b49be0e' /root/makrai-stage/makrai-usage-report.sh '6276900d46d9609ea4d90b59afb907c0e8a80a8b1682f9207c6628c7bb4a3892' /root/makrai-stage/makrai-usage-report.sql | sha256sum -c --strict \
   && install -m 0755 /root/makrai-stage/makrai-usage-report.sh /usr/local/sbin/makrai-usage-report.sh \
   && install -m 0644 /root/makrai-stage/makrai-usage-report.sql /usr/local/sbin/makrai-usage-report.sql
 ```
@@ -1048,6 +1048,9 @@ if it was created in the window or had a save in it.
   `--facilitated`. This is the figure that says whether anyone came back alone.
 - `findings`, `open_mitigations`, `accepted_risks`, `evidence`, `reviews`, `seals`, `documents`:
   counts for the project to date. Open mitigations are the latest versions not `done` or `cancelled`.
+  From content 5.4.0 on, each problem has a finding of its own, so `findings` is not comparable with a
+  report of an earlier month. `accepted_risks` counts acceptances recorded, those that have ended too.
+  An answer that a body waived counts as `not_yet` in `mix`.
 - `days_since_save`: days from the last save (or from creation, if none) to the end of the window.
   `stalled=yes` means that is above `--stalled-days` and some applicable stage is not complete.
 - A dash means the figure does not exist for that project.
@@ -1192,6 +1195,38 @@ A run that refuses a tag (not a plain `vX.Y.Z`, not equal to `package.json`, not
 `main`, or already released) has built and published nothing. Correct the cause,
 usually a version that was not raised, and tag the corrected version.
 
+**The release cases.** The run repeats every unit and integration test on the tagged commit with
+`RELEASE_CANDIDATE=1` (the `candidate` job), and builds nothing when one fails. A failing release case
+names something the release still lacks. Supply it, or, where the owner accepts shipping without it,
+add a waiver entry the owner records for this release in `docs/releases/release-waivers.json`; both
+change the commit, so the corrected version is a new tag. Only the three cases in `WAIVABLE_CASES`
+(`__tests__/helpers/releaseWaivers.ts`) can be waived, and an entry counts only when its `release` is the
+version being tagged, so write it for the new number. The screen-reader walk needs its own entry in
+every release until it is done. When a test failed for a reason outside the
+code, such as a download that timed out, run the failed jobs of the same run again:
+`gh run rerun "$ID" --failed -R <owner>/<repo>`.
+
+A failure after the tag costs a version number, so run the same cases before step 2, on the commit to
+be tagged. First run `node scripts/release/claims-markers.mjs`; if `docs/releases/claims-markers.md`
+changed, commit it and merge it, and use that commit. Then the unit cases, with the test database up,
+`E2E_DB_CONTAINER` naming its container and `pdftotext` installed (README.md, "Running it locally" and
+"Checks"):
+
+```bash
+RELEASE_CANDIDATE=1 npx vitest run
+```
+
+Then the browser cases that read the same variable, which no workflow runs. They need a production build
+(`npm run build`), `AUTH_TRUST_HOST=true` and a database you can discard (README.md, "Checks"):
+
+```bash
+CI=1 RELEASE_CANDIDATE=1 npx playwright test --project=chromium --workers=1 e2e/claims-crawl.spec.ts e2e/shell-checks.spec.ts e2e/findings.spec.ts e2e/fup-screens.spec.ts e2e/evidence-block.spec.ts
+```
+
+Not run on the host; both run on a workstation. On the build machine on 29 December 2026 the second
+command ran on version 0.14.0 with installed Chrome (`E2E_BROWSER_CHANNEL=chrome`): 66 passed in six
+minutes.
+
 **After the tag, before the deploy: the image scan.** Start it from the owner's own machine and
 wait for the run:
 
@@ -1218,9 +1253,8 @@ its dead-man check alerts. A secret fails only a run started with `scanners=vuln
 owner deploys with one, no daily run fails or alerts for it.
 
 **Before the v0.6.1 tag.** No v0.6.1 tag before the pull request that publishes version 2 of the
-legal texts is merged. CI does not run the release-candidate cases (`.github/workflows/ci.yml:241`
-runs `npx vitest run` without `RELEASE_CANDIDATE`), and `.github/workflows/release.yml` runs no
-tests on a tag. So the tag gate is the unit run. Whoever prepares the release may run it, on a
+legal texts is merged. At v0.6.1 no workflow ran the release-candidate cases, so the tag gate was the
+unit run. Whoever prepares the release may run it, on a
 checkout of the commit to be tagged; the owner tags (8.1 step 2).
 
 First regenerate the list of claims markers with `node scripts/release/claims-markers.mjs`. The
@@ -1232,11 +1266,7 @@ be tagged.
 Run it with the test database
 up, migrated and provisioned (`CONTRIBUTING.md:11-23`)
 and `pdftotext` installed (CI's unit job installs `poppler-utils`, `.github/workflows/ci.yml:224`),
-and see it pass first:
-
-```bash
-RELEASE_CANDIDATE=1 npx vitest run
-```
+and see it pass first: `RELEASE_CANDIDATE=1 npx vitest run`.
 
 If any test fails, do not tag. A failing release-candidate case names something the release still
 lacks. Clear it by supplying what is missing or, where the owner accepts shipping without it, by a
@@ -1260,10 +1290,6 @@ rollback of v0.6.2 returns to v0.6.0 (9.1), whose nginx image holds the same unf
 (D-339), and a return deploy after 9.6's emergency stop is to v0.6.2 or later. The tag gate is the
 same command. The walk is deferred again, by a waiver entry for 0.6.2 with the owner's words
 (register D-301); the entries for 0.6.0 and 0.6.1 waive nothing in it.
-
-Some end-to-end cases also read `RELEASE_CANDIDATE` (`e2e/claims-crawl.spec.ts:53,719`). No job
-runs them and no command for them has been rehearsed, so they are not part of the gate yet
-(register D-308).
 
 ### 8.2 Pre-check
 
@@ -1380,8 +1406,9 @@ steps 4 and 5. The migrator marks the earlier content version as no longer publi
 the app still serving was built for that version, so from the moment step 4 ends until the
 swap in step 5 it refuses three actions: saving a decision, withdrawing a decision and
 sealing a review. A person who presses Save sees "Not saved. Something went wrong on our side.
-Your text is still here. Select Retry." (the words of v0.11.0 and v0.12.0,
-`lib/decision/outcome/copy.ts:16`; v0.6.x showed "Not saved: the server had a problem. Your answer
+Your text is still here. Select Retry." (the words of v0.11.0 to v0.14.0; an app built from the copy
+after v0.14.0 says "We could not confirm that this was saved. Your text is still here. Select Retry. It
+will not save twice.", `lib/decision/outcome/copy.ts:16`; v0.6.x showed "Not saved: the server had a problem. Your answer
 is kept on this device. Retry."). Some pages also fail in that interval: with a 500
 `content_not_published` under v0.10.1 and v0.11.0 (the rehearsals of 9.7 and 9.8), and with a 503
 under v0.6.0 (9.6). The working report page also answered 500 and only its download 503: seen under
@@ -1491,7 +1518,7 @@ These are the steps of the v0.6.0 release, in order, with their commands. Where 
 rehearsal on a local copy with the release images. Steps 5 to 13 come to about 2 hours 40 minutes
 of the 3-hour window, 18:00 to 21:00.
 
-**Before the deploy day (by Saturday)**
+**Before the deploy day**
 
 **Step 1.** Verify the Resend sending domain `makrai.org` in the Resend dashboard (A-4, K-8). It
 must show as verified. Until it does, invitations and reminders reach only the address that owns
@@ -1569,7 +1596,7 @@ the renewal date. No command.
 **Step 4d.** Name the monitored MAK-AI address that the Help and contact page gives (UX-03), and
 tell the release team before the deploy day. It is a public address, not a secret.
 
-**Deploy day (Monday 2 November, or Tuesday 3 November), by 14:00**
+**Deploy day, by 14:00**
 
 **Step 4f.** Estimate: 13:30 to 14:00, at the latest at the 17:00 cut-off. Once the candidate has
 passed the full live run, and its CI run on `release/0.6.0` shows the `verify` job within 15 minutes
@@ -1685,7 +1712,7 @@ before 8.3 step 4: the BACKUP taken at step 5 holds that failed `_prisma_migrati
 restore of it would stop on Prisma's refusal (P3009) of a history with a failed migration.
 
 When the cause is corrected, record the migration as rolled back, inside the migrator image, which
-carries the full `node_modules` (the `migrator` stage of `docker/Dockerfile`):
+carries the Prisma command (the `migrator` stage of `docker/Dockerfile`):
 
 ```bash
 $C --profile tools run --rm --no-deps migrator npx prisma migrate resolve --rolled-back 20261030000000_v060_00_owner_check
@@ -1752,7 +1779,10 @@ withdrawn or has no written reason, decider or date (`scripts/synthetic-journey.
 reason erased later on request has the same effect. To repair it, save a new version of the decision
 with the missing field filled in. Seen on staging on 2026-12-18: a first decision saved without a
 written reason made the journey stop at `not_saveable`, and once it was saved again with one the
-next run passed. Then put root's crontab back exactly as step 6 saved it, which is what Pre-check A of the synthetic install compares by hash (`ops/host/README.md`,
+next run passed. Where the question asks for boxes under "Yes" or "Partly", as most checks do from
+content 5.4.0 on, fill them in once: the journey sends back what the answer holds, so each hourly
+save covers them. Record no decision about this question (an accepted risk, a waiver or an
+exception): it can make every later save fail. Then put root's crontab back exactly as step 6 saved it, which is what Pre-check A of the synthetic install compares by hash (`ops/host/README.md`,
 "Hourly synthetic journey (Task 20b)"). Run the restore and the install chain together, outside
 the minutes :05 to :12: the restore brings the old 7-past line back, and until the new script is
 installed that line would run the old journey against v0.6.0 and send `/fail`.
@@ -1990,10 +2020,12 @@ taken is lost for good**. Do 9.2 first, so that the checkout and `.env` are PREV
    $C pull migrator                                                            # not for makrai-migrator:rollback
    ```
 
-4. Follow backup-restore.md section 4 in order, naming BACKUP in 4.3. Its 4.1a saves the list of
+4. Follow backup-restore.md section 4 in order, naming BACKUP in 4.3. Read it as it is in the release
+   you are leaving: 9.2 has put PREV's copy on the host, which may lack a step. Its 4.1a saves the list of
    erasures before the database is dropped, its 4.4 then runs PREV's migrator against the
    restored database, and its 4.4b repeats the erasures that BACKUP does not have. Its 4.1b and 4.4c do
-   the same for the accounts, memberships, roles and invitations that ended since BACKUP was taken.
+   the same for the accounts, memberships, roles and invitations that ended since BACKUP was taken, and
+   block the passwords that changed since.
 5. After **any** restore, whichever backup it was, check the application role's DELETE on
    `memberships` before the application takes traffic (backup-restore.md 4.4a is the same check). A
    backup taken during an application rollback (9.5) carries the REVOKE, and restoring it brings
@@ -2862,7 +2894,7 @@ the commands.
 (CVE-2026-137199, GHSA-ghv9-86vm-4v8m, fixed in 7.1.0), and the image scan failed on it for
 v0.13.0 (register row D-456). Neither production image needs npm. The `runner` and `migrator`
 stages of `docker/Dockerfile` now delete `/usr/local/lib/node_modules/npm`, `/usr/local/bin/npm`
-and `/usr/local/bin/npx`. The `deps` and `builder` stages keep npm, because the build uses it. The
+and `/usr/local/bin/npx`. The `builder` stage keeps npm, because the build uses it. The
 deleted files stay as unreachable bytes in the image's lower layers, and the final filesystem has
 none. Scanners read the final filesystem, so the finding should clear; the scan after the tag
 (8.1) is the check. D-456 closes when it passes and the owner reports v0.13.1 "deployed"; until the
@@ -2881,15 +2913,17 @@ it to `/usr/local/bin/npx` with mode 0755, after the deletion. The web image has
 - It refuses, with exit code 127 and one line on stderr that begins `npx stand-in:`, in four cases:
   no argument; a first argument that starts with `-` (`-y`, `--yes`, `-p`); a first argument that
   contains `/`; and a name that is not an executable file in `/app/node_modules/.bin`.
-- Prisma's seed command, `npx tsx prisma/seed.ts`, runs through a shell that finds the stand-in on
-  `PATH`, so `migrator npx prisma db seed` works.
+- Up to v0.14.0, Prisma's seed command was `npx tsx prisma/seed.ts`, which also came through the
+  stand-in. From the release after it, the image runs its seed as one file, `node prisma/seed.mjs`.
+  The operator's command is the same: `migrator npx prisma db seed`.
 
 **Commands that work unchanged from v0.13.1 on.** Every `migrator npx prisma ...` command in
 sections 6, 8 and 9 and in `troubleshooting.md`, and the call in the rotation script:
 `migrate status`, `migrate resolve --rolled-back`, `migrate resolve --applied`, `db seed` and
-`db pull`, and the migrator's own `migrate deploy`. The commands need no edit: no operator command
-in `docs/runbooks`, `ops` or `.github` uses an `npx` flag or a tool other than `prisma` (and `tsx`
-inside the seed). What a v0.13.1 migrator cannot do is run something from npm's registry or from a
+`db pull` (from the release after v0.14.0, only as `db pull --print`), and the migrator's own
+`migrate deploy`. The commands need no edit: no operator command
+in `docs/runbooks`, `ops` or `.github` uses an `npx` flag or a tool other than `prisma` (and, up to
+v0.14.0, `tsx` inside the seed). What a v0.13.1 migrator cannot do is run something from npm's registry or from a
 path: `npx -y prisma` (written in the release notes only to show the refusal),
 `npx prisma@7.10.1 ...` and `npx ./script` all exit 127. A tool that is not in
 `/app/node_modules/.bin` is a change to the Dockerfile and a release; do not add one to a running
@@ -2906,8 +2940,8 @@ run on the host, and not run in the compose form.
 **If the scan after the tag fails,** for the npm directory or for anything else, do not deploy. For
 this release the scan is a stop: say so in the session, and do not run the host steps. A later
 change to the base image keeps the deletions: `__tests__/lint/no-npm-in-images.test.ts` fails if
-either stage stops removing the three paths, if the stand-in leaves the migrator, or if `deps` or
-`builder` start deleting npm.
+either stage stops removing the three paths, if the stand-in leaves the migrator, or if
+`builder` starts deleting npm.
 
 **Rollback to v0.13.0** is the app rollback of 9.2: the checkout back to `v0.13.0` and the two
 image references in `.env` back to PREV's, then the swap. No migration ran, so 9.3 does not apply,
@@ -2972,6 +3006,554 @@ intended: the notice that tells people about the counting goes with the app. Kee
 salt gives every project a new code. A redeploy of v0.14.0 makes the report run again.
 
 None of this has run on a host.
+
+### 9.12 v0.15.0: content 5.4.0, open items and a rollback
+
+**Release day starts on an empty database: follow 9.12a, step by step.** It names the parts of this section that it uses, which are the
+blocks for the host's files. The rest of this section, its two windows and its way back included, is for a host that keeps its records.
+
+**Which release the host leaves.** Below, PREV is the release that runs on the host, the tag that 8.2 has you write down.
+When this was written, staging ran v0.14.0 and production v0.13.1. Production goes straight to this release. The two
+have the same database, the same code for answers, findings and seals, and the same journey script. Release day was
+rehearsed from each.
+
+**Two accounts must accept the current legal texts right after the swap:** the synthetic account and the platform
+administrator. The texts are version 3 of the Terms and version 4 of the Privacy Notice (`data/legal/terms/3.md` and
+`data/legal/privacy/4.md`, files, not a migration). Until the synthetic account has accepted, its hourly run gets 403 and
+shows red. Sign in as each, tick "I accept the terms of service." and "I have read the privacy notice.", and choose
+"Accept and continue". After a rollback the earlier application asks for its own
+versions: whoever had accepted those goes on, and an account made under this release is asked to accept them. Rows of the new versions
+stay and count again when this release returns. Until then My account wrongly calls them an older version; that is expected.
+
+**From v0.13.1, the steps of v0.14.0 that the host has not had come with this release** (9.11):
+
+- After 8.4: 7.5 (the error watch), then the 7.4 chain, then 7.6 (the usage report), in that order. `.env` needs
+  `HC_ERRORS_PING_URL` and `USAGE_REPORT_SALT`, as those sections say. **Use the blocks of 7.5 and 7.6 in this file, not those
+  of v0.14.0's notes,** which hold the hashes of two earlier files and would print `FAILED` and install nothing. For the chain
+  of 7.4 (`ops/host/README.md`), the three hashes to fill in are:
+
+```text
+b4a87f65a01c5b562ba527430c6d804a3b3c4f8e6c24c9a86f87df8572c52a0b  makrai-synthetic.sh
+64d6ea6c2f68767ce33665376c908e5969a77debc9047fa67902dddba0b214fe  synthetic-journey.mjs
+8ea9a2bbc4a0917467d0b4d6f5dbbabb2e22f43414b7614b35ffe07fe9b54c0b  crontab.root
+```
+
+- The compose file's nginx mount gets a variable that is unset on production. It stays `default.conf`.
+
+**What v0.15.0 changes for an operator.** Five migrations, applied in this order by one migrator run:
+
+- `20261229193000_answer_parts` adds three columns to `decision_versions` for the parts of an answer.
+- `20261229200000_erase_answer_part_texts` replaces two functions, so that the texts of those parts can be erased.
+- `20261230100000_findings_by_type` adds the tables and columns of open items, of the decisions on them and of what
+  is known about a project.
+- `20261230110000_first_project_facts` writes one row for each value that a project's form holds, and one for each
+  archived project.
+- `20270102084726_content_5_4_0` publishes content 5.4.0 (`fv_5_4_0`) and marks 5.3.0 as no longer published.
+
+So 8.2's block for a release that adds a migration applies, with its backup, and so does 8.3 step 4. nginx has a new
+image digest and the same `default.conf`: 8.3 step 7a applies, and 7b does not. Postgres keeps its digest, so step 6
+does not apply. From v0.14.0, `.env` needs no new line. The migrator image is smaller: it holds the Prisma command line, the
+migrations and the seed, and every command in this file that uses it is written as before.
+
+**How each file is applied.** Observed with Prisma 7 on PostgreSQL 16, by an event trigger that noted the transaction
+of every statement: the first, third and fourth files each ran as one transaction. The second did not: it
+committed each of its two functions and its grant by itself, although it holds function bodies, so 9.9's rule for such files is not general. The fifth is one
+statement. A run that stops inside the second file can leave a replaced function behind. That is harmless: PREV
+never fills the new columns, and the same statements run again on the next try.
+
+**Each of the first four files waits at most 5 seconds for a lock.** A long query or an open transaction at that moment makes the
+migrator stop. That is the case "A failed migration" below: once the query has ended, nothing else is wrong.
+
+**Host files, in the same session.** Install this one **after 8.3 step 1 and before step 4**: the block copies it from the
+checkout, which holds the earlier file until step 1, and then prints `FAILED` and installs nothing. The copy on the host sends an answer without the
+version of its questions, and v0.15.0 refuses that with 422. The new copy works with both releases:
+
+```bash
+install -d -m 0700 /root/makrai-stage
+install -m 0600 /srv/makrai/app/scripts/synthetic-journey.mjs /root/makrai-stage/synthetic-journey.mjs
+printf '%s  %s\n' \
+  64d6ea6c2f68767ce33665376c908e5969a77debc9047fa67902dddba0b214fe /root/makrai-stage/synthetic-journey.mjs \
+  | sha256sum -c --strict \
+  && install -m 0644 /root/makrai-stage/synthetic-journey.mjs /usr/local/lib/makrai/synthetic-journey.mjs
+```
+
+Not run on the host. It prints one line ending `OK`. In the rehearsal the new script passed all six steps against
+v0.13.1 and against v0.15.0, and the old one stopped at `save` with 422 against v0.15.0.
+
+The hourly journey answers one question. Before the swap, this must print `0`:
+
+```bash
+grep -c "^SYNTHETIC_QUESTION_ID=[\"']\?Q-IP-06[\"']\?$" /srv/makrai/app/.env
+```
+
+Not run on the host. A `1` means that the setting names Q-IP-06, whose options and names change in 5.4.0, so its hourly
+answer would be marked as given to an earlier question. Choose another question first (`ops/host/README.md`, "Hourly
+synthetic journey").
+
+Install these after a migrator run that succeeded, and outside 00:00 to 01:10 UTC, so that the next restore test checks a
+migrated backup with them:
+
+```bash
+install -d -m 0700 /root/makrai-stage
+install -d -m 0755 /usr/local/lib/makrai/integrity /usr/local/lib/makrai/findings
+install -m 0600 /srv/makrai/app/ops/host/seal-check.mjs /root/makrai-stage/seal-check.mjs
+install -m 0600 /srv/makrai/app/lib/integrity/canonical.mjs /root/makrai-stage/canonical.mjs
+install -m 0600 /srv/makrai/app/lib/integrity/sealCheck.mjs /root/makrai-stage/sealCheck.mjs
+install -m 0600 /srv/makrai/app/lib/findings/state.mjs /root/makrai-stage/state.mjs
+install -m 0600 /srv/makrai/app/lib/findings/itemState.mjs /root/makrai-stage/itemState.mjs
+install -m 0600 /srv/makrai/app/ops/host/makrai-restore-test.sh /root/makrai-stage/makrai-restore-test.sh
+install -m 0600 /srv/makrai/app/ops/host/makrai-auditlog-ship.sh /root/makrai-stage/makrai-auditlog-ship.sh
+printf '%s  %s\n' \
+  1d49eed9f96b80a1200d21e8285ca798677e34cf2921f1a9732e2905ea390bfd /root/makrai-stage/seal-check.mjs \
+  36be8752c6d5a10f11f586b50be6350a94e58e738f2e45f601fba6a79d770d26 /root/makrai-stage/canonical.mjs \
+  57af4e91ee5a854b77aa94beb97c500a7c57ec94064a531e27b3bc51c203c458 /root/makrai-stage/sealCheck.mjs \
+  45528049bb0b0c44bc1370af4dcdc14f845955e1bcf2258e2af328d22671ed47 /root/makrai-stage/state.mjs \
+  c76cb6bdb8897859f0482ed163587c5f3ae473508ba9a219895243da1022846a /root/makrai-stage/itemState.mjs \
+  97cd962a8c3eb06bf2072ae22bc5c7f6f60b6f08446ce2f25c3e87680beda789 /root/makrai-stage/makrai-restore-test.sh \
+  9e81ae02fa731e84363e60481d578e7e4886c253fc17ff1c66784471ab7df509 /root/makrai-stage/makrai-auditlog-ship.sh \
+  | sha256sum -c --strict \
+  && install -m 0644 /root/makrai-stage/seal-check.mjs /usr/local/lib/makrai/seal-check.mjs \
+  && install -m 0644 /root/makrai-stage/canonical.mjs /usr/local/lib/makrai/integrity/canonical.mjs \
+  && install -m 0644 /root/makrai-stage/sealCheck.mjs /usr/local/lib/makrai/integrity/sealCheck.mjs \
+  && install -m 0644 /root/makrai-stage/state.mjs /usr/local/lib/makrai/findings/state.mjs \
+  && install -m 0644 /root/makrai-stage/itemState.mjs /usr/local/lib/makrai/findings/itemState.mjs \
+  && install -m 0755 /root/makrai-stage/makrai-restore-test.sh /usr/local/bin/makrai-restore-test.sh \
+  && install -m 0755 /root/makrai-stage/makrai-auditlog-ship.sh /usr/local/sbin/makrai-auditlog-ship.sh
+```
+
+Not run on the host. It prints seven lines ending `OK`; if any ends `FAILED`, nothing is installed. The five `.mjs`
+files belong together. Without `itemState.mjs` every nightly test ends
+`Restore test FAILED: seals`. The next morning the log's last line ends `Restore test PASSED`. A line
+`seal=<id> warnings=<n> first=<path>` is no failure (ops/host/README.md); report it in the session, because nobody is
+told otherwise. Then run 7.6's install block (from v0.13.1, after the 7.4 chain), also where the report is installed already: an older SQL file
+counts no answer given under 5.4.0. Its figures on findings cannot be compared with those of an earlier report.
+
+`ops/host/51makrai-docker-origin` changed too. On Ubuntu 24.04 it names the same release as before, so it can wait for the
+next time the host's files are installed.
+
+**A restore has more steps than before.** `backup-restore.md` 4.1b and 4.4c now also block each password that was
+changed or reset after the backup, and close open reset links. The list of those people can only be read from the old
+database, before the restore. Without it, 4.4c cannot tell whose password had changed, and an old one works again. Each
+person on the list sets a new password with "Forgot your password?", and one command there gives the platform
+administrator a new one.
+
+**Tell the teams first.** From the migration to the swap nobody can save, and most project pages fail. **Nobody may create a
+project in that time**: PREV can, and a project that it creates as "Retired" counts later as one that was in use.
+
+**There are two windows, as in 9.9.** Rehearsed on 1 January 2027 on the build machine, from v0.13.1 and from v0.14.0, each
+built from its source and run with `next start`, on one organisation with 69 answers, 17 findings, four seals and three
+issued documents. No container image, no nginx and no host took part. PREV behaved the same as either release.
+
+- **W1, from the migration to the swap.** PREV refuses a save, a withdrawal and a seal with 503 and writes no row. The
+  pages of the project, its stages, questions, working report, review, seal and documents answer 500. The list
+  of projects, the findings pages, a question's history, the download of records and every issued PDF answer 200.
+- **W2, PREV started again after the first save under 5.4.0.** The same, and once an open item is stored the findings pages
+  answer 500 too. PREV wrote no row here either. Issued PDFs and earlier seals stay readable.
+
+**What the log shows, and what is not a fault.** In W1 each page that fails writes a first line that begins `⨯ ` and ends
+`: content_not_published`, with no `"code":` on it, and then stack lines. From v0.14.0 it also writes `APP_ERROR
+kind=server`. In 8.4, such lines stamped before the new container's start are PREV's and are expected. The error watch counts
+them: on staging, one project page opened between steps 4 and 5 keeps `staging-errors` red for an hour, and production waits
+for it (section 8). Open no project page in that time. After a rollback to PREV, 9.4's third command also shows lines with
+`[UnknownFindingSourceError]` and, from v0.14.0, `APP_ERROR kind=server`. They are the pages listed under W2. They do not mean
+that the rollback failed.
+
+The migrator took between 1 and 2 seconds on that small database. Run it when nobody is working, not between :05 and :12 past
+the hour, when the hourly journey would meet W1 and report a fault, and run the swap straight after it.
+
+**The rule: fix forward with a v0.15.x.** An application rollback to PREV (9.2) is an emergency stop, with the effects
+above. Pause the hourly synthetic journey with the lines of 8.5 step 6, and its check, for as long as PREV serves the
+migrated database: every save of the journey fails there. If the error watch has to come out of the crontab (9.11), take it
+out before you pause the journey, because resuming restores the crontab as it was when you paused it. 8.5 step 11 shows
+how to resume, once v0.15.0 or a restored PREV serves. A restore to BACKUP (9.3) is the only clean return, and it
+loses every write since BACKUP. When PREV is v0.13.1 and v0.14.0's host jobs are already installed, 9.11 says what each of them needs
+on either way back. A restore is the owner's decision, taken in the session. In the rehearsal the restored database held
+the same rows as at the backup, and PREV then saved, withdrew and sealed. Going forward again from W2 printed "No pending
+migrations to apply." and each of the 16 pages that were asked for opened.
+
+**The seal files on a rollback.**
+
+| Database | Installed files | Result |
+|---|---|---|
+| migrated, before the first new seal | PREV's or v0.15.0's | every seal valid |
+| with seals made by v0.15.0 | v0.15.0's | every seal valid |
+| the same | PREV's | each new seal `mismatch first_difference=format`, exit 1 |
+| restored to BACKUP | PREV's | every seal valid |
+| the same | v0.15.0's | stops, exit 2 |
+
+After an application rollback keep the new files. After a restore to BACKUP, with the checkout back on PREV, put the
+four seal files back. They are the same files in v0.13.1 and v0.14.0:
+
+```bash
+install -d -m 0700 /root/makrai-stage
+install -m 0600 /srv/makrai/app/ops/host/seal-check.mjs /root/makrai-stage/seal-check.mjs
+install -m 0600 /srv/makrai/app/lib/integrity/canonical.mjs /root/makrai-stage/canonical.mjs
+install -m 0600 /srv/makrai/app/lib/integrity/sealCheck.mjs /root/makrai-stage/sealCheck.mjs
+install -m 0600 /srv/makrai/app/lib/findings/state.mjs /root/makrai-stage/state.mjs
+printf '%s  %s\n' \
+  4d9fc98f1d4d0b731e04f5b5faada2a48263527e298775d182230af82f0c4202 /root/makrai-stage/seal-check.mjs \
+  e4983ed1e8d28b98987a7dfeea8625a85e4212fc37384e528f58ee9673a77f96 /root/makrai-stage/canonical.mjs \
+  84785ab6750020f596c789f1b6368328ed9025669669089bbe8396863fa32a7b /root/makrai-stage/sealCheck.mjs \
+  f5ab10c2a8558db41b9d6472240a4a15ae3ff9e64344fd00c5c14887d80edc5b /root/makrai-stage/state.mjs \
+  | sha256sum -c --strict \
+  && install -m 0644 /root/makrai-stage/seal-check.mjs /usr/local/lib/makrai/seal-check.mjs \
+  && install -m 0644 /root/makrai-stage/canonical.mjs /usr/local/lib/makrai/integrity/canonical.mjs \
+  && install -m 0644 /root/makrai-stage/sealCheck.mjs /usr/local/lib/makrai/integrity/sealCheck.mjs \
+  && install -m 0644 /root/makrai-stage/state.mjs /usr/local/lib/makrai/findings/state.mjs
+```
+
+Not run on the host. It ran on the build machine with other folders in place of the host's, and printed four lines ending
+`OK`. `itemState.mjs` stays and does no harm, because nothing of PREV reads it. The new `synthetic-journey.mjs`,
+`makrai-restore-test.sh` and `makrai-auditlog-ship.sh` work with either release and stay too.
+
+**A failed migration.** PREV keeps serving, saving and sealing with 5.3.0 published, whichever file failed: each of the five was
+made to fail in the rehearsal, from v0.13.1. **Do not run the swap.** Then, in this order:
+
+1. Put the checkout and `.env` back to PREV with the first three commands of 9.2.
+2. Read which file failed and what it left, as the owner role (`PGU`, set at the top of section 8):
+
+```bash
+FAILED=$($C exec -T postgres psql -U "$PGU" -d makrai -v ON_ERROR_STOP=1 -Atc 'SELECT migration_name FROM "_prisma_migrations" WHERE finished_at IS NULL AND rolled_back_at IS NULL')
+printf '%s\n' "$FAILED"
+$C exec -T postgres psql -U "$PGU" -d makrai -v ON_ERROR_STOP=1 -Atc "SELECT semver FROM framework_versions WHERE status = 'published'"
+$C exec -T postgres psql -U "$PGU" -d makrai -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM pg_tables WHERE schemaname = 'public' AND tablename = 'project_facts'"
+```
+
+Not run on the host. Expect one migration name, then `5.3.0`, then `0` for the first three files or `1` for
+`20261230110000_first_project_facts` and `20270102084726_content_5_4_0`. Anything else: stop and say so in the session.
+
+3. Find and clear the cause in the session.
+4. **Set the checkout and `.env` forward again** with 8.3 steps 1 and 2. Without this step the next command and the migrator are
+   PREV's, whose image does not hold the five files: it prints "No pending migrations to apply.", which looks like success,
+   and a swap after it would start v0.15.0 on a database that was never migrated.
+5. Mark the failed migration, in the same shell, so that `FAILED` still holds the name:
+
+```bash
+$C --profile tools run --rm --no-deps migrator npx prisma migrate resolve --rolled-back "$FAILED"
+```
+
+Not run on the host. It prints "Migration", the name, and "marked as rolled back.". Until then every migrator run stops
+with P3009.
+
+6. People kept saving meanwhile, so BACKUP no longer holds their work. Take a fresh backup with 8.2's block for a release
+   that adds a migration.
+7. Run 8.3 steps 4 and 5, under the same conditions as the first time: nobody working, the teams told, not between :05 and
+   :12. The migrator must print "All migrations have been successfully applied.". If it prints "No pending
+   migrations to apply.", stop: step 4 was missed.
+
+In the rehearsal the resolve and the second run applied everything for each of the five. Steps 1, 4 and 6 were not
+rehearsed.
+
+**Content retention.** The release lists 5.0.0 to 5.4.0. No later release drops one (9.9).
+
+### 9.12a v0.15.0: release day on an empty database
+
+The owner chose on 2 January 2027 to start this release on an empty database. This is the order of that day, on staging
+first and then on production. The records and accounts of the pilot are not brought over, and nothing of them can be added
+later. Anyone who wants to keep something from it has to download it before step 4, so tell them the day in good time. The
+platform is down from step 4 to the end of step 6; the uptime monitor reports that.
+
+**Work from the day's own list.** This section sends you to others, and some of their commands hold blanks. When the tag and
+the two image digests exist, the session writes one list for staging and one for production: every command of this section
+and of those it names, in order, with every value filled in. On staging, `staging.md` section 5 says which two `curl` lines
+of 8.2 and 8.4 name production and what to run in their place.
+
+Why the jobs on the host need a step of their own: two of them remember the old database. The nightly backup refuses a
+dump of less than half the size of the largest one it keeps, which would be every dump of a new database for about a
+month. The nightly reconcile remembers the number of the last integrity entry, and a new database counts from 1 again.
+
+Rehearsed on 2 January 2027 on the build machine, from records made under v0.13.1, on a PostgreSQL 16 server. The blocks
+below ran with other folders in place of the host's and with stand-ins for Compose, `crontab` and `sudo`, except two: the
+hourly journey of step 8 ran from its script without the host's container, and of step 10 the reconcile's program was run
+and its log was not read. The application ran with `next start`, and Chrome did step 7. Not rehearsed: a container image of
+the release, nginx, a host, a start from v0.14.0's records, the blocks of the other sections, and the pings to the watchdog: where a
+count of `2` is named below, the rehearsal had no address to ping and printed `1`.
+
+Run everything as root. Keep away from 00:00 to 02:30 UTC, and from :05 to :25 past the hour between steps 4 and 6. **In every new
+session, so also before steps 10 and 11 and before the way back, run the block at the top of section 8 and then this one:**
+
+```bash
+OP=$(stat -c %U /srv/makrai/app)
+DB=$(sed -n 's/^POSTGRES_DB=//p' /srv/makrai/app/.env)
+[ "$DB" = makrai ] && [ -n "$PGU" ] && [ -n "$OP" ] && [ -n "$C" ] && type unset_env >/dev/null \
+  && echo "ready: $(grep -qx 'MAKRAI_ENVIRONMENT=staging' /srv/makrai/app/.env && echo staging || echo production)"
+```
+
+Not run on the host. It prints `ready: staging` on staging and `ready: production` on production. If it prints anything else, or the other server's name, stop: the names below would be wrong. A later block that prints
+`exec: -T: invalid option`, `stop: command not found` or lines that begin `usage: sudo` was run in a session without these names. It has changed no database: run the two
+blocks, and then that block again.
+
+**Step 1.** 8.2, with its block for a release that adds a migration. Write down PREV. BACKUP comes from step 4, because people can
+still save until then.
+
+**Step 2.** 8.3 steps 1, 2 and 3: the checkout, the two references in `.env`, and the pull. Fetch the new nginx image too, while the
+platform still runs. Otherwise step 6 downloads it with the platform down, and stops there if the download fails:
+
+```bash
+$C pull nginx
+```
+
+Not run on the host. It ends without an error, and the running nginx does not change. Then install the backup script, which knows the
+marker of step 9:
+
+```bash
+install -d -m 0700 /root/makrai-stage
+install -m 0600 /srv/makrai/app/ops/host/makrai-backup.sh /root/makrai-stage/makrai-backup.sh
+printf '%s  %s\n' \
+  c1c39c39289ccec93fab0a32eeba9ad8e95545e03ca03808034bd7e3e1220c30 /root/makrai-stage/makrai-backup.sh \
+  | sha256sum -c --strict \
+  && install -m 0755 /root/makrai-stage/makrai-backup.sh /usr/local/bin/makrai-backup.sh
+```
+
+Not run on the host. It prints one line ending `OK`.
+
+**Step 3.** Pause the hourly journey, because its account does not exist until step 7. In the healthchecks dashboard,
+pause the check `makrai-synthetic` (`staging-synthetic` on staging) too.
+
+```bash
+T=$(crontab -l) && [ -n "$T" ] && printf '%s\n' "$T" | sed 's|^7 \* \* \* \* /usr/local/sbin/makrai-synthetic.sh|#v0150-pause &|' | crontab -
+crontab -l | grep -c '^#v0150-pause 7 '
+```
+
+Not run on the host. It prints `1`. A second run changes nothing.
+
+**Step 4.** Stop the application and take the backup that holds everything of the pilot:
+
+```bash
+P=$($C exec -T postgres psql -U "$PGU" -d postgres -Atc "SELECT count(*) FROM pg_database WHERE datname = 'makrai_pilot'"); B=
+[ "$P" = 0 ] && $C stop nextjs && sudo -u "$OP" /usr/local/bin/makrai-backup.sh \
+  && B=$(ls -t /srv/makrai/backups/makrai-*.sql.gz.gpg | head -n 1)
+ls -lt /srv/makrai/backups/makrai-*.sql.gz.gpg | head -n 2
+echo "BACKUP=${B:-none}"
+```
+
+Not run on the host. It prints the two newest backups with their sizes, and then the name of the newest. **Write that name down as
+BACKUP.** The two sizes must be close to each other. Then prove it: copy it off the server, and restore that copy beside the database it
+came from. The copy leaves out a file younger than two minutes, so the block waits first:
+
+```bash
+sleep 130
+[ -n "$B" ] && sudo -u "$OP" /usr/local/bin/makrai-offsite-copy.sh && sudo -u "$OP" /usr/local/bin/makrai-restore-test.sh
+F=$(grep -o 'fetched=[^ ]*' /srv/makrai/restore-test.log | tail -n 1); echo "$F"
+[ -n "$B" ] && [ "$F" = "fetched=$(basename "$B")" ] && tail -n 1 /srv/makrai/restore-test.log | grep -q 'Restore test PASSED$' && echo proven
+```
+
+Not run on the host. It prints `RESTORE MATCH`, the name of BACKUP after `fetched=`, and `proven`. **Go on only on `proven`.** If the first
+block prints `BACKUP=none` or this one does not print `proven`, ask first whether anything was renamed:
+
+```bash
+[ "$($C exec -T postgres psql -U "$PGU" -d postgres -Atc "SELECT count(*) FROM pg_database WHERE datname = 'makrai_pilot'")" = 0 ] && echo not-renamed
+```
+
+Not run on the host. On `not-renamed`, put the checkout and `.env` back to PREV with the first three commands of 9.2, start it with
+`$C up -d --no-deps nextjs`, run 8.4, and find the cause. If it prints nothing, `makrai_pilot` exists, so the rename is done: go on at the
+list of names below, and **do not start PREV**, which would meet the new database.
+
+Then set the old database aside under another name, and make an empty one:
+
+```bash
+$C exec -T postgres psql -U "$PGU" -d postgres -v ON_ERROR_STOP=1 -c 'ALTER DATABASE makrai RENAME TO makrai_pilot' -c 'CREATE DATABASE makrai'
+$C exec -T postgres psql -U "$PGU" -d postgres -Atc "SELECT datname FROM pg_database WHERE datname LIKE 'makrai%' ORDER BY 1"
+```
+
+Not run on the host. It prints `ALTER DATABASE` and `CREATE DATABASE`, then `makrai` and `makrai_pilot`. If the first fails because
+the database "is being accessed by other users", nothing has changed and nothing was created: something still has a connection open,
+a job on the host for example. An application that only waits may hold none, so this refusal does not show that it was stopped. Wait a minute and run the block again. If the list shows `makrai_pilot` alone, only the second failed: run this.
+
+```bash
+$C exec -T postgres psql -U "$PGU" -d postgres -v ON_ERROR_STOP=1 -c 'CREATE DATABASE makrai'
+```
+
+Not run on the host. It prints `CREATE DATABASE`.
+
+**Step 5.** 8.3 step 4, the migrator. It applies every migration since the first and prints "All migrations have been successfully
+applied.". The passwords of the two application roles belong to the server and not to one database, so 6.4 is not needed.
+Then make the administrator's account. Choose a password of at least 12 letters and digits in the password manager; the
+first sign-in asks for another one, and this one then opens nothing:
+
+```bash
+unset_env ADMIN_PASSWORD
+read -rs -p 'first password for the administrator: ' V && echo && ( umask 077; printf 'ADMIN_PASSWORD=%s\n' "$V" >> /srv/makrai/app/.env ); unset V
+grep -cE '^ADMIN_PASSWORD=[A-Za-z0-9]{12,}$' /srv/makrai/app/.env
+grep -cE '^ADMIN_(EMAIL|NAME)=.' /srv/makrai/app/.env
+$C --profile tools run --rm --no-deps migrator npx prisma db seed
+```
+
+Not run on the host. The two counts are `1` and `2`. Then it prints that the admin user was created and "Database seeded
+successfully". The account's address is the value of `ADMIN_EMAIL`.
+
+**Step 6.** 8.3 step 5 and step 7a, then 8.4. The release never meets the old database, and PREV never meets the new one, so no
+error line comes from the change itself. The third line of 8.4 counts the last ten minutes, in which PREV may still have served: a
+line stamped before the stop of step 4 is PREV's. **If 8.3 or 8.4 tells you to roll back, use "The way back" below, never 9.2
+alone:** 9.2 would start PREV on the empty database.
+
+**Step 7.** In a browser, sign in as the administrator and set a new password. The application signs you out: sign in again with
+the new one and accept the texts. Then make the test account of the hourly journey:
+
+1. As the administrator, create an organisation for it, with the test account's address as the first owner. Tick "Also show the
+   invitation link": staging sends no mail, and on production the link helps if the mail does not arrive.
+2. Open the invitation in a private window. Choose a password of at least 12 letters and digits, and nothing else in it.
+   Accept the texts.
+3. Create a project: its name is enough. Open its first question, Q-PP-01, choose "Yes, we compared the options", and **write
+   something under "Reason (optional)"**: without a reason the journey stops. Save. Record no accepted risk on it.
+4. Open the question again. Its address holds four of the values for the next block:
+   `/orgs/<organisation>/projects/<project id>/stages/pre-processing/questions/Q-PP-01`. The stage is `pre-processing`.
+
+```bash
+for k in SYNTHETIC_EMAIL SYNTHETIC_PASSWORD SYNTHETIC_ORG_SLUG SYNTHETIC_PROJECT_ID SYNTHETIC_STAGE SYNTHETIC_QUESTION_ID; do
+  unset_env "$k"
+  read -rs -p "$k: " V && echo && ( umask 077; printf '%s=%s\n' "$k" "$V" >> /srv/makrai/app/.env ); unset V
+done
+grep -cE '^(SYNTHETIC_EMAIL|SYNTHETIC_PASSWORD|SYNTHETIC_ORG_SLUG|SYNTHETIC_PROJECT_ID|SYNTHETIC_STAGE|SYNTHETIC_QUESTION_ID)=.' /srv/makrai/app/.env
+grep -cE '^SYNTHETIC_PASSWORD=[A-Za-z0-9]{8,}$' /srv/makrai/app/.env
+sudo -u "$OP" bash -c '. /usr/local/bin/makrai-lib.sh; load_env; echo ok'
+```
+
+Not run on the host. It asks six times, in the order address, password, organisation, project id, stage, question id, and
+prints `6`, `1` and `ok`.
+
+**Step 8.** Install the host files of 9.12: first the one for the journey, then the seven for after the migration. Then, outside
+:05 to :12 past the hour, let the hourly journey run again:
+
+```bash
+T=$(crontab -l) && [ -n "$T" ] && printf '%s\n' "$T" | sed 's|^#v0150-pause ||' | crontab -
+crontab -l | grep -c '^7 \* \* \* \* /usr/local/sbin/makrai-synthetic.sh'
+```
+
+Not run on the host. It prints `1`. A second run changes nothing. After that, from v0.13.1, 7.5, the 7.4 chain and 7.6 in that
+order, or from v0.14.0 7.6's salt line, which changes nothing where a salt exists, and its install block. Run the journey once by hand, and resume its check in the dashboard when it has
+passed:
+
+```bash
+/usr/local/sbin/makrai-synthetic.sh >> /var/log/makrai/synthetic.log 2>&1; echo rc=$?
+tail -n 1 /var/log/makrai/synthetic.log
+```
+
+Not run on the host. It prints `rc=0` and a line that begins `result=pass`.
+
+**Step 9.** Tell the two nightly jobs about the new database, and take its first backup:
+
+```bash
+[ -e /srv/makrai/backups/.new-database ] || sudo -u "$OP" touch /srv/makrai/backups/.new-database
+[ -e /var/lib/makrai/auditlog-state.pilot ] || [ ! -e /var/lib/makrai/auditlog-state ] || mv /var/lib/makrai/auditlog-state /var/lib/makrai/auditlog-state.pilot
+ls /var/lib/makrai/auditlog-state 2>/dev/null | wc -l
+sudo -u "$OP" /usr/local/bin/makrai-backup.sh \
+  && tail -n 2 /srv/makrai/backup.log | grep -cE '(watchdog pinged|Backup complete\.)$'
+```
+
+Not run on the host. On this day the two counts are `0` and `2`. If the second is `1`, read the last two lines of the log: `Backup complete.`
+below a warning about the watchdog is a good backup. If there is no second count, the
+backup failed. In the rehearsal the first backup of the new database held
+38,523 bytes and the last of the old one 491,027. Without the marker the script discarded the new one; with it, it kept it, and
+the restore test then passed. With the old state the reconcile reported `chainBreaks=2`; without it, `0`. Leave both files:
+once the earlier backups are gone the marker changes nothing, and the old state is read by nobody. A second run of this
+block moves nothing.
+
+Without its state the reconcile starts 26 hours back, as on its first night. If somebody logged in at the console in the last day
+before the change, its entry is in the old database, and the next report counts it in `consoleLoginsWithoutEntry` and
+`hashMismatches`. The nightly search for addresses in the logs now looks for the addresses of the new accounts only.
+
+**Step 10.** The next morning, after 03:00 UTC, in a session with the two blocks that set the names:
+
+```bash
+tail -n 1 /srv/makrai/restore-test.log
+tail -n 1 /var/log/makrai/auditlog-reconcile.log | grep -oE '(chainBreaks|hashMismatches|consoleLoginsWithoutEntry)=[0-9]+'
+```
+
+Not run on the host. The first line ends `Restore test PASSED`. The restore test needs one organisation, which step 7 made. The
+other three end `=0`, but for the console login of step 9.
+
+**Step 11. Delete the old database.** Do this when step 10 has passed and the release stays. **Nothing undoes it.** After it
+the pilot's records are only in the backups, which run out by themselves about 43 days after the last one of the pilot, as
+long as the nightly backup succeeds. The logs, which hold account and organisation ids, are kept for 90 days; one of them,
+`/srv/makrai/restore-test.log`, is never shortened, so the last block keeps only its last line. The first block deletes the old
+database only if the database in use holds this release and the old one does not:
+
+```bash
+N=$($C exec -T postgres psql -U "$PGU" -d makrai -Atc "SELECT count(*) FROM framework_versions WHERE semver = '5.4.0' AND status = 'published'")
+O=$($C exec -T postgres psql -U "$PGU" -d makrai_pilot -Atc "SELECT count(*) FROM framework_versions WHERE semver = '5.4.0'")
+echo "$N $O"
+[ "$N $O" = '1 0' ] && $C exec -T postgres psql -U "$PGU" -d postgres -v ON_ERROR_STOP=1 -c 'DROP DATABASE makrai_pilot'
+$C exec -T postgres psql -U "$PGU" -d postgres -Atc "SELECT datname FROM pg_database WHERE datname LIKE 'makrai%' ORDER BY 1"
+```
+
+Not run on the host. It prints `1 0`, `DROP DATABASE` and `makrai`. If it says that the database is being accessed by other users, nothing
+was deleted: wait a minute and run it again. Two other names can stand in the list. `makrai_failed_` and a time is an unfinished try of
+step 5 and holds no record of anybody. `makrai_v0150` is there only if you went back and then started again from step 4; it holds what
+was written in the first attempt. The next block deletes both kinds, once `makrai_pilot` is gone. It also removes what earlier steps may
+have left of the pilot: the lists of names or ids from 9.5a or a restore, the ids in the restore test's log, and the pilot's
+organisations in `USAGE_REPORT_EXCLUDE_ORGS`, where a new organisation with the same short name would be missing from the usage report.
+
+```bash
+N=$($C exec -T postgres psql -U "$PGU" -d makrai -Atc "SELECT count(*) FROM framework_versions WHERE semver = '5.4.0' AND status = 'published'")
+P=$($C exec -T postgres psql -U "$PGU" -d postgres -Atc "SELECT count(*) FROM pg_database WHERE datname = 'makrai_pilot'")
+if [ "$N $P" = '1 0' ]; then
+  for d in $($C exec -T postgres psql -U "$PGU" -d postgres -Atc "SELECT datname FROM pg_database WHERE datname ~ '^makrai_(failed_[0-9]{6}|v0150)$'"); do
+    $C exec -T postgres psql -U "$PGU" -d postgres -v ON_ERROR_STOP=1 -c "DROP DATABASE $d"
+  done
+  rm -f /root/legal-names-kept.txt /root/legal-names-now.txt /srv/makrai/erasures-before-restore.csv /srv/makrai/access-before-restore.csv
+  L=$(tail -n 1 /srv/makrai/restore-test.log); printf '%s\n' "$L" > /srv/makrai/restore-test.log
+  sed -n 's/^USAGE_REPORT_EXCLUDE_ORGS=/left out of the usage report until now: /p' /srv/makrai/app/.env
+  unset_env USAGE_REPORT_EXCLUDE_ORGS
+  $C exec -T postgres psql -U "$PGU" -d postgres -Atc "SELECT datname FROM pg_database WHERE datname LIKE 'makrai%' ORDER BY 1"
+fi
+```
+
+Not run on the host. It prints `DROP DATABASE` for each of those names, the organisations that were left out of the usage report, if
+there are any, and at the end the names that are left: `makrai` alone. If another name still stands there, something has it open: wait a
+minute and run the block again. If it prints nothing at all, the old database is still there, or the one in use is not this release's,
+and nothing was deleted. When the list shows `makrai` alone: if an organisation of the new database stood among those left out, add it again as section 7.6 says.
+
+**If the migrator or the seed fails.** Nothing is lost: the old database is untouched. Read the message, and run the seed
+again if only the seed failed. For a second try of step 5 from the start, this sets the unfinished database aside and makes
+another. It does nothing while the old database still has its first name, or once the new one holds an organisation:
+
+```bash
+P=$($C exec -T postgres psql -U "$PGU" -d postgres -Atc "SELECT count(*) FROM pg_database WHERE datname = 'makrai_pilot'")
+R=$($C exec -T postgres psql -U "$PGU" -d makrai -Atc "SELECT to_regclass('public.organizations') IS NULL")
+[ "$R" = t ] || R=$($C exec -T postgres psql -U "$PGU" -d makrai -Atc "SELECT count(*) = 0 FROM organizations")
+[ "$P $R" = '1 t' ] && $C exec -T postgres psql -U "$PGU" -d postgres -v ON_ERROR_STOP=1 -c "ALTER DATABASE makrai RENAME TO makrai_failed_$(date -u +%H%M%S)" -c 'CREATE DATABASE makrai'
+```
+
+Not run on the host. It prints `ALTER DATABASE` and `CREATE DATABASE`.
+
+**People who were signed in to the old platform** are sent to the sign-in page, where their account no longer exists.
+
+**The way back, until step 11.** Fix forward with a v0.15.x where you can. This returns to PREV with every old record, and without
+what was written since step 4:
+
+```bash
+[ "$($C exec -T postgres psql -U "$PGU" -d postgres -Atc "SELECT count(*) FROM pg_database WHERE datname = 'makrai_pilot'")" = 1 ] \
+  && $C stop nextjs \
+  && $C exec -T postgres psql -U "$PGU" -d postgres -v ON_ERROR_STOP=1 --single-transaction -c 'ALTER DATABASE makrai RENAME TO makrai_v0150' -c 'ALTER DATABASE makrai_pilot RENAME TO makrai' \
+  && rm -f /srv/makrai/backups/.new-database \
+  && { [ ! -e /var/lib/makrai/auditlog-state.pilot ] || mv -f /var/lib/makrai/auditlog-state.pilot /var/lib/makrai/auditlog-state; } \
+  && echo back
+```
+
+Not run on the host. It prints `ALTER DATABASE` twice and `back`. If it prints nothing at all, this block stopped nothing, because
+`makrai_pilot` does not exist. If step 11 has not been done, an earlier run has changed the names already: go on with what follows. If it has, there is no way back. If it says that the database is being accessed by other users, no name
+has changed, even if `ALTER DATABASE` stands above the message, and the application is stopped: wait a minute and run the block again. Without `back` for any other reason, stop and say so in the
+session: the names are not what the next step needs. Then 9.2 with PREV's references, 8.4 (its third line also counts lines of the release that
+you left), 9.12's block that puts the four seal files back, and the block
+of step 3. The hourly journey stays paused for as long as PREV serves: after step 7 `.env` names the new test account, which PREV's
+database does not have. If you turned back before step 7, `.env` still names the old one, and the first block of step 8 lets the
+journey run again. When PREV is v0.13.1 and v0.14.0's host jobs are installed,
+9.11 says what each of them needs.
+
+**Forward again after the way back.** First both backup blocks of step 4, because people saved under PREV in between: this is the new
+BACKUP. Its size must be close to the first BACKUP's; the other size shown is that of the new database. Then 8.3 steps 1 and 2, so that the checkout and `.env` name v0.15.0, and the names change back:
+
+```bash
+[ "$($C exec -T postgres psql -U "$PGU" -d postgres -Atc "SELECT count(*) FROM pg_database WHERE datname = 'makrai_v0150'")" = 1 ] \
+  && $C stop nextjs \
+  && $C exec -T postgres psql -U "$PGU" -d postgres -v ON_ERROR_STOP=1 --single-transaction -c 'ALTER DATABASE makrai RENAME TO makrai_pilot' -c 'ALTER DATABASE makrai_v0150 RENAME TO makrai' \
+  && echo forward
+```
+
+Not run on the host. It prints `ALTER DATABASE` twice and `forward`. If it prints nothing at all, `makrai_v0150` does not exist and nothing was stopped. After a refusal, wait a minute and run it again, as on the way back. Then go on from the first step that the first attempt did not finish: step 5 if the
+migrator or the seed had not passed, and from there in order; step 6 and then step 7 if the test account was not made; otherwise steps 6,
+8 and 9.
 
 ---
 
@@ -3291,6 +3873,18 @@ outside any AI session. The instruction's reference goes into the tombstone; kee
 itself outside the repository (SRS 5.6). Here "controller" is the data controller that gave the
 instruction, as in FR-EVD-05 and FR-REV-08, not the person who runs the build.
 
+**A request from the person themselves.** This is for text in a team's records, a person's name
+typed there included. A request about the person's own account name or email address, their address
+in an invitation, or the name of an organisation is MAK-AI's to answer (privacy notice 9.3, 9.4 and
+9.5). Answer it, and do not use the steps below. For a name, tell the organisation too. Someone may
+write to privacy@makrai.org and ask for text about them in a team's records to be corrected or
+erased. That is not an instruction. The organisation whose record it is decides, and it has to
+answer the person, possibly within days. So pass it on to that organisation's owners the same day,
+and write down when it came and when it was passed on. Tell the person that it was passed on and
+that the organisation will answer. If the message does not name the organisation, ask the person
+which one they mean; do not tell them which organisations hold text about them. Erase only when an
+owner's written instruction comes.
+
 Three SQL functions do the work. Each is owned by a dedicated role that cannot log in, and is
 executable by no application role, so only the owner role `$PGU` (the session block of section 8)
 can call them. Each takes the organisation id, sets the organisation context from it, stops with an
@@ -3301,8 +3895,9 @@ error unless exactly one target row matches, and writes one `tombstones` row. Ru
 which are the evidence id; or the table, the row id and the field name (for example table
 `decision_versions` and field `reason`; the function accepts only the pairs it lists, and refuses
 any other); or the document id and the typed field id; and the erasure code and the instruction
-reference that the instruction gives. For the reason of an answer, the project id and the question
-id do instead of row ids; for the texts of a finding and of its mitigations, the finding id. Never
+reference that the instruction gives. For the texts of an answer, the project id and the question
+id do instead of row ids; for the texts of a finding and of its mitigations, the finding id; for
+evidence and for a review's "prepared for", the project id. Never
 the text to be erased: no procedure needs it, and nothing in this section prints a record field, so
 nothing erased reaches the screen or a log.
 
@@ -3347,36 +3942,63 @@ $C exec -T postgres psql -U "$PGU" -d makrai -Atc 'vacuum <table>, issued_docume
 keeps the one before it, and members can read it in the history. The call above erases one version. So
 the instruction has to say whether it covers one version or all of them. If it does not say, ask the
 organisation's owner before erasing, and do not confirm an erasure that left a version unasked about.
+The texts under `partTexts`, below, are the exception: the form tells the people who type them that an
+erasure takes them out of every version of the answer, so always erase that field in all of them.
 
-For all versions of an answer's reason, list them first. The list prints version numbers and row ids,
-never the text:
+An answer has two such texts, each in a field of its own. `reason` is the explanation. `partTexts` is
+everything typed under the question's further fields, such as what was missing; those texts are kept
+and erased together. If the instruction covers all the text of an answer, do the list and the erasure
+below for each of the two.
+
+For all versions of one of them, list them first. The list prints version numbers and row ids, never the
+text:
 
 ```bash
 read -r -p 'Organisation id: ' ORG
 read -r -p 'Project id: ' PROJECT
 read -r -p 'Question id: ' QUESTION
-$C exec -T postgres psql -U "$PGU" -d makrai -At -v ON_ERROR_STOP=1 -v "org=$ORG" -v "project=$PROJECT" -v "question=$QUESTION" <<'SQL'
+read -r -p 'Field, reason or partTexts: ' FIELD
+$C exec -T postgres psql -U "$PGU" -d makrai -At -v ON_ERROR_STOP=1 -v "org=$ORG" -v "project=$PROJECT" -v "question=$QUESTION" -v "field=$FIELD" <<'SQL'
 select v."versionNumber", v."id" from decision_versions v
-where v."orgId" = :'org' and v."projectId" = :'project' and v."questionId" = :'question' and v."reason" <> ''
+where v."orgId" = :'org' and v."projectId" = :'project' and v."questionId" = :'question' and to_jsonb(v) ->> :'field' <> ''
 order by v."versionNumber";
 SQL
 ```
 
-No line means that an id was mistyped or that nothing is left to erase: read the ids again. Compare the
-versions with the instruction before going on, because an erasure cannot be undone. If it covers only
-some of them, erase each with the single call above, with its row id. If it covers all, erase them
-together. It prints the same lines, one for each version it erased:
+No line means that an id or the field was mistyped, or that nothing is left to erase: read them again.
+Compare the versions with the instruction before going on, because an erasure cannot be undone. If it
+covers only some of them, erase each with the single call above, with its row id. If it covers all,
+erase them together. It prints the same lines, one for each version it erased. If it prints no line,
+nothing was erased: stop, and make the list again.
 
 ```bash
-$C exec -T postgres psql -U "$PGU" -d makrai -At -v ON_ERROR_STOP=1 -v "org=$ORG" -v "project=$PROJECT" -v "question=$QUESTION" -v "ref=$REF" -v "code=$CODE" <<'SQL'
-select v."versionNumber", v."id", erase_text_field(v."orgId", 'decision_versions', v."id", 'reason', :'code', :'ref') from decision_versions v
-where v."orgId" = :'org' and v."projectId" = :'project' and v."questionId" = :'question' and v."reason" <> ''
+$C exec -T postgres psql -U "$PGU" -d makrai -At -v ON_ERROR_STOP=1 -v "org=$ORG" -v "project=$PROJECT" -v "question=$QUESTION" -v "field=$FIELD" -v "ref=$REF" -v "code=$CODE" <<'SQL'
+select v."versionNumber", v."id", erase_text_field(v."orgId", 'decision_versions', v."id", :'field', :'code', :'ref') from decision_versions v
+where v."orgId" = :'org' and v."projectId" = :'project' and v."questionId" = :'question' and to_jsonb(v) ->> :'field' <> ''
 order by v."versionNumber";
 SQL
 ```
 
-For a finding, list every text that it and its mitigations, accepted risks and events hold. Each line
-is the table, the field, the record id, the number in that record, and the row id:
+**Then list the decisions recorded about the same question, every time, also when the question has no answer.** A reason typed
+there, for example why something cannot be found out or why a check is not done, is no part of the answer, so the list above
+does not show it. Each line is the kind of decision and the row id:
+
+```bash
+$C exec -T postgres psql -U "$PGU" -d makrai -At -v ON_ERROR_STOP=1 -v "org=$ORG" -v "project=$PROJECT" -v "question=$QUESTION" <<'SQL'
+select d."kind", d."id" from item_decisions d
+where d."orgId" = :'org' and d."projectId" = :'project' and d."questionId" = :'question' and d."texts" <> ''
+order by d."kind", d."number", d."id";
+SQL
+```
+
+Each line is a decision of its own, perhaps by another person. Erase each one that the instruction covers with the single call
+above: table `item_decisions`, the row id, field `texts`. Then make the list again. No line means that an id was mistyped or that
+no decision holds a text: read the ids again.
+
+For a finding, list every text that it and its mitigations, accepted risks, decisions and events hold.
+The texts of one decision are kept and erased together, in the field `texts`; the list also names a
+decision about the finding's question that belongs to no finding. Each line is the table, the field,
+the record id, the number in that record, and the row id:
 
 ```bash
 read -r -p 'Organisation id: ' ORG
@@ -3388,7 +4010,8 @@ from (
   union all select 'finding_events', e."id", e."findingId", e."findingSeq", to_jsonb(e) from finding_events e where e."orgId" = :'org' and e."findingId" = :'finding'
   union all select 'mitigation_versions', m."id", m."mitigationId", m."versionNumber", to_jsonb(m) from mitigation_versions m where m."orgId" = :'org' and m."findingId" = :'finding'
   union all select 'accepted_risks', a."id", a."findingId", a."findingSeq", to_jsonb(a) from accepted_risks a where a."orgId" = :'org' and a."findingId" = :'finding'
-) x cross join unnest(array['title', 'description', 'reason', 'what', 'changeNote', 'closureNote', 'cancelReason', 'lookAgainNote']) as k(field)
+  union all select 'item_decisions', d."id", coalesce(d."findingId", d."id"), d."number", to_jsonb(d) from item_decisions d where d."orgId" = :'org' and (d."findingId" = :'finding' or exists (select 1 from finding_lines l where l."orgId" = d."orgId" and l."areaFindingId" = :'finding' and (l."id" = d."itemId" or (d."itemId" is null and d."findingId" is null and l."projectId" = d."projectId" and l."questionId" = d."questionId"))))
+) x cross join unnest(array['title', 'description', 'reportedBy', 'reportedHow', 'reason', 'what', 'changeNote', 'closureNote', 'cancelReason', 'heldBy', 'lookAgainNote', 'texts']) as k(field)
 where x.j ->> k.field <> ''
 order by 1, 2, 3, 4;
 SQL
@@ -3398,8 +4021,8 @@ Compare the list with the instruction **before** erasing; an erasure cannot be u
 erases one field in every line of the list that has the same table, field and record id:
 
 - For `mitigation_versions` those lines are the versions of one mitigation.
-- For `accepted_risks` and `finding_events` the record id is the finding, so the lines are separate
-  entries, perhaps by different people. If the instruction covers only some of them, do not use this
+- For `accepted_risks`, `finding_events` and a decision on a finding raised by hand the record id is the
+  finding, so the lines are separate entries, perhaps by different people. If the instruction covers only some of them, do not use this
   command: erase each with the single call above, with the row id at the end of its line.
 
 Type the table, the field and the record id. It must print one line for each line you meant. Run it
@@ -3416,13 +4039,40 @@ where v."orgId" = :'org' and coalesce(to_jsonb(v) ->> 'mitigationId', to_jsonb(v
 SQL
 ```
 
+The name, link and label of a piece of evidence, and what a stage review was "prepared for", belong to no answer or finding.
+List those of one project. Each line is the table, the field, when the row was made (UTC) and the row id:
+
+```bash
+read -r -p 'Organisation id: ' ORG
+read -r -p 'Project id: ' PROJECT
+$C exec -T postgres psql -U "$PGU" -d makrai -At -v ON_ERROR_STOP=1 -v "org=$ORG" -v "project=$PROJECT" <<'SQL'
+select x.tbl, k.field, to_char(x.made at time zone 'UTC', 'YYYY-MM-DD HH24:MI') as made, x.id from (
+  select 'evidence' as tbl, e."id" as id, e."uploadedAt" as made, jsonb_build_object('fileName', e."filename", 'url', e."url", 'label', e."label") as j from evidence e where e."orgId" = :'org' and (e."projectId" = :'project' or e."assessmentId" in (select a."id" from assessments a where a."orgId" = :'org' and a."projectId" = :'project'))
+  union all select 'stage_reviews', r."id", r."openedAt", jsonb_build_object('preparedFor', r."preparedFor") from stage_reviews r where r."orgId" = :'org' and r."projectId" = :'project'
+) x cross join unnest(array['fileName', 'url', 'label', 'preparedFor']) as k(field)
+where x.j ->> k.field <> ''
+order by 1, 3, 2, 4;
+SQL
+```
+
+Erase each one that the instruction covers with the single call above. No line means that an id was
+mistyped or that none of them holds a text: read the ids again. If more than one line could be meant, ask the organisation's
+owner for the row id; the day alone does not settle it. A review's id is in the address of its page, and a file's in the
+address of its download. The id of a link, or of a file that was erased, is in `export.json` of the team export, beside its
+name or address.
+
+A file added with v0.5.0 belongs to an assessment, not to a project. The list shows it, and the team export leaves it out.
+If its day does not tell the owner which file is meant, send the owner the row id: a member who opens
+`/api/v1/orgs/<short name>/evidence/<row id>` on the platform gets the file under its name, unless its bytes were erased.
+The short name is the part after `/orgs/` in the address of the organisation's pages. Until then, erase none of them.
+
 Each of the two erasing commands is one transaction: if one row fails, none is erased. Run the list
-again afterwards. For an answer it must print nothing; for a finding, no line that the instruction
-covers. A version saved while you worked shows up there.
+again afterwards. For an answer it must print nothing; for a finding, for the decisions about a
+question, or for a project's evidence and reviews, no line that the instruction covers. A version saved while you worked shows up there.
 
 **The same words elsewhere.** The functions erase the rows named to them and the documents that printed
-those rows. Ask the organisation's owner whether the words were also typed in another answer, a finding,
-a mitigation, an accepted risk, a stage review's "prepared for", a field of an issued document, or the
+those rows. Ask the organisation's owner whether the words were also typed in another answer, a decision
+about another question, a finding, a mitigation, an accepted risk, a stage review's "prepared for", a field of an issued document, or the
 name, link or label of a piece of evidence; each is its own call. A member can change two other places
 in the application: a project's name, description and details, and a document field that has not been
 issued. These changes write no erasure record, so `backup-restore.md` 4.4b cannot repeat them. When the
@@ -3433,13 +4083,18 @@ No call reaches these, so name them to the owner before confirming:
 
 - The reason typed when a document was withdrawn. If the words are there, do not confirm the erasure as
   complete: it needs a change to the platform (D-583).
-- Copies that people downloaded or passed on.
+- Copies that people downloaded or passed on. Ask the owner to tell everyone who received one that the
+  text was erased or corrected. The platform does not know who they are.
+- A download that a member began and did not receive whole. The server keeps the file in its temporary
+  folder for up to six hours. After a restart in that time, it stays until the first download that is
+  made more than 24 hours after it was written.
 - Unsaved text in a member's browser. It is offered again for 7 days and could be saved as a new
   version, so run the list again after 7 days.
 
 **A typed field of an issued document (FR-REV-08, `erase_typed_field`).** Erases one typed field of
 an issued document, its draft value when it is equal, and the document's bytes; the document row
-and its SHA-256 stay.
+and its SHA-256 stay. A draft value whose field the current questions no longer have is on no screen:
+this is the way to erase it.
 
 ```bash
 $C exec -T postgres psql -U "$PGU" -d makrai -At -v ON_ERROR_STOP=1 -v "ref=$REF" -v "code=$CODE" <<'SQL'
@@ -3508,11 +4163,11 @@ Keep it where the baseline of 12.2 is kept: outside any directory that an AI ses
 in a repository checkout.
 
 The old value stays in the write-ahead log and in backups until they age out: about 31 days on the
-server while nightly backups succeed, and about 41 to 42 days counting the off-site snapshots,
-longer than the 30 days (NFR-PRIV-07) the requirement sets (register D-324). The privacy notice says
-"about 43 days": 43 is the operating documents' safe upper bound, which `backup-restore.md`
-explains. Nothing more is done for them, unless a backup is restored: then `backup-restore.md` 4.4b
-repeats every erasure made since it was taken.
+server while nightly backups succeed, and about 41 to 42 days counting the off-site snapshots.
+The requirement (NFR-PRIV-07) and the privacy notice say "about 31 days" and "about 43 days": 43 is
+the operating documents' safe upper bound, which `backup-restore.md` explains. Nothing more is done
+for them, unless a backup is restored: then `backup-restore.md` 4.4b repeats every erasure made
+since it was taken.
 
 ### 12.7 Switching two-factor SSH on, on a new host
 

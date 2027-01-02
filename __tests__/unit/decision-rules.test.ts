@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { ReasonCodeEntry } from '@/types/content';
-import { declaredDateFromParts, utcPlus14Date, validateDecisionFields, reasonLength, storedReason, REASON_MAX, type DecisionFieldsInput } from '@/lib/decision/rules';
+import { declaredDateFromParts, utcPlus14Date, validateDecisionFields, reasonLength, storedReason, reasonRequiredFor, STATUSES, REASON_MAX, type DecisionFieldsInput } from '@/lib/decision/rules';
 import { M11 } from '@/lib/decision/copy';
 
 /** Two codes of SRS 10.1.5, one per status that takes a code. */
@@ -44,10 +44,9 @@ describe('lib/decision/rules.ts', () => {
     expect([REASON_MAX, reasonLength('\u{1F600}a')]).toEqual([4000, 2]);
   });
 
-  it('answer cost: a decision with an empty or white-space reason has no reason error, for every status and the gate', () => {
+  it('answer cost: a decision with an empty or white-space reason has no reason error for done, partly, not yet and the gate', () => {
     const inputs: DecisionFieldsInput[] = [
-      { ...base, status: 'done' }, { ...base, status: 'partly' },
-      { ...base, status: 'not_yet', reasonCode: 'ny_planned_later' }, { ...base, status: 'not_applicable', reasonCode: 'na_other' },
+      { ...base, status: 'done' }, { ...base, status: 'partly' }, { ...base, status: 'not_yet', reasonCode: 'ny_planned_later' },
       { ...base, questionType: 'gate', status: null, scopeAnswer: 'yes' },
     ];
     for (const input of inputs) {
@@ -55,6 +54,28 @@ describe('lib/decision/rules.ts', () => {
         expect(validateDecisionFields({ ...input, reason }, '2026-10-30').filter((e) => e.field === 'reason')).toEqual([]);
       }
     }
+  });
+
+  it('R2: not applicable with an empty or white-space reason is refused on the reason, for every not applicable code', () => {
+    const codes = (JSON.parse(readFileSync(join(process.cwd(), 'data/content/5.3.0/reasonCodes.json'), 'utf8')) as { codes: ReasonCodeEntry[] }).codes;
+    const notApplicable = codes.filter((c) => c.status === 'not_applicable');
+    expect(notApplicable).toHaveLength(6);
+    for (const { code } of notApplicable) {
+      const input: DecisionFieldsInput = { ...base, reasonCodes: codes, status: 'not_applicable', reasonCode: code };
+      for (const reason of ['', '  \n']) {
+        expect(validateDecisionFields({ ...input, reason }, '2026-10-30')).toEqual([{ field: 'reason', message: M11.reasonMissingNotApplicable }]);
+      }
+      expect(validateDecisionFields({ ...input, reason: 'x' }, '2026-10-30')).toEqual([]);
+    }
+  });
+
+  it('R2: a checklist question answered not applicable needs the reason too', () => {
+    const input: DecisionFieldsInput = { ...base, questionType: 'checklist', options: ['a'], status: 'not_applicable', reasonCode: 'na_other', reason: '' };
+    expect(validateDecisionFields(input, '2026-10-30')).toEqual([{ field: 'reason', message: M11.reasonMissingNotApplicable }]);
+  });
+
+  it('R2: only not applicable requires a written reason', () => {
+    expect(([...STATUSES, null] as const).map((s) => reasonRequiredFor(s))).toEqual([false, false, false, true, false]);
   });
 
   it("answer cost: a decision's typed reason still obeys the limit and the characters", () => {

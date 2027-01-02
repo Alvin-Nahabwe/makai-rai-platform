@@ -10,10 +10,10 @@ const RESEND = 'Send the email again and show the link';
 export const COPY_LINK_COPY = Object.freeze({
   copied: 'Link copied.',
   copyFailed: 'The link could not be copied. Select it and copy it by hand.',
-  /** The email failed and the invitation link is on the screen. */
-  emailFailed: 'The invitation email could not be sent. Send this link another way.',
-  /** The email failed and no link is on the screen: the box offers its button instead. */
-  emailFailedNoLink: `The invitation email could not be sent. Select ${RESEND}.`,
+  /** The email failed, or the provider gave no answer and may still deliver it; the invitation link is on the screen. */
+  emailFailed: 'The invitation email may not have been sent. Send this link another way.',
+  /** The same with no link on the screen: the box offers its button instead. */
+  emailFailedNoLink: `The invitation email may not have been sent. Select ${RESEND}.`,
   linkLabel: 'Invitation link',
   copy: 'Copy link',
   worksOnce: (date: string): string => `The link works once and expires on ${date}.`,

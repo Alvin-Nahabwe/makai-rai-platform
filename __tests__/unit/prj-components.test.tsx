@@ -51,6 +51,7 @@ function overview(o: { role?: OrgRole; archived?: boolean; counts?: StageCounts 
     orgSlug: 'o', orgName: 'Org', project: { id: 'p1', name: 'Maternal-risk triage', descriptiveLine: 'Classification, health', archived },
     counts: perStage(o.counts ?? COUNTS), followUp: perStage({ items: [], cannotAct: [] }), reviews: perStage([]),
     can: projectActions(o.role ?? 'owner', archived),
+    personalDataDiffers: false,
   };
 }
 /** Each stage's row of marks as lib/project/routes.ts shapes it, from the counts: one stop per question. */
@@ -94,14 +95,14 @@ describe('S-10 (Task 5)', () => {
     expect(html.match(/<li class="ui-route-row__tally-item" data-tally-kind="[a-z_]+"><svg class="ui-mark__shape"[^>]*aria-hidden="true"/g)).toHaveLength(5);
     // The tally is the kit's list keyed by the marks (lane 4 Task B): one item per kind, read without its (i).
     const tally = [...html.matchAll(/<li class="ui-route-row__tally-item"[^>]*>(.*?)<\/li>/g)].map((m) => textOf(m[1].replace(/<span class="ui-term-tip">.*?<\/span><\/span><\/span>/, '')));
-    expect(tally).toEqual(['7 done (2 with no evidence attached)', expect.stringMatching(/^\d+ partly$/), expect.stringMatching(/^\d+ not yet$/), expect.stringMatching(/^\d+ not applicable$/), '1 answered']);
+    expect(tally).toEqual(['7 done (2 with no evidence attached)', expect.stringMatching(/^\d+ partly$/), expect.stringMatching(/^\d+ not yet$/), expect.stringMatching(/^\d+ not applicable$/), '1 personal data question answered']);
     expect(html).not.toMatch(/status-label|warning/);
   });
 
-  it('FR-PRJ-02: the stage column says how many open findings have no mitigation yet, and counts gated questions as not applying, beside those marked not applicable', () => {
+  it('FR-PRJ-02: the stage column says how many open findings have no open mitigation, and counts gated questions as not applying, beside those marked not applicable', () => {
     const html = preLine({ ...COUNTS, notApplicableByGate: 2 });
     expect(html).toContain('<a href="/orgs/o/projects/p1/findings?stage=pre-processing">3 open findings</a>');
-    expect(textOf(html)).toContain('3 open findings (1 of them with no mitigation yet)');
+    expect(textOf(html)).toContain('3 open findings (1 of them with no open mitigation)');
     const tally = [...html.matchAll(/<li class="ui-route-row__tally-item"[^>]*>(.*?)<\/li>/g)].map((m) => textOf(m[1].replace(/<span class="ui-term-tip">.*?<\/span><\/span><\/span>/, '')));
     expect(tally).toContain('2 not applicable');
     expect(tally).toContain('2 do not apply');
@@ -136,7 +137,7 @@ describe('S-10 (Task 5)', () => {
 
   it('FR-PRJ-02: S-10 says how to share the record once, right after the stages and their reviews, before the findings link', () => {
     const html = renderPage({});
-    const line = 'To share your record outside the team, seal a stage review and create a document from it.';
+    const line = 'For a fixed copy to share outside the team, an Owner, Admin or Reviewer seals a stage review and creates a document from it.';
     expect(html.split(line)).toHaveLength(2);
     // The end of the stages (the jump links and the three lines), found by balancing their frame's <div>s.
     const start = html.indexOf('<div class="project-lines-frame">');
@@ -162,8 +163,8 @@ describe('S-10 (Task 5)', () => {
     expect(owner.slice(owner.indexOf('<nav class="project-actions"'))).toContain('class="archive-control"');
   });
 
-  it('FR-PRJ-02: a new project shows "No decisions recorded yet" in each stage', () => {
-    expect(renderPage({ counts: ZERO }).split('<p class="ui-route-row__tally">No decisions recorded yet</p>')).toHaveLength(4);
+  it('FR-PRJ-02: a new project shows "No question has a decision" in each stage', () => {
+    expect(renderPage({ counts: ZERO }).split('<p class="ui-route-row__tally">No question has a decision</p>')).toHaveLength(4);
   });
 
   it('UX-36: each stage is a plain block, named by its heading, that names its three to-do counts', () => {

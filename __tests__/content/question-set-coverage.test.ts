@@ -26,7 +26,7 @@ import {
   type CoverageQuestion,
 } from '@/scripts/content/coverage';
 import { runCli } from '@/scripts/content/question-set-coverage';
-import { questionSetBatchHash, questionSetPayload, renderQuestionSetTables } from '@/scripts/content/render-tables';
+import { describeSource, questionSetBatchHash, questionSetPayload, renderQuestionSetTables } from '@/scripts/content/render-tables';
 import type { QuestionSetProposal, RevisionAction } from '@/scripts/content/types';
 import type { AreasFile, OptionMapping, QuestionBankFile } from '@/types/content';
 import type { FieldMap } from '@/types/documents';
@@ -328,6 +328,15 @@ describe('checkCoverage (CW-00 step 2)', () => {
     expect(run(proposal(), { maps }).failures).toContainEqual(
       expect.stringMatching(/field data_card DC-02 reads Q-T-99, which is not a v0\.5\.0 question/),
     );
+  });
+
+  it('FR-DOC-01: a part of an answer and each question of a list of results is read; what a stage shows reads no question by name', () => {
+    const maps = (...sources: CoverageFieldMap['fields'][number]['sources']): CoverageFieldMap[] => [{ documentType: 'data_card', fields: [{ fieldId: 'DC-02', label: 'x', sources }] }];
+    expect(run(proposal(), { maps: maps({ kind: 'record_part', questionId: 'Q-T-02' }, { kind: 'results', questionIds: ['Q-T-02'] }, { kind: 'stage' }) }).failures).toEqual([]);
+    for (const source of [{ kind: 'record_part', questionId: 'Q-T-99' }, { kind: 'results', questionIds: ['Q-T-02', 'Q-T-99'] }]) {
+      expect(run(proposal(), { maps: maps(source) }).failures).toContainEqual(expect.stringMatching(/field data_card DC-02 reads Q-T-99, which is not a v0\.5\.0 question/));
+    }
+    expect(run(proposal(), { maps: maps({ kind: 'results' }) }).failures).toContainEqual(expect.stringContaining('has a results source with no questionIds'));
   });
 
   it('CW-00: fails on a re-point that names no field, a source the field does not read, a kept question, or a target that is not kept', () => {
@@ -668,6 +677,11 @@ describe('renderQuestionSetTables and the batch hash (CW-00 step 1 output, FR-CN
     const changed = rewordedProposal();
     changed.actions = changed.actions.map((a) => (a.id === 'Q-T-01' && a.action === 'reword' ? { ...a, text: 'New stem!' } : a));
     expect(questionSetBatchHash(makeBank(), changed, 'pre-processing', '5.0.0')).not.toBe(expected);
+  });
+
+  it('the owner\'s table names the status of a checklist option\'s source only when that source prints it', () => {
+    expect(describeSource({ kind: 'record_option', questionId: 'Q-T-01', option: 'o1' })).toBe("Q-T-01 option 'o1'");
+    expect(describeSource({ kind: 'record_option', questionId: 'Q-T-01', option: 'o1', status: true })).toBe("Q-T-01 status, option 'o1'");
   });
 
   it('CW-00: each stage table lists every base id of the stage with its kind, action, reason and new stem or survivor, and ends with its batch hash', () => {

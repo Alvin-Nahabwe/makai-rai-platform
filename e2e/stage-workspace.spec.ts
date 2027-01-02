@@ -5,6 +5,7 @@ import { failOnDialog } from './helpers/dialogs';
 import { expectStatusMarksInk } from './helpers/noScore';
 import { actAsSeat, draftKeys, draftValues, fillValid, newProject, openQuestion, stagePath } from './helpers/session';
 import { DECISION_FORM_COPY } from '../lib/decision/form/copy';
+import { DECISION_OUTCOME_COPY } from '../lib/decision/outcome/copy';
 import { REASON_OPTIONAL } from '../lib/decision/copy';
 import { STAGE_LIST_COPY } from '../lib/question/list/copy';
 
@@ -54,7 +55,7 @@ test('UX-26 FR-DEC-06: a draft is marked on S-11 and listed by Drafts on this de
   await page.getByRole('navigation', { name: 'Breadcrumb', exact: true }).getByRole('link', { name: 'Pre-processing', exact: true }).click();
   await page.waitForURL(`**${stagePath(projectId, 'pre-processing')}`);
   const row = page.locator(`[data-question-id="${Q}"]`);
-  await expect(row).toContainText(/not saved yet \(kept in this browser until \d{1,2} [A-Z][a-z]{2} \d{4}\)/);
+  await expect(row).toContainText(/changes kept in this browser until \d{1,2} [A-Z][a-z]{2} \d{4} at the latest/);
   await page.getByRole('radio', { name: `${STAGE_LIST_COPY.filters.drafts} 1`, exact: true }).check();
   await expect(page.locator('[data-question-id]')).toHaveCount(1);
   expect(new URL(page.url()).search).toBe('?show=drafts');
@@ -68,11 +69,11 @@ test('FR-DEC-06 NFR-REL-05: Retry all re-sends each pressed draft with its own r
   await page.route('**/decisions', (r) => r.abort('failed'));   // every send fails until the Retry all below, so both drafts stay pressed
   await fillValid(page, { reason: 'First' });
   await page.getByRole('button', { name: 'Save decision' }).click();
-  await expect(page.locator('[data-region="answer-form"] .save-status').getByRole('alert')).toContainText('Not saved');
+  await expect(page.locator('[data-region="answer-form"] .save-status').getByRole('alert')).toContainText(DECISION_OUTCOME_COPY.save.connection);
   await openQuestion(page, 'assessor', 'Q-PP-02', baseURL!, projectId);
   await fillValid(page, { reason: 'Second' });
   await page.getByRole('button', { name: 'Save decision' }).click();
-  await expect(page.locator('[data-region="answer-form"] .save-status').getByRole('alert')).toContainText('Not saved');
+  await expect(page.locator('[data-region="answer-form"] .save-status').getByRole('alert')).toContainText(DECISION_OUTCOME_COPY.save.connection);
   const stored = (await draftValues(page)).map((t) => (JSON.parse(t) as { retry: { requestId: string } }).retry.requestId).sort();
   expect(stored).toHaveLength(2);
   await page.unroute('**/decisions');

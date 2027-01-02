@@ -9,6 +9,7 @@ import { expectNoSeriousA11yViolations } from './helpers/a11y';
 import { expectFocusVisibleAndUncovered } from './helpers/focus';
 import { PROJECT_COPY } from '../lib/project/copy';
 import { REVIEW_COPY } from '../lib/review/copy';
+import { RUNNING_SEMVER } from './helpers/runningContent';
 
 /**
  * J-08 and the S-16 / S-17 states (FR-REV-01, 02, 03, 05; UX-18, UX-31, M-28; NFR-A11Y-02, NFR-A11Y-05). The fixture
@@ -48,7 +49,7 @@ const openReview = (baseURL: string, projectId: string) =>
   api<{ id: string }>(baseURL, 'admin', `/api/v1/orgs/${org.slug}/projects/${projectId}/reviews`, { requestId: randomUUID(), stage: 'pre-processing', preparedFor: null });
 const saveDecision = (baseURL: string, projectId: string, questionId: string, baseVersionNumber: number | null) =>
   api(baseURL, 'assessor', `/api/v1/orgs/${org.slug}/projects/${projectId}/decisions`, {
-    requestId: randomUUID(), stage: 'pre-processing', questionId, baseVersionNumber, status: 'done', scopeAnswer: null, optionsInPlace: [],
+    requestId: randomUUID(), stage: 'pre-processing', questionId, contentSemver: RUNNING_SEMVER, baseVersionNumber, status: 'done', scopeAnswer: null, optionsInPlace: [],
     reasonCode: null, reason: `End-to-end reason ${randomUUID()} for this decision.`, decidedBy: { kind: 'outside_role', role: 'principal_investigator' },
     declaredDate: '2026-10-30', evidenceIds: [],
   });
@@ -89,11 +90,11 @@ test('FR-REV-01 FR-REV-02 FR-REV-03 FR-REV-05 M-28 NFR-A11Y-02: J-08 by keyboard
   await tabTo(page, page.getByRole('link', { name: REVIEW_COPY.review.sealThis }));
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(REVIEW_COPY.titles.seal('Pre-processing review 1'));
-  await expect(page.getByText(REVIEW_COPY.sealPage.statement(1))).toBeVisible();
+  await expect(page.getByText(REVIEW_COPY.sealPage.statement)).toBeVisible();
   await expect(page.getByText(REVIEW_COPY.sealPage.noDecision(0).replace('(0)', '('))).toBeVisible();
   await tabTo(page, page.getByRole('button', { name: REVIEW_COPY.confirm.sealNow }));
   await page.keyboard.press('Enter');
-  await expect(sealedStatus(page)).toHaveText(/^Sealed as seal 1 on \d{1,2} [A-Z][a-z]{2} 2026 at .+\. Fingerprint [0-9a-f]{4} [0-9a-f]{4} \.\.\. [0-9a-f]{4}\.$/);
+  await expect(sealedStatus(page)).toHaveText(/^Sealed as seal 1 on \d{1,2} [A-Z][a-z]{2} \d{4} at .+\. Fingerprint [0-9a-f]{4} [0-9a-f]{4} \.\.\. [0-9a-f]{4}\.$/);
   await expect(sealedStatus(page)).toBeFocused();
   await expectFocusVisibleAndUncovered(page);
 
@@ -141,7 +142,7 @@ test('UX-18 FR-DEC-07 (owner question B5): a slow seal says Sealing... then Stil
   });
   await page.getByRole('button', { name: REVIEW_COPY.confirm.sealNow }).click();
   await expect(page.getByRole('status').filter({ hasText: /Sealing/ })).toHaveText('Sealing...');
-  await expect(page.getByRole('status').filter({ hasText: /sealing/i })).toHaveText('Still sealing. The connection is slow.', { timeout: 15_000 });
+  await expect(page.getByRole('status').filter({ hasText: /sealing/i })).toHaveText('Still sealing. No reply yet.', { timeout: 15_000 });
   await expect(page.locator('main').getByRole('alert')).toContainText(REVIEW_COPY.confirm.lost, { timeout: 20_000 });
   await page.unroute(sealRoute);
   const retried = page.waitForRequest((req) => req.url().endsWith(`/reviews/${r.id}/seals`) && req.method() === 'POST');

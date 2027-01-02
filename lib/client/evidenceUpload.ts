@@ -44,7 +44,7 @@ function outcomeOf(status: number, text: string): UploadOutcome {
   // A 2xx we cannot read says nothing about what the server stored: the person may retry with the same id.
   if (status >= 200 && status < 300) return { kind: 'not_uploaded', reason: 'network' };
   // A refusal from a proxy (nginx's 413 page) carries no API body; its status still says what happened.
-  return { kind: 'rejected', status, body: isApiErrorBody(json) ? json : { error: 'Unreadable reply', code: 'unreadable_reply' } };
+  return { kind: 'rejected', status, body: isApiErrorBody(json) ? json : { error: '', code: 'unreadable_reply' } };
 }
 
 /**

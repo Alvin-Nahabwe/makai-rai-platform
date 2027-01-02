@@ -3,8 +3,9 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { REVIEW_COPY } from '@/lib/review/copy';
 import { sealRequestRefusal } from '@/components/review/reviewText';
 import { sealStepTexts, type SealStepState } from '@/lib/review/sealStep';
-import { TERM_SEAL } from '@/lib/vocabulary/terms';
+import { TERM_SEAL, TERM_STAGE_REVIEW } from '@/lib/vocabulary/terms';
 import { termPattern } from '@/lib/vocabulary/firstUse';
+import { firstUseProblems } from '../helpers/firstUseHtml';
 
 vi.mock('next/navigation', async (importOriginal) => ({
   ...(await importOriginal<typeof import('next/navigation')>()), useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
@@ -12,7 +13,7 @@ vi.mock('next/navigation', async (importOriginal) => ({
 const { SealStep } = await import('@/components/review/SealStep');
 
 /** The seal step's markup per state: a control only where the state is one, a status line otherwise. */
-const html = (state: SealStepState) => renderToStaticMarkup(<SealStep orgSlug="acme" projectId="p1" stage="pre-processing" state={state} />);
+const html = (state: SealStepState) => renderToStaticMarkup(<SealStep orgSlug="acme" projectId="p1" stage="pre-processing" state={state} reviewTerm={TERM_STAGE_REVIEW} />);
 const C = REVIEW_COPY.sealStep;
 /** Text as renderToStaticMarkup escapes it. */
 const escape = (t: string) => t.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#x27;');
@@ -66,19 +67,25 @@ describe('SealStep (design G2)', () => {
     expect(r.message).toContain(`Select ${C.openAndSeal} again.`);
   });
 
-  it('fix round 1 (Important 2): the first use of "seal" in each state is marked as the term and has its definition beside it, outside any button or link', () => {
+  it('fix round 1 (Important 2): the first use of "seal" and of "stage review" in each state is marked as the term and has its definition beside it, outside any button or link', () => {
     for (const state of [{ kind: 'ask' }, { kind: 'open_and_seal' }, { kind: 'seal', reviewId: 'r1' }, { kind: 'waiting', reviewId: 'r1' },
       { kind: 'damaged', action: 'seal', reviewId: 'r1' }, { kind: 'damaged', action: 'ask', reviewId: 'r1' }, { kind: 'damaged', action: 'none', reviewId: 'r1' }] as SealStepState[]) {
       const h = html(state);
       // Every state here uses the word (the unit's own matcher, case-insensitive), so it must carry the term and one tip.
-      expect({ state, uses: sealStepTexts(state).some((t) => termPattern(TERM_SEAL.term).test(t)) }).toEqual({ state, uses: true });
-      expect({ state, terms: h.match(/data-term="seal"/g)?.length ?? 0 }).toEqual({ state, terms: 1 });
-      expect({ state, tips: h.match(/class="ui-term-tip"/g)?.length ?? 0 }).toEqual({ state, tips: 1 });
-      expect(h).toContain(escape(TERM_SEAL.definition));
-      expect(h).toContain(`aria-label="${escape(C.whatMeans(TERM_SEAL.term))}"`);
-      // The tip is not inside the control, and both sit in one block (the vocabulary rule's "beside").
+      const terms = [TERM_SEAL, TERM_STAGE_REVIEW].filter((of) => sealStepTexts(state).some((t) => termPattern(of.term).test(t)));
+      expect({ state, uses: terms.length > 0 }).toEqual({ state, uses: true });
+      for (const of of [TERM_SEAL, TERM_STAGE_REVIEW]) {
+        const uses = terms.includes(of) ? 1 : 0;
+        expect({ state, of: of.id, terms: h.split(`data-term="${of.id}"`).length - 1 }).toEqual({ state, of: of.id, terms: uses });
+        expect({ state, of: of.id, defined: h.split(`data-definition="${of.id}"`).length - 1 }).toEqual({ state, of: of.id, defined: uses });
+        if (uses === 1) expect(h).toContain(`aria-label="${escape(C.whatMeans(of.term))}"`);
+        // The tip sits in the term's own line (the vocabulary rule's "beside").
+        if (uses === 1) expect(h).toMatch(new RegExp(`<p class="seal-step__line">(?:(?!</p>)[\\s\\S])*data-term="${of.id}"(?:(?!</p>)[\\s\\S])*data-definition="${of.id}"`));
+      }
+      expect({ state, tips: h.match(/class="ui-term-tip"/g)?.length ?? 0 }).toEqual({ state, tips: terms.length });
+      expect(firstUseProblems(h)).toEqual([]);
+      // The tip is not inside the control.
       expect(h).not.toMatch(/<(button|a)\b[^>]*>(?:(?!<\/(button|a)>)[\s\S])*class="ui-term-tip"/);
-      expect(h).toMatch(/<p class="seal-step__line">(?:(?!<\/p>)[\s\S])*data-term="seal"(?:(?!<\/p>)[\s\S])*ui-term-tip/);
     }
     // "This stage is sealed." does not use the word "seal" (whole words): no term, no tip.
     expect(html({ kind: 'sealed' })).not.toMatch(/data-term|ui-term-tip/);

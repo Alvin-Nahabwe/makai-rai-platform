@@ -61,6 +61,27 @@
   content: close-quote;
 }
 
+/* The parts of the answer, each under its label, as the team typed them. */
+.answer-rows {
+  display: grid;
+  gap: var(--space-3);
+  margin-block: var(--space-4);
+  max-inline-size: var(--measure-reading);
+}
+
+.answer-rows dt {
+  font-weight: var(--font-weight-semibold);
+}
+
+.answer-rows dd {
+  margin: 0;
+}
+
+.answer-rows__value {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
 .reading-decision__decided {
   margin-block-start: var(--space-2);
   font-size: var(--font-size-body);

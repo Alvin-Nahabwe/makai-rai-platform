@@ -23,7 +23,7 @@ export const SIGN_OUT_EVERYWHERE_COPY = Object.freeze({
   button: 'Sign out everywhere',
   explains: 'Signs you out on every device, including this one.',
   /** The request did not reach the platform, or it refused: nothing ended. */
-  notDone: 'You are still signed in on your other devices. Check your internet connection and try again.',
+  notDone: 'We could not confirm that you were signed out everywhere. You may still be signed in on other devices. Try again.',
   /**
    * A 401: this browser's session had already ended and nothing says the others did. The row says "on this device", which
    * the vocabulary retires (unsaved-changes-draft); "in this browser" is the vocabulary's own word for where this browser's
@@ -37,15 +37,15 @@ export const PERSONAL_DATA_COPY = Object.freeze({
   dataHeading: 'My data',
   /** The download link's words, and what it says while the file is prepared. */
   download: 'Download my data',
-  preparing: 'Preparing your file...',
+  preparing: 'Download requested.',
   /** Said before the link, so a person reads it before downloading. */
-  downloadIntro: 'You can download a file with your data. It has your account details, your memberships, the legal texts you accepted and your reminder setting. It also lists the records you entered or were named in. It does not include the text of those records. That text belongs to your organisation.',
+  downloadIntro: 'You can download a file with your data. It has your account details, your memberships, the legal texts you accepted, your reminder setting, and your browser and password reset records. For the organisations you belong to now, it also lists the invitations sent to you and the records that give you as their author, decider, owner or accepter. It does not include the text of those records. That text belongs to your institution.',
   deleteHeading: 'Delete my account',
   /**
    * The shown name is written by `lib/data/identity.ts` (`DELETED_USER_NAME`): "Deleted user", as the approved
    * legal texts say.
    */
-  deleteConsequence: 'Your name and email are removed and you are signed out everywhere. Records you entered stay with your organisations, shown as entered by "Deleted user". This cannot be undone.',
+  deleteConsequence: 'Your name and email are removed from your account. You are signed out everywhere and you leave every organisation. Records you entered stay with your organisations, shown as entered by "Deleted user". Your name stays in documents already issued and in text that names you, and your email stays in invitations sent to you. Some records stay, linked only to an account number, such as the legal texts you accepted. Logs and backups are deleted on their own schedule. This cannot be undone.',
   objectName: 'Your account',
   deleteAction: 'Delete my account',
   deleteTrigger: 'Delete my account...',

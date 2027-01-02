@@ -146,13 +146,13 @@ describe('the client upload module', () => {
 
   it('CR-3 M-08 M-09 M-12 M-19: every refusal of a link shows its own line; only a lost connection or a 5xx says connection lost', () => {
     const rej = (status: number, code: string) => linkFailureText({ kind: 'rejected', status, body: { error: 'x', code } });
-    expect(rej(422, 'validation')).toBe('Enter a web address that starts with http:// or https://.');
+    expect(rej(422, 'validation')).toBe('Enter a web address that starts with http:// or https:// and has at most 2,048 characters.');
     expect(rej(409, 'project_archived')).toBe('Not added. This project is archived. An Owner or Admin can unarchive it.');
     expect(rej(429, 'rate_limited')).toBe('Not added. You can add 10 files or links a minute. Wait a minute, then try again.');
     expect(rej(401, 'unauthenticated')).toBe('Not added. You have been signed out. Sign in again, then add the link again.');
-    expect(rej(403, 'forbidden')).toBe('Not added. Your role no longer allows this. Ask an Owner or Admin.');
-    expect(rej(500, 'internal_error')).toBe('Not added. The connection was lost. Try again.');
-    expect(rej(503, 'database_unavailable')).toBe('Not added. The connection was lost. Try again.');
-    expect(linkFailureText({ kind: 'not_uploaded', reason: 'network' })).toBe('Not added. The connection was lost. Try again.');
+    expect(rej(403, 'forbidden')).toBe('Not added. Your account cannot do this now. Your role may have changed, or you may have a new password to set, or terms or privacy texts to read and accept. Copy anything you typed, then reload the page to see. If none of these applies, ask an Owner or Admin.');
+    expect(rej(500, 'internal_error')).toBe('We could not confirm that this link was added. Try again. If you change nothing, it will not be added twice.');
+    expect(rej(503, 'database_unavailable')).toBe('We could not confirm that this link was added. Try again. If you change nothing, it will not be added twice.');
+    expect(linkFailureText({ kind: 'not_uploaded', reason: 'network' })).toBe('We could not confirm that this link was added. Try again. If you change nothing, it will not be added twice.');
   });
 });

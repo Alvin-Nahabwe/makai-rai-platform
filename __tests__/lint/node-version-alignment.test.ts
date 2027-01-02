@@ -123,6 +123,24 @@ function dockerfileSites(): Site[] {
   return sites;
 }
 
+/** A range written as `^1.2.3 || >=4` (the only forms our packages use), as spans of versions from a first one up to one that is out. */
+function spans(range: string): Array<[number, number]> {
+  return range.split('||').map((part) => {
+    const m = /^(\^|>=) ?(\d+)(?:\.(\d+))?(?:\.(\d+))?$/.exec(part.trim());
+    if (m === null) throw new Error(`a range this test cannot read: ${range}`);
+    const major = Number(m[2]);
+    const first = major * 1e6 + Number(m[3] ?? 0) * 1e3 + Number(m[4] ?? 0);
+    return [first, m[1] === '^' ? (major + 1) * 1e6 : Infinity];
+  });
+}
+
+/** Whether every version in `ours` is in `theirs`: a version that is not would begin a span or follow the end of one. */
+function within(ours: string, theirs: string): boolean {
+  const [a, b] = [spans(ours), spans(theirs)];
+  const has = (r: Array<[number, number]>, v: number): boolean => r.some(([from, to]) => v >= from && v < to);
+  return [...a, ...b].flat().filter((v) => v !== Infinity && has(a, v)).every((v) => has(b, v));
+}
+
 describe('D-192 — one Node major version, declared in one place', () => {
   it('.nvmrc exists and names a Node major version', () => {
     expect(existsSync(join(REPO_ROOT, '.nvmrc')), '.nvmrc is the single source of truth').toBe(true);
@@ -155,5 +173,24 @@ describe('D-192 — one Node major version, declared in one place', () => {
     const pkg = JSON.parse(read('package.json')) as { engines?: { node?: string } };
     expect(pkg.engines?.node, 'package.json declares no engines.node floor').toBeDefined();
     expect(majorOf(pkg.engines!.node!)).toBe(canonicalMajor());
+  });
+
+  // A range wider than an installed package's own lets a Node through on which that package does not run.
+  it("package.json's engines.node lets no Node through that an installed package of ours refuses", () => {
+    type Pkg = { engines?: { node?: string }; dependencies?: Record<string, string>; devDependencies?: Record<string, string> };
+    const own = JSON.parse(read('package.json')) as Pkg;
+    const lock = JSON.parse(read('package-lock.json')) as { packages: Record<string, Pkg> };
+    const range = own.engines!.node!;
+    const direct = Object.keys({ ...own.dependencies, ...own.devDependencies });
+    const refused = direct.flatMap((name) => {
+      const theirs = lock.packages[`node_modules/${name}`]?.engines?.node;
+      return theirs === undefined || within(range, theirs) ? [] : [`${name} asks for ${theirs}`];
+    });
+    expect(direct.length).toBeGreaterThan(20);
+    expect(refused, `engines.node is ${range}`).toEqual([]);
+    // The check can fail: jsdom refuses 22.0.0 and all of 23 and 25.
+    expect(within('>=22', '^22.22.2 || ^24.15.0 || >=26.0.0')).toBe(false);
+    expect(within('^22.22.2 || >=24', '^22.22.2 || ^24.15.0 || >=26.0.0')).toBe(false);
+    expect(within('^22.22.2', '^20.19 || ^22.12 || >=24.0')).toBe(true);
   });
 });

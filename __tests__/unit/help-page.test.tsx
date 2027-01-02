@@ -43,8 +43,8 @@ import { TERM_FINDING, TERM_SEAL, TERM_STAGE_REVIEW } from '@/lib/vocabulary/ter
 import { firstUseProblems } from '../helpers/firstUseHtml';
 
 const W1 = [
-  'When your team seals a stage review, the platform saves the decisions and evidence in it at that moment. After that, nobody can change what was sealed. If a file must be deleted later (for example for privacy), the platform shows that it was deleted.',
-  "A seal does not show that the decisions are correct or that the evidence supports them. It is your team's record, not a check by MAK-AI. The platform keeps this seal. No outside body has time-stamped it.",
+  'When your team seals a stage review, the platform records exactly which decisions, evidence, findings, mitigations and accepted risks are in it at that moment. Later changes on the platform do not alter what was sealed, except that a file or some text may be erased (for example for privacy). The platform then shows that it was erased.',
+  "A seal does not show that the decisions are correct or that the evidence supports them. It is your team's record, not a check by MAK-AI. The platform keeps every seal for as long as it keeps your team's records. No outside body time-stamps the seals.",
 ];
 
 const page = (): string => renderToStaticMarkup(HelpPage());
@@ -94,11 +94,11 @@ describe('the Help page', () => {
     expect(html).not.toMatch(/<main\b/);
   });
 
-  it('L2-69: 98 entries in 8 groups, in the file\'s order, each group under its heading', () => {
+  it('L2-69: 100 entries in 8 groups, in the file\'s order, each group under its heading', () => {
     const groups = helpVocabulary();
     expect(groups.map((g) => [g.name, g.entries.length])).toEqual([
       ['People, organisations and accounts', 17], ['Projects, stages and questions', 16], ['Recording a decision', 19],
-      ['Findings and follow-up', 11], ['Stage reviews, seals and documents', 18], ['Guidance content', 5], ['Legal texts', 5],
+      ['Findings and follow-up', 13], ['Stage reviews, seals and documents', 18], ['Guidance content', 5], ['Legal texts', 5],
       ['Using the platform', 7],
     ]);
     const vocab = JSON.parse(readFileSync('data/vocabulary.json', 'utf8')) as { concepts: Array<{ id: string; group: string; definition?: unknown; historical?: unknown }> };
@@ -153,8 +153,8 @@ describe('the Help page', () => {
     const entries = helpVocabulary().flatMap((g) => g.entries);
     expect(pairs.map((m) => m[1])).toEqual(entries.map((e) => e.id));
     for (const m of pairs) expect(m[3]).toBe(m[1]);
-    expect(html.match(/<dt\b/g)).toHaveLength(98);
-    expect(html.match(/<dd\b/g)).toHaveLength(98);
+    expect(html.match(/<dt\b/g)).toHaveLength(100);
+    expect(html.match(/<dd\b/g)).toHaveLength(100);
     for (const m of pairs) expect(m[2] + m[4]).not.toMatch(/<[a-z]/i);
     const src = readFileSync('app/help/page.tsx', 'utf8');
     expect(src).not.toMatch(/Definition|<Term\b|dangerouslySetInnerHTML/);
@@ -162,7 +162,7 @@ describe('the Help page', () => {
 
   it('FX2 (lead\'s ruling): every entry looks the same, and the checked concepts pass the first-use rule through the attributes', () => {
     const html = page();
-    // One form for all 98 entries: the attributes on the dt and dd themselves, no kit span inside either.
+    // One form for all 100 entries: the attributes on the dt and dd themselves, no kit span inside either.
     expect(html).not.toContain('ui-definition');
     expect(html).not.toMatch(/<dt><span data-term/);
     const checked = Object.values(TERMS).filter((t) => t.defineOnFirstUse);
@@ -171,7 +171,7 @@ describe('the Help page', () => {
       expect(html).toContain(`<dd data-definition="${t.id}">${t.definition.replace(/'/g, '&#x27;')}</dd>`);
     }
     // The rule the browser crawl applies, over the glossary (the roles count only inside [data-role-choice]).
-    expect(checked.length).toBe(27);
+    expect(checked.length).toBe(29);
     expect(firstUseProblems(section(html, 'words-used-on-the-platform'))).toEqual([]);
   });
 

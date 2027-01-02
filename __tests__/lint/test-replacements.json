@@ -682,9 +682,9 @@
   {
     "kind": "rule",
     "changed": "__tests__/unit/s12-shell.test.tsx::FR-SUG-02 UX-08: for the gate question (nothing to suggest) the page renders no Ways teams address this section and no link to it",
-    "replacedBy": "__tests__/unit/s12-shell.test.tsx::FR-SUG-02 UX-08: for the gate question (nothing to suggest) the page renders no Ways teams address this section and no link to it",
+    "replacedBy": "__tests__/unit/s12-shell.test.tsx::FR-SUG-02 UX-08: for the gate question (nothing to suggest) the page renders no Suggested controls section and no link to it",
     "property": "every labelled region of S-12 is named by a heading it points to; the evidence block is named once, by its fieldset legend (audit B #151): the \"Evidence\" h3 and the evidence section's aria-labelledby are removed, so S-12 has 6 labelled regions (5 for the gate question), and the evidence block still sits inside the answer form; for the gate question there is still no suggestions section and no link to it",
-    "proof": "__tests__/unit/s12-shell.test.tsx::FR-SUG-02 UX-08: for the gate question (nothing to suggest) the page renders no Ways teams address this section and no link to it; __tests__/unit/evidence-components.test.tsx::UX-30: the block names itself once: one legend \"Evidence\" and no heading",
+    "proof": "__tests__/unit/s12-shell.test.tsx::FR-SUG-02 UX-08: for the gate question (nothing to suggest) the page renders no Suggested controls section and no link to it; __tests__/unit/evidence-components.test.tsx::UX-30: the block names itself once: one legend \"Evidence\" and no heading",
     "task": "1A-14"
   },
   {
@@ -1370,7 +1370,7 @@
   {
     "kind": "wording",
     "changed": "__tests__/unit/documents-screen.test.tsx::UX-20 FR-DOC-03: typed fields carry the mark and the draft values, and the summary says how many fields read Not recorded",
-    "replacedBy": "__tests__/unit/documents-screen.test.tsx::UX-20 FR-DOC-03: typed fields carry the mark and the draft values, and the summary says how many fields read Not recorded",
+    "replacedBy": "__tests__/unit/documents-screen.test.tsx::UX-20 FR-DOC-03: typed fields carry the mark and the draft values, and the summary says how many fields have something not recorded",
     "property": "The typed fields carry a note that they are not part of the sealed record, the draft values, and the summary's Not recorded count. Only the note's words change, to C#253: the line \"<TYPED_MARK>. Kept as a draft for next time. …\" becomes \"Type these for this document only. They are not part of the sealed record. The platform keeps what you type for next time. …\".",
     "proof": "The same case: toContain('Type these for this document only. They are not part of the sealed record.') asserts the note, as toContain(TYPED_MARK) did; the draft value and the two summary assertions are byte for byte unchanged.",
     "task": "plan 1A Task 18"
@@ -1619,15 +1619,15 @@
     "kind": "structure",
     "changed": "__tests__/integration/decision-pages.test.ts::UX-08 FR-CNT-02 (screen): QuestionContent gets the suggestion count and the suggestions section carries id=\"suggestions\"",
     "replacedBy": "__tests__/integration/decision-pages.test.ts::UX-08 FR-CNT-02 (screen): QuestionContent gets the suggestion count and the folded list of ways carries id=\"suggestions\"",
-    "property": "On the question page the content region's link carries the number of suggestions (\"Ways teams address this (3)\"), the suggestions section has its h2 and id=\"suggestions\", and the suggestions slot is rendered in it. The slot's own count line (\"3 controls for this question's risk area\") is removed (copy audit B#279, plan 1A Task 17 part 17c): the number is stated once, in the link.",
-    "proof": "The case still requires href=\"#suggestions\">Ways teams address this (3)</a> (the number, from suggestionCount), <h2 id=\"s12-suggestions\">Ways teams address this</h2> and <section … id=\"suggestions\">; the removed count-line assertion is replaced by the slot's introduction (SUGGESTIONS_COPY.intro), which SuggestedControls renders only when it has at least one card, so the slot's presence is still proven. The count line's absence is pinned in __tests__/unit/suggestion-slots.test.tsx.",
+    "property": "On the question page the content region's link carries the number of suggestions (\"Suggested controls (3)\"), the suggestions section has its h2 and id=\"suggestions\", and the suggestions slot is rendered in it. The slot's own count line (\"3 controls for this question's risk area\") is removed (copy audit B#279, plan 1A Task 17 part 17c): the number is stated once, in the link.",
+    "proof": "The case still requires href=\"#suggestions\">Suggested controls (3)</a> (the number, from suggestionCount), <h2 id=\"s12-suggestions\">Suggested controls</h2> and <section … id=\"suggestions\">; the removed count-line assertion is replaced by the slot's introduction (SUGGESTIONS_COPY.intro), which SuggestedControls renders only when it has at least one card, so the slot's presence is still proven. The count line's absence is pinned in __tests__/unit/suggestion-slots.test.tsx.",
     "task": "plan 1A Task 17"
   },
   {
     "kind": "structure",
     "changed": "__tests__/unit/suggestion-slots.test.tsx::UX-08: the count line says \"1 control\" for one and \"n controls\" otherwise",
     "replacedBy": "__tests__/unit/suggestion-slots.test.tsx::UX-08 (copy audit B#279): the slot has no count line; the count stays in the content region's link",
-    "property": "The suggestions slot states the number of controls once. The count line and its helper controlCountLine are removed (copy audit B#279, plan 1A Task 17 part 17c); the number is the content region's link \"Ways teams address this (n)\", from suggestionCount.",
+    "property": "The suggestions slot states the number of controls once. The count line and its helper controlCountLine are removed (copy audit B#279, plan 1A Task 17 part 17c); the number is the content region's link \"Suggested controls (n)\", from suggestionCount.",
     "proof": "The new case renders the slot for Q-PP-01 and for Q-PP-17 with a ticked option and requires no suggested-controls__count element and no \"n control(s) for this question\" text; suggestionCount stays pinned by the two cases on the count, and the link's number by question-content.test.tsx and decision-pages.test.ts.",
     "task": "plan 1A Task 17"
   },
@@ -1826,9 +1826,9 @@
   {
     "kind": "structure",
     "changed": "__tests__/unit/prj-components.test.tsx::FR-PRJ-02: the stage column says how many open findings have no mitigation yet, and counts gated questions as not applicable",
-    "replacedBy": "__tests__/unit/prj-components.test.tsx::FR-PRJ-02: the stage column says how many open findings have no mitigation yet, and counts gated questions as not applying, beside those marked not applicable",
-    "property": "The stage block says how many open findings have no mitigation yet, and questions the personal data answer gates are counted. Under the kit's tally (spec 7.2) gated questions are their own kind, \"does not apply\", beside \"not applicable\", where the old column added the two into \"Not applicable 4\".",
-    "proof": "The case renders StageColumn with COUNTS plus notApplicableByGate: 2 and requires \"3 open findings</a> (1 of them with no mitigation yet)\" (the count now a link to the findings page, the bracket plain text after it), \"<span>2 not applicable</span>\" and \"<span>2 do not apply</span>\". Dropping the gated count, or folding it back into not applicable, fails it.",
+    "replacedBy": "__tests__/unit/prj-components.test.tsx::FR-PRJ-02: the stage column says how many open findings have no open mitigation, and counts gated questions as not applying, beside those marked not applicable",
+    "property": "The stage block says how many open findings have no open mitigation, and questions the personal data answer gates are counted. Under the kit's tally (spec 7.2) gated questions are their own kind, \"does not apply\", beside \"not applicable\", where the old column added the two into \"Not applicable 4\".",
+    "proof": "The case renders StageColumn with COUNTS plus notApplicableByGate: 2 and requires the link \"3 open findings</a>\" to the findings page, then in the text without tags \"3 open findings (1 of them with no open mitigation)\", and \"2 not applicable\" and \"2 do not apply\" as items of the tally. Dropping the gated count, or folding it back into not applicable, fails it.",
     "task": "plan 1C Task 8 (cut), slice 2"
   },
   {
@@ -1883,8 +1883,8 @@
     "kind": "structure",
     "changed": "__tests__/unit/s12-shell.test.tsx::UX-08: every labelled region is named by a heading of the page that it points to, the evidence block has no heading of its own, and the suggestions section is the in-page target",
     "replacedBy": "__tests__/unit/s12-shell.test.tsx::UX-08: every labelled region is named by a heading of the page that it points to, and the evidence block has no heading of its own",
-    "property": "Every region the page labels is named by a heading of the page that it points to; the evidence block has no heading of its own; the suggestions section is the one in-page target, headed \"Ways teams address this\". Slice 1 makes the question region's name the page's h1 (#question-heading, the question in words, which carries tabindex=\"-1\" and its class) instead of the removed h2 \"Question\" (s12-question), so the heading a label points to can now be an h1 with further attributes.",
-    "proof": "The case renders QuestionPanelRegions with PANEL (QuestionContent mocked to nothing, so the guidance aside is not in its markup; question-frame.test.tsx carries the aside), collects every aria-labelledby value, requires six distinct ones and no s12-evidence, and for each id an h1, h2 or h3 element carrying that id (other attributes allowed) whose closing tag is of the same level and which holds text; it still requires the one id=\"suggestions\" on the suggestions section and <h2 id=\"s12-suggestions\">Ways teams address this</h2>. A label pointing to a missing heading, or to an id on anything but a heading, fails it.",
+    "property": "Every region the page labels is named by a heading of the page that it points to; the evidence block has no heading of its own; the suggestions section is the one in-page target, headed \"Suggested controls\". Slice 1 makes the question region's name the page's h1 (#question-heading, the question in words, which carries tabindex=\"-1\" and its class) instead of the removed h2 \"Question\" (s12-question), so the heading a label points to can now be an h1 with further attributes.",
+    "proof": "The case renders QuestionPanelRegions with PANEL (QuestionContent mocked to nothing, so the guidance aside is not in its markup; question-frame.test.tsx carries the aside), collects every aria-labelledby value, requires six distinct ones and no s12-evidence, and for each id an h1, h2 or h3 element carrying that id (other attributes allowed) whose closing tag is of the same level and which holds text; it still requires the one id=\"suggestions\" on the suggestions section and <h2 id=\"s12-suggestions\">Suggested controls</h2>. A label pointing to a missing heading, or to an id on anything but a heading, fails it.",
     "task": "plan 1C Task 4 (cut), slice 1"
   },
   {
@@ -1908,7 +1908,7 @@
     "changed": "__tests__/unit/question-content.test.tsx::UX-08 FR-CNT-02: question, link, What good looks like, then Why this is asked, with no form control",
     "replacedBy": "__tests__/unit/question-content.test.tsx::UX-08 FR-CNT-02: What good looks like, then Why this is asked, the risk areas, then the folded list, with no form control",
     "property": "QuestionContent shows its texts in a fixed order and holds no form control. Slice 1 (plan 1C decision C1, cut, ruling R2) makes it the guidance aside: the question text is the page's h1 and no longer printed here, and the order is \"What good looks like\" and its text, \"Why this is asked\" and its text, the principle, then the jump link.",
-    "proof": "The case renders QuestionContent with Q-PP-01 of 0.0.1-fixture and suggestionCount 3 and requires the indexes of 'What good looks like', the expected practice, 'Why this is asked', the reason for asking, 'Principle:' and 'Ways teams address this (3)' to be present and increasing, the principle line, href=\"#suggestions\", and no input, select, textarea, form or button.",
+    "proof": "The case renders QuestionContent with Q-PP-01 of 0.0.1-fixture and suggestionCount 3 and requires the indexes of 'What good looks like', the expected practice, 'Why this is asked', the reason for asking, 'Principle:' and 'Suggested controls (3)' to be present and increasing, the principle line, href=\"#suggestions\", and no input, select, textarea, form or button.",
     "task": "plan 1C Task 4 (cut), slice 1"
   },
   {
@@ -1916,7 +1916,7 @@
     "changed": "__tests__/unit/question-content.test.tsx::UX-08 (W-3): the id and module title, then the principle, then the question, as the wireframe orders them",
     "replacedBy": "__tests__/unit/question-content.test.tsx::UX-08 (W-3): the aside opens with What good looks like; the question text, id and module title are left to the page heading",
     "property": "QuestionContent repeats nothing the page heading says. Slice 1 (plan 1C decision C1, cut) makes the question text the h1 and the id and module the code line under it, so the aside prints neither and opens with its first heading, \"What good looks like\", which names it.",
-    "proof": "The case renders QuestionContent and requires the markup to start with <aside class=\"question-content\" data-region=\"guidance\" aria-labelledby=\"s12-guidance\"><h2 id=\"s12-guidance\">What good looks like</h2>, and not to contain question-content__meta, the module title, the question text or 'Q-PP-01 · '; the jump link 'Ways teams address this (2)' is still there. question-frame.test.tsx requires the h1 and the code line on the page.",
+    "proof": "The case renders QuestionContent and requires the markup to start with <aside class=\"question-content\" data-region=\"guidance\" aria-labelledby=\"s12-guidance\"><h2 id=\"s12-guidance\">What good looks like</h2>, and not to contain question-content__meta, the module title, the question text or 'Q-PP-01 · '; the jump link 'Suggested controls (2)' is still there. question-frame.test.tsx requires the h1 and the code line on the page.",
     "task": "plan 1C Task 4 (cut), slice 1"
   },
   {
@@ -2075,7 +2075,7 @@
     "kind": "wording",
     "changed": "__tests__/unit/documents-screen.test.tsx::UX-20: a document that takes questions says how many fields come from how many questions; one that takes none says only the fields (data card, model card, mitigation plan)",
     "replacedBy": "__tests__/unit/documents-screen.test.tsx::UX-20: a document that takes questions says how many fields come from how many questions; one that takes none says only the fields (data card, model card, mitigation plan)",
-    "property": "S-18's summary line says how many fields come from how many questions and how many will read Not recorded. The separator \" . \" became a no-break space, a middle dot and a space (U+00A0, U+00B7, U+0020), so a line that wraps never starts with the dot (workshop walk finding S12-a).",
+    "property": "S-18's summary line says how many fields come from how many questions and how many have something not recorded. The separator \" . \" became a no-break space, a middle dot and a space (U+00A0, U+00B7, U+0020), so a line that wraps never starts with the dot (workshop walk finding S12-a).",
     "proof": "The same case: in the three expected summary lines the one ' . ' is now '\\u00a0· '; the numbers, the words and the other assertions are unchanged.",
     "task": "workshop walk fix S12-a"
   },
@@ -2154,7 +2154,7 @@
   {
     "kind": "structure",
     "deleted": "__tests__/unit/question-content.test.tsx::UX-08 NFR-A11Y-05 (UX-34): the jump link is shown only below the two-column width, is at least 24 by 24 pixels, and keeps a visible focus ring",
-    "replacedBy": "__tests__/unit/question-content.test.tsx::UX-08 NFR-A11Y-05 (UX-34): Ways teams address this is one details, folded by default, whose 44px summary is link-styled with the book icon",
+    "replacedBy": "__tests__/unit/question-content.test.tsx::UX-08 NFR-A11Y-05 (UX-34): Suggested controls is one details, folded by default, whose 44px summary is link-styled with the book icon",
     "property": "The in-page link down to the suggestions shows exactly while the guidance (and the suggestions in it) is not beside the form, is a target of at least 24 by 24 pixels, and keeps a visible focus ring; it is hidden by the same media query that puts the guidance beside the form in components/question/workspace.css.",
     "proof": "With the route column (owner's decision of 14 November 2026) the guidance sits beside the form only from 90rem; from 72.5rem to under 90rem it is below the form. The case now requires `@media (width >= 90rem) { .question-content__jump { display: none;` in QuestionContent.css and the same query in workspace.css opening the three-column grid (`grid-template-columns: minmax(16rem, 1fr) minmax(0, 2fr) minmax(16rem, 1fr); grid-template-areas: \"route main guide\";`), in place of the 72.5rem pair; the 24 px, focus-ring, colour-role and no-75rem expectations are unchanged. Seen RED on the old pattern after the CSS moved to 90rem, GREEN with the new one; e2e/question-frame.spec.ts sees the link visible at 1160 and hidden at 1440.",
     "task": "lane 7 part 2 (the route column on the question page)"
@@ -2172,14 +2172,14 @@
     "deleted": "__tests__/unit/s12-shell.test.tsx::UX-08: every labelled region is named by a heading of the page that it points to, the evidence block has no heading of its own, and the suggestions section is the in-page target",
     "replacedBy": "__tests__/unit/s12-shell.test.tsx::UX-08: every labelled region is named by a heading of the page that it points to, and the evidence block has no heading of its own",
     "property": "Every aria-labelledby of S-12 points to a heading of the page, and the evidence block has no heading of its own; the list of ways teams address this is reachable in the page.",
-    "proof": "The suggestions section with its h2 and id=\"suggestions\" is gone: spec 9.3 and the sketch make \"Ways teams address this (n)\" one control that opens the list in place, so the list is inside the aside's <details id=\"suggestions\"> (question-content.test.tsx 'UX-08 NFR-A11Y-05 (UX-34): Ways teams address this is one details...' asserts the details, its id and its summary; question-frame.test.tsx asserts the list is inside it and printed once). The replacement keeps the heading-target check for every labelled region (now 5) and the no-s12-evidence check, and asserts there is no suggestions section and no s12-suggestions id.",
+    "proof": "The suggestions section with its h2 and id=\"suggestions\" is gone: spec 9.3 and the sketch make \"Suggested controls (n)\" one control that opens the list in place, so the list is inside the aside's <details id=\"suggestions\"> (question-content.test.tsx 'UX-08 NFR-A11Y-05 (UX-34): Suggested controls is one details...' asserts the details, its id and its summary; question-frame.test.tsx asserts the list is inside it and printed once). The replacement keeps the heading-target check for every labelled region (now 5) and the no-s12-evidence check, and asserts there is no suggestions section and no s12-suggestions id.",
     "task": "1B-route-L1-T1"
   },
   {
     "kind": "structure",
     "changed": "__tests__/unit/s12-shell.test.tsx::FR-SUG-02 UX-08: for the gate question (nothing to suggest) the page renders no Ways teams address this section and no link to it",
-    "replacedBy": "__tests__/unit/s12-shell.test.tsx::FR-SUG-02 UX-08: for the gate question (nothing to suggest) the page renders no Ways teams address this section and no link to it",
-    "property": "For the personal data question, which has nothing to suggest, the page has no Ways teams address this section, link or list, and the aside is told the count is 0.",
+    "replacedBy": "__tests__/unit/s12-shell.test.tsx::FR-SUG-02 UX-08: for the gate question (nothing to suggest) the page renders no Suggested controls section and no link to it",
+    "property": "For the personal data question, which has nothing to suggest, the page has no Suggested controls section, link or list, and the aside is told the count is 0.",
     "proof": "One line changed: QuestionContent's recorded props now also carry riskAreas (the owner's 17.5 labels, none for the personal data question) and children (the list, null at a count of 0), so the toEqual reads { question: gate, suggestionCount: 0, riskAreas: [], children: null }. The other assertions, including the five labelled sections, are unchanged.",
     "task": "1B-route-L1-T1"
   },
@@ -2211,14 +2211,14 @@
     "kind": "structure",
     "deleted": "__tests__/unit/question-content.test.tsx::UX-08 FR-CNT-02: What good looks like, then Why this is asked, the principle, then the link, with no form control",
     "replacedBy": "__tests__/unit/question-content.test.tsx::UX-08 FR-CNT-02: What good looks like, then Why this is asked, the risk areas, then the folded list, with no form control",
-    "property": "The aside shows What good looks like, then Why this is asked, then the risk areas under it (owner 17.5), then Ways teams address this, and holds no form control; the grey 'Principle: ...' line is replaced by the risk areas (brief item 4).",
+    "property": "The aside shows What good looks like, then Why this is asked, then the risk areas under it (owner 17.5), then Suggested controls, and holds no form control; the grey 'Principle: ...' line is replaced by the risk areas (brief item 4).",
     "proof": "Rewritten with the frame (lane 1 Task 1): the replacement renders QuestionContent with riskAreas and the list as children and asserts the new order and markup; RED on the old component (no Risk areas, an <a href=\"#suggestions\"> link), GREEN on the new one; question-frame.test.tsx checks the same in the page.",
     "task": "1B-route-L1-T1"
   },
   {
     "kind": "structure",
     "deleted": "__tests__/unit/question-content.test.tsx::UX-08 NFR-A11Y-05 (UX-34): the jump link is shown only while the guidance is not beside the form, is at least 24 by 24 pixels, and keeps a visible focus ring",
-    "replacedBy": "__tests__/unit/question-content.test.tsx::UX-08 NFR-A11Y-05 (UX-34): Ways teams address this is one details, folded by default, whose 44px summary is link-styled with the book icon",
+    "replacedBy": "__tests__/unit/question-content.test.tsx::UX-08 NFR-A11Y-05 (UX-34): Suggested controls is one details, folded by default, whose 44px summary is link-styled with the book icon",
     "property": "The in-page jump link and the separate suggestions section are replaced by one <details id=\"suggestions\"> folded by default (spec 9.3, sketch .help), whose summary is a 44px link-styled control with the book icon and whose content is the list; the focus ring is the global rule's and is never removed.",
     "proof": "Rewritten with the frame (lane 1 Task 1): the replacement renders QuestionContent with riskAreas and the list as children and asserts the new order and markup; RED on the old component (no Risk areas, an <a href=\"#suggestions\"> link), GREEN on the new one; question-frame.test.tsx checks the same in the page.",
     "task": "1B-route-L1-T1"
@@ -2235,8 +2235,8 @@
     "kind": "structure",
     "deleted": "__tests__/integration/decision-pages.test.ts::UX-08 FR-CNT-02 (screen): QuestionContent gets the suggestion count and the suggestions section carries id=\"suggestions\"",
     "replacedBy": "__tests__/integration/decision-pages.test.ts::UX-08 FR-CNT-02 (screen): QuestionContent gets the suggestion count and the folded list of ways carries id=\"suggestions\"",
-    "property": "On a real panel, the guidance gets the question's suggestion count, \"Ways teams address this (3)\" is shown, the list's introduction is in the page, and exactly one element carries id=\"suggestions\".",
-    "proof": "Spec 9.3 and the Route sketch (owner's target, gap wide 12): \"Ways teams address this (n)\" is one control that opens the list in place, so the in-page link <a href=\"#suggestions\"> and the separate <section id=\"suggestions\"> with its h2 are replaced by one <details class=\"question-content__ways\" id=\"suggestions\"> in the aside, folded by default, whose summary reads \"Ways teams address this (3)\" and whose content is the list. The replacement asserts the summary with the same count 3 from the real panel, that SUGGESTIONS_COPY.intro is inside that details, and that id=\"suggestions\" occurs once. Seen RED on the new page with the old body, GREEN with the new one, against the b5 database slot.",
+    "property": "On a real panel, the guidance gets the question's suggestion count, \"Suggested controls (3)\" is shown, the list's introduction is in the page, and exactly one element carries id=\"suggestions\".",
+    "proof": "Spec 9.3 and the Route sketch (owner's target, gap wide 12): \"Suggested controls (n)\" is one control that opens the list in place, so the in-page link <a href=\"#suggestions\"> and the separate <section id=\"suggestions\"> with its h2 are replaced by one <details class=\"question-content__ways\" id=\"suggestions\"> in the aside, folded by default, whose summary reads \"Suggested controls (3)\" and whose content is the list. The replacement asserts the summary with the same count 3 from the real panel, that SUGGESTIONS_COPY.intro is inside that details, and that id=\"suggestions\" occurs once. Seen RED on the new page with the old body, GREEN with the new one, against the b5 database slot.",
     "task": "1B-route-L1-T1"
   },
   {
@@ -2450,9 +2450,9 @@
   {
     "kind": "structure",
     "changed": "__tests__/unit/prj-components.test.tsx::FR-PRJ-02: the stage column says how many open findings have no mitigation yet, and counts gated questions as not applying, beside those marked not applicable",
-    "replacedBy": "__tests__/unit/prj-components.test.tsx::FR-PRJ-02: the stage column says how many open findings have no mitigation yet, and counts gated questions as not applying, beside those marked not applicable",
-    "property": "The stage says how many open findings have no mitigation yet, and counts questions the personal data answer gates as not applying, beside those marked not applicable. The first use of \"finding\" and \"mitigation\" is now marked as the term with its definition beside it (spec 6), so the link and the bracket are no longer adjacent in the markup; the tally is the route row's.",
-    "proof": "The case renders the pre-processing line with notApplicableByGate: 2 and requires the link <a href=\"/orgs/o/projects/p1/findings?stage=pre-processing\">3 open findings</a>, the text (tags stripped) \"3 open findings (1 of them with no mitigation yet)\", and the route row's tally paragraph holding \"2 not applicable\" and \"2 do not apply\" as whole phrases. That proves the bracket and that a gated count is printed apart from not applicable; the routes here are built by the test's routesOf helper, so it does not prove that S-10 reads gated questions as not applying. That half is __tests__/integration/project-routes.test.ts, case \"each stage's marks are the stage page's marks, in its order; the named questions are its no-decision rows; their count is the page's count\", which requires Q-PP-13 (gated by a No answer) to be does_not_apply on S-10 as on the stage page, and fails when the gate read in lib/project/routes.ts is removed (mutation run, 15 Nov 2026).",
+    "replacedBy": "__tests__/unit/prj-components.test.tsx::FR-PRJ-02: the stage column says how many open findings have no open mitigation, and counts gated questions as not applying, beside those marked not applicable",
+    "property": "The stage says how many open findings have no open mitigation, and counts questions the personal data answer gates as not applying, beside those marked not applicable. The first use of \"finding\" and \"mitigation\" is now marked as the term with its definition beside it (spec 6), so the link and the bracket are no longer adjacent in the markup; the tally is the route row's.",
+    "proof": "The case renders the pre-processing line with notApplicableByGate: 2 and requires the link <a href=\"/orgs/o/projects/p1/findings?stage=pre-processing\">3 open findings</a>, the text (tags stripped) \"3 open findings (1 of them with no open mitigation)\", and the route row's tally paragraph holding \"2 not applicable\" and \"2 do not apply\" as whole phrases. That proves the bracket and that a gated count is printed apart from not applicable; the routes here are built by the test's routesOf helper, so it does not prove that S-10 reads gated questions as not applying. That half is __tests__/integration/project-routes.test.ts, case \"each stage's marks are the stage page's marks, in its order; the named questions are its no-decision rows; their count is the page's count\", which requires Q-PP-13 (gated by a No answer) to be does_not_apply on S-10 as on the stage page, and fails when the gate read in lib/project/routes.ts is removed (mutation run, 15 Nov 2026).",
     "task": "lane 4 Task A (Route R5: S-10 as three lines of stops)"
   },
   {
@@ -2514,8 +2514,8 @@
   {
     "kind": "structure",
     "changed": "__tests__/unit/prj-components.test.tsx::FR-PRJ-02: the stage column says how many open findings have no mitigation yet, and counts gated questions as not applying, beside those marked not applicable",
-    "replacedBy": "__tests__/unit/prj-components.test.tsx::FR-PRJ-02: the stage column says how many open findings have no mitigation yet, and counts gated questions as not applying, beside those marked not applicable",
-    "property": "The stage says how many open findings have no mitigation yet, and counts questions the personal data answer gates as not applying, beside those marked not applicable. The tally is now the kit's list, one item per kind.",
+    "replacedBy": "__tests__/unit/prj-components.test.tsx::FR-PRJ-02: the stage column says how many open findings have no open mitigation, and counts gated questions as not applying, beside those marked not applicable",
+    "property": "The stage says how many open findings have no open mitigation, and counts questions the personal data answer gates as not applying, beside those marked not applicable. The tally is now the kit's list, one item per kind.",
     "proof": "The case renders the pre-processing line with notApplicableByGate: 2 and requires the findings link and the bracket's text as before, and among the tally items' texts (each <li class=\"ui-route-row__tally-item\"> without its (i)) the whole items \"2 not applicable\" and \"2 do not apply\": a gated count is printed apart from not applicable. That S-10 reads gated questions as not applying stays proved by __tests__/integration/project-routes.test.ts, as the lane 4 Task A row says.",
     "task": "lane 4 Task B (the kit RouteRow tally keyed by its marks, kept whole, with the status words' (i))"
   },
@@ -2650,8 +2650,8 @@
   {
     "kind": "structure",
     "changed": "__tests__/unit/s12-shell.test.tsx::FR-SUG-02 UX-08: for the gate question (nothing to suggest) the page renders no Ways teams address this section and no link to it",
-    "replacedBy": "__tests__/unit/s12-shell.test.tsx::FR-SUG-02 UX-08: for the gate question (nothing to suggest) the page renders no Ways teams address this section and no link to it",
-    "property": "For the personal data question the page renders no Ways teams address this section and no link to it; the aside gets no count, no risk areas and no list.",
+    "replacedBy": "__tests__/unit/s12-shell.test.tsx::FR-SUG-02 UX-08: for the gate question (nothing to suggest) the page renders no Suggested controls section and no link to it",
+    "property": "For the personal data question the page renders no Suggested controls section and no link to it; the aside gets no count, no risk areas and no list.",
     "proof": "Only the count of labelled sections changed, 5 to 3, for the same reason as the regions case; the not.toContain checks and the QuestionContent props expectation are unchanged. The fixture's current version gains receivedAt, which the decision card formats (the card is real in this file, not mocked).",
     "task": "Route rebuild lane 2 task 4 (the join with lane 1's question page)"
   },
@@ -3178,7 +3178,7 @@
   {
     "kind": "rule",
     "deleted": "__tests__/authz/v060-route-lists.test.ts::NFR-INT-02: RETRY_KEYED_WRITES holds rows 1 to 3, 5 to 13, 16 and 19 with every non-GET method of each, and besides them only rows 21 to 29",
-    "replacedBy": "__tests__/authz/v060-route-lists.test.ts::NFR-INT-02: RETRY_KEYED_WRITES holds rows 1 to 3, 5 to 13, 16 and 19 and the seal request (design G2) with every non-GET method of each, and besides them only rows 21 to 29",
+    "replacedBy": "__tests__/authz/v060-route-lists.test.ts::NFR-INT-02: RETRY_KEYED_WRITES holds rows 1 to 3, 5 to 13, 16 and 19, the seal request (design G2), the decisions on open items and the confirmation of a mitigation with every non-GET method of each, and besides them only rows 21 to 29",
     "property": "Every retry-keyed write route lists every non-GET method it declares in ROUTE_ACTIONS, and RETRY_KEYED_WRITES holds no route besides the named rows and rows 21 to 29 (NFR-INT-02). Path to outputs (design G2, owner-approved 19 Nov 2026; SRS FR-DOC-09 clause 10) adds one keyed write, the seal request (POST .../reviews/seal-request, review:open), so the allowed set grows by exactly that route: its POST must be keyed, and no other new route may enter the list unnamed.",
     "proof": "One line is added to the case's rows list, `${P}reviews/seal-request/route.ts`, with a comment citing design G2, and the title names the seal request; every other line of the case is unchanged, so each listed row still must hold exactly its non-GET methods and every other entry must be a row 21 to 29. The seal request's replay is proved by __tests__/integration/replay-cases/seal-request.case.ts run by __tests__/integration/retry-keyed-writes.test.ts (replay, changed request, 20 concurrent copies), and its per-stage idempotence by __tests__/integration/seal-request.test.ts 'Review Focus 4: ...'.",
     "task": "path to outputs, Task 13"
@@ -3259,8 +3259,8 @@
     "kind": "rule",
     "deleted": "__tests__/integration/decisions-validation.test.ts::FR-DEC-01: no reason answers 422 naming reason",
     "replacedBy": "__tests__/integration/decisions-validation.test.ts::answer cost: saveDecision with reason '' stores NULL",
-    "property": "A decision's reason is optional (design 2026-11-22 section 2 item 2, section 8): an empty or white-space reason saves, is stored as NULL, and a typed reason still obeys the 4,000-code-point limit and the character rule; a withdrawal's reason stays required.",
-    "proof": "__tests__/integration/decisions-validation.test.ts::answer cost: saveDecision with reason '' stores NULL requires the row's reason to be null after a save with reason ''; __tests__/unit/decision-rules.test.ts::answer cost: a decision with an empty or white-space reason has no reason error, for every status and the gate, and the case \"a decision's typed reason still obeys the limit and the characters\" in the same file, hold the rule; the 4,001-character and NUL rows of this file's CASES table still require a 422 naming reason.",
+    "property": "A decision's reason is optional (design 2026-11-22 section 2 item 2, section 8): an empty or white-space reason saves, is stored as NULL, and a typed reason still obeys the 4,000-code-point limit and the character rule; a withdrawal's reason stays required. Since the step 0 repair of December 2026 the reason is required for one status, not applicable (`reasonRequiredFor`, lib/decision/rules.ts); the property above holds for done, partly, not yet and the gate.",
+    "proof": "__tests__/integration/decisions-validation.test.ts::answer cost: saveDecision with reason '' stores NULL requires the row's reason to be null after a save with reason ''; __tests__/unit/decision-rules.test.ts::answer cost: a decision with an empty or white-space reason has no reason error for done, partly, not yet and the gate, and the case \"a decision's typed reason still obeys the limit and the characters\" in the same file, hold the rule; the 4,001-character and NUL rows of this file's CASES table still require a 422 naming reason.",
     "task": "answer-cost 1"
   },
   {
@@ -3291,8 +3291,8 @@
     "kind": "rule",
     "changed": "__tests__/unit/decision-rules.test.ts::UX-12 FR-DEC-01 M-11: the reason is 1 to 4,000 code points",
     "replacedBy": "__tests__/unit/decision-rules.test.ts::UX-12 FR-DEC-01 M-11: a typed reason is at most 4,000 code points; an empty one is allowed",
-    "property": "A decision's reason is optional (design 2026-11-22 section 2 item 2, section 8): a typed reason is at most 4,000 code points, counted as code points (an emoji counts once), and an empty or white-space reason is no longer an error. The title said 1 to 4,000 and the case's first assertion expected M11.reasonMissing for '   '; that assertion is removed and the title states the new rule.",
-    "proof": "In this case the 4,001-character reason still answers the M-11 too-long message, and 4,000 emoji answer no error, and REASON_MAX and reasonLength('\\u{1F600}a') are still 4000 and 2. __tests__/unit/decision-rules.test.ts::answer cost: a decision with an empty or white-space reason has no reason error, for every status and the gate requires no reason error for '' and '  \\n' under every status and the gate; the case \"answer cost: a decision's typed reason still obeys the limit and the characters\" pins the limit and NUL; withdrawals keep their required reason in __tests__/integration/decisions-withdrawal.test.ts::answer cost: withdrawal with an empty reason is still refused with M11.reasonMissing.",
+    "property": "A decision's reason is optional (design 2026-11-22 section 2 item 2, section 8): a typed reason is at most 4,000 code points, counted as code points (an emoji counts once), and an empty or white-space reason is no longer an error for done, partly, not yet and the gate (not applicable needs a written reason since the step 0 repair of December 2026). The title said 1 to 4,000 and the case's first assertion expected M11.reasonMissing for '   '; that assertion is removed and the title states the new rule.",
+    "proof": "In this case the 4,001-character reason still answers the M-11 too-long message, and 4,000 emoji answer no error, and REASON_MAX and reasonLength('\\u{1F600}a') are still 4000 and 2. __tests__/unit/decision-rules.test.ts::answer cost: a decision with an empty or white-space reason has no reason error for done, partly, not yet and the gate requires no reason error for '' and '  \\n' under done, partly, not yet and the gate (not applicable needs a written reason since the step 0 repair of December 2026); the case \"answer cost: a decision's typed reason still obeys the limit and the characters\" pins the limit and NUL; withdrawals keep their required reason in __tests__/integration/decisions-withdrawal.test.ts::answer cost: withdrawal with an empty reason is still refused with M11.reasonMissing.",
     "task": "answer-cost 1"
   },
   {
@@ -3712,6 +3712,22 @@
     "task": "skills redo Task 5"
   },
   {
+    "kind": "wording",
+    "changed": "e2e/decision-save.spec.ts::CR-2 UX-26: with no storage, a 403 ",
+    "replacedBy": "e2e/decision-save.spec.ts::CR-2 UX-26: with no storage, a 403 ",
+    "property": "With no storage, a save refused with 403 stays on the page, says why, and offers a link to the page that settles it, which leads back to the question. For the code about terms the link's label is now \"Read and accept\", the label the newer-legal-text notice also uses, so the case looks for the link inside the answer form.",
+    "proof": "The case requires a link of that name inside [data-region=\"answer-form\"] whose href is the target with the question's address as callbackUrl. A link outside the form no longer satisfies it; the other steps are unchanged.",
+    "task": "step 0, copy corrections, second set"
+  },
+  {
+    "kind": "wording",
+    "changed": "e2e/decision-save.spec.ts::CR-2 rr2: a draft write refused while the save is out leaves nothing on the device, so the 403 gate stays on the page",
+    "replacedBy": "e2e/decision-save.spec.ts::CR-2 rr2: a draft write refused while the save is out leaves nothing on the device, so the 403 gate stays on the page",
+    "property": "When storage refuses the draft while a save is out and the reply is 403, the page stays, says why, and offers the link to /acceptances with the question as callbackUrl. The link's label is now DECISION_OUTCOME_COPY.gate.termsLink (\"Read and accept\"), the label the newer-legal-text notice also uses, so the case looks for it inside the answer form.",
+    "proof": "The case requires a link of that name inside [data-region=\"answer-form\"] with that href. A link outside the form no longer satisfies it; the other steps are unchanged.",
+    "task": "step 0, copy corrections, second set"
+  },
+  {
     "kind": "rule",
     "changed": "e2e/fix7-draft-purge.spec.ts::NFR-PRIV-06 FR-EXP-03 FIX-7: deleting the account removes its drafts from this browser",
     "replacedBy": "e2e/fix7-draft-purge.spec.ts::NFR-PRIV-06 FR-EXP-03 FIX-7: deleting the account removes its drafts from this browser",
@@ -3800,6 +3816,14 @@
     "proof": "The same case with one more version in its toEqual list, seventh because the list is sorted as strings; a release outside the list still fails it. The 0.14.0 entry has a case of its own above it: __tests__/unit/release-waivers.test.ts::NFR-A11Y-07 FR-ACC-02 UX-03 SFH-11: for 0.14.0 the committed file waives the screen-reader walk and nothing else."
   },
   {
+    "task": "release 0.15.0",
+    "kind": "wording",
+    "changed": "__tests__/unit/release-waivers.test.ts::SFH-11: the committed file names no release but 0.6.0, 0.6.1 and 0.6.2",
+    "replacedBy": "__tests__/unit/release-waivers.test.ts::SFH-11: the committed file names no release but 0.6.0, 0.6.1, 0.6.2, 0.7.0, 0.8.0, 0.9.0, 0.10.0, 0.10.1, 0.11.0, 0.12.0, 0.13.0, 0.13.1, 0.14.0 and 0.15.0",
+    "property": "The committed waiver file names only the releases the test lists, so a mistyped release cannot waive nothing in silence. Release 0.15.0 records a waiver (the owner put the screen-reader walk off again on 1 January 2027: \"Put it off again\"), so the list and the title gain 0.15.0.",
+    "proof": "The same case with one more version in its toEqual list; a release outside the list still fails it. The 0.15.0 entry has a case of its own above it: __tests__/unit/release-waivers.test.ts::NFR-A11Y-07 FR-ACC-02 UX-03 SFH-11: for 0.15.0 the committed file waives the screen-reader walk and nothing else."
+  },
+  {
     "task": "release 0.12.0",
     "kind": "wording",
     "changed": "__tests__/unit/registry-migration.test.ts::NFR-MNT-07: from 5.2.1 on, the deprecation and the insert are one statement, so a failed insert leaves the published version published",
@@ -3819,9 +3843,9 @@
     "task": "findings release, task 1",
     "kind": "wording",
     "changed": "__tests__/unit/fixture-content-bundle.test.ts::FR-CNT-01 (harness): the index lists both versions and runs 0.0.1-fixture",
-    "replacedBy": "__tests__/unit/fixture-content-bundle.test.ts::FR-CNT-01 (harness): the index lists the three versions and runs 0.0.1-fixture",
-    "property": "The fixture index.json names 0.0.1-fixture as running and lists the fixture versions in order. The findings release added 0.0.3-fixture, so the list has three entries and the title now says three; the assertion changed from two entries to three.",
-    "proof": "The same case: it reads index.json and compares it with running 0.0.1-fixture and the three versions 0.0.1-fixture, 0.0.2-fixture, 0.0.3-fixture."
+    "replacedBy": "__tests__/unit/fixture-content-bundle.test.ts::FR-CNT-01 (harness): the index lists the nine versions and runs 0.0.1-fixture",
+    "property": "The fixture index.json names 0.0.1-fixture as running and lists the fixture versions in order. The findings release added 0.0.3-fixture, so the list had three entries. Six versions whose questions have answer parts, 0.0.4-fixture to 0.0.9-fixture, make it nine, and the title says nine.",
+    "proof": "The same case: it reads index.json and compares it with running 0.0.1-fixture and the nine versions 0.0.1-fixture to 0.0.9-fixture."
   },
   {
     "task": "findings release, task 2",
@@ -3867,9 +3891,9 @@
     "task": "findings release, task 2",
     "kind": "wording",
     "changed": "__tests__/integration/isolation.test.ts::NFR-SEC-01: protects exactly the 27 orgId-bearing tables, so T1 cannot pass vacuously",
-    "replacedBy": "__tests__/integration/isolation.test.ts::NFR-SEC-01: protects exactly the 28 orgId-bearing tables, so T1 cannot pass vacuously",
-    "property": "The hand-kept list of orgId-bearing tables forces whoever adds one to touch it. finding_lines (prisma/migrations/20261130100000_findings_area_lines/migration.sql) is the 28th, so the list gains it, the title says 28 and the comment names the migration.",
-    "proof": "The renamed case compares the orgId tables pg_catalog lists with the hand list; it failed listing finding_lines before and passes with it."
+    "replacedBy": "__tests__/integration/isolation.test.ts::NFR-SEC-01: protects exactly the 32 orgId-bearing tables, so T1 cannot pass vacuously",
+    "property": "The hand-kept list of orgId-bearing tables forces whoever adds one to touch it. finding_lines (prisma/migrations/20261130100000_findings_area_lines/migration.sql) is the 28th, so the list gains it, the title says 28 and the comment names the migration. Findings by type (prisma/migrations/20261230100000_findings_by_type/migration.sql) add item_decisions, action_confirmations, project_facts and end_notice_log, so the list has 32 and the title says so.",
+    "proof": "The renamed case compares the orgId tables pg_catalog lists with the hand list; it failed listing finding_lines before and passes with it. It failed listing the four new tables before they were added, and passes with them."
   },
   {
     "task": "findings release, task 2 (review fix round 1)",
@@ -3978,25 +4002,25 @@
   {
     "kind": "removed",
     "deleted": "__tests__/content/revision-5.1.0.test.ts::index.json runs 5.1.0 and still lists 5.0.0",
-    "replacedBy": "__tests__/content/revision-5.1.0.test.ts::index.json still lists 5.0.0 and 5.1.0, and 5.3.0 runs",
-    "property": "data/content/index.json lists 5.0.0 and 5.1.0 first. The case pinned 5.2.1 as the running version (entry above, skills redo Task 10); content 5.3.0 now runs (its registration, findings release Task 12, owner 1 Dec 2026: \"Sign all eight (Recommended)\"), so the same case pins 5.3.0 running and still lists the two older versions.",
-    "proof": "In revision-5.1.0.test.ts: index.json still lists 5.0.0 and 5.1.0, and 5.3.0 runs (running is 5.3.0, versions begin 5.0.0, 5.1.0, 5.2.0); the same pin is held in revision-5.2.0.test.ts, revision-5.2.1.test.ts, revision-5.3.0.test.ts and content-bundle.test.ts.",
+    "replacedBy": "__tests__/content/revision-5.1.0.test.ts::index.json still lists 5.0.0 and 5.1.0, and 5.4.0 runs",
+    "property": "data/content/index.json lists 5.0.0 and 5.1.0 first. The case pinned 5.2.1 as the running version (entry above, skills redo Task 10); later versions run since, so the same case pins the one that runs now, 5.4.0, and still lists the two older versions.",
+    "proof": "In revision-5.1.0.test.ts: index.json still lists 5.0.0 and 5.1.0, and 5.4.0 runs (running is 5.4.0, versions begin 5.0.0, 5.1.0, 5.2.0); the same pin is held in revision-5.2.0.test.ts, revision-5.2.1.test.ts, revision-5.3.0.test.ts and content-bundle.test.ts.",
     "task": "findings release Task 12"
   },
   {
     "kind": "removed",
     "deleted": "__tests__/unit/legal-texts.test.ts::FR-ACC-02: version 2 of each accepted kind is current, required, and published on 12 November 2026",
-    "replacedBy": "__tests__/unit/legal-texts.test.ts::FR-ACC-02: version 2 of each accepted kind is required and published on 12 November 2026; terms and consent are still current",
-    "property": "Version 2 of each accepted kind is required and published on 12 November 2026. Privacy version 3 (D-431) is now the current privacy notice, so the case no longer says version 2 is current for privacy; it still pins version 2 as current for the terms and the consent to storage abroad.",
-    "proof": "In legal-texts.test.ts, the replacement case checks publishedOn and acceptance of version 2 for all three kinds and currentLegalText for terms and cross-border-consent; the D-431 case beside it pins privacy version 3 as current, required and published on 2026-12-04.",
+    "replacedBy": "__tests__/unit/legal-texts.test.ts::FR-ACC-02: version 2 of each accepted kind is required and published on 12 November 2026; the consent is still current",
+    "property": "Version 2 of each accepted kind is required and published on 12 November 2026. Later versions of the terms (3) and the privacy notice (4) are current now, so the case pins version 2 as current for the consent to storage abroad only.",
+    "proof": "In legal-texts.test.ts, the replacement case checks publishedOn and acceptance of version 2 for all three kinds and currentLegalText for the consent; 'FR-ACC-02: both are current and required, and keep every heading of the version before' pins terms version 3 and privacy version 4 as current.",
     "task": "D-431 Task 3"
   },
   {
     "kind": "removed",
     "deleted": "__tests__/unit/legal-registry.test.ts::FR-ACC-02: the shipped registry holds versions 1 and 2 of the three accepted kinds and version 1 of the retired agreement, and hashes its own files",
-    "replacedBy": "__tests__/unit/legal-registry.test.ts::FR-ACC-02: the shipped registry holds versions 1 and 2 of terms and consent, versions 1 to 3 of the privacy notice, and version 1 of the retired agreement, and hashes its own files",
-    "property": "The shipped registry lists each kind's versions in order, makes the last one current, and every file's sha256 equals the hash of its bytes. Privacy now lists version 3 (D-431); the other kinds are unchanged.",
-    "proof": "In legal-registry.test.ts, the replacement case holds the same loop over the four kinds with privacy: 1, 2, 3, and compares each version's sha256 with the file's hash.",
+    "replacedBy": "__tests__/unit/legal-registry.test.ts::FR-ACC-02: the shipped registry holds every published version of each kind, the last one current, and hashes its own files",
+    "property": "The shipped registry lists each kind's versions in order, makes the last one current, and every file's sha256 equals the hash of its bytes. Terms now list versions 1 to 3 and privacy 1 to 4; the other kinds are unchanged.",
+    "proof": "In legal-registry.test.ts, the replacement case holds the same loop over the four kinds with terms 1 to 3 and privacy 1 to 4, and compares each version's sha256 with the file's hash.",
     "task": "D-431 Task 3"
   },
   {
@@ -4014,5 +4038,885 @@
     "property": "The synthetic journey's origin (the one the password goes to) never comes from .env or from the environment: it is set once, read-only, from site_origin, which reads only the root-owned /etc/makrai/site-origin and is https://makrai.org when that file is absent. The origin is no longer a literal in the script because staging needs a second allowed origin, and the allow-list now lives in site_origin.",
     "proof": "The replacement reads the script: the only BASE_URL assignment is `BASE_URL=$(site_origin) || exit $?`, followed by `readonly BASE_URL`, after the library is sourced and before read_env, flock and docker run, and BASE_URL is not among read_env's keys. Beside it in the same file: 'ignores a BASE_URL in .env and in the environment: the origin is the literal' runs the script with no origin file and an evil BASE_URL in .env and in the environment, and the container gets https://makrai.org; 'a BASE_URL in .env or in the environment does not move the staging origin either' does the same with the staging file and gets https://staging.makrai.org; 'names the file, lets only MAKRAI_SITE_FILE move it, and never touches .env' pins that site_origin's code has no read_env, load_env or .env, and only the two allowed origins; the bad-file cases (prefix and suffix origins, spaces, extra lines, empty, group or other write, a non-root owner, a symlink, a directory) stop the script before any docker call, request or ping.",
     "task": "D-429 Task 2"
+  },
+  {
+    "kind": "structure",
+    "changed": "__tests__/integration/trigger-enumeration.test.ts::(module)",
+    "replacedBy": "__tests__/integration/trigger-enumeration.test.ts::FR-PRJ-03 RF-4 (lint self-test): a direct call of either project guard counts, and each of the save's two is one",
+    "property": "AGENTS.md section 3: a new guard is registered where its production callers are enumerated from disk. GATE_CALL now matches assertProjectWritableAlone( beside assertProjectWritable(, so a write path guarded by either function counts as reading the archived gate (FR-PRJ-03 RF-4). No existing case's assertion changed.",
+    "proof": "Before the pattern changed, the case named in replacedBy failed (expected 0 to be 1). In a scratch copy with both guard calls removed from saveDecision it fails (expected 1 to be 3); 'every idempotent write path reads the archived gate' still passes there, because lib/data/decisions.ts holds one idempotentWrite call for the save and the withdrawal and the withdrawal's guard is enough for the file's count.",
+    "task": "step 0, R1 (fix round, item 7)"
+  },
+  {
+    "kind": "structure",
+    "changed": "__tests__/integration/decisions-routes.test.ts::FR-PRJ-03 (helper): a save and a withdrawal in an archived project answer 409 project_archived and write nothing",
+    "replacedBy": "__tests__/integration/decisions-routes.test.ts::FR-PRJ-03 (helper): a save and a withdrawal in an archived project answer 409 project_archived and write nothing",
+    "property": "FR-PRJ-03: a save in an archived project is refused with 409 project_archived and writes nothing, for the personal data question too, which takes the project row by the other guard (assertProjectWritableAlone in lib/data/projectGuard.ts).",
+    "proof": "Four lines are added to the case (a save of Q-PP-GATE-SENSITIVE answers 409 project_archived and no version exists); every earlier line is unchanged. In a scratch copy with the archive check removed from assertProjectWritableAlone alone, the case fails (expected 201 to be 409).",
+    "task": "step 0, R1 (second fix round, item 2)"
+  },
+  {
+    "kind": "structure",
+    "changed": "__tests__/unit/s12-shell.test.tsx::FR-SUG-02 UX-08: for the gate question (nothing to suggest) the page renders no Ways teams address this section and no link to it",
+    "replacedBy": "__tests__/unit/s12-shell.test.tsx::FR-SUG-02 UX-08: for the gate question (nothing to suggest) the page renders no Suggested controls section and no link to it",
+    "property": "For the gate question the aside gets no count, no risk areas and no list. QuestionContent now also gets showNoControlSentence (step 0, R6: a question no control covers says so where the list would stand), and for the gate it is false.",
+    "proof": "The one change is one key in the expected props, showNoControlSentence: false. The other keys and lines are unchanged. Before it was added the case failed because the received props held that key with false; toEqual still fails if the page passes true or any other prop.",
+    "task": "step 0, R6"
+  },
+  {
+    "kind": "rule",
+    "changed": "__tests__/unit/document-resolve.test.ts::FR-DOC-02 (7.5.8): an empty list prints None",
+    "replacedBy": "__tests__/unit/document-resolve.test.ts::FR-DOC-02 (7.5.8): an empty list prints None",
+    "property": "SRS 7.5.8: a list field with nothing to list says so in words and is never blank. The model card field MC-23 no longer says it with \"None\", which reads as a clean result: it prints its opening sentence, then \"No open or closed finding is listed here.\" (step 0, R5). MC-25, on the same card, still prints \"None\".",
+    "proof": "One line changed: the expected MC-23 went from 'None' to the whole new text, compared with toBe, so any other word, order or added line fails it. The MC-25 line is unchanged. Before the code the case failed with 'None' received. The other states of the field are cases of their own in the same file, under 'the opening sentence of a findings field (step 0, R5)'.",
+    "task": "step 0, R5"
+  },
+  {
+    "kind": "rule",
+    "changed": "__tests__/integration/documents-service.test.ts::FR-DOC-04: the stored row holds the SHA-256 of the stored bytes, the seals used, the type and the issuer",
+    "replacedBy": "__tests__/integration/documents-service.test.ts::FR-DOC-04: the stored row holds the SHA-256 of the stored bytes, the seals used, the type and the issuer",
+    "property": "FR-DOC-04: the stored row of an issued document names the template version that made it. The version of the three field maps went from 5.0.0 to 5.1.0 because what they print changes (step 0, R5).",
+    "proof": "One line changed: the expected templateVersion went from '5.0.0' to '5.1.0', still an exact match on the stored row of a data card issued in the case. Before the maps changed it failed with '5.0.0' received. __tests__/content/fieldmaps.test.ts pins 5.1.0 on each of the three maps.",
+    "task": "step 0, R5"
+  },
+  {
+    "kind": "structure",
+    "changed": "__tests__/unit/prj-components.test.tsx::(module)",
+    "replacedBy": "__tests__/unit/prj-components.test.tsx::UX-06 FR-PRJ-02: to-do counts come before recorded counts in each stage column",
+    "property": "The S-10 cases render the project page from data the test builds. The page's data gained one required field, personalDataDiffers (step 0, R7: the marker shown when the project form and the personal data question contradict each other), so the helper that builds the data states it.",
+    "proof": "One line added to the test's own helper overview(): personalDataDiffers: false, so no case draws the marker and every case asserts what it did before. No case changed. The marker itself is covered by __tests__/unit/personal-data-marker.test.tsx (both values on both screens) and __tests__/integration/personal-data-marker.test.ts (what the loader puts in the field).",
+    "task": "step 0, R7"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/unit/mitigation-draft.test.tsx::NFR-SEC-11 (SFH-3): the member's name in the closed-by sentence is inside <bdi>, so U+202E cannot reorder the time after it",
+    "replacedBy": "__tests__/unit/mitigation-draft.test.tsx::NFR-SEC-11 (SFH-3): the member's name in the closed-by sentence is inside <bdi>, so U+202E cannot reorder the time after it",
+    "property": "In the closed-by sentence the member's name sits inside <bdi>, so U+202E in it cannot reorder the time after it, and a sentence with no name is drawn as it is (NFR-SEC-11, SFH-3). Only the words changed (reviewed copy correction).",
+    "proof": "The case renders FailureText with the named sentence, which did not change, and the sentence with no name, which did, and compares the whole markup, as before.",
+    "task": "step 0, copy corrections"
+  },
+  {
+    "kind": "structure",
+    "changed": "__tests__/unit/prj-components.test.tsx::FR-PRJ-02: a new project shows \"Nothing recorded yet.\" in each stage",
+    "replacedBy": "__tests__/unit/prj-components.test.tsx::FR-PRJ-02: a new project shows \"No question has a decision\" in each stage",
+    "property": "A new project's page says in each of its three stages that nothing is recorded, with the kit's empty tally, UI_COPY.tally.none. The words are now \"No question has a decision\" (reviewed copy correction).",
+    "proof": "The case renders the page with ZERO counts and requires <p class=\"ui-route-row__tally\">No question has a decision</p> exactly three times (split length 4).",
+    "task": "step 0, copy corrections"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/integration/reminder-job.test.ts::(module)",
+    "replacedBy": "__tests__/integration/reminder-job.test.ts::FR-FUP-03: two runs on the due date send one E-04; day 7 one E-05; day 8 none",
+    "property": "The helper sends() tells the due email from the overdue one by the start of its subject. Both subjects changed (reviewed copy correction), so the two prefixes it matches changed with them.",
+    "proof": "One line changed, the two subject prefixes. The cases still require the same numbers of due and overdue sends.",
+    "task": "step 0, copy corrections"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/integration/finding-counts.test.ts::an area finding is not listed under \"Findings you raised\", but stays in the project's findings and counts",
+    "replacedBy": "__tests__/integration/finding-counts.test.ts::an area finding is not listed under \"Open findings you raised\", but stays in the project's findings and counts",
+    "property": "An area finding is not in the Reviewer's list of findings they raised and is still in the project's counts. The heading that the title quotes is now \"Open findings you raised\". Only the words changed (reviewed copy correction).",
+    "proof": "Only the title changed. The case asserts what it did before; it is a database suite.",
+    "task": "step 0, copy corrections"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/unit/documents-first-use.test.tsx::spec 6: a review with no seal defines seal before \"Seal this review first\", and defines no term it does not use",
+    "replacedBy": "__tests__/unit/documents-first-use.test.tsx::spec 6: a review with no seal defines seal before \"This review has not been sealed\", and defines no term it does not use",
+    "property": "A review with no seal defines \"seal\" before the sentence that first uses it, and defines no term it does not use. The sentence now begins \"This review has not been sealed\". Only the words changed (reviewed copy correction).",
+    "proof": "The case renders the component with the new sentence and makes the same first-use assertions.",
+    "task": "step 0, copy corrections"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/unit/project-page.test.tsx::barely started: every line reads \"No decisions recorded yet\", with no row of marks",
+    "replacedBy": "__tests__/unit/project-page.test.tsx::barely started: every line reads \"No question has a decision\", with no row of marks",
+    "property": "A project that has barely started shows the empty tally on every line, with no row of marks. The empty tally now reads \"No question has a decision\". Only the words changed (reviewed copy correction).",
+    "proof": "The case renders the page with no decisions and requires the new tally and no marks.",
+    "task": "step 0, copy corrections"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/unit/read-only-view.test.tsx::with no evidence the card says \"None yet\"",
+    "replacedBy": "__tests__/unit/read-only-view.test.tsx::with no evidence the card says \"None attached\"",
+    "property": "A card with no evidence says so in the fixed words, which are now \"None attached\". Only the words changed (reviewed copy correction).",
+    "proof": "The case requires R.noEvidence to be \"None attached\" and the card to hold it.",
+    "task": "step 0, copy corrections"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/unit/ui/shell-route.test.tsx::R4: another stage with no saved decision is \"Not started\"",
+    "replacedBy": "__tests__/unit/ui/shell-route.test.tsx::R4: another stage with no saved decision is \"No decisions\"",
+    "property": "Another stage with no saved decision has its own state line, now \"No decisions\". Only the words changed (reviewed copy correction).",
+    "proof": "The case asserts stageStateLine returns \"No decisions\".",
+    "task": "step 0, copy corrections"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/unit/ui/shell-route.test.tsx::R4: a started stage gives its questions and those with no decision yet, or only its questions when none is open",
+    "replacedBy": "__tests__/unit/ui/shell-route.test.tsx::R4: a started stage gives its questions and those with no decision, or only its questions when none is open",
+    "property": "A started stage gives its questions and those with no decision, or only its questions when none is open. Only the words changed (reviewed copy correction).",
+    "proof": "The case asserts both forms of stageStateLine exactly.",
+    "task": "step 0, copy corrections"
+  },
+  {
+    "kind": "structure",
+    "changed": "__tests__/unit/review-text.test.ts::UX-25 (C4 CR-1, CR-4, SF-5): S-17 says every refusal once, with Retry only where retrying can help",
+    "replacedBy": "__tests__/unit/review-text.test.ts::UX-25 (C4 CR-1, CR-4, SF-5): S-17 says every refusal once, with Retry only where retrying can help",
+    "property": "Each refusal of a seal request has its one message, and offers Retry only where retrying can help. sealRefusal no longer takes the seal's number, because the corrected message for a number already taken does not name it.",
+    "proof": "The same nine calls of sealRefusal are made without the second argument, and the same message, retry and refresh values are compared.",
+    "task": "step 0, copy corrections"
+  },
+  {
+    "kind": "structure",
+    "changed": "__tests__/unit/review-text.test.ts::UX-25 (S-17 hunt H2, H3): a 2xx body that is not a seal or a review is not trusted, and only forbidden reads as a lowered role",
+    "replacedBy": "__tests__/unit/review-text.test.ts::UX-25 (S-17 hunt H2, H3): a 2xx body that is not a seal or a review is not trusted, and only forbidden reads as a lowered role",
+    "property": "A 2xx body that is not a seal or a review is not trusted, and only the forbidden code reads as a lowered role. sealRefusal no longer takes the seal's number.",
+    "proof": "The body checks did not change. The same three 403 codes are given to sealRefusal without the second argument, and only forbidden may give the role message.",
+    "task": "step 0, copy corrections"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/unit/account-page.test.tsx::A 79 to 82, 86, 88, 92, 93, 95, 97, 98 KEEP: unchanged words, moved",
+    "replacedBy": "__tests__/unit/account-page.test.tsx::A 79 to 82, 86, 88, 92, 93, 95, 97, 98 KEEP: unchanged words, moved (the download line as corrected)",
+    "property": "The My account and My data words that the move kept are the same, except the line shown after Download my data is pressed, now \"Download requested.\" Only the words changed (reviewed copy correction).",
+    "proof": "The same two arrays are compared word for word; one string in them changed.",
+    "task": "step 0, copy corrections, second set"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/unit/export-screens.test.tsx::FR-EXP-02 (7.4.2 S-21): Export my data says Preparing your file... once pressed",
+    "replacedBy": "__tests__/unit/export-screens.test.tsx::FR-EXP-02 (7.4.2 S-21): Export my data says Download requested. once pressed",
+    "property": "Once Export my data is pressed, S-21 shows its one line, now \"Download requested.\" Only the words changed (reviewed copy correction).",
+    "proof": "The same constant is compared with the corrected words.",
+    "task": "step 0, copy corrections, second set"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/unit/home/home-view.test.tsx::several projects: \"You have N other projects.\" and All projects; an item names its project when there is more than one",
+    "replacedBy": "__tests__/unit/home/home-view.test.tsx::several projects: \"You have N other active projects.\" and All projects; an item names its project when there is more than one",
+    "property": "With several projects Home says how many other active ones there are, links to All projects, and names an item's project. Only the words changed (reviewed copy correction).",
+    "proof": "The same renders and assertions, with the corrected sentence in its two forms.",
+    "task": "step 0, copy corrections, second set"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/unit/save-outcome.test.ts::a kept draft's row: \"not saved yet\" while the question applies, and that it cannot be saved once it does not",
+    "replacedBy": "__tests__/unit/save-outcome.test.ts::a kept draft's row: \"changes kept\" while the question applies, and that it cannot be saved once it does not",
+    "property": "A kept draft's row says that the browser keeps changes until a date, or that the answer cannot be saved once the question does not apply. Only the words changed (reviewed copy correction).",
+    "proof": "The same two calls, compared with the corrected words.",
+    "task": "step 0, copy corrections, second set"
+  },
+  {
+    "kind": "structure",
+    "changed": "__tests__/unit/stage-route.test.tsx::the no-storage line is the decision form's ruled sentence, word for word",
+    "replacedBy": "__tests__/unit/stage-route.test.tsx::the no-storage line says what this browser cannot keep, and gives a reader who may not write no order to save",
+    "property": "The stage list's no-storage line says what this browser cannot keep and gives no order to save. It is no longer the decision form's sentence, because a reader who may not write sees it.",
+    "proof": "The old case held the two constants equal. The corrections give the list its own sentence, so the case now compares STAGE_LIST_COPY.noStorage with that sentence exactly. The decision form's sentence is pinned by __tests__/unit/decision-copy.test.ts.",
+    "task": "step 0, copy corrections, second set"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/unit/ui/gate-frame.test.tsx::/acceptances: Sign in done, Accept the terms current, in the wide card",
+    "replacedBy": "__tests__/unit/ui/gate-frame.test.tsx::/acceptances: Sign in done, Accept legal texts current, in the wide card",
+    "property": "The acceptances page draws Sign in as done and the acceptance step as current, in the wide card. Only the words changed (reviewed copy correction).",
+    "proof": "The same route is compared, with the corrected label of its current stop.",
+    "task": "step 0, copy corrections, second set"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/integration/account-deletion.test.ts::(module)",
+    "replacedBy": "__tests__/integration/account-deletion.test.ts::FR-EXP-03 M-38: a last owner gets 409 naming the organisation",
+    "property": "A last Owner is told which organisation needs another Owner before the account can be deleted. Only the words changed (reviewed copy correction).",
+    "proof": "One helper string outside the cases, the message the cases compare with, has \"Owner\" capitalised. It is a database suite and passes in the full run of 25 December 2026.",
+    "task": "step 0, copy corrections, second set"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/integration/reviews-open.test.ts::FR-REV-01 NFR-INT-04: a note the database cannot store as sent (a NUL, a lone surrogate) is refused with 422, not stored altered",
+    "replacedBy": "__tests__/integration/reviews-open.test.ts::FR-REV-01 NFR-INT-04: a note the database cannot store as sent (a NUL, a lone surrogate) is refused with 422, not stored altered",
+    "property": "A note the database cannot store as sent is refused with 422 on preparedFor and is not stored. Only the words changed (reviewed copy correction).",
+    "proof": "The same status, field and whole message are compared. It is a database suite and passes in the full run of 25 December 2026.",
+    "task": "step 0, copy corrections, second set"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/unit/export-screens.test.tsx::FR-EXP-03 UX-29: each answer of route 39 maps to what S-21 shows",
+    "replacedBy": "__tests__/unit/export-screens.test.tsx::FR-EXP-03 UX-29: each answer of route 39 maps to what S-21 shows",
+    "property": "Each answer of route 39 maps to one outcome on S-21, with its message. Only the words changed (reviewed copy correction).",
+    "proof": "The same calls and whole-object comparisons, with the corrected message.",
+    "task": "step 0, copy corrections, second set"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/unit/export-screens.test.tsx::(module)",
+    "replacedBy": "__tests__/unit/export-screens.test.tsx::M-38 FR-EXP-03: for a last owner the delete button is replaced by the message naming the organisation",
+    "property": "For a last Owner S-21 shows the message naming the organisation. Only the words changed (reviewed copy correction).",
+    "proof": "One constant outside the cases, M38, has \"Owner\" capitalised; the cases compare with it as before.",
+    "task": "step 0, copy corrections, second set"
+  },
+  {
+    "kind": "wording",
+    "changed": "e2e/export-and-deletion.spec.ts::M-38 FR-EXP-03: a last owner sees which organisation needs another owner, and no delete button",
+    "replacedBy": "e2e/export-and-deletion.spec.ts::M-38 FR-EXP-03: a last owner sees which organisation needs another owner, and no delete button",
+    "property": "A last Owner sees which organisation needs another Owner, and no delete button. Only the words changed (reviewed copy correction).",
+    "proof": "The same two assertions, with \"Owner\" capitalised. It is a browser case and passes in the full run of 25 December 2026.",
+    "task": "step 0, copy corrections, second set"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/unit/must-have-lists.test.tsx::a stage that does not apply to the project yet says so, once, in place of \"Nothing is open in this stage.\"",
+    "replacedBy": "__tests__/unit/must-have-lists.test.tsx::a stage that does not apply to the project yet says so, once, in place of \"This stage has no open finding.\"",
+    "property": "The same behaviour, under a title that quotes the current words.",
+    "proof": "Only the title changed here; the assertions are those of the corrected words.",
+    "task": "step 0, copy corrections, second set"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/unit/must-have-lists.test.tsx::with every must-have answered and a good-practice question not, it says \"Nothing is open in this stage.\" and draws no list",
+    "replacedBy": "__tests__/unit/must-have-lists.test.tsx::with every must-have answered and a good-practice question not, it says \"This stage has no open finding.\" and draws no list",
+    "property": "The same behaviour, under a title that quotes the current words.",
+    "proof": "Only the title changed here; the assertions are those of the corrected words.",
+    "task": "step 0, copy corrections, second set"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/unit/must-have-lists.test.tsx::with every must-have answered and good practice not, it says \"Nothing is open.\" and draws no list and no heading for one",
+    "replacedBy": "__tests__/unit/must-have-lists.test.tsx::with every must-have answered and good practice not, it says \"No finding is open.\" and draws no list and no heading for one",
+    "property": "The same behaviour, under a title that quotes the current words.",
+    "proof": "Only the title changed here; the assertions are those of the corrected words.",
+    "task": "step 0, copy corrections, second set"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/unit/seal-step.test.ts::G2: each state reads the design's words, verbatim; hidden reads nothing",
+    "replacedBy": "__tests__/unit/seal-step.test.ts::G2: each state reads its words, verbatim; hidden reads nothing",
+    "property": "The same behaviour, under a title that quotes the current words.",
+    "proof": "Only the title changed here; the assertions are those of the corrected words.",
+    "task": "step 0, copy corrections, second set"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/integration/documents-page.test.tsx::FR-DOC-01 FR-DOC-03 UX-20: a sealed review shows the form with the documents that have a generator, the draft and the summary, and the empty issued list",
+    "replacedBy": "__tests__/integration/documents-page.test.tsx::FR-DOC-01 FR-DOC-03 UX-20: a sealed review shows the form with the documents that have a generator, the draft and the summary, and the empty issued list",
+    "property": "S-18 for a sealed review renders its h1, the data card and model card choices, the draft value, the summary line and the seal option. Only the h1 changes: \"Create a document\" becomes \"Documents\".",
+    "proof": "The same case: toMatch(/<h1[^>]*>Documents<\\/h1>/) asserts the h1 as before with the new word, and no other assertion changed. It is a database suite and passes in the full run of 25 December 2026.",
+    "task": "step 0, copy corrections, second set"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/integration/documents-page.test.tsx::FR-DOC-01: S-18 shows no UNCST or Uganda-only table, for a sealed or never-sealed review and every role",
+    "replacedBy": "__tests__/integration/documents-page.test.tsx::FR-DOC-01: S-18 shows no UNCST or Uganda-only table, for a sealed or never-sealed review and every role",
+    "property": "The Documents page renders its heading for the role under test.",
+    "proof": "The same case and the same check, with the corrected heading. It is a database suite and passes in the full run of 25 December 2026.",
+    "task": "step 0, copy corrections, second set"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/integration/personal-export.test.ts::FR-EXP-02: given 3 decisions entered and 1 mitigation owned, the export lists 4 items with ids and dates and no reason text",
+    "replacedBy": "__tests__/integration/personal-export.test.ts::FR-EXP-02: given 3 decisions entered and 1 mitigation owned, the export lists 4 items with ids and dates and no reason text",
+    "property": "The personal export lists the person's four items with ids and dates and no reason text, as an attachment that is not cached.",
+    "proof": "The same case: the file name pattern is now makrai-my-data-<day>.json, and no other assertion changed. It is a database suite and passes in the full run of 25 December 2026.",
+    "task": "step 0, copy corrections, second set"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/integration/findings-pages.test.tsx::FR-SUG-03 UX-08 (screen): S-15 shows one Ways teams address this heading naming the risk area, the names and Show details, and no section without controls",
+    "replacedBy": "__tests__/integration/findings-pages.test.tsx::FR-SUG-03 UX-08 (screen): S-15 shows one Suggested controls heading naming the risk area, the names and Show details, and no section without controls",
+    "property": "The same behaviour, under a title that quotes the current words.",
+    "proof": "Only the title changed; the assertions read the heading from the copy. It is a database suite and was not run by the builder of this change.",
+    "task": "step 0, the owner's approved wordings"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/unit/admin-screens.test.tsx::FR-ORG-02 FR-ACC-10 (helper): S-24 offers a new first-owner invitation only without an active owner, and marks a copied-link account",
+    "replacedBy": "__tests__/unit/admin-screens.test.tsx::FR-ORG-02 FR-ACC-10 (helper): S-24 offers a new first-owner invitation only without an active owner, and marks a copied-link account",
+    "property": "S-24 offers a new first-owner invitation only without an active owner, and marks an account made after the inviter saw the invitation link.",
+    "proof": "The same case and the same checks; the one literal of the mark is now \"account created after the inviter asked to see the invitation link\".",
+    "task": "step 0, the owner's approved wordings"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/unit/control-card.test.tsx::FR-SUG-01 UX-33 (D-11, moved from the ControlResourcesList case): a template and the free resources show together, with no control to open first",
+    "replacedBy": "__tests__/unit/control-card.test.tsx::FR-SUG-01 UX-33 (D-11, moved from the ControlResourcesList case): a template and the resources show together, with no control to open first",
+    "property": "The same behaviour, under a title that quotes the current words.",
+    "proof": "Only the title changed here; the assertions are the same.",
+    "task": "step 0, the owner's approved wordings"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/unit/control-card.test.tsx::UX-13: Also addresses and Usually applied in",
+    "replacedBy": "__tests__/unit/control-card.test.tsx::UX-13: Also helps with and Listed under a risk area of",
+    "property": "A control card names the other risk areas it helps with, and the later stage whose risk area lists it.",
+    "proof": "The same case, with \"Listed under a risk area of Post-processing\" where it said \"Usually applied in Post-processing\". The title now also quotes the first label as the card says it.",
+    "task": "step 0, the owner's approved wordings"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/unit/finding-form-rules.test.ts::FR-FND-05 7.4.4: a finding closed by someone else reads \"This finding was closed by <who> at <time>.\"",
+    "replacedBy": "__tests__/unit/finding-form-rules.test.ts::FR-FND-05 7.4.4: a finding closed by someone else reads \"This finding is no longer open: <who> closed or withdrew it at <time>.\"",
+    "property": "A finding that someone else closed or withdrew says who and when.",
+    "proof": "Only the title changed here; the assertions read the sentence from the copy with the name and the time.",
+    "task": "step 0, the owner's approved wordings"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/unit/mitigation-draft.test.tsx::NFR-SEC-11 (I-2): the conflict view's closed-by alert puts the closer's name inside <bdi>",
+    "replacedBy": "__tests__/unit/mitigation-draft.test.tsx::NFR-SEC-11 (I-2): the conflict view's closed-by alert puts the closer's name inside <bdi>",
+    "property": "The name in the conflict view's alert is inside <bdi>, so a name with a direction override cannot reorder the sentence.",
+    "proof": "The same case and the same check, on the approved sentence \"This finding is no longer open: <name> closed or withdrew it at <time>.\"",
+    "task": "step 0, the owner's approved wordings"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/unit/review-text.test.ts::UX-18 (7.4.2 S-16 / S-17): the sealing states, the lost-connection line and the path to the next seal read as the SRS",
+    "replacedBy": "__tests__/unit/review-text.test.ts::UX-18 (7.4.2 S-16 / S-17): the sealing states, the lost-connection line and the path to the next seal read as the SRS",
+    "property": "The sealing states, the lost-reply line and the path to the next seal each read their fixed words.",
+    "proof": "The same case; one literal changed: the slow line is now \"Still sealing. No reply yet.\"",
+    "task": "step 0, the owner's approved wordings"
+  },
+  {
+    "kind": "wording",
+    "changed": "e2e/decision-save.spec.ts::M-02 M-06: no reply for 10 seconds shows Still saving; 30 seconds shows Not saved, safe to retry",
+    "replacedBy": "e2e/decision-save.spec.ts::M-02 M-06: no reply for 10 seconds shows Still saving; 30 seconds says the outcome is not known, safe to retry",
+    "property": "With no reply the form says \"Still saving\" after 10 seconds and, after 30, that the outcome is not known and Retry will not save twice.",
+    "proof": "Only the title changed; the assertions read both lines from the copy. It is a browser case and was not run by the builder of this change.",
+    "task": "step 0, the owner's approved wordings"
+  },
+  {
+    "kind": "wording",
+    "changed": "e2e/prj-screens.spec.ts::UX-27 (M-02): create, archive and unarchive each say \"Still saving. The connection is slow.\" when the server is held past 10 seconds",
+    "replacedBy": "e2e/prj-screens.spec.ts::UX-27 (M-02): create, archive and unarchive each say \"Still saving. No reply yet.\" when the server is held past 10 seconds",
+    "property": "The same behaviour, under a title that quotes the current words.",
+    "proof": "Only the title changed; the assertions read the lines from the copy. It is a browser case and was not run by the builder of this change.",
+    "task": "step 0, the owner's approved wordings"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/unit/document-resolve.test.ts::FR-REV-08 (SRS 7.5.6, H6): an erased file prints its name, the date and \"Its fingerprint is kept, so seals that include it still check.\"",
+    "replacedBy": "__tests__/unit/document-resolve.test.ts::FR-REV-08 (SRS 7.5.6, H6): an erased file prints its name, the date and \"Its fingerprint is kept, so seals that include it can still be checked.\"",
+    "property": "A document names an erased evidence file, the day it was erased and that its fingerprint is kept.",
+    "proof": "The same case and the same assertion, with the line's new ending; the case failed on the old words and passes on the new.",
+    "task": "step 0, document corrections (owner, 25 December 2026)"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/unit/document-resolve-closing-records.test.ts::the plan's section for these findings keeps the field map's name \"Findings closed by a mitigation\" (listed for the coordinator)",
+    "replacedBy": "__tests__/unit/document-resolve-closing-records.test.ts::the plan's section for these findings names both ways they close: \"Findings closed by a mitigation or a changed decision\"",
+    "property": "MP-05 stands in one named section of the mitigation plan.",
+    "proof": "The same assertion on the section of MP-05, with the name the owner approved for row MP-05.",
+    "task": "step 0, document corrections (owner, 25 December 2026)"
+  },
+  {
+    "kind": "rule",
+    "changed": "__tests__/unit/not-applicable-prints.test.ts::the four groups over the committed field maps: 11 with the data card, 17 with the model card, 3 with both, the rest the plan alone",
+    "replacedBy": "__tests__/unit/not-applicable-prints.test.ts::the four groups over the committed field maps: 10 with the data card, 17 with the model card, 4 with both, the rest the plan alone",
+    "property": "Every question is in one group, by the documents that print its Not applicable reason.",
+    "proof": "The same counts over the committed maps. Q-PP-08 moves from the data card to both, because MC-12 now prints its status.",
+    "task": "step 0, document corrections (owner, 25 December 2026)"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/integration/documents-area.test.ts::review I-6: closingCause gives an area closure the line \"Closed because its decisions changed.\" in a sealed plan",
+    "replacedBy": "__tests__/integration/documents-area.test.ts::review I-6: closingCause gives an area closure the line \"Closed when none of its questions kept it open.\" in a sealed plan",
+    "property": "An area finding that closed through its decisions says so in a sealed mitigation plan.",
+    "proof": "The same assertions with the line the owner approved. It is a database suite; it was not run by the builder.",
+    "task": "step 0, document corrections (owner, 25 December 2026)"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/integration/mitigation-plan.test.ts::NFR-A11Y-06 (A11 (b)): a finding title with a letter the font has prints in the embedded Geist font, and one it lacks prints ? with the A11 note",
+    "replacedBy": "__tests__/integration/mitigation-plan.test.ts::NFR-A11Y-06 (A11 (b)): a finding title with a letter the font has prints in the embedded Geist font, and one it lacks prints ? with the A11 note",
+    "property": "A PDF that prints ? for a letter its font lacks says so in one line.",
+    "proof": "The same case; only the literal of the note changed. It is a database suite; it was not run by the builder.",
+    "task": "step 0, document corrections (owner, 25 December 2026)"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/unit/document-render.test.ts::NFR-A11Y-06 (A11 (b)): Luganda ŋ prints in the embedded Geist font, ɔ prints as ? with the one-line note, and the plain text keeps both",
+    "replacedBy": "__tests__/unit/document-render.test.ts::NFR-A11Y-06 (A11 (b)): Luganda ŋ prints in the embedded Geist font, ɔ prints as ? with the one-line note, and the plain text keeps both",
+    "property": "A PDF that prints ? for a letter its font lacks says so in one line, and the plain text keeps the letter.",
+    "proof": "Every earlier assertion is kept; one line is added that pins the words of the note.",
+    "task": "step 0, document corrections (owner, 25 December 2026)"
+  },
+  {
+    "kind": "removed",
+    "deleted": "__tests__/lint/no-product-claims.test.ts::FR-PUB-01 (C4 CR-1, SEC-1): the framework names that carry a claim word are exactly the three reviewed ones; a new one is not exempt and fails until reviewed",
+    "replacedBy": "__tests__/lint/no-product-claims.test.ts::FR-PUB-01 (C4 CR-1, SEC-1): the framework names that carry a claim word are the reviewed ones pinned for each version; a new one is not exempt and fails until reviewed",
+    "property": "Every framework name that carries a claim word was reviewed, and no other name carries one. Content 5.4.0 renames two of the three areas concerned, so its own list holds one name where the older versions hold three.",
+    "proof": "The case compares each version's claim-bearing names with the list pinned for that version (CLAIM_NAMES_BY_VERSION), still as an exact match; the names of 5.0.0 to 5.3.0 are the same three as before. It also requires that every pinned name is a reviewed one and that every reviewed name is held by some version. Two planted faults fail: a version with no entry, and a name missing from an entry.",
+    "task": "content 5.4.0"
+  },
+  {
+    "kind": "rule",
+    "changed": "__tests__/integration/decisions-concurrency.test.ts::(module)",
+    "replacedBy": "__tests__/integration/decisions-concurrency.test.ts::NFR-INT-03: of 20 concurrent saves based on version 1, one makes version 2 and 19 answer 409 with version 2",
+    "property": "A save names the content version whose question the person had on screen, and the server refuses any other than the running one, so a page left open over a release never stores an answer to an earlier question as one to today's.",
+    "proof": "The body the cases send carries contentSemver, the running version, and its type is SaveDecisionBody; every case and every assertion is unchanged. The refusal has its own cases in __tests__/integration/changed-question.test.tsx.",
+    "task": "step 0, held corrections (owner, 27 December 2026)"
+  },
+  {
+    "kind": "rule",
+    "changed": "__tests__/integration/decisions-routes.test.ts::(module)",
+    "replacedBy": "__tests__/integration/decisions-routes.test.ts::FR-DEC-07 UX-27: a dropped reply replayed answers 200 with the same version; a changed body under the same id answers 409",
+    "property": "A save names the content version whose question the person had on screen, and the server refuses any other than the running one, so a page left open over a release never stores an answer to an earlier question as one to today's.",
+    "proof": "The body the cases send carries contentSemver, the running version, and its type is SaveDecisionBody; every case and every assertion is unchanged. The refusal has its own cases in __tests__/integration/changed-question.test.tsx.",
+    "task": "step 0, held corrections (owner, 27 December 2026)"
+  },
+  {
+    "kind": "rule",
+    "changed": "__tests__/integration/prj-archive.test.ts::(module)",
+    "replacedBy": "__tests__/integration/prj-archive.test.ts::FR-PRJ-03 RF-4: a decision save in an archived project is refused and writes nothing",
+    "property": "A save names the content version whose question the person had on screen, and the server refuses any other than the running one, so a page left open over a release never stores an answer to an earlier question as one to today's.",
+    "proof": "The body the cases send carries contentSemver, the running version, and its type is SaveDecisionBody; every case and every assertion is unchanged. The refusal has its own cases in __tests__/integration/changed-question.test.tsx.",
+    "task": "step 0, held corrections (owner, 27 December 2026)"
+  },
+  {
+    "kind": "rule",
+    "changed": "e2e/authz-api-matrix.spec.ts::(module)",
+    "replacedBy": "e2e/authz-api-matrix.spec.ts::NFR-SEC-02: five routes answer 404 for an object of the other organisation",
+    "property": "A save names the content version whose question the person had on screen, and the server refuses any other than the running one, so a page left open over a release never stores an answer to an earlier question as one to today's.",
+    "proof": "The body the cases send carries contentSemver, the running version, and its type is SaveDecisionBody; every case and every assertion is unchanged. The refusal has its own cases in __tests__/integration/changed-question.test.tsx.",
+    "task": "step 0, held corrections (owner, 27 December 2026)"
+  },
+  {
+    "kind": "rule",
+    "changed": "__tests__/integration/current-decision-route.test.ts::(module)",
+    "replacedBy": "__tests__/integration/current-decision-route.test.ts::FR-OPS-01: the route answers the current decision of a question, then null for one without",
+    "property": "The read gives the running content version beside the current decision, null or not, because the save that follows it must name that version.",
+    "proof": "One import, of the content loader, which gives the expected version.",
+    "task": "step 0, held corrections (owner, 27 December 2026)"
+  },
+  {
+    "kind": "rule",
+    "changed": "__tests__/integration/current-decision-route.test.ts::FR-OPS-01: the route answers the current decision of a question, then null for one without",
+    "replacedBy": "__tests__/integration/current-decision-route.test.ts::FR-OPS-01: the route answers the current decision of a question, then null for one without",
+    "property": "The read gives the running content version beside the current decision, null or not, because the save that follows it must name that version.",
+    "proof": "The answer for a question without a decision is compared whole, with the running version in it; the other assertions are unchanged.",
+    "task": "step 0, held corrections (owner, 27 December 2026)"
+  },
+  {
+    "kind": "rule",
+    "changed": "__tests__/integration/current-decision-route.test.ts::FR-OPS-01: after a second version the route answers that one, and a stage that does not hold the question answers null",
+    "replacedBy": "__tests__/integration/current-decision-route.test.ts::FR-OPS-01: after a second version the route answers that one, and a stage that does not hold the question answers null",
+    "property": "The read gives the running content version beside the current decision, null or not, because the save that follows it must name that version.",
+    "proof": "The answer for a stage that does not hold the question is compared whole, with the running version in it; the other assertions are unchanged.",
+    "task": "step 0, held corrections (owner, 27 December 2026)"
+  },
+  {
+    "kind": "rule",
+    "changed": "__tests__/integration/seal-snapshot.test.ts::(module)",
+    "replacedBy": "__tests__/integration/seal-snapshot.test.ts::FR-REV-03 FR-REV-05 FR-FND-01: a seal racing a Partly save holds the decision and its finding together or neither",
+    "property": "A save names the content version whose question the person had on screen, and the server refuses any other than the running one, so a page left open over a release never stores an answer to an earlier question as one to today's.",
+    "proof": "The import of the content loader also takes runningContent, which gives the version the racing save names.",
+    "task": "step 0, held corrections (owner, 27 December 2026)"
+  },
+  {
+    "kind": "rule",
+    "changed": "__tests__/integration/seal-snapshot.test.ts::FR-REV-03 FR-REV-05 FR-FND-01: a seal racing a Partly save holds the decision and its finding together or neither",
+    "replacedBy": "__tests__/integration/seal-snapshot.test.ts::FR-REV-03 FR-REV-05 FR-FND-01: a seal racing a Partly save holds the decision and its finding together or neither",
+    "property": "A save names the content version whose question the person had on screen, and the server refuses any other than the running one, so a page left open over a release never stores an answer to an earlier question as one to today's.",
+    "proof": "The racing save names the running content version; the race and its assertions are unchanged.",
+    "task": "step 0, held corrections (owner, 27 December 2026)"
+  },
+  {
+    "kind": "removed",
+    "deleted": "__tests__/unit/content-loader.test.ts::FR-DEC-01 (helper): reason codes by status, in file order",
+    "replacedBy": "__tests__/unit/content-loader.test.ts::FR-CNT-01 FR-DEC-01: a reason code with an unknown status throws, so it cannot fall out of both lists",
+    "property": "Every main reason belongs to Not applicable or to Not yet, and none is lost between the two.",
+    "proof": "The function reasonCodesFor is gone: the seal page, its one caller, reads the words of every listed version. A content version whose reason has another status is refused when it loads, and the content check holds the prefix of each code to its status.",
+    "task": "step 0, held corrections, second round (owner, 27 December 2026)"
+  },
+  {
+    "kind": "removed",
+    "deleted": "__tests__/unit/content-loader.test.ts::FR-DEC-01: reasonCodesFor throws a plain error naming a status the content does not have, not an empty list",
+    "replacedBy": "__tests__/unit/content-loader.test.ts::FR-CNT-01 FR-DEC-01: a reason code with an unknown status throws, so it cannot fall out of both lists",
+    "property": "A status that the content cannot have never reads as an empty list of reasons.",
+    "proof": "The function reasonCodesFor is gone with its one caller, so nothing asks for the reasons of a status by name. The loader still refuses a reason with an unknown status.",
+    "task": "step 0, held corrections, second round (owner, 27 December 2026)"
+  },
+  {
+    "kind": "removed",
+    "deleted": "__tests__/unit/decision-copy.test.ts::UX-12: the reason helper and the live count in text",
+    "replacedBy": "__tests__/unit/decision-copy.test.ts::UX-12: the live count in text",
+    "property": "The live count under the reason reads the number of characters out of 4,000.",
+    "proof": "The count's two assertions are unchanged. The general helper sentence is gone from the copy: no screen showed it, because the reason's hint is the question's own prompt.",
+    "task": "step 0, unused texts (owner, 28 December 2026)"
+  },
+  {
+    "kind": "wording",
+    "changed": "__tests__/unit/document-render.test.ts::FR-DOC-02 (D8): every page carries the type, the issue time to the second in UTC, the statement and the sealed note",
+    "replacedBy": "__tests__/unit/document-render.test.ts::FR-DOC-02 (D8): every page carries the type, the issue time to the second in UTC, the statement and the sealed note",
+    "property": "No page of a document prints a text about verifying it, apart from the statement (ruling 5).",
+    "proof": "The owner chose the statement's new words on 29 December 2026 (\"Use the reader's (Recommended)\"), and they hold \"unverified\". The same match now runs on every page with the statement taken out, and a new line shows that a verification code beside the statement is still caught. Every other assertion is unchanged.",
+    "task": "legal reader's document lines (owner, 29 December 2026)"
+  },
+  {
+    "kind": "structure",
+    "changed": "__tests__/unit/decision-save-outcome.test.ts::(module)",
+    "replacedBy": "__tests__/unit/decision-save-outcome.test.ts::UX-25 M-01 M-02: saving, then still saving after 10 seconds, both polite",
+    "property": "The module builds the two stored versions the cases compare a reply with.",
+    "proof": "One module line: the first version now also names the two fields every version view has, parts and partTextsErased, both null because its question has no parts. No case, no expectation and no other line changes.",
+    "task": "Step 1, C3"
+  },
+  {
+    "task": "parts of an answer, download",
+    "kind": "rule",
+    "changed": "__tests__/integration/team-export-snapshot.test.ts::FR-EXP-01: the snapshot validates against the published schema and counts every decision version",
+    "replacedBy": "__tests__/integration/team-export-snapshot.test.ts::FR-EXP-01: the snapshot validates against the published schema and counts every decision version",
+    "property": "The team export's snapshot validates against the published schema of the format it writes, now makrai.team-export/4, and counts every decision version; every other assertion is unchanged.",
+    "proof": "The schema path and the format id move from /3 to /4, the format TEAM_EXPORT_FORMAT now writes; docs/formats/team-export-3.json is kept as released (__tests__/unit/team-export-4-format.test.ts checks that /4 is /3 plus the fields and tables it lists). Against team-export-3.json the snapshot fails: its decision versions have partCodes, which /3's additionalProperties: false refuses."
+  },
+  {
+    "task": "parts of an answer, download",
+    "kind": "rule",
+    "changed": "__tests__/integration/team-export.test.ts::FR-EXP-01 (SRS 6.3): the README names the format id, how to check a seal and why links are not included",
+    "replacedBy": "__tests__/integration/team-export.test.ts::FR-EXP-01 (SRS 6.3): the README names the format id, how to check a seal and why links are not included",
+    "property": "The README names the format id the export writes (now makrai.team-export/4), how to check a seal and why links are not included.",
+    "proof": "Only the format id in the first assertion changes, to the one lib/export/readme.ts now names; with the README left naming /3 the case fails."
+  },
+  {
+    "task": "parts of an answer, download",
+    "kind": "rule",
+    "changed": "__tests__/integration/v060-rls.test.ts::FR-REV-03 (5.4): every salt column has the one salt default",
+    "replacedBy": "__tests__/integration/v060-rls.test.ts::FR-REV-03 (5.4): every salt column has the one salt default",
+    "property": "Every salt column of the public schema has the one salt default, is bytea and may be null. There is one more of them, decision_versions.partTextsSalt.",
+    "proof": "The count moves from 14 to 15 and the check of each column is unchanged. With 14 the case fails on the count, and with the new column's default left out it fails on that column."
+  },
+  {
+    "task": "parts of an answer, download",
+    "kind": "rule",
+    "changed": "__tests__/unit/team-export-format.test.ts::(module)",
+    "replacedBy": "__tests__/unit/team-export-format.test.ts::FR-EXP-01 (C4 EXP-1 RE-3): every column of $model is in the format or excluded with a reason, and nothing else is",
+    "property": "Every column of every exported table is in the format the export writes, or is excluded with a reason, and that format names nothing else. The file compared is the one TEAM_EXPORT_FORMAT names; it was version 1's, which the export stopped writing at version 2.",
+    "proof": "The path is made from TEAM_EXPORT_FORMAT, the derived fields of versions 2 to 4 are listed as added, and finding_lines (version 3) joins the tables. The columns of the open items and their four tables (item_decisions, project_facts, action_confirmations, end_notice_log) join the list. The new columns fail the case against any earlier file, and leaving one out of team-export-4.json fails it."
+  },
+  {
+    "task": "parts of an answer, download",
+    "kind": "rule",
+    "changed": "__tests__/unit/team-export-format.test.ts::FR-EXP-01 (C4 EXP-1 RE-3): every column of $model is in the format or excluded with a reason, and nothing else is",
+    "replacedBy": "__tests__/unit/team-export-format.test.ts::FR-EXP-01 (C4 EXP-1 RE-3): every column of $model is in the format or excluded with a reason, and nothing else is",
+    "property": "Every column of every exported table is in the format the export writes, or is excluded with a reason, and that format names nothing else; the message of the case names the file it compared.",
+    "proof": "Only the message of one assertion changes: it names FORMAT_FILE, made from TEAM_EXPORT_FORMAT, where it named version 1's file. Every assertion compares what it compared before."
+  },
+  {
+    "task": "parts of an answer, erasure",
+    "kind": "rule",
+    "changed": "__tests__/integration/v060-operator-functions.test.ts::(module)",
+    "replacedBy": "__tests__/integration/v060-operator-functions.test.ts::FR-REV-08 NFR-MNT-05: erasing each free-text field nulls text and salt, writes a tombstone with the digest, keeps the row, and nulls the documents that printed it",
+    "property": "Every erasable free text of every table is erased by erase_text_field with its salt, its tombstone carries the digest Node computes, and each document that printed it loses its bytes. The list has one field more, decision_versions.partTexts.",
+    "proof": "The pair joins ERASABLE and the made-up answer row holds a text in that column; nothing else in the module changes. Without the migration that adds the pair the case fails on it: partTexts is not an erasable field."
+  },
+  {
+    "task": "parts of an answer, documents by content version",
+    "kind": "rule",
+    "deleted": "__tests__/integration/documents-page.test.tsx::NFR-INT-05 (C4 CR-6): a seal failure while the summaries are read does not take S-18 down: the failed-check line stands where the form was, and the issued list and its download stay",
+    "replacedBy": "__tests__/integration/documents-page.test.tsx::NFR-INT-05 (C4 CR-6): another stage's seal that fails its check does not take S-18 down: a line naming the stage stands where the form was, and the issued list and its download stay",
+    "property": "A seal failure while the summaries are read leaves the documents page up, with a line in the form's place and the issued list and its download. The log names the seal that failed.",
+    "proof": "The earlier case replaced the reading of the summaries by an error, and asked for a log line that names the healthy seal of the review. This one changes the stored bytes of another stage's seal, so the real reading fails, and asks for the id of that seal. The case fails if the page logs its own seal or lets the error through."
+  },
+  {
+    "task": "parts of an answer, documents by content version",
+    "kind": "rule",
+    "changed": "__tests__/integration/documents-page.test.tsx::(module)",
+    "replacedBy": "__tests__/integration/documents-page.test.tsx::NFR-INT-05 (C4 CR-6): another stage's seal that fails its check does not take S-18 down: a line naming the stage stands where the form was, and the issued list and its download stay",
+    "property": "A seal failure while the summaries are read leaves the documents page up, with a line in the form's place and the issued list and its download. The log names the seal that failed.",
+    "proof": "Only an import goes: the case that made the error by hand was its one user, and the case that replaces it breaks a stored seal. The new sentence joins the import of the copy."
+  },
+  {
+    "task": "step 2, findings by type",
+    "kind": "structure",
+    "changed": "__tests__/integration/v060-idempotency.test.ts::NFR-INT-02 FR-REV-08: every list of retry-keyed tables names exactly the tables with a requestDigest column",
+    "replacedBy": "__tests__/integration/v060-idempotency.test.ts::NFR-INT-02 FR-REV-08: every list of retry-keyed tables names exactly the tables with a requestDigest column",
+    "property": "The lists of retry-keyed tables gain item_decisions and action_confirmations (prisma/migrations/20261230100000_findings_by_type/migration.sql), so there are thirteen. The case read three of the lists from the text of the first migrations; a later migration has replaced those functions, so it reads the functions in force from the database, as the case beside it already did.",
+    "proof": "The same case. It failed with 13 tables found where 11 were expected, and would have compared the old text of functions that no longer run."
+  },
+  {
+    "task": "step 2, findings by type",
+    "kind": "structure",
+    "changed": "__tests__/integration/v060-idempotency.test.ts::NFR-INT-02 FR-REV-08: erase_typed_field's digest-wipe list names exactly the tables with a requestDigest column, read from the database's own copy of the function",
+    "replacedBy": "__tests__/integration/v060-idempotency.test.ts::NFR-INT-02 FR-REV-08: erase_typed_field's digest-wipe list names exactly the tables with a requestDigest column, read from the database's own copy of the function",
+    "property": "The same thirteen tables: erase_typed_field empties the request digest in the two new tables too.",
+    "proof": "The same case. It failed until the migration replaced the function with one whose list names both tables."
+  },
+  {
+    "task": "step 2, findings by type",
+    "kind": "wording",
+    "changed": "__tests__/integration/v060-idempotency.test.ts::(module)",
+    "replacedBy": "__tests__/integration/v060-idempotency.test.ts::NFR-INT-02 FR-REV-08: every list of retry-keyed tables names exactly the tables with a requestDigest column",
+    "property": "The heading and the comment of the group count the tables: thirteen, and a fourteenth would be the next.",
+    "proof": "Both cases of the group run; no other line of the module changed."
+  },
+  {
+    "task": "step 2, findings by type",
+    "kind": "structure",
+    "changed": "__tests__/integration/erasure-documents.test.ts::(module)",
+    "replacedBy": "__tests__/integration/erasure-documents.test.ts::FR-REV-08 NFR-PRIV-07: erase_typed_field nulls the value, its salt and its document's bytes, removes the equal draft value, writes the tombstone, and erases the issue request's digest",
+    "property": "The list of retry-keyed tables gains item_decisions and action_confirmations (prisma/migrations/20261230100000_findings_by_type/migration.sql), which erase_typed_field reads and whose request digest it empties.",
+    "proof": "The named case looks for the request digest in every table of the list, before and after the erasure, so it now looks in the two new tables as well. Only the list and its comment change."
+  },
+  {
+    "task": "step 2, findings by type",
+    "kind": "rule",
+    "changed": "__tests__/authz/v060-route-lists.test.ts::FR-AUTHZ-01 NFR-MNT-01: each row of the contract declares the action its row names",
+    "replacedBy": "__tests__/authz/v060-route-lists.test.ts::FR-AUTHZ-01 NFR-MNT-01: each row of the contract declares the action its row names",
+    "property": "The three routes that decide on open items are rows of the table: item-decisions and its end for owners and admins (risk:accept), exceptions for whoever may answer (decision:write). The confirmation of a mitigation is a row too, for everyone but viewers (mitigation:confirm).",
+    "proof": "No earlier row changed. The test compares each row with ROUTE_ACTIONS."
+  },
+  {
+    "task": "step 2, findings by type",
+    "kind": "rule",
+    "changed": "__tests__/authz/v060-route-lists.test.ts::(module)",
+    "replacedBy": "__tests__/authz/v060-route-lists.test.ts::NFR-MNT-01 FR-AUTHZ-02: every route of the contract is declared, and every exported method is accounted for",
+    "property": "The list of the contract's route files gains the three routes that decide on open items and the one that confirms a mitigation.",
+    "proof": "Four lines were added and none changed; the named test looks for each file of the list."
+  },
+  {
+    "task": "step 2, findings by type",
+    "kind": "rule",
+    "changed": "__tests__/integration/authz-cross-org.test.ts::(module)",
+    "replacedBy": "__tests__/integration/authz-cross-org.test.ts::NFR-SEC-02: every id segment of ROUTE_ACTIONS has a cross-organisation object",
+    "property": "A path may name a decision and a body may name an open item. Another organisation's item answers 404, as its finding does. A body that names one record (evidenceId) is tried with another organisation's record, as a body with a list of them (evidenceIds) already was.",
+    "proof": "The generated cases of the file now run on the three routes and on the one that confirms a mitigation, with the caller's own item and decision as the control."
+  },
+  {
+    "task": "step 2, findings by type",
+    "kind": "structure",
+    "changed": "__tests__/unit/seal-check-rows.test.ts::(module)",
+    "replacedBy": "__tests__/unit/seal-check-rows.test.ts::NFR-MNT-05 (R2-21): SEAL_SOURCE_SQL has one row_to_json query per source table and tombstones, each taking $1",
+    "property": "The file's module code builds makrai.seal/1 rows and plans for the cases below; the cases, their rows and their expectations are unchanged.",
+    "proof": "One type changed: rows of the first format need no list for the three tables that only the third reads (item_decisions, project_facts, action_confirmations), as they already needed none for finding_lines. __tests__/unit/seal-v3-items.test.ts checks a seal of the second format against rows without those tables."
+  },
+  {
+    "task": "step 2, findings by type",
+    "kind": "rule",
+    "changed": "__tests__/unit/seal-check-rows.test.ts::NFR-MNT-05 (R2-21): SEAL_SOURCE_SQL has one row_to_json query per source table and tombstones, each taking $1",
+    "replacedBy": "__tests__/unit/seal-check-rows.test.ts::NFR-MNT-05 (R2-21): SEAL_SOURCE_SQL has one row_to_json query per source table and tombstones, each taking $1",
+    "property": "SEAL_SOURCE_SQL has exactly one row_to_json query per source table, each taking the organisation as $1, plus tombstones; the source tables gain item_decisions, project_facts and action_confirmations, which makrai.seal/3 seals.",
+    "proof": "The case's list gains the three tables; every other assertion is unchanged and covers their queries as well."
+  },
+  {
+    "task": "step 2, findings by type",
+    "kind": "rule",
+    "changed": "__tests__/authz/matrix-v060.test.ts::(module)",
+    "replacedBy": "__tests__/authz/matrix-v060.test.ts::NFR-SEC-03 FR-AUTHZ-01: every action in GRANTS for every role equals the SRS matrix",
+    "property": "The matrix gains one action: a second person confirms that a mitigation was done (mitigation:confirm), for owners, admins, assessors and reviewers.",
+    "proof": "No earlier row changed. The test compares the whole of GRANTS with the matrix, so the new right is held for each role. That a person cannot confirm their own work is tested in __tests__/integration/action-confirmations.test.ts."
+  },
+  {
+    "task": "step 2, findings by type",
+    "kind": "rule",
+    "changed": "__tests__/authz/v060-grants.test.ts::(module)",
+    "replacedBy": "__tests__/authz/v060-grants.test.ts::FR-AUTHZ-01 (transcription): v1 GRANTS rows equal the SRS matrix",
+    "property": "The transcription of the matrix gains the row mitigation:confirm; the viewer still only reads.",
+    "proof": "One line was added and none changed."
+  },
+  {
+    "task": "step 2, findings by type",
+    "kind": "rule",
+    "deleted": "__tests__/integration/trigger-enumeration.test.ts::design §6.2: lockArea has exactly one production caller, lib/data/areaFindings.ts",
+    "replacedBy": "__tests__/integration/trigger-enumeration.test.ts::design §6.2: lockArea has two production callers, lib/data/areaFindings.ts and the decisions on open items",
+    "property": "The key of an area is taken by the module of area findings and by the one that records decisions on open items, and by nothing else.",
+    "proof": "The list is still read from disk and compared whole. A new case beside it holds that each function that decides on an item takes the area's key before the lock of a finding."
+  },
+  {
+    "task": "step 2, findings by type",
+    "kind": "rule",
+    "deleted": "__tests__/integration/trigger-enumeration.test.ts::design §6.2: lockAreaOfFinding is called only from lib/data/findings.ts, by exactly the four finding actions",
+    "replacedBy": "__tests__/integration/trigger-enumeration.test.ts::design §6.2: lockAreaOfFinding is called only from lib/data/findings.ts, and exactly the four finding actions take an area key",
+    "property": "Every action on a finding takes the key of its area. Work on a mitigation takes it through lockAreasOfOldFinding, which adds the areas of the finding's questions.",
+    "proof": "The four names are unchanged; the search reads both functions."
+  },
+  {
+    "task": "step 2, findings by type",
+    "kind": "rule",
+    "changed": "__tests__/integration/trigger-enumeration.test.ts::design §6.2: each finding action takes the area key, then its finding locks, before its first insert",
+    "replacedBy": "__tests__/integration/trigger-enumeration.test.ts::design §6.2: each finding action takes the area key, then its finding locks, before its first insert",
+    "property": "The order is as it was: the area's key, the finding's lock, the first insert.",
+    "proof": "The position of the key is that of whichever of the two functions the action calls; the self-test beside it is unchanged."
+  },
+  {
+    "task": "step 2, findings by type",
+    "kind": "rule",
+    "deleted": "__tests__/integration/trigger-enumeration.test.ts::ruling T4-R8: lockAreasForDecisionSave has exactly one production caller, lib/data/decisions.ts (the save and the withdrawal)",
+    "replacedBy": "__tests__/integration/trigger-enumeration.test.ts::ruling T4-R8: lockAreasForDecisionSave is called by lib/data/decisions.ts (the save and the withdrawal), and by lib/data/itemWrites.ts for the project form",
+    "property": "The keys of a save are also taken when the project's form answers the personal data question, because that raises or settles items as a save does.",
+    "proof": "The list is still read from disk and compared whole; the count of two in lib/data/decisions.ts is unchanged."
+  },
+  {
+    "task": "step 2, findings by type",
+    "kind": "rule",
+    "changed": "__tests__/integration/render-reads.test.ts::NFR-SEC-02 NFR-PERF-04 FIX-12: another organisation reads none of the project's plan rows, reviews or seal comparisons",
+    "replacedBy": "__tests__/integration/render-reads.test.ts::NFR-SEC-02 NFR-PERF-04 FIX-12: another organisation reads none of the project's plan rows, reviews or seal comparisons",
+    "property": "Another organisation reads no row of the project. The plan now also reads the published content versions, which belong to no organisation.",
+    "proof": "Every other table is still compared with an empty list, by name. Of the content versions the test allows an id and a name and no other column."
+  },
+  {
+    "task": "step 2, findings by type",
+    "kind": "rule",
+    "replacedBy": "__tests__/integration/system-context.test.ts::NFR-SEC-09 ADR-C5: the lane exposes exactly its seven members and no transaction",
+    "property": "The lane has exactly the members named, is frozen and hands out no transaction. Two are new: `endNoticeSource` (the names of projects that are not archived, the ids of the current owners and admins, and the log of notices already sent) and `insertEndNotice`. The rows of `followUpRows` also carry how older findings stand.",
+    "proof": "__tests__/integration/system-context.test.ts::NFR-SEC-09 ADR-C5: the lane exposes exactly its seven members and no transaction; __tests__/integration/end-notices.test.ts::goes to every owner and admin 30 days before, with the project, the number, the day and the link, and nothing of the finding",
+    "deleted": "__tests__/integration/system-context.test.ts::NFR-SEC-09 ADR-C5: the lane exposes exactly its five members and no transaction"
+  },
+  {
+    "task": "step 2, findings by type",
+    "kind": "rule",
+    "changed": "__tests__/integration/system-context.test.ts::NFR-SEC-09 (helper): the lane reads only its own organisation",
+    "replacedBy": "__tests__/integration/system-context.test.ts::NFR-SEC-09 (helper): the lane reads only its own organisation",
+    "property": "The lane of another organisation reads nothing, the facts about older findings included.",
+    "proof": "The rows are still compared whole, with an empty map for the new part."
+  },
+  {
+    "task": "step 2, findings by type",
+    "kind": "structure",
+    "changed": "__tests__/unit/decision-save-outcome.test.ts::(module)",
+    "replacedBy": "__tests__/unit/decision-save-outcome.test.ts::F2 FR-DEC-07 (withdrawal): no reply, a lost reply and a 2xx without a version all say it may have arrived, and Retry is safe",
+    "property": "The outcomes of a withdrawal and their words are read from their own modules, because the question page fetches them with the confirmation.",
+    "proof": "Three imports changed. The functions and the words are the same text in another file."
+  },
+  {
+    "task": "step 2, findings by type",
+    "kind": "structure",
+    "changed": "__tests__/unit/decision-save-outcome.test.ts::F2 FR-DEC-07 (withdrawal): no reply, a lost reply and a 2xx without a version all say it may have arrived, and Retry is safe",
+    "replacedBy": "__tests__/unit/decision-save-outcome.test.ts::F2 FR-DEC-07 (withdrawal): no reply, a lost reply and a 2xx without a version all say it may have arrived, and Retry is safe",
+    "property": "A withdrawal whose reply is unclear says that it may have arrived, and offers a Retry that is safe.",
+    "proof": "Only the name of the object that holds the words changed; every outcome is still compared with the same sentence."
+  },
+  {
+    "task": "step 2, findings by type",
+    "kind": "structure",
+    "changed": "__tests__/integration/isolation.test.ts::Home's changes and loader (plan 1B Task 9): changesSince and loadHome under ctx A return no row, id or name of B, whose changes are newer",
+    "replacedBy": "__tests__/integration/isolation.test.ts::Home's changes and loader (plan 1B Task 9): changesSince and loadHome under ctx A return no row, id or name of B, whose changes are newer",
+    "property": "A person of one organisation is told of no change in another one, whichever of the two they were a member of first.",
+    "proof": "One property read became optional, because a change that nobody made names no person. The expected value is the same."
+  },
+  {
+    "task": "step 2, findings by type",
+    "kind": "rule",
+    "changed": "__tests__/integration/system-context.test.ts::(module)",
+    "replacedBy": "__tests__/integration/system-context.test.ts::NFR-SEC-09 ADR-C5: the lane exposes exactly its seven members and no transaction",
+    "property": "The file's own description gives the number of members that the test pins.",
+    "proof": "The test compares the lane's keys with the seven names, written out."
+  },
+  {
+    "task": "step 2, findings by type",
+    "kind": "structure",
+    "changed": "__tests__/unit/document-resolve.test.ts::(module)",
+    "replacedBy": "__tests__/integration/documents-items.test.ts::an answer that a body waived the consent > prints in its own words, in a draft and in a sealed document",
+    "property": "A document names every answer in the words it was given in. The rows that the file builds now say of each answer that no body waived it, which the row's type asks for since a reader that left the field out printed an error in its place.",
+    "proof": "The file's cases are unchanged and pass. Without the field in the reader, the replacing test fails with \"reason code null ... is not in content\"."
+  },
+  {
+    "task": "step 2, findings by type",
+    "kind": "structure",
+    "changed": "__tests__/unit/s12-shell.test.tsx::FR-DEC-01 (helper): each region's component gets the props its contract row names, from the panel data",
+    "replacedBy": "__tests__/unit/question-frame.test.tsx::the question as the page is given it, without the texts that no part of the page shows > still names its risk areas, each with a link to its card",
+    "property": "The guidance is given the question's risk areas. The page reads them from the running content by the question's id, because its own copy of the question no longer holds the fields that name them.",
+    "proof": "The case expected none for a made-up Q-PP-01 that names none; it now expects the one area that Q-PP-01 has in 0.0.1-fixture, with its link. Before the mend the replacing test fails: the page of a question as the loader gives it shows no risk area."
+  },
+  {
+    "task": "step 2, findings by type",
+    "kind": "wording",
+    "changed": "__tests__/unit/document-resolve.test.ts::FR-DOC-02 (round 10): a dataset size band prints its words, never the enum value",
+    "replacedBy": "__tests__/unit/document-resolve.test.ts::FR-DOC-02 (round 10): a dataset size band prints its words, never the enum value",
+    "property": "Each dataset size band prints its display words in a new document, with the project mark, and never its enum value. The second band ends at 99,999 records, so that a dataset of exactly 100,000 fits one band and not two.",
+    "proof": "Only the literal of that band changed. The loop still requires the words and the mark, and refuses the enum value. The test failed before lib/project/labels.ts had the new words."
+  },
+  {
+    "task": "step 2, findings by type",
+    "kind": "wording",
+    "changed": "__tests__/unit/document-resolve.test.ts::FR-DOC-02 (B37, R12-1): the project resolver takes its display words from lib/project/labels.ts and holds none of them",
+    "replacedBy": "__tests__/unit/document-resolve.test.ts::FR-DOC-02 (B37, R12-1): the project resolver takes its display words from lib/project/labels.ts and holds none of them",
+    "property": "The resolver holds none of the display words of the project's form.",
+    "proof": "Only the literal of the second band changed, to the words that lib/project/labels.ts has now."
+  },
+  {
+    "task": "step 2, findings by type",
+    "kind": "wording",
+    "changed": "__tests__/unit/document-resolve.test.ts::FR-DOC-03 (CG-10): the ethics review reads its sub-fields and prints each state",
+    "replacedBy": "__tests__/unit/document-resolve.test.ts::FR-DOC-03 (CG-10): the ethics review reads its sub-fields and prints each state",
+    "property": "The ethics review prints its state and sub-fields. Its date reads like every other date of the documents, and a text that is no date prints as it was typed.",
+    "proof": "The expected date changed from 2026-03-02 to 2 Mar 2026, and a case with a text that is no date was added. The test failed before lib/documents/resolve.ts formatted the date."
+  },
+  {
+    "task": "step 2, findings by type",
+    "kind": "wording",
+    "deleted": "__tests__/unit/finding-form-rules.test.ts::FR-FND-03: a saved mitigation version reads \"Saved as version N of this mitigation at <time>.\"",
+    "replacedBy": "__tests__/unit/finding-form-rules.test.ts::FR-FND-03: a saved mitigation version names itself, since its line can stand away from its card",
+    "property": "The line after a save of a mitigation says which version was saved and when.",
+    "proof": "The replacement compares the whole sentence with its text, \"Mitigation saved as version 3 at 10:42 EAT.\"; the old test compared it with the copy constant."
+  },
+  {
+    "task": "step 2, findings by type",
+    "kind": "rule",
+    "deleted": "__tests__/unit/mitigation-plan-resolve.test.ts::FR-DOC-01 (MP-02): a mitigation due today is not overdue; the day after it is",
+    "replacedBy": "__tests__/unit/mitigation-plan-resolve.test.ts::FR-DOC-01 (MP-02, MP-03): overdue is by the day of the seal; a due date that has passed since is said apart",
+    "property": "A mitigation due on the day is not overdue, and from the day after it is. In a document from a seal the day is that of the seal.",
+    "proof": "The replacement sets the due date against the day of the seal and the day of the document. A date that passed between the two reads \"the due date has passed since the stage was sealed\" and not \"(overdue)\"."
+  },
+  {
+    "task": "step 2, findings by type",
+    "kind": "structure",
+    "changed": "__tests__/integration/findings-mitigations.test.ts::FR-ORG-09 FR-DEC-09: entered by, role at the time and received time come from the session and the database",
+    "replacedBy": "__tests__/integration/findings-mitigations.test.ts::FR-ORG-09 FR-DEC-09: entered by, role at the time and received time come from the session and the database",
+    "property": "The time at which an action was received is the server's, whatever the request names.",
+    "proof": "The case expected the year 2026, so it failed from 1 January 2027 on with nothing wrong. It now expects a time within one minute of the test's own clock; the forged time in the request is of the year 2000, so a server that took it still fails."
+  },
+  {
+    "kind": "structure",
+    "deleted": "__tests__/unit/legal-pages.test.tsx::FR-ACC-02: a kind with two versions lists version 1 as a past version, with its link, and not the current version",
+    "replacedBy": "__tests__/unit/legal-pages.test.tsx::FR-ACC-02: a kind with several versions lists each past version, with its link, and not the current version",
+    "property": "The page of a kind lists every version before the current one, each with its link, and does not list the current one among them.",
+    "proof": "In legal-pages.test.tsx, the replacement case holds the same checks over the terms (versions 1 and 2 past, 3 current) and the consent to storage abroad (1 past, 2 current).",
+    "task": "terms version 3"
+  },
+  {
+    "kind": "rule",
+    "deleted": "__tests__/lint/public-files.test.ts::robots.txt is exactly the two rules, with no comment",
+    "replacedBy": "__tests__/lint/public-files.test.ts::robots.txt opens About and Help to search engines and closes everything else, with no comment",
+    "property": "The file for search engines holds its rules and no internal note. The rule changed: About and Help may be listed, and everything else stays closed.",
+    "proof": "In public-files.test.ts, the replacement case requires the whole file to equal the four lines and both page files to exist.",
+    "task": "D-305"
+  },
+  {
+    "kind": "structure",
+    "deleted": "__tests__/integration/admin-reads.test.ts::FR-ORG-05: the agreement records an organisation already holds stay in its history, newest first, beside its legal name",
+    "replacedBy": "__tests__/integration/admin-reads.test.ts::the agreement records an organisation already holds stay in its history, newest first, beside its legal name",
+    "property": "The same as before. Only the title changed: FR-ORG-05 was retired on 11 November 2026 and is no longer in the requirements, so no title may name it as a requirement that is met.",
+    "proof": "The case's checks are unchanged, line for line.",
+    "task": "requirements 5.4.0"
+  },
+  {
+    "kind": "structure",
+    "deleted": "__tests__/integration/v060-definer-functions.test.ts::FR-ORG-05 FR-ORG-10: record an agreement and correct the name, each with its row; the earlier name is kept in previousValue",
+    "replacedBy": "__tests__/integration/v060-definer-functions.test.ts::FR-ORG-10: record an agreement and correct the name, each with its row; the earlier name is kept in previousValue",
+    "property": "The same as before. Only the title changed: FR-ORG-05 was retired on 11 November 2026 and is no longer in the requirements, so no title may name it as a requirement that is met.",
+    "proof": "The case's checks are unchanged, line for line.",
+    "task": "requirements 5.4.0"
+  },
+  {
+    "kind": "structure",
+    "deleted": "__tests__/integration/v060-identity-tables.test.ts::FR-ORG-01 FR-ORG-05 NFR-SEC-01: organization_agreements is forced, app SELECT under org_isolation, identity SELECT, definer INSERT, append-only",
+    "replacedBy": "__tests__/integration/v060-identity-tables.test.ts::FR-ORG-01 NFR-SEC-01: organization_agreements is forced, app SELECT under org_isolation, identity SELECT, definer INSERT, append-only",
+    "property": "The same as before. Only the title changed: FR-ORG-05 was retired on 11 November 2026 and is no longer in the requirements, so no title may name it as a requirement that is met.",
+    "proof": "The case's checks are unchanged, line for line.",
+    "task": "requirements 5.4.0"
+  },
+  {
+    "kind": "structure",
+    "deleted": "__tests__/integration/record-fixture.test.ts::FR-AUTHZ-01 FR-ORG-05 (fixture): five roles, an agreement, and members that sign in with the fixture password",
+    "replacedBy": "__tests__/integration/record-fixture.test.ts::FR-AUTHZ-01 (fixture): five roles, an agreement, and members that sign in with the fixture password",
+    "property": "The same as before. Only the title changed: FR-ORG-05 was retired on 11 November 2026 and is no longer in the requirements, so no title may name it as a requirement that is met.",
+    "proof": "The case's checks are unchanged, line for line.",
+    "task": "requirements 5.4.0"
+  },
+  {
+    "kind": "rule",
+    "deleted": "__tests__/lint/test-ids.test.ts::NFR-MNT-03: the requirement list has 170 MUST ids (102 FR, 68 NFR) and 14 SHOULD ids",
+    "replacedBy": "__tests__/lint/test-ids.test.ts::NFR-MNT-03: the requirement list has 171 MUST ids (103 FR, 68 NFR) and 13 SHOULD ids",
+    "property": "The list of requirement ids that the gate reads is complete. The requirements merged on 2 January 2027 add FR-DOC-09 and no longer hold the retired FR-ORG-05.",
+    "proof": "The list was made again by scripts/requirements/must-ids.mjs from the merged requirements, and the case holds its new counts.",
+    "task": "requirements 5.4.0"
   }
 ]

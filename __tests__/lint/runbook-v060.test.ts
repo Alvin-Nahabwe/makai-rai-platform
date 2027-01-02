@@ -540,6 +540,19 @@ describe('deployment.md 12.2 and ops/host/README.md: no agent connects to the pr
 });
 
 describe('deployment.md 12.6: erasure on a controller\'s written instruction', () => {
+  it('FR-EVD-05: a request that comes from the person goes to the organisation the same day, and the owner is told to tell whoever received the text', () => {
+    const s = section('### 12.6').replace(/\s+/g, ' ');
+    expect(s).toContain('privacy@makrai.org');
+    expect(s).toMatch(/pass it on to that organisation's owners the same day/i);
+    // The person's own account, an invitation's address and the name of an organisation are MAK-AI's to answer (notice 9.3 to 9.5).
+    expect(s).toMatch(/account name or email address, their address in an invitation, or the name of an organisation is MAK-AI's to answer/);
+    expect(s).toMatch(/Answer it, and do not use the steps below/);
+    expect(s.indexOf("is MAK-AI's to answer")).toBeLessThan(s.indexOf('That is not an instruction'));
+    // The request is passed on before the steps that need the instruction begin.
+    expect(s.indexOf('the same day')).toBeLessThan(s.indexOf('**Before.**'));
+    expect(s).toMatch(/Copies that people downloaded or passed on\. Ask the owner to tell everyone who received one/);
+  });
+
   it('FR-EVD-05 FR-REV-08 NFR-SEC-17: 12.6 runs each erasure procedure as the owner, outside any AI session, then VACUUM', () => {
     const s = section('### 12.6');
     const t = flat(s);
@@ -586,22 +599,29 @@ describe('deployment.md 12.6: erasure on a controller\'s written instruction', (
     const scope = (a: string) => `where ${a}."orgId" = :'org' and ${a}."findingId" = :'finding'`;
     expect(reads).toEqual([
       'select v."versionNumber", v."id" from decision_versions v',
-      `select v."versionNumber", v."id", erase_text_field(v."orgId", 'decision_versions', v."id", 'reason', :'code', :'ref') from decision_versions v`,
+      `select v."versionNumber", v."id", erase_text_field(v."orgId", 'decision_versions', v."id", :'field', :'code', :'ref') from decision_versions v`,
+      'select d."kind", d."id" from item_decisions d',
       'select x.tbl, k.field, x.record, x.n, x.id',
       `select 'findings' as tbl, f."id" as id, f."id" as record, 1 as n, to_jsonb(f) as j from findings f where f."orgId" = :'org' and f."id" = :'finding'`,
       `union all select 'finding_events', e."id", e."findingId", e."findingSeq", to_jsonb(e) from finding_events e ${scope('e')}`,
       `union all select 'mitigation_versions', m."id", m."mitigationId", m."versionNumber", to_jsonb(m) from mitigation_versions m ${scope('m')}`,
       `union all select 'accepted_risks', a."id", a."findingId", a."findingSeq", to_jsonb(a) from accepted_risks a ${scope('a')}`,
+      `union all select 'item_decisions', d."id", coalesce(d."findingId", d."id"), d."number", to_jsonb(d) from item_decisions d where d."orgId" = :'org' and (d."findingId" = :'finding' or exists (select 1 from finding_lines l where l."orgId" = d."orgId" and l."areaFindingId" = :'finding' and (l."id" = d."itemId" or (d."itemId" is null and d."findingId" is null and l."projectId" = d."projectId" and l."questionId" = d."questionId"))))`,
       `select v."id", erase_text_field(v."orgId", :'table', v."id", :'field', :'code', :'ref') from :"table" v`,
+      `select x.tbl, k.field, to_char(x.made at time zone 'UTC', 'YYYY-MM-DD HH24:MI') as made, x.id from (`,
+      `select 'evidence' as tbl, e."id" as id, e."uploadedAt" as made, jsonb_build_object('fileName', e."filename", 'url', e."url", 'label', e."label") as j from evidence e where e."orgId" = :'org' and (e."projectId" = :'project' or e."assessmentId" in (select a."id" from assessments a where a."orgId" = :'org' and a."projectId" = :'project'))`,
+      `union all select 'stage_reviews', r."id", r."openedAt", jsonb_build_object('preparedFor', r."preparedFor") from stage_reviews r where r."orgId" = :'org' and r."projectId" = :'project'`,
       `docker compose --env-file ../.env -f docker-compose.prod.yml exec -T postgres psql -U "$(sed -n 's/^POSTGRES_USER=//p' ../.env)" -d makrai -v ON_ERROR_STOP=1 -c ${LIST_COPY} < /dev/null`,
     ]);
-    const ofOneAnswer = `where v."orgId" = :'org' and v."projectId" = :'project' and v."questionId" = :'question' and v."reason" <> ''`;
+    const ofOneAnswer = `where v."orgId" = :'org' and v."projectId" = :'project' and v."questionId" = :'question' and to_jsonb(v) ->> :'field' <> ''`;
     expect(code.filter((l) => l.startsWith('where v."orgId" = :\'org\' and v.'))).toEqual([ofOneAnswer, ofOneAnswer]);
-    const answer = `${psql} -At -v ON_ERROR_STOP=1 -v "org=$ORG" -v "project=$PROJECT" -v "question=$QUESTION"`;
+    const answer = `${psql} -At -v ON_ERROR_STOP=1 -v "org=$ORG" -v "project=$PROJECT" -v "question=$QUESTION" -v "field=$FIELD"`;
     const allVersions = [
       `${answer} <<'SQL'`,
       `${answer} -v "ref=$REF" -v "code=$CODE" <<'SQL'`,
+      `${psql} -At -v ON_ERROR_STOP=1 -v "org=$ORG" -v "project=$PROJECT" -v "question=$QUESTION" <<'SQL'`,
       `${psql} -At -v ON_ERROR_STOP=1 -v "org=$ORG" -v "finding=$FINDING" <<'SQL'`,
+      `${psql} -At -v ON_ERROR_STOP=1 -v "org=$ORG" -v "project=$PROJECT" <<'SQL'`,
       `${psql} -At -v ON_ERROR_STOP=1 -v "org=$ORG" -v "table=$TABLE" -v "field=$FIELD" -v "record=$RECORD" -v "ref=$REF" -v "code=$CODE" <<'SQL'`,
     ];
     // The commands in 12.6 that start with $C are the three calls, their three VACUUM lines, the database-wide one, the
@@ -614,21 +634,34 @@ describe('deployment.md 12.6: erasure on a controller\'s written instruction', (
     expect(t).toContain("ask the organisation's owner, who is the controller that gave the instruction, to open \"Check this seal\"");
     expect(t).toContain('the platform owner holds no membership');
     expect(t).not.toContain('in the app as the organisation');
-    expect(t).toMatch(/30 days \(NFR-PRIV-07\)/);
+    expect(t.replace(/\s+/g, ' ')).toContain('The requirement (NFR-PRIV-07) and the privacy notice say "about 31 days" and "about 43 days"');
   });
 
   it('FR-REV-08 D-580: the list for a finding covers every free text that erase_text_field erases on it', () => {
-    const sql = readFileSync('prisma/migrations/20261105210000_v060_doc_erasure_lock/migration.sql', 'utf8');
+    // The newest migration that defines the function is the one in force.
+    const sql = readdirSync('prisma/migrations', { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort()
+      .map((d) => readFileSync(join('prisma/migrations', d, 'migration.sql'), 'utf8')).filter((text) => /FUNCTION\s+erase_text_field\s*\(/.test(text)).at(-1)!;
     const erasable = [...sql.matchAll(/^\s+\('(\w+)',\s+'(\w+)',\s+'(\w+)',\s+'\w+'\),?$/gm)].map((m) => ({ table: m[1]!, field: m[2]! }));
-    expect(erasable).toHaveLength(14);
-    const code = fenced(section('### 12.6')).join('\n');
-    const listed = [...code.matchAll(/(?:select|union all select) '(\w+)'(?: as tbl)?,/g)].map((m) => m[1]!);
-    const fields = [...code.match(/unnest\(array\[([^\]]*)\]\)/)![1]!.matchAll(/'(\w+)'/g)].map((m) => m[1]!);
-    expect(listed.sort()).toEqual(['accepted_risks', 'finding_events', 'findings', 'mitigation_versions']);
-    // Evidence, the answer itself and a review's "prepared for" are erased by their own steps.
-    const own = ['decision_versions', 'evidence', 'stage_reviews'];
-    expect([...new Set(erasable.filter((e) => !own.includes(e.table)).map((e) => e.field))].sort()).toEqual(fields.sort());
-    expect([...new Set(erasable.map((e) => e.table))].filter((t) => !own.includes(t)).sort()).toEqual(listed);
+    expect(erasable).toHaveLength(19);
+    // Every text of an answer is offered at the step's prompt.
+    const prompt = fenced(section('### 12.6')).find((l) => l.startsWith("read -r -p 'Field, "))!;
+    for (const e of erasable.filter((x) => x.table === 'decision_versions')) expect(prompt).toContain(e.field);
+    /** The tables and the fields of one list: the statement that begins so, to its end. */
+    const listOf = (start: string) => {
+      const sql = fenced(section('### 12.6')).join('\n').split(start)[1]!.split(';')[0]!;
+      return {
+        tables: [...sql.matchAll(/select '(\w+)'(?: as tbl)?,/g)].map((m) => m[1]!).sort(),
+        fields: [...sql.match(/unnest\(array\[([^\]]*)\]\)/)![1]!.matchAll(/'(\w+)'/g)].map((m) => m[1]!).sort(),
+      };
+    };
+    const [finding, project] = [listOf('select x.tbl, k.field, x.record, x.n, x.id'), listOf('select x.tbl, k.field, to_char(')];
+    expect(finding.tables).toEqual(['accepted_risks', 'finding_events', 'findings', 'item_decisions', 'mitigation_versions']);
+    expect(project.tables).toEqual(['evidence', 'stage_reviews']);
+    expect([...new Set(erasable.map((e) => e.table))].sort()).toEqual(['decision_versions', ...finding.tables, ...project.tables].sort());
+    // The project list builds its own object for each table, so a field must be named there too.
+    const built = [...section('### 12.6').matchAll(/select '(\w+)'(?: as tbl)?,[^\n]*?jsonb_build_object\(([^)]*)\)/g)].flatMap(([, table, keys]) => [...keys!.matchAll(/'(\w+)'/g)].map((k) => `${table}.${k[1]!}`));
+    expect(built.sort()).toEqual(erasable.filter((e) => project.tables.includes(e.table)).map((e) => `${e.table}.${e.field}`).sort());
+    for (const list of [finding, project]) expect([...new Set(erasable.filter((e) => list.tables.includes(e.table)).map((e) => e.field))].sort()).toEqual(list.fields);
   });
 
   it('D-581: a restore saves the list of erasures before the database is dropped and repeats them before the application starts', () => {

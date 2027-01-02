@@ -1,0 +1,15 @@
+Command block: 5c2412bba3d04a05
+Runbook: docs/runbooks/deployment.md
+Run on: 2027-01-01 (UTC)
+Where: build machine
+Input: the ids of a question with no answer and no finding, and two records that it cannot be found out, each with a made-up reason; made-up records only, in a throwaway Postgres 16 container that holds the tables of every migration. $C was a script that passed the command after `exec -T postgres` to that container
+Exit: 0
+Command:
+$C exec -T postgres psql -U "$PGU" -d makrai -At -v ON_ERROR_STOP=1 -v "org=$ORG" -v "project=$PROJECT" -v "question=$QUESTION" <<'SQL'
+select d."kind", d."id" from item_decisions d
+where d."orgId" = :'org' and d."projectId" = :'project' and d."questionId" = :'question' and d."texts" <> ''
+order by d."kind", d."number", d."id";
+SQL
+Output:
+cannot_establish|f6de5bbf-8da5-4799-bcf8-cb0d717d89ad
+cannot_establish|29297736-1ac7-4b72-ad0e-2a7a1d5f39d5

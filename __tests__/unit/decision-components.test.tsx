@@ -41,7 +41,7 @@ const QUESTION = {
 const V2: DecisionVersionView = {
   id: 'dv2', projectId: 'p1', stage: 'pre-processing', questionId: 'Q-PP-01', versionNumber: 2, baseVersionNumber: 1,
   content: { contentVersionId: 'c1', semver: '0.0.1-fixture', contentHash: 'h' }, status: 'partly', scopeAnswer: null,
-  optionsInPlace: [], reasonCode: null, reason: 'Theirs', reasonErased: null,
+  optionsInPlace: [], reasonCode: null, reason: 'Theirs', reasonErased: null, parts: null, partTextsErased: null,
   decidedBy: { kind: 'outside_role', role: 'principal_investigator' }, declaredDate: '2026-10-12', declaredPrecision: 'day',
   withdrawalCode: null, enteredBy: { userId: 'u-j', name: 'Joseph K.', formerMember: false }, enteredByRole: 'assessor',
   receivedAt: '2026-10-12T07:42:00.000Z', evidence: [],
@@ -61,7 +61,7 @@ const EMPTY: DecisionDraft = draftFromCurrent(PANEL, null);
 
 /** `whoWhenOpen` is true by default: the cases that look into Decided by and Decided on read the opened fields (answer cost 4). */
 const html = (p: Partial<QuestionPanelData> = {}, v: Partial<DecisionDraft> = {}, whoWhenOpen = true) =>
-  renderToStaticMarkup(<DecisionFields data={{ ...PANEL, ...p }} value={{ ...EMPTY, ...v }} errors={[]} disabled={false} onChange={() => {}} whoWhenOpen={whoWhenOpen} onOpenWhoWhen={() => {}} />);
+  renderToStaticMarkup(<DecisionFields data={{ ...PANEL, ...(p.question ? { runningQuestion: p.question } : {}), ...p }} value={{ ...EMPTY, ...v }} errors={[]} disabled={false} onChange={() => {}} whoWhenOpen={whoWhenOpen} onOpenWhoWhen={() => {}} />);
 
 describe('S-12 decision fields', () => {
   it('UX-09 R2: a native radio group named Status, four options in order, and the reason code only with Not applicable or Not yet; the finding note is no longer under the legend', () => {
@@ -426,7 +426,7 @@ describe('S-12 status line and conflict view', () => {
   it('C4 (Q18 (a)): when this browser can keep nothing, the slow line drops "A copy of your text is kept in this browser."', () => {
     const S = DECISION_OUTCOME_COPY.save;
     const h = renderToStaticMarkup(<SaveStatus status={{ id: 'M-02', text: S.slow, live: 'polite', next: 'none' }} draftSavedAt={null} storageUnavailable />);
-    expect(/role="status"[^>]*>([^<]*)</.exec(h)?.[1]).toBe('Still saving. The connection is slow.');
+    expect(/role="status"[^>]*>([^<]*)</.exec(h)?.[1]).toBe('Still saving. No reply yet.');
     expect(h).not.toContain('kept');
     expect(h).toContain(DECISION_FORM_COPY.noStorage);   // the no-storage line beside it, as before
   });
@@ -436,7 +436,7 @@ describe('S-12 status line and conflict view', () => {
     const out = renderToStaticMarkup(<SaveStatus status={{ id: 'M-08', text: S.signedOut, live: 'assertive', next: 'sign_in' }} draftSavedAt={null} storageUnavailable={false} />);
     expect(/role="alert"[^>]*>([^<]*)</.exec(out)?.[1]).toBe('Not saved. You have been signed out. Your text is kept in this browser. Sign in again to save it.');
     const slow = renderToStaticMarkup(<SaveStatus status={{ id: 'M-02', text: S.slow, live: 'polite', next: 'none' }} draftSavedAt={null} storageUnavailable={false} />);
-    expect(/role="status"[^>]*>([^<]*)</.exec(slow)?.[1]).toBe('Still saving. The connection is slow. A copy of your text is kept in this browser.');
+    expect(/role="status"[^>]*>([^<]*)</.exec(slow)?.[1]).toBe('Still saving. No reply yet. A copy of your text is kept in this browser.');
   });
 
   it('UX-28 M-10: the conflict view shows both reasons, who saved, and the three actions', () => {

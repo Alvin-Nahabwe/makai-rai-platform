@@ -5,8 +5,11 @@ import { failOnDialog } from './helpers/dialogs';
 import { expectNoHorizontalScroll } from './helpers/reflow';
 import { expectMovedOn, fillValid, fixtureOrgSlug, newProject, openQuestion, saveViaApi, seatRequest } from './helpers/session';
 import { DECISION_FORM_COPY } from '../lib/decision/form/copy';
+import { REASON_OPTIONAL } from '../lib/decision/copy';
+import { FIELD_COPY } from '../lib/ui/field/copy';
 import { QUESTION_COPY } from '../lib/question/copy';
 import { UI_COPY } from '../lib/ui/copy';
+import { RUNNING_SEMVER } from './helpers/runningContent';
 
 /**
  * The question page's frame: the question in words is the h1, the decision follows it
@@ -111,7 +114,7 @@ test('the column starts at 72.5rem: at 1160 the main column keeps 30rem beside a
   expect(guide3.width).toBeGreaterThanOrEqual(232);
   expect(main3.x).toBeGreaterThanOrEqual(route3.x + route3.width);
   expect(guide3.x).toBeGreaterThanOrEqual(main3.x + main3.width);
-  // The ways teams address this are one folded control at every width: closed until pressed.
+  // The suggested controls are one folded list at every width: closed until pressed.
   await expect(page.locator('details.question-content__ways')).not.toHaveAttribute('open', /.*/);
   await page.setViewportSize({ width: 1430, height: 900 });
   const main4 = await box(page.locator('.question-workspace__main'));
@@ -242,7 +245,7 @@ async function answerGateNo(baseURL: string, projectId: string): Promise<void> {
   const ctx = await seatRequest(baseURL, 'assessor');
   try {
     const res = await ctx.post(`/api/v1/orgs/${fixtureOrgSlug()}/projects/${projectId}/decisions`, { data: {
-      requestId: crypto.randomUUID(), stage: 'pre-processing', questionId: GATE, baseVersionNumber: null,
+      requestId: crypto.randomUUID(), stage: 'pre-processing', questionId: GATE, contentSemver: RUNNING_SEMVER, baseVersionNumber: null,
       status: null, scopeAnswer: 'no', optionsInPlace: [], reasonCode: null, reason: 'The model uses no personal data.',
       decidedBy: { kind: 'outside_role', role: 'supervisor' }, declaredDate: '2026-10-12', evidenceIds: [],
     } });
@@ -255,7 +258,9 @@ async function answerGateNo(baseURL: string, projectId: string): Promise<void> {
 const stripPosition = (page: Page) => page.locator('.question-top .ui-breadcrumb__current');
 const wayOn = (page: Page) => page.locator('[data-region="way-on"]');
 
-test('S3: after the personal data answer is No, Q-PP-13 and Q-PP-14 say they do not apply, keep the form, and hold their own places of 24', async ({ page, baseURL }) => {
+// This reverses the earlier rule "keep the form": the server now refuses an answer to a switched-off question, so its page
+// offers none.
+test('S3: after the personal data answer is No, Q-PP-13 and Q-PP-14 say they do not apply, offer no form and no suggested controls, give the way on, and hold their own places of 24', async ({ page, baseURL }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   const projectId = await newProject(baseURL!);
   await answerGateNo(baseURL!, projectId);
@@ -263,7 +268,10 @@ test('S3: after the personal data answer is No, Q-PP-13 and Q-PP-14 say they do 
     await openQuestion(page, 'assessor', id, baseURL!, projectId);
     const note = page.locator('#question-heading ~ [data-does-not-apply]');
     await expect(note, id).toHaveText(QUESTION_COPY.doesNotApply);
-    await expect(page.getByRole('group', { name: 'Status' }), id).toBeVisible();
+    await expect(page.getByRole('group', { name: 'Status' }), id).toHaveCount(0);
+    await expect(page.locator('[data-region="answer-form"]'), id).toHaveCount(0);
+    await expect(page.getByText(/^Suggested controls/), id).toHaveCount(0);
+    await expect(wayOn(page).getByRole('link').first(), id).toBeVisible();
     await expect(stripPosition(page), id).toHaveText(`Question ${n} of 24`);
   }
   await openQuestion(page, 'assessor', 'Q-PP-12', baseURL!, projectId);
@@ -331,5 +339,34 @@ for (const state of ['answered', 'empty'] as const) {
       expect(m.doc, `${state} ${width}: the document is ${m.doc}px for a ${m.inner}px window`).toBeLessThanOrEqual(m.inner);
       expect(m.frame, `${state} ${width}: the frame scrolls the page`).toBeGreaterThan(m.frameView);
     }
+  });
+}
+
+// R2: the written reason is marked as required as soon as Not applicable is chosen, before any save, and as optional for
+// the other three answers. On a rating question and on a checklist question, both with no decision.
+for (const [questionId, kind] of [[Q, 'a rating question'], ['Q-PP-17', 'a checklist question']] as const) {
+  test(`R2: on ${kind} with no decision, choosing Not applicable marks the written reason as required before any save, and Done, Partly and Not yet mark it optional`, async ({ page, baseURL }) => {
+    await openQuestion(page, 'assessor', questionId, baseURL!);
+    const posts: string[] = [];
+    page.on('request', (r) => { if (r.method() === 'POST' && r.url().includes('/api/v1/')) posts.push(r.url()); });
+    const reason = (marker: string) => form(page).getByLabel(`${DECISION_FORM_COPY.fields.reason} ${marker}`, { exact: true });
+    await form(page).locator('#decision-status-not_applicable').check();
+    await expect(reason(FIELD_COPY.required), 'Not applicable: the reason is named as required').toBeVisible();
+    await expect(reason(FIELD_COPY.required), 'Not applicable: the box is required').toHaveAttribute('required', '');
+    await expect(reason(REASON_OPTIONAL), 'Not applicable: no box is named as optional').toHaveCount(0);
+    const mark = form(page).locator('label[for="decision-reason"] .ui-field__required');
+    await expect(mark, 'Not applicable: the mark is on the screen').toBeVisible();
+    for (const status of ['done', 'partly', 'not_yet']) {
+      await form(page).locator(`#decision-status-${status}`).check();
+      await expect(reason(REASON_OPTIONAL), `${status}: the reason is named as optional`).toBeVisible();
+      await expect(reason(REASON_OPTIONAL), `${status}: the box is not required`).not.toHaveAttribute('required', '');
+      await expect(reason(FIELD_COPY.required), `${status}: no box is named as required`).toHaveCount(0);
+      await expect(mark, `${status}: the mark is gone`).toHaveCount(0);
+    }
+    // The helper the other specs fill the form with must find the box by its required name too.
+    await form(page).locator('#decision-status-not_applicable').check();
+    await fillValid(page, { status: null, reason: 'No labels are used.' });
+    await expect(reason(FIELD_COPY.required), 'the helper finds the box by its required name').toHaveValue('No labels are used.');
+    expect(posts, 'no answer was sent').toEqual([]);
   });
 }

@@ -6,6 +6,7 @@ import { expectNoSeriousA11yViolations } from './helpers/a11y';
 import { fixtureOrgSlug, newProject, openQuestion, saveViaApi, seatRequest } from './helpers/session';
 import { QUESTION_COPY } from '../lib/question/copy';
 import { TERM_FINDING } from '../lib/vocabulary/terms';
+import { RUNNING_SEMVER } from './helpers/runningContent';
 
 /**
  * The question page's frame: the top strip from 1160px (breadcrumb, the stage's
@@ -98,7 +99,7 @@ async function decide(baseURL: string, projectId: string, questionId: string, st
   const ctx = await seatRequest(baseURL, 'assessor');
   try {
     const res = await ctx.post(`/api/v1/orgs/${fixtureOrgSlug()}/projects/${projectId}/decisions`, { data: {
-      requestId: crypto.randomUUID(), stage: 'pre-processing', questionId, baseVersionNumber: null,
+      requestId: crypto.randomUUID(), stage: 'pre-processing', questionId, contentSemver: RUNNING_SEMVER, baseVersionNumber: null,
       status: questionId === 'Q-PP-GATE-SENSITIVE' ? null : status, scopeAnswer: questionId === 'Q-PP-GATE-SENSITIVE' ? 'no' : null,
       optionsInPlace: [], reasonCode, reason: `Seeded ${status} for the full tally.`,
       decidedBy: { kind: 'outside_role', role: 'supervisor' }, declaredDate: '2026-10-12', evidenceIds: [],
@@ -111,7 +112,7 @@ async function decide(baseURL: string, projectId: string, questionId: string, st
  * The full tally, at two digits: the project gets one real
  * decision of every kind (done, partly, not yet, not applicable, the personal data question at No, so two do not apply),
  * which raises real open findings; then, because the fixture stage has 24 questions, the counts are set in the page to
- * the two-digit numbers (9 done, 16 partly, 12 not yet, 1 not applicable, 2 do not apply, 1 answered, 13 no decision,
+ * the two-digit numbers (9 done, 16 partly, 12 not yet, 1 not applicable, 2 do not apply, 1 personal data question answered, 13 no decision,
  * 11 open findings) and, since the fixture has no overdue mitigation, an "1 overdue mitigation" count with its (i) is
  * cloned from the open-findings one. Returns the strip's measures.
  */
@@ -273,7 +274,7 @@ test('R4: the top strip at 1280 is one line of breadcrumb and one of tally, with
   await expect(def).toBeVisible();
   await page.keyboard.press('Tab');
   await expect(def, 'focus leaving closes it').toBeHidden();
-  await expect(findings).toHaveAccessibleDescription(/A gap your team has noted/);
+  await expect(findings).toHaveAccessibleDescription(/Something to deal with: a problem a check found, something missing or not known/);
   // A status word's (i): "Partly" is defined, so it has one; a press opens its sentence.
   const partly = strip.getByRole('button', { name: QUESTION_COPY.frame.whatMeans('Partly') });
   await partly.click();
@@ -340,7 +341,7 @@ test('reflow: nothing scrolls sideways at 320 by 640 with a 27-word heading, bot
   await shot(page, info, 'frame-320x640');
 });
 
-test('guidance: the risk areas sit under Why this is asked as links to their cards, and Ways teams address this opens in place from one folded control', async ({ page, baseURL }) => {
+test('guidance: the risk areas sit under Why this is asked as links to their cards, and Suggested controls opens in place from one folded control', async ({ page, baseURL }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await openQuestion(page, 'assessor', Q, baseURL!);
   const aside = page.locator('aside[data-region="guidance"]');
@@ -348,7 +349,7 @@ test('guidance: the risk areas sit under Why this is asked as links to their car
   const ways = aside.locator('details.question-content__ways');
   await expect(ways).not.toHaveAttribute('open', /.*/);
   await expect(page.locator('.suggested-controls__group').first()).toBeHidden();
-  await aside.locator('summary', { hasText: /^Ways teams address this \(\d+\)$/ }).click();
+  await aside.locator('summary', { hasText: /^Suggested controls \(\d+\)$/ }).click();
   await expect(ways).toHaveAttribute('open', '');
   await expect(ways.locator('.suggested-controls__group').first()).toBeVisible();
   await expect(page.locator('.suggested-controls__group')).toHaveCount(await ways.locator('.suggested-controls__group').count());
@@ -395,7 +396,7 @@ test('frame states (spec 9.7): archived, sealed, switched off, nothing recorded,
   const assessor = await seatRequest(baseURL!, 'assessor');
   try {
     const res = await assessor.post(`/api/v1/orgs/${fixtureOrgSlug()}/projects/${projectId}/decisions`, { data: {
-      requestId: crypto.randomUUID(), stage: 'pre-processing', questionId: 'Q-PP-GATE-SENSITIVE', baseVersionNumber: null,
+      requestId: crypto.randomUUID(), stage: 'pre-processing', questionId: 'Q-PP-GATE-SENSITIVE', contentSemver: RUNNING_SEMVER, baseVersionNumber: null,
       status: null, scopeAnswer: 'no', optionsInPlace: [], reasonCode: null, reason: 'The model uses no personal data.',
       decidedBy: { kind: 'outside_role', role: 'supervisor' }, declaredDate: '2026-10-12', evidenceIds: [],
     } });

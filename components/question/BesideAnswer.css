@@ -1,0 +1,24 @@
+/* What stands beside an answer, and the record that nobody can answer the question any more: regions of their own around
+   the answer's card, so neither reads as a part of it. */
+.beside-answer {
+  margin-block: var(--space-6);
+}
+
+.beside-answer > * {
+  margin-block: 0 var(--space-3);
+}
+
+.beside-answer > h2 {
+  font-size: var(--font-size-h3);
+}
+
+.limit-form {
+  max-inline-size: var(--measure-reading);
+}
+
+.limit-form__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-block-start: var(--space-4);
+}

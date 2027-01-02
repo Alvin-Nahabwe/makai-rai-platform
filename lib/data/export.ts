@@ -3,7 +3,7 @@ import { mkdtemp, open, readdir, rm, stat, type FileHandle } from 'node:fs/promi
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import type { OrgRole } from '@prisma/client';
-import type { Actor, CalendarDate, UtcInstant } from '../../types/record';
+import type { Actor, CalendarDate, PartCodes, UtcInstant } from '../../types/record';
 import type { PersonalExport, PersonalExportItem, PersonalItemType } from '../../types/api';
 import { compare, hash } from '../auth/passwordHash';
 import { requireOrgContextFor } from '../auth/context';
@@ -13,6 +13,7 @@ import { README_TEXT } from '../export/readme';
 import { DELETE_PHRASE, PLATFORM_ADMIN_ACCOUNT, WRONG_PASSWORD, WRONG_PHRASE, lastActiveOwnerMessage } from '../export/messages';
 import { openZipFile, safeEvidenceEntryName, ZipLimitError } from '../export/zip';
 import { exportAnswerLabel } from '../export/answerLabel';
+import { exportAnswerParts, type ExportedParts } from '../export/answerParts';
 import { loadContent } from '../content/loader';
 import type { LoadedContent } from '../../types/content';
 import { contentRefById } from './framework';
@@ -28,14 +29,14 @@ import { userRefs } from './views';
 /**
  * Team export, personal export and account deletion (FR-EXP-01 to 04).
  *
- * The team export's JSON (format `makrai.team-export/3`, SRS 6.3; schema `docs/formats/team-export-3.json`: version 2,
- * `docs/formats/team-export-2.json`, kept as released, plus each project's `findingLines` and `area` as a finding source;
- * version 2 added each decision version's derived `answerLabel` to version 1) is read by `readExportSnapshot` inside the caller's one
+ * The team export's JSON (format `makrai.team-export/4`, SRS 6.3; schema `docs/formats/team-export-4.json`: version 3
+ * plus the parts of an answer on each decision version, and the open items with what was decided about them; version 3 added each project's `findingLines` and `area` as a finding source;
+ * version 2 added each decision version's derived `answerLabel` to version 1; each earlier file is kept as released) is read by `readExportSnapshot` inside the caller's one
  * transaction, which the caller opens at REPEATABLE READ so every query sees the same snapshot
  * (NFR-INT-10): a decision and the finding it raised are both in the file or neither is.
  */
 
-export const TEAM_EXPORT_FORMAT = 'makrai.team-export/3';
+export const TEAM_EXPORT_FORMAT = 'makrai.team-export/4';
 
 export type ExportJson = string | number | boolean | null | ExportJson[] | { [key: string]: ExportJson };
 /** One table row as stored, by column name, with the format's rules for times, dates and bytes. */
@@ -56,7 +57,11 @@ export type ExportProject = {
   id: string; name: string; description: string | null; createdAt: UtcInstant; archivedAt: UtcInstant | null;
   metadata: ExportRow | null;
   /** `answerLabel` (format /2): the answer in the words of the version it was saved under; null for a withdrawal or the gate. */
-  decisionVersions: Array<ExportRow & { id: string; answerLabel: string | null }>;
+  decisionVersions: Array<ExportRow & {
+    id: string; answerLabel: string | null;
+    /** Format /4: the answer's parts with their labels, and when their texts were erased. */
+    parts: ExportedParts | null; partTextsErasedAt: UtcInstant | null;
+  }>;
   decisionEvidence: Array<ExportRow & { versionId: string; evidenceId: string }>;
   evidence: ExportEvidence[];
   findings: Array<ExportRow & { id: string; decisionVersionId: string | null }>;
@@ -66,6 +71,11 @@ export type ExportProject = {
   mitigationVersions: ExportRow[];
   mitigationEvidence: Array<ExportRow & { versionId: string; evidenceId: string }>;
   acceptedRisks: ExportRow[];
+  /** Format /4: what was decided about open items, what the project has said about itself, who confirmed an action, and the notices sent. */
+  itemDecisions: ExportRow[];
+  projectFacts: ExportRow[];
+  actionConfirmations: ExportRow[];
+  endNotices: ExportRow[];
   stageReviews: ExportRow[];
   seals: Array<ExportRow & { id: string; fingerprint: string }>;
   issuedDocuments: ExportIssuedDocument[];
@@ -90,7 +100,10 @@ export type SnapshotHooks = {
 };
 
 /** `@db.Date` columns, written as YYYY-MM-DD; every other time is a UTC instant. */
-const CALENDAR_DATE_COLUMNS = new Set(['decision_versions.declaredOn', 'mitigation_versions.dueDate', 'accepted_risks.lookAgainOn']);
+const CALENDAR_DATE_COLUMNS = new Set([
+  'decision_versions.declaredOn', 'mitigation_versions.dueDate', 'mitigation_versions.askedOn', 'accepted_risks.lookAgainOn', 'findings.reportedOn',
+  'item_decisions.decidedOn', 'item_decisions.lastDay', 'item_decisions.lookAgainOn', 'end_notice_log.lastDay',
+]);
 
 /** One stored value in the format's form (SRS 6.3; the schema's description). */
 function cell(table: string, column: string, value: unknown): ExportJson {
@@ -174,6 +187,11 @@ export async function readExportSnapshot(tx: TenantTx, scope: { projectId: strin
     where: { version: { finding: inScope } }, orderBy: [{ versionId: 'asc' }, { evidenceId: 'asc' }],
   });
   const acceptedRisks = await tx.acceptedRisk.findMany({ where: { finding: inScope }, orderBy: { id: 'asc' } });
+  const itemDecisions = await tx.itemDecision.findMany({ where: inScope, orderBy: { id: 'asc' } });
+  const projectFacts = await tx.projectFact.findMany({ where: inScope, orderBy: [{ projectId: 'asc' }, { fact: 'asc' }, { number: 'asc' }] });
+  const actionConfirmations = await tx.actionConfirmation.findMany({ where: { version: { finding: inScope } }, orderBy: { id: 'asc' } });
+  // A notice that a person turned off was not sent, and the choice is theirs: their own export has it.
+  const endNotices = await tx.endNoticeLog.findMany({ where: { ...inScope, outcome: { not: 'opted_out' } }, orderBy: { id: 'asc' } });
   const stageReviews = await tx.stageReview.findMany({ where: inScope, orderBy: { id: 'asc' } });
   const seals = await tx.seal.findMany({ where: { stageReview: inScope }, orderBy: { id: 'asc' } });
   const issuedDocuments = await tx.issuedDocument.findMany({ where: inScope, omit: { pdf: true }, orderBy: { id: 'asc' } });
@@ -185,6 +203,7 @@ export async function readExportSnapshot(tx: TenantTx, scope: { projectId: strin
   });
   const documentEvents = await tx.documentEvent.findMany({ where: { document: inScope }, orderBy: { id: 'asc' } });
   const tombstones = await tx.tombstone.findMany({ orderBy: { id: 'asc' } });
+  const partTextsErasedAt = new Map(tombstones.filter((t) => t.targetTable === 'decision_versions' && t.field === 'partTexts').map((t) => [t.targetId, t.at.toISOString()]));
   const names = await userRefs(tx, memberships.map((m) => m.userId));
 
   const evidenceRow = (e: (typeof evidence)[number]): ExportEvidence => {
@@ -218,6 +237,10 @@ export async function readExportSnapshot(tx: TenantTx, scope: { projectId: strin
     mitigationVersions: byProject(mitigationVersions, (m) => findingProject.get(m.findingId)),
     mitigationEvidence: byProject(mitigationEvidence, (l) => mitigationProject.get(l.versionId)),
     acceptedRisks: byProject(acceptedRisks, (a) => findingProject.get(a.findingId)),
+    itemDecisions: byProject(itemDecisions, (d) => d.projectId),
+    projectFacts: byProject(projectFacts, (f) => f.projectId),
+    actionConfirmations: byProject(actionConfirmations, (c) => mitigationProject.get(c.versionId)),
+    endNotices: byProject(endNotices, (n) => n.projectId),
     stageReviews: byProject(stageReviews, (r) => r.projectId),
     seals: byProject(seals, (s) => reviewProject.get(s.stageReviewId)),
     issuedDocuments: byProject(issuedDocuments, (d) => d.projectId),
@@ -235,7 +258,9 @@ export async function readExportSnapshot(tx: TenantTx, scope: { projectId: strin
       decisionVersions: of(groups.decisionVersions, p.id).map((r) => ({
         ...(row('decision_versions', r) as ExportRow & { id: string }),
         // The label of the content version the answer was saved under, beside the stored status.
-        answerLabel: exportAnswerLabel(r.status, savedUnder.get(r.contentVersionId)?.questions.get(r.questionId)),
+        answerLabel: exportAnswerLabel(r.status, savedUnder.get(r.contentVersionId)?.questions.get(r.questionId), r.answerCode === 'waived'),
+        parts: exportAnswerParts({ ...r, partCodes: r.partCodes as PartCodes | null }, savedUnder.get(r.contentVersionId)?.questions.get(r.questionId)),
+        partTextsErasedAt: partTextsErasedAt.get(r.id) ?? null,
       })),
       decisionEvidence: of(groups.decisionEvidence, p.id).map((r) => row('decision_evidence', r) as ExportRow & { versionId: string; evidenceId: string }),
       evidence: of(groups.evidence, p.id).map(evidenceRow),
@@ -245,6 +270,10 @@ export async function readExportSnapshot(tx: TenantTx, scope: { projectId: strin
       mitigationVersions: of(groups.mitigationVersions, p.id).map((r) => row('mitigation_versions', r)),
       mitigationEvidence: of(groups.mitigationEvidence, p.id).map((r) => row('mitigation_evidence', r) as ExportRow & { versionId: string; evidenceId: string }),
       acceptedRisks: of(groups.acceptedRisks, p.id).map((r) => row('accepted_risks', r)),
+      itemDecisions: of(groups.itemDecisions, p.id).map((r) => row('item_decisions', r)),
+      projectFacts: of(groups.projectFacts, p.id).map((r) => row('project_facts', r)),
+      actionConfirmations: of(groups.actionConfirmations, p.id).map((r) => row('action_confirmations', r)),
+      endNotices: of(groups.endNotices, p.id).map((r) => row('end_notice_log', r)),
       stageReviews: of(groups.stageReviews, p.id).map((r) => row('stage_reviews', r)),
       seals: of(groups.seals, p.id).map((r) => row('seals', r) as ExportRow & { id: string; fingerprint: string }),
       issuedDocuments: of(groups.issuedDocuments, p.id).map((d) => ({
@@ -260,7 +289,7 @@ export async function readExportSnapshot(tx: TenantTx, scope: { projectId: strin
   // A tombstone names the row it erased; a project export keeps those of its own rows only.
   const exportedIds = new Set<string>([
     ...projectIds, ...decisionVersions.map((r) => r.id), ...evidence.map((r) => r.id), ...findings.map((r) => r.id),
-    ...findingEvents.map((r) => r.id), ...mitigationVersions.map((r) => r.id), ...acceptedRisks.map((r) => r.id),
+    ...findingEvents.map((r) => r.id), ...mitigationVersions.map((r) => r.id), ...acceptedRisks.map((r) => r.id), ...itemDecisions.map((r) => r.id),
     ...stageReviews.map((r) => r.id), ...seals.map((r) => r.id), ...issuedDocuments.map((r) => r.id), ...documentEvents.map((r) => r.id),
   ]);
 
@@ -349,7 +378,7 @@ export async function writeTeamExport(ctx: OrgContext, actor: Actor, a: { projec
       const { slug } = await tx.organization.findFirstOrThrow({ where: { id: ctx.orgId }, select: { slug: true } });
       const integrityFailure = (evidenceId: string): AppError => {
         logSecurityEvent('EVIDENCE_INTEGRITY_FAILURE', 'error', { userId: actor.userId, details: { orgId: ctx.orgId, evidenceId } });
-        return new AppError(500, 'integrity_failure', 'The export stopped because a stored file failed its safety check. Nothing was downloaded. Write to MAK-AI and give the reference shown with this message.');
+        return new AppError(500, 'integrity_failure', 'The export stopped because a stored file is missing or no longer matches its fingerprint. Nothing was downloaded. Write to MAK-AI and give the reference shown with this message.');
       };
       const evidence = [...json.projects.flatMap((p) => p.evidence), ...json.unattachedEvidence];
       // A file with no bytes is only right when the operator erased them (FR-EVD-05): its tombstone is in the export.
@@ -375,7 +404,7 @@ export async function writeTeamExport(ctx: OrgContext, actor: Actor, a: { projec
           // As the PDF route does: bytes that no longer match their stored SHA-256 fail closed.
           if (createHash('sha256').update(pdf).digest('hex') !== d.sha256) {
             logSecurityEvent('DOCUMENT_INTEGRITY_FAILURE', 'error', { userId: actor.userId, details: { orgId: ctx.orgId, documentId: d.id } });
-            throw new AppError(500, 'integrity_failure', 'The export stopped because a stored file failed its safety check. Nothing was downloaded. Write to MAK-AI and give the reference shown with this message.');
+            throw new AppError(500, 'integrity_failure', 'The export stopped because a stored file is missing or no longer matches its fingerprint. Nothing was downloaded. Write to MAK-AI and give the reference shown with this message.');
           }
           zip.add(d.file, pdf);
         }
@@ -386,7 +415,7 @@ export async function writeTeamExport(ctx: OrgContext, actor: Actor, a: { projec
           // No ZIP64 in v1 (fflate writes none): refuse, with a fixed code and ids only.
           const code = e.limit === 'entries' ? 'export_entry_limit' : 'export_size_limit';
           console.error(JSON.stringify({ code, orgId: ctx.orgId, projectId: a.projectId, userId: actor.userId, at: new Date().toISOString() }));
-          throw new AppError(500, code, 'This export is too large to make as one file. Export one project at a time.');
+          throw new AppError(500, code, 'This export is too large to make as one file, so nothing was downloaded. If it was for the whole organisation, download one project at a time. If it was for one project, write to MAK-AI and give the reference shown with this message.');
         }
         throw e;
       }
@@ -563,18 +592,22 @@ const ITEM_SOURCES: readonly ItemSource[] = [
   { type: 'finding_event', table: 'finding_events', date: 'at', people: [['byId', 'entered']] },
   { type: 'mitigation_version', table: 'mitigation_versions', date: 'receivedAt', people: [['enteredById', 'entered'], ['ownerUserId', 'owns']] },
   { type: 'accepted_risk', table: 'accepted_risks', date: 'receivedAt', people: [['enteredById', 'entered'], ['acceptedByUserId', 'accepted']] },
+  { type: 'item_decision', table: 'item_decisions', date: 'receivedAt', people: [['enteredById', 'entered'], ['decidedByUserId', 'decided']], kind: 'kind' },
+  { type: 'action_confirmation', table: 'action_confirmations', date: 'receivedAt', people: [['confirmedById', 'entered']] },
   { type: 'stage_review', table: 'stage_reviews', date: 'openedAt', people: [['openedById', 'entered']] },
   { type: 'seal', table: 'seals', date: 'sealedAt', people: [['sealedById', 'entered']] },
   { type: 'issued_document', table: 'issued_documents', date: 'issuedAt', people: [['issuedById', 'entered']] },
   { type: 'document_event', table: 'document_events', date: 'at', people: [['byId', 'entered']] },
   { type: 'project', table: 'projects', date: 'createdAt', people: [['createdById', 'entered']] },
+  { type: 'project_fact', table: 'project_facts', date: 'at', people: [['byId', 'entered']], kind: 'fact' },
+  { type: 'end_notice', table: 'end_notice_log', date: 'at', people: [['userId', 'named']] },
   { type: 'document_draft_field', table: 'document_draft_fields', date: 'updatedAt', people: [['updatedById', 'entered']], kind: 'documentType' },
   { type: 'organisation_event', table: 'organisation_events', date: 'at', people: [['actorId', 'acted'], ['targetUserId', 'named']], kind: 'action' },
   { type: 'request_receipt', table: 'request_receipts', date: 'createdAt', people: [['actorUserId', 'entered']], kind: 'route' },
   { type: 'invitation', table: 'invitations', date: 'createdAt', people: [['invitedById', 'entered']], kind: 'kind', byEmail: { column: 'email', own: ['email', 'acceptedAt'] } },
 ];
 /**
- * The tables personalExport reads for items (NFR-PRIV-08's test compares them with the allow-list): the fifteen read
+ * The tables personalExport reads for items (NFR-PRIV-08's test compares them with the allow-list): the nineteen read
  * per membership, and platform_events and organization_agreements, read across every organisation by
  * `personalPlatformRows` (lib/data/definer.ts).
  */

@@ -278,7 +278,8 @@ type Allow = { ids: ReadonlySet<string>; paths: readonly PathEntry[] };
 const SOURCE_ENTRY_PATH = /^(app|components)\/(?!.*\.\.)[^#]+\.tsx?$/;
 const isSourceEntry = (e: AllowEntry): e is PathEntry => 'path' in e && SOURCE_ENTRY_PATH.test(e.path);
 
-const QUESTION_FIELDS = ['text', 'helpText', 'example', 'options', 'expectedPractice', 'whyAsked', 'reasonPrompt', 'evidenceExamples', 'principle', 'answerLabels', 'answerPrompts'];
+const QUESTION_FIELDS = ['text', 'helpText', 'example', 'options', 'expectedPractice', 'whyAsked', 'reasonPrompt', 'evidenceExamples', 'principle', 'answerLabels', 'answerPrompts',
+  'gapSentence', 'optionsBefore', 'answerParts', 'heldParts'];
 
 /**
  * A string of a content file: where it is (`file`, JSON `path`), how a failure names it (`where`), the ids of
@@ -381,6 +382,31 @@ function contentClaim(s: Found, names: readonly string[]): boolean {
 
 function versionDirs(contentRoot: string): string[] {
   return existsSync(contentRoot) ? readdirSync(contentRoot).filter((n) => statSync(join(contentRoot, n)).isDirectory()) : [];
+}
+
+/**
+ * The framework names that hold a claim word, for each content version. Content 5.4.0 (25 Dec 2026) renames IP-05 and IP-06, so
+ * only C-03's name is left there. A new version needs its own entry: write the names it holds, each one of
+ * `REVIEWED_CLAIM_NAMES`, which keeps every name an older version still shows.
+ */
+const THREE_NAMES = ['Model Robustness Failure', 'Reproducibility Failure', 'Data Quality & Representativeness Audit'];
+const CLAIM_NAMES_BY_VERSION: Readonly<Record<string, readonly string[]>> = {
+  '5.0.0': THREE_NAMES,
+  '5.1.0': THREE_NAMES,
+  '5.2.0': THREE_NAMES,
+  '5.2.1': THREE_NAMES,
+  '5.3.0': THREE_NAMES,
+  '5.4.0': ['Data Quality & Representativeness Audit'],
+};
+
+/** Each version folder of `contentRoot` with no entry in `pinned`, or whose claim-bearing names are not the pinned ones. */
+function claimNameProblems(contentRoot: string, pinned: Readonly<Record<string, readonly string[]>>): string[] {
+  return versionDirs(contentRoot).flatMap((v) => {
+    if (!Object.hasOwn(pinned, v)) return [`${v}: no entry in CLAIM_NAMES_BY_VERSION; review its names that hold a claim word and add one`];
+    const held = JSON.stringify(claimBearingNames(frameworkNames(readJson(join(contentRoot, v, 'assessmentAreas.json')))).sort());
+    const want = JSON.stringify([...pinned[v]].sort());
+    return held === want ? [] : [`${v}/assessmentAreas.json: holds ${held}, pinned ${want}`];
+  });
 }
 
 type Scan = { hits: Found[]; stale: string[]; scanned: number };
@@ -810,11 +836,15 @@ describe('no product claims', () => {
     }
   })();
 
+  /** The scan of every version of the real content, made once for the two cases that read it: it grows with each version. */
+  let scanOfRealContent: Scan | undefined;
+  const realScan = (): Scan => (scanOfRealContent ??= scanContent(CONTENT_ROOT, allowFrom(readAllowlist('__tests__/lint/claim-allowlist.json'))));
+
   it('FR-PUB-01: the claim scan reads the real running content and reports what it finds', () => {
     const versions = versionDirs(CONTENT_ROOT);
     expect(versions.length, 'data/content/<semver>/ holds the running content').toBeGreaterThan(0);
     expect(contentShapeProblems(CONTENT_ROOT), 'the claim check would read nothing from these').toEqual([]);
-    const { hits, stale, scanned } = scanContent(CONTENT_ROOT, allowFrom(readAllowlist('__tests__/lint/claim-allowlist.json')));
+    const { hits, stale, scanned } = realScan();
     expect(scanned, 'the scan read strings from the real content').toBeGreaterThan(0);
     const owners = [...new Set(hits.map((h) => h.id ?? h.where))];
     console.info(
@@ -826,7 +856,7 @@ describe('no product claims', () => {
             ? 'The content is due, so the next case fails on them.'
             : 'The content is not due (no sign-off record, no RELEASE_CANDIDATE=1), so they do not fail the build yet.'),
     );
-  });
+  }, 30_000);
 
   it.skipIf(!due)('FR-PUB-01: content question and area texts hold no claim, except the allow-listed (the content is due)', () => {
     expect(contentIsDue(CONTENT_ROOT, process.env), 'this case runs only when the content is due').toBe(true);
@@ -834,11 +864,11 @@ describe('no product claims', () => {
     // A release candidate without content 5.0.0 is not a candidate.
     expect(versions.length > 0 || process.env.RELEASE_CANDIDATE !== '1', 'RELEASE_CANDIDATE=1 and no data/content/<semver>/ directory').toBe(true);
     expect(contentShapeProblems(CONTENT_ROOT), 'the claim check would read nothing from these').toEqual([]);
-    const { hits, stale, scanned } = scanContent(CONTENT_ROOT, allowFrom(readAllowlist('__tests__/lint/claim-allowlist.json')));
+    const { hits, stale, scanned } = realScan();
     expect(scanned, 'the scan read strings from the content').toBeGreaterThan(0);
     expect(stale, 'allow-list entries that exempt nothing').toEqual([]);
     expect(hits.map((h) => `${h.where}: ${h.text}`)).toEqual([]);
-  });
+  }, 30_000);
 
   it.skipIf(!due)('FR-PUB-01: no interim finding is left once the content is due: OWNED_ELSEWHERE is empty', () => {
     expect(OWNED_ELSEWHERE.map((o) => `${o.file}: "${o.text}" (${o.owner})`), 'strings other units still have to reword').toEqual([]);
@@ -959,14 +989,21 @@ describe('no product claims', () => {
     }
   });
 
-  it('FR-PUB-01 (C4 CR-1, SEC-1): the framework names that carry a claim word are exactly the three reviewed ones; a new one is not exempt and fails until reviewed', () => {
-    // The real content: every version's claim-bearing names are the reviewed three, no more and no fewer.
-    const versions = versionDirs(CONTENT_ROOT);
-    expect(versions.length).toBeGreaterThan(0);
-    for (const v of versions) {
-      const names = frameworkNames(readJson(join(CONTENT_ROOT, v, 'assessmentAreas.json')));
-      expect([...claimBearingNames(names)].sort(), `${v}/assessmentAreas.json: claim-bearing names`).toEqual([...REVIEWED_CLAIM_NAMES].sort());
-    }
+  it('FR-PUB-01 (C4 CR-1, SEC-1): the framework names that carry a claim word are the reviewed ones pinned for each version; a new one is not exempt and fails until reviewed', () => {
+    // The real content: each version's claim-bearing names are the ones pinned for it, no more and no fewer.
+    expect(versionDirs(CONTENT_ROOT).length).toBeGreaterThan(0);
+    expect(claimNameProblems(CONTENT_ROOT, CLAIM_NAMES_BY_VERSION)).toEqual([]);
+    // Every pinned name was reviewed, and every reviewed name is still held by some version.
+    expect([...new Set(Object.values(CLAIM_NAMES_BY_VERSION).flat())].sort()).toEqual([...REVIEWED_CLAIM_NAMES].sort());
+    // Planted: a version folder with no entry fails and says what to add; so does a name missing from 5.3.0's entry.
+    const { '5.3.0': of530, ...without530 } = CLAIM_NAMES_BY_VERSION;
+    expect(claimNameProblems(CONTENT_ROOT, without530)).toEqual([
+      '5.3.0: no entry in CLAIM_NAMES_BY_VERSION; review its names that hold a claim word and add one',
+    ]);
+    const dropped = of530.filter((n) => n !== 'Reproducibility Failure');
+    expect(claimNameProblems(CONTENT_ROOT, { ...CLAIM_NAMES_BY_VERSION, '5.3.0': dropped })).toEqual([
+      `5.3.0/assessmentAreas.json: holds ${JSON.stringify([...of530].sort())}, pinned ${JSON.stringify([...dropped].sort())}`,
+    ]);
     // A planted name with a claim word is not exempt: its own field and a text that names it are both hits.
     const dir = plantedBundle({
       areas: [{ id: 'PP-01', name: 'Audit-Ready Certification', description: 'Fine.' }],
@@ -1012,10 +1049,10 @@ describe('no product claims', () => {
     const src = mkdtempSync(join(tmpdir(), 'claims-names-'));
     try {
       mkdirSync(join(src, 'app'));
-      writeFileSync(join(src, 'app', 'p.tsx'), 'export default function P() { return <main><p>Reproducibility Failure</p><p>Builds that fail</p></main>; }\n');
-      expect(SOURCE_FRAMEWORK_NAMES).toContain('Reproducibility Failure');
+      writeFileSync(join(src, 'app', 'p.tsx'), 'export default function P() { return <main><p>Data Quality & Representativeness Audit</p><p>Builds that fail</p></main>; }\n');
+      expect(SOURCE_FRAMEWORK_NAMES).toContain('Data Quality & Representativeness Audit');
       expect(sourceClaims([join(src, 'app')], []).hits.map((h) => h.text)).toEqual(['Builds that fail']);
-      expect(sourceClaims([join(src, 'app')], [], []).hits.map((h) => h.text)).toEqual(['Reproducibility Failure', 'Builds that fail']);
+      expect(sourceClaims([join(src, 'app')], [], []).hits.map((h) => h.text)).toEqual(['Data Quality & Representativeness Audit', 'Builds that fail']);
     } finally {
       rmSync(src, { recursive: true, force: true });
     }
@@ -1052,6 +1089,26 @@ describe('no product claims', () => {
       expect(r.hits.map((h) => h.path).sort()).toEqual([
         'stages.pre-processing.modules[0].questions[0].answerLabels.partly',
         'stages.pre-processing.modules[0].questions[0].answerPrompts.partly',
+      ]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('the claims scan reads the gap sentence, the earlier option names and every text of the answer parts', () => {
+    const claim = 'Do you check your compliance with the law?';
+    const dir = plantedBundle({
+      questions: [{
+        id: 'Q-PO-30', text: 'Fine.', gapSentence: claim, optionsBefore: { Fine: [claim] },
+        answerParts: [{ id: 'basis', type: 'choice', label: claim, hint: claim, readingLabel: claim, choices: [{ code: 'record', label: claim, sentence: claim, help: claim }] }],
+        heldParts: [{ part: 'groups', sentence: claim }],
+      }],
+    });
+    try {
+      const at = 'stages.pre-processing.modules[0].questions[0].';
+      expect(scanContent(dir, allowFrom([])).hits.map((h) => h.path.replace(at, '')).sort()).toEqual([
+        'answerParts[0].choices[0].help', 'answerParts[0].choices[0].label', 'answerParts[0].choices[0].sentence', 'answerParts[0].hint',
+        'answerParts[0].label', 'answerParts[0].readingLabel', 'gapSentence', 'heldParts[0].sentence', 'optionsBefore.Fine[0]',
       ]);
     } finally {
       rmSync(dir, { recursive: true, force: true });

@@ -46,7 +46,7 @@ function decision(qid: string, status: DecisionStatus = 'done', reason: string |
   return {
     row: {
       id: `dv-${qid}-1`, orgId: 'o', projectId: 'p', stage, questionId: qid, contentVersionId: 'cv1', versionNumber: 1, baseVersionNumber: null,
-      status, scopeAnswer: null, optionsInPlace: [], reasonCode: null, reason, reasonSalt: null, decidedByUserId: 'u-Amina N.', decidedByRole: null,
+      status, scopeAnswer: null, optionsInPlace: [], reasonCode: null, reason, reasonSalt: null, partCodes: null, answerCode: null, partTexts: null, partTextsSalt: null, decidedByUserId: 'u-Amina N.', decidedByRole: null,
       declaredOn: new Date('2026-10-12T00:00:00Z'), declaredPrecision: 'day', withdrawalCode: null, enteredById: 'u-enterer', enteredByRole: 'assessor',
       receivedAt: new Date('2026-10-30T09:00:00Z'), requestId: 'r', requestDigest: 'd', evidenceIds: [],
     },
@@ -122,7 +122,7 @@ const text = (r: Resolved, id: string): string | null => {
 /** An issued field's text as a draft prints it: the same, with the draft's project mark in place of the issued one. */
 const asDraft = (t: string | null): string | null => (t === null ? null : t.split(PROJECT_MARK).join(DRAFT_PROJECT_MARK));
 
-describe('a draft document resolves through the sealed resolver (path to outputs, Task 5)', () => {
+describe('a draft document resolves through the sealed resolver (path to outputs, Task 5; FR-DOC-09 clause 3)', () => {
   it('D3 amended: in a draft, a record field of a stage with no answers reads Not recorded yet, once, and is listed in notRecordedFields', () => {
     const r = resolveFields(MAPS.data_card, draft('data_card', 'pre-processing'), {});
     expect(text(r, 'DC-01')).toBe(NOT_RECORDED_YET);
@@ -141,7 +141,7 @@ describe('a draft document resolves through the sealed resolver (path to outputs
     expect(r.fields.map((f) => f.text).join('\n')).not.toContain(NOT_RECORDED_YET);
   });
 
-  it('a pure typed field and an unanswered mixed typed field read Added when the document is issued; a mixed field with a value prints the value alone', () => {
+  it('a pure typed field and an unanswered mixed typed field read For the team to type when it creates this document; a mixed field with a value prints the value alone', () => {
     const answered = { 'pre-processing': { decisions: [decision('Q-PP-08')] } };
     // Typed values handed to a draft are never read: a draft shows what the document will ask for, not a draft of it.
     const typed = { 'DC-08': 'Typed labels', 'DC-02': 'Typed creators', 'DC-13': 'Typed period', 'DC-15:state': 'Approved' };

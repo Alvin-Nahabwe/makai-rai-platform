@@ -85,6 +85,9 @@ const recordFor = (cmd: string, over: Record<string, string | null> = {}, output
 };
 const REC = 'docs/runbooks/runs/a.txt';
 
+/** The environment without git's own variables: a GIT_DIR passed on (a git hook sets one) would point these commands at that repository. */
+const noGitVariables = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_'))) as NodeJS.ProcessEnv;
+
 /**
  * The files below docs/runbooks that git tracks, plus untracked ones that are not ignored: what a commit could
  * carry. Read from git, not from the directory, so a file an operating system or an editor leaves there and that
@@ -93,7 +96,7 @@ const REC = 'docs/runbooks/runs/a.txt';
  * tree by default, which is only read: no case writes to or removes anything under the real docs/runbooks).
  */
 function runbookFilesKnownToGit(root = process.cwd()): string[] {
-  const r = spawnSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', 'docs/runbooks'], { cwd: root, encoding: 'utf8' });
+  const r = spawnSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', 'docs/runbooks'], { cwd: root, encoding: 'utf8', env: noGitVariables });
   if (r.error || r.status !== 0) throw new Error(`git ls-files could not be run: ${r.error?.message ?? r.stderr}`);
   return r.stdout.split('\0').filter((p) => p !== '');
 }
@@ -118,7 +121,7 @@ describe('runbook command runs', () => {
   it('NFR-MNT-06 D-340: in a temporary git repository, leftovers are listed but not reported, an ignored file is not listed, and a stray file is reported', () => {
     const root = mkdtempSync(join(tmpdir(), 'runbook-listing-'));
     const git = (...args: string[]) => {
-      const r = spawnSync('git', args, { cwd: root, encoding: 'utf8' });
+      const r = spawnSync('git', args, { cwd: root, encoding: 'utf8', env: noGitVariables });
       if (r.error || r.status !== 0) throw new Error(`git ${args[0]} could not be run: ${r.error?.message ?? r.stderr}`);
     };
     try {
@@ -468,8 +471,8 @@ describe('runbook command runs', () => {
         const r = spawnSync(process.execPath, [join(process.cwd(), 'scripts/runbook-commands.mjs'), '--root', root], { encoding: 'utf8' });
         expect(r.status).toBe(1);
         const lines = r.stdout.trimEnd().split('\n');
-        expect(lines).toHaveLength(327);
-        expect(lines[326]).toBe('docs/runbooks/command-runs.json  deadbeefdeadbeef  stale entry: no command block in the covered files has this key');
+        expect(lines).toHaveLength(388);
+        expect(lines[387]).toBe('docs/runbooks/command-runs.json  deadbeefdeadbeef  stale entry: no command block in the covered files has this key');
       } finally {
         rmSync(root, { recursive: true, force: true });
       }
@@ -478,7 +481,7 @@ describe('runbook command runs', () => {
     it('NFR-MNT-06 D-340: the CLI run as a process on the real tree prints one line per block and exits 0', () => {
       const r = spawnSync(process.execPath, ['scripts/runbook-commands.mjs'], { encoding: 'utf8' });
       expect(r.status).toBe(0);
-      expect(r.stdout.trimEnd().split('\n')).toHaveLength(251);
+      expect(r.stdout.trimEnd().split('\n')).toHaveLength(281);
     });
 
     it('NFR-MNT-06 D-340: parseRecord accepts a well-formed record and refuses a bad date, place or exit', () => {

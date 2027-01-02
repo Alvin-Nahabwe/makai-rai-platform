@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { Client } from 'pg';
 import { loadContent, questionsInStage } from '@/lib/content/loader';
 import { resetDb, testDb } from '../helpers/db';
+import { publishOnly } from '../helpers/publishedContent';
 import { withTriggersDisabled } from '../helpers/triggers';
 import {
   addAcceptedRisk, addDecision, addEvidence, addFinding, addIssuedDocument, addMitigationVersion, addProject, addSealRow, addStageReview,
@@ -150,6 +151,12 @@ beforeAll(async () => {
   const m2 = await addMitigationVersion(a, f1.id, { status: 'in_progress', owner: 'owner', dueDate: day(-30) });
   await addMitigationVersion(a, f1.id, { mitigationId: m2.mitigationId, status: 'done', owner: 'owner', dueDate: day(-30) });
   await addAcceptedRisk(a, f1.id, {});
+  // The same finding accepted again as risks are accepted now, and that acceptance ended by hand; the end is no acceptance.
+  const decision = { orgId: a.org.id, projectId: ids.p1, stage: 'pre-processing', findingId: f1.id, enteredById: a.members.owner.userId, enteredByRole: 'owner' as const, requestDigest: 'x' };
+  const accepted = await testDb.itemDecision.create({ data: {
+    ...decision, number: 1, kind: 'accepted', bearer: 'other_people', decidedOn: new Date(day(1)), decidedByRole: 'supervisor', lastDay: new Date(day(-30)), endsAt: new Date(at(-30, '21:00')), texts: '{"reason":"fixture"}', requestId: randomUUID(),
+  } });
+  await testDb.itemDecision.create({ data: { ...decision, number: 2, kind: 'ended', code: 'by_hand', endsDecisionId: accepted.id, texts: '{"reason":"fixture"}', requestId: randomUUID() } });
   const rev = await addStageReview(a, ids.p1, { stage: 'pre-processing' });
   const seal = await addSealRow(a, rev.id, { contentVersionId });
   // One document withdrawn now, one withdrawn two days from now: a report that ends today does not see the second withdrawal.
@@ -284,6 +291,26 @@ describe('usage report SQL', () => {
     expect(r.org).toBe(hashOf(a.org.id));
   });
 
+  it('a "no" that the project form contradicts leaves 22, once findings by type are published', async () => {
+    const typed = 'fv_ur_typed';
+    const form = (processesPersonalData: boolean | null) => testDb.projectMetadata.updateMany({ where: { projectId: ids.p1 }, data: { processesPersonalData } });
+    const restore = await publishOnly('5.3.0');
+    const registered = await testDb.frameworkVersion.findUnique({ where: { semver: '5.4.0' } });   // its release's migration may have run
+    const stage = async () => { const { answered, recordable } = rowOf((await runReport()).data, ids.p1)!.stages.pre; return [answered, recordable]; };
+    try {
+      await form(true);
+      expect(await stage(), 'published: 5.3.0').toEqual([20, 20]);
+      if (registered === null) await testDb.frameworkVersion.create({ data: { id: typed, semver: '5.4.0', contentHash: 'typed', publishedAt: new Date(), status: 'deprecated' } });
+      await publishOnly('5.4.0');
+      expect(await stage(), 'the answer to Q-PP-13 counts again').toEqual([21, 22]);
+      for (const says of [false, null]) { await form(says); expect(await stage(), `the form says ${says}`).toEqual([20, 20]); }
+    } finally {
+      await form(null);
+      await testDb.frameworkVersion.deleteMany({ where: { id: typed } });
+      await restore();
+    }
+  });
+
   it('gate not sure leaves 22 recordable; a re-answer under another stage counts once; a withdrawn current version is unanswered', async () => {
     const r = rowOf((await runReport()).data, ids.p2)!;
     expect(r.stages.pre).toMatchObject({ applies: true, answered: 5, recordable: 22, complete: false });
@@ -408,7 +435,7 @@ describe('usage report SQL', () => {
 
   it('counts findings, open mitigations, accepted risks, evidence, reviews, seals and documents not withdrawn', async () => {
     const r = rowOf((await runReport()).data, ids.p1)!;
-    expect(r).toMatchObject({ findings: 1, open_mitigations: 1, accepted_risks: 1, evidence: 1, reviews: 1, seals: 1, documents: 1 });
+    expect(r).toMatchObject({ findings: 1, open_mitigations: 1, accepted_risks: 2, evidence: 1, reviews: 1, seals: 1, documents: 1 });
   });
 
   it('leaves out an organisation named in exclude_orgs; a slug that matches nothing changes nothing', async () => {

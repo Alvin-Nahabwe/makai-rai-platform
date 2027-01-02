@@ -4,6 +4,7 @@ import { expectNoHorizontalScroll } from './helpers/reflow';
 import { actAsSeat, fixtureOrgSlug, newProject, questionPath, seatOf, seatRequest, waitForQuestionPage } from './helpers/session';
 import { QUESTION_COPY } from '../lib/question/copy';
 import { closeOpenedContexts } from './helpers/contexts';
+import { RUNNING_SEMVER } from './helpers/runningContent';
 
 // Every context a test opened is closed after it (helpers/contexts.ts says why).
 test.afterEach(closeOpenedContexts);
@@ -41,7 +42,7 @@ test.beforeAll(async ({ baseURL, browser }) => {
     expect(link.status(), 'link evidence').toBe(201);
     const ids = [((await file.json()) as { id: string }).id, ((await link.json()) as { id: string }).id];
     const saved = await owner.post(`/api/v1/orgs/${org}/projects/${projectId}/decisions`, { data: {
-      requestId: crypto.randomUUID(), stage: 'pre-processing', questionId: Q, baseVersionNumber: null, status: 'partly', scopeAnswer: null,
+      requestId: crypto.randomUUID(), stage: 'pre-processing', questionId: Q, contentSemver: RUNNING_SEMVER, baseVersionNumber: null, status: 'partly', scopeAnswer: null,
       optionsInPlace: [], reasonCode: null, reason: REASON, decidedBy: { kind: 'member', userId: seatOf('assessor').userId },
       declaredDate: '2026-02-18', evidenceIds: ids,
     } });

@@ -1,4 +1,5 @@
 import { mailUnavailable, sendEmail } from '../email/send';
+import { sendFailure, type EmailSendFailure } from '../email/failure';
 import { signInAlertEmail } from '../email/templates/signInAlert';
 import { logSecurityEvent } from '../security-logger';
 
@@ -69,7 +70,7 @@ type AlertKind = 'spray' | 'repeated_lock';
 /** Logs the alert and starts the mail; returns at once, so sign-in never waits on the mail provider. */
 function alert(kind: AlertKind, count: number, mail: { subject: string; text: string; html: string }): void {
   logSecurityEvent('SIGN_IN_ALERT', 'warn', { details: { kind, count } });
-  const notMailed = (reason: 'recipient_unset' | 'sender_unset' | 'api_key_unset' | 'send_failed') =>
+  const notMailed = (reason: 'recipient_unset' | 'sender_unset' | 'api_key_unset' | EmailSendFailure) =>
     logSecurityEvent('SIGN_IN_ALERT', 'error', { details: { kind, count, mailed: false, reason } });
   const to = process.env.ADMIN_EMAIL;
   if (!to) return notMailed('recipient_unset');
@@ -77,5 +78,5 @@ function alert(kind: AlertKind, count: number, mail: { subject: string; text: st
   if (unavailable) return notMailed(unavailable);
   const from = process.env.EMAIL_FROM_ADDRESS as string;
   // The provider's error text can carry the address, so only a fixed reason is logged (NFR-PRIV-03).
-  sendEmail({ to, from, ...mail }).catch(() => notMailed('send_failed'));
+  sendEmail({ to, from, ...mail }).catch((e: unknown) => notMailed(sendFailure(e)));
 }

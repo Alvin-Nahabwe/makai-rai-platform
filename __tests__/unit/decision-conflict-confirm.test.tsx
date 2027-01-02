@@ -19,7 +19,7 @@ const C = DECISION_FORM_COPY.conflict;
 const V2: DecisionVersionView = {
   id: 'dv2', projectId: 'p1', stage: 'pre-processing', questionId: 'Q-PP-01', versionNumber: 2, baseVersionNumber: 1,
   content: { contentVersionId: 'c1', semver: '0.0.1-fixture', contentHash: 'h' }, status: 'partly', scopeAnswer: null,
-  optionsInPlace: [], reasonCode: null, reason: null, reasonErased: null,
+  optionsInPlace: [], reasonCode: null, reason: null, reasonErased: null, parts: null, partTextsErased: null,
   decidedBy: { kind: 'outside_role', role: 'principal_investigator' }, declaredDate: '2026-10-12', declaredPrecision: 'day',
   withdrawalCode: null, enteredBy: { userId: 'u-j', name: 'Joseph K.', formerMember: false }, enteredByRole: 'assessor',
   receivedAt: '2026-10-12T07:42:00.000Z', evidence: [],
@@ -71,6 +71,13 @@ describe('Discard asks first, in place', () => {
     expect([...h.matchAll(/<button[^>]*>([^<]*)<\/button>/g)].map((m) => m[1])).toEqual([C.saveMine, C.editMine, C.discardMine]);
     expect(h).not.toContain('ui-confirm');
     expect(C.discardObject).toBe('Discard your version?');
+  });
+
+  it('says first what changed about the question since the person wrote their version: "Save my version" sends it as an answer to today\'s', () => {
+    const h = renderToStaticMarkup(<ConflictView {...props({ sinceTyped: <p>Changed after you wrote this.</p> })} />);
+    const at = (x: string) => { const i = h.indexOf(x); expect(i, x).toBeGreaterThan(-1); return i; };
+    expect(at(C.heading)).toBeLessThan(at('Changed after you wrote this.'));
+    expect(at('Changed after you wrote this.')).toBeLessThan(at(C.saveMine));
   });
 
   it.each([

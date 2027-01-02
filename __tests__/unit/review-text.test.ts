@@ -45,8 +45,8 @@ describe('review text', () => {
   it('UX-18: the unsaved-answers line, and the statement that sealing records open items', () => {
     expect(unsavedDraftsLine(0)).toBeNull();
     expect(unsavedDraftsLine(1)).toBe(REVIEW_COPY.confirm.unsavedOne);
-    const lines = previewLines(PREVIEW, 2, LABELS);
-    expect(lines[0]).toBe(REVIEW_COPY.sealPage.statement(2));
+    const lines = previewLines(PREVIEW, LABELS);
+    expect(lines[0]).toBe(REVIEW_COPY.sealPage.statement);
     expect(lines).toContain('Decisions by status: Done 8\u00a0· Partly 3\u00a0· Not yet 1\u00a0· Not applicable 2');
     expect(lines).toContain('Not applicable and Not yet by reason: No personal data is involved 2\u00a0· Planned for later 1');
     expect(lines).toContain(REVIEW_COPY.sealPage.gateAnswer('Yes'));
@@ -57,12 +57,14 @@ describe('review text', () => {
     expect(lines).toContain('Decisions entered by 3 people');
     expect(lines).toContain(REVIEW_COPY.sealPage.reworded(1));
     expect(lines).toContain(REVIEW_COPY.sealPage.sealingAs('Grace A.', 'Reviewer'));
-    expect(previewLines({ ...PREVIEW, enteredByPeople: 1, scopeAnswer: null }, 1, LABELS)).toContain('Decisions entered by 1 person');
-    expect(previewLines({ ...PREVIEW, scopeAnswer: null }, 1, LABELS).some((l) => l.startsWith(REVIEW_COPY.sealPage.gateAnswer('')))).toBe(false);
+    expect(previewLines({ ...PREVIEW, enteredByPeople: 1, scopeAnswer: null }, LABELS)).toContain('Decisions entered by 1 person');
+    expect(previewLines({ ...PREVIEW, scopeAnswer: null }, LABELS).some((l) => l.startsWith(REVIEW_COPY.sealPage.gateAnswer('')))).toBe(false);
+    expect(lines.join()).not.toContain('nobody has used the system');
+    expect(previewLines({ ...PREVIEW, notAsked: ['Q-PO-01', 'Q-PO-06'] }, LABELS)).toContain('Questions that do not apply because the project form says that nobody has used the system and nobody will: 2');
   });
 
   it('UX-18 (7.4.2 S-16 / S-17): the sealing states, the lost-connection line and the path to the next seal read as the SRS', () => {
-    expect(SEAL_STATUS).toEqual({ sending: 'Sealing...', slow: 'Still sealing. The connection is slow.', lost: REVIEW_COPY.confirm.lost });   // C4 ruling on hunter H1 (M-06 pattern)
+    expect(SEAL_STATUS).toEqual({ sending: 'Sealing...', slow: 'Still sealing. No reply yet.', lost: REVIEW_COPY.confirm.lost });   // C4 ruling on hunter H1 (M-06 pattern)
     expect(sealAgainLabel(3)).toBe('Seal again as seal 3');
   });
 
@@ -84,19 +86,19 @@ describe('review text', () => {
 
   it('UX-25 (C4 CR-1, CR-4, SF-5): S-17 says every refusal once, with Retry only where retrying can help', () => {
     const r = (status: number, code: string, extra: Record<string, unknown> = {}) => ({ status, body: { error: 'x', code, ...extra } });
-    expect(sealRefusal(r(409, 'number_taken'), 2)).toEqual({
-      message: REVIEW_COPY.confirm.numberTaken(2), retry: false, refresh: true,
+    expect(sealRefusal(r(409, 'number_taken'))).toEqual({
+      message: REVIEW_COPY.confirm.numberTaken, retry: false, refresh: true,
     });
-    expect(sealRefusal(r(401, 'unauthenticated'), 1)).toEqual({ message: REVIEW_COPY.confirm.signedOut, retry: false, refresh: false });
-    expect(sealRefusal(r(429, 'rate_limited', { retryAfterSeconds: 90 }), 1)).toEqual({ message: REVIEW_COPY.confirm.rateLimited(REVIEW_COPY.waitMany(2)), retry: false, refresh: false });
-    expect(sealRefusal(r(429, 'rate_limited'), 1).message).toBe(REVIEW_COPY.confirm.rateLimited(REVIEW_COPY.waitOne));
-    expect(sealRefusal(r(409, 'project_archived'), 1)).toMatchObject({ message: REVIEW_COPY.confirm.archived, retry: false });   // C4 CR-6 ruling
-    expect(sealRefusal(r(403, 'forbidden'), 1).message).toBe(REVIEW_COPY.confirm.roleChanged);
+    expect(sealRefusal(r(401, 'unauthenticated'))).toEqual({ message: REVIEW_COPY.confirm.signedOut, retry: false, refresh: false });
+    expect(sealRefusal(r(429, 'rate_limited', { retryAfterSeconds: 90 }))).toEqual({ message: REVIEW_COPY.confirm.rateLimited(REVIEW_COPY.waitMany(2)), retry: false, refresh: false });
+    expect(sealRefusal(r(429, 'rate_limited')).message).toBe(REVIEW_COPY.confirm.rateLimited(REVIEW_COPY.waitOne));
+    expect(sealRefusal(r(409, 'project_archived'))).toMatchObject({ message: REVIEW_COPY.confirm.archived, retry: false });   // C4 CR-6 ruling
+    expect(sealRefusal(r(403, 'forbidden')).message).toBe(REVIEW_COPY.confirm.roleChanged);
     expect(openRefusal(r(403, 'forbidden')).message).toBe(REVIEW_COPY.open.roleChanged);
     expect(openRefusal(r(409, 'project_archived')).message).toBe(REVIEW_COPY.open.archived);
-    expect(sealRefusal(r(403, 'forbidden'), 1).retry).toBe(false);
-    expect(sealRefusal(r(500, 'internal_error'), 1)).toEqual({ message: REVIEW_COPY.confirm.server, retry: true, refresh: false });
-    expect(sealRefusal(r(404, 'not_found'), 1).retry).toBe(false);
+    expect(sealRefusal(r(403, 'forbidden')).retry).toBe(false);
+    expect(sealRefusal(r(500, 'internal_error'))).toEqual({ message: REVIEW_COPY.confirm.server, retry: true, refresh: false });
+    expect(sealRefusal(r(404, 'not_found')).retry).toBe(false);
   });
 
   it('UX-25 (C4 CR-4): the open form says a sign-out and a rate limit, and never offers a retry that cannot work', () => {
@@ -113,10 +115,10 @@ describe('review text', () => {
     expect(isReviewBody(VIEW)).toBe(true);
     for (const bad of [null, {}, { id: 7 }, { id: '' }]) expect(isReviewBody(bad)).toBe(false);
     const r = (status: number, code: string) => ({ status, body: { error: 'x', code } });
-    expect(sealRefusal(r(403, 'must_change_password'), 1).message).not.toContain(REVIEW_COPY.confirm.roleChanged);
-    expect(sealRefusal(r(403, 'cross_origin'), 1).message).not.toContain(REVIEW_COPY.confirm.roleChanged);
+    expect(sealRefusal(r(403, 'must_change_password')).message).not.toContain(REVIEW_COPY.confirm.roleChanged);
+    expect(sealRefusal(r(403, 'cross_origin')).message).not.toContain(REVIEW_COPY.confirm.roleChanged);
     expect(openRefusal(r(403, 'must_change_password')).message).not.toContain(REVIEW_COPY.open.roleChanged);
-    expect(sealRefusal(r(403, 'forbidden'), 1).message).toContain(REVIEW_COPY.confirm.roleChanged);
+    expect(sealRefusal(r(403, 'forbidden')).message).toContain(REVIEW_COPY.confirm.roleChanged);
   });
 
   it('FR-DEC-07 (C4 ruling on hunter H1): the request id of a lost seal or open survives a reload, until a 201 or a 200 clears it', () => {

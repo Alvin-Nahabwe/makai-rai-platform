@@ -5,6 +5,7 @@ import { addProject, buildOrg, type FixtureAccount, type OrgFixture } from '../_
 import { expectNoSeriousA11yViolations } from './helpers/a11y';
 import { expectNoHorizontalScroll } from './helpers/reflow';
 import { closeOpenedContexts } from './helpers/contexts';
+import { RUNNING_SEMVER } from './helpers/runningContent';
 
 // Every context a test opened is closed after it (helpers/contexts.ts says why).
 test.afterEach(closeOpenedContexts);
@@ -71,7 +72,7 @@ test.beforeAll(async ({ browser }) => {
   const res = await assessor.context().request.post(`/api/v1/orgs/${fx.org.slug}/projects/${project.id}/decisions`, {
     headers: { origin: new URL(assessor.url()).origin },
     data: {
-      requestId: randomUUID(), stage: 'in-processing', questionId: 'Q-IP-02', baseVersionNumber: null, status: 'done', scopeAnswer: null,
+      requestId: randomUUID(), stage: 'in-processing', questionId: 'Q-IP-02', contentSemver: RUNNING_SEMVER, baseVersionNumber: null, status: 'done', scopeAnswer: null,
       optionsInPlace: [], reasonCode: null, reason: `Seeded reason ${randomUUID()} for this decision.`,
       decidedBy: { kind: 'outside_role', role: 'principal_investigator' }, declaredDate: '2026-10-30', evidenceIds: [],
     },
@@ -103,8 +104,8 @@ test('R4 S1: a project page and a question page carry the block in their first H
   await expect(block(page)).toBeVisible();
   await expect(block(page).locator('.shell-project__name')).toHaveText(LONG_NAME);
   await expect(block(page).locator('[aria-current]')).toHaveCount(0);
-  await expect(block(page).getByRole('link', { name: /^In-processing \d+ questions · \d+ no decision yet$/ })).toBeVisible();
-  await expect(block(page).getByRole('link', { name: 'Post-processing Not started' })).toBeVisible();
+  await expect(block(page).getByRole('link', { name: /^In-processing \d+ questions · \d+ with no decision$/ })).toBeVisible();
+  await expect(block(page).getByRole('link', { name: 'Post-processing No decisions' })).toBeVisible();
 
   await page.goto(questionPath());
   const current = block(page).locator('[aria-current="location"]');
@@ -146,7 +147,7 @@ test('R4: a stage link in the block moves "You are here" to that stage on a clie
   await block(page).getByRole('link', { name: /^Post-processing / }).click();
   await page.waitForURL(`**${projectPath()}/stages/post-processing`);
   await expect(block(page).locator('[aria-current="location"]')).toHaveAccessibleName(/^Post-processing You are here/);
-  await expect(block(page).getByRole('link', { name: 'Pre-processing Not started' })).toBeVisible();
+  await expect(block(page).getByRole('link', { name: 'Pre-processing No decisions' })).toBeVisible();
 });
 
 test('S2: another organisation\'s project, an unknown id and a malformed id show no block and no project words', async ({ browser }) => {
@@ -445,7 +446,7 @@ for (const [width, height] of [[1280, 800], [1366, 768]] as const) {
       expect(Math.abs(t.y - out.y), 'one row').toBeLessThanOrEqual(0.5);
       expect(t.x).toBeGreaterThan(out.x + out.width);
       for (const b of [out, t]) expect(Math.min(b.width, b.height), 'a 44 px target').toBeGreaterThanOrEqual(44);
-      await expect(block(page)).not.toContainText('You can work on the stages in any order.');
+      await expect(block(page)).not.toContainText(/stages .*in any order/i);   // the project page's sentence and Home's
     }
     // The 70-character name wraps to several lines: measured and recorded, not held to the first view.
     for (const path of [projectPath(), questionPath()]) {

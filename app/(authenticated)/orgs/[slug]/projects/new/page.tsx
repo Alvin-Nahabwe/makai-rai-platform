@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { requireIdentity } from '@/lib/auth/identity';
 import { requireOrgContextFor } from '@/lib/auth/context';
+import { formOnUse } from '@/lib/data/needsUse';
 import { ForbiddenError, withOrg } from '@/lib/data/tenant';
 import { ORG_COPY } from '@/lib/org/copy';
 import { orNotFound } from '@/lib/auth/titleGate';
@@ -51,6 +52,6 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
  */
 export default async function NewProjectPage({ params }: { params: Params }) {
   const { slug } = await params;
-  await load(slug);
-  return <ProjectForm mode="create" />;
+  const { ctx } = await load(slug);
+  return <ProjectForm mode="create" use={await withOrg(ctx, (tx) => formOnUse(tx, null))} />;
 }

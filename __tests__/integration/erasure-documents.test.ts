@@ -17,9 +17,9 @@ import { addDecision, addIssuedDocument, addProject, addSealRow, addStageReview,
  */
 
 const MIGRATION = 'prisma/migrations/20261101000000_rev_b_erase_typed_field/migration.sql';
-/** The eleven retry-keyed tables (lib/data/idempotency.ts, IdempotentTable). */
+/** The thirteen retry-keyed tables (lib/data/idempotency.ts, IdempotentTable). */
 const IDEMPOTENT_TABLES = ['decision_versions', 'evidence', 'findings', 'finding_events', 'mitigation_versions', 'accepted_risks',
-  'stage_reviews', 'seals', 'issued_documents', 'document_events', 'request_receipts'];
+  'stage_reviews', 'seals', 'issued_documents', 'document_events', 'request_receipts', 'item_decisions', 'action_confirmations'];
 
 let fx: OrgFixture;
 let fxB: OrgFixture;

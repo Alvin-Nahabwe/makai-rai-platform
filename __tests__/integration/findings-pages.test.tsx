@@ -334,7 +334,7 @@ describe('S-15 the finding page and the S-14 raise form (FR-FND-02, FR-FND-03, F
     expect(await renderPage('finding', { slug: fx.org.slug, id: f.projectId, findingId: f.id })).toContain(FINDINGS_COPY.finding.mitigations);
   });
 
-  it('FR-SUG-03 UX-08 (screen): S-15 shows one Ways teams address this heading naming the risk area, the names and Show details, and no section without controls', async () => {
+  it('FR-SUG-03 UX-08 (screen): S-15 shows one Suggested controls heading naming the risk area, the names and Show details, and no section without controls', async () => {
     const p = await addProject(fx);
     const withArea = await addFinding(fx, p.id, { stage: 'pre-processing', source: 'team', by: 'reviewer', riskArea: 'IP-05' });
     const html = await renderFinding({ ...withArea, projectId: p.id });
@@ -379,9 +379,9 @@ describe('S-15 the finding page and the S-14 raise form (FR-FND-02, FR-FND-03, F
     expect(ar.id).toBeTruthy();
     const html = await renderFinding(f, 'viewer');
     // The header's label names the role alone; the history line keeps deciderLabel's record form.
-    expect(html).toContain(`${FINDINGS_COPY.finding.acceptedHeaderStart}<bdi>${OUTSIDE_ROLE_LABELS.ethics_committee}</bdi>) on `);
+    expect(html).toContain(`${FINDINGS_COPY.finding.acceptedHeaderStart}<bdi>${OUTSIDE_ROLE_LABELS.ethics_committee}</bdi>), last recorded on `);
     expect(html).toContain(`${FINDINGS_COPY.mitigation.riskAcceptedBy} <bdi>${deciderLabel({ kind: 'outside_role', role: 'ethics_committee' }, '', 'record')}</bdi>`);
-    expect(html).toMatch(/<\/bdi>\) on \d{1,2} \w{3} 20\d\d\. To be checked again on 1 Mar 2027\./);
+    expect(html).toMatch(/<\/bdi>\), last recorded on \d{1,2} \w{3} 20\d\d\. Date set to check this risk again: 1 Mar 2027\./);
     expect(html).toContain(FINDINGS_COPY.finding.checkAgainOn('1 Mar 2027'));
   });
 
@@ -428,7 +428,9 @@ describe('S-15 the finding page and the S-14 raise form (FR-FND-02, FR-FND-03, F
     const F = FINDINGS_COPY.finding;
     expect(html).toMatch(new RegExp(`class="finding-close-box"[^>]*><p>${F.closeChangedCause('Done')}</p><p>${F.closeBlocked}</p></section>`));
     expect(html).not.toContain(F.closeChanged('Done'));
-    expect(html).not.toContain(FINDINGS_COPY.closeByDecision.label);
+    // The sentence names the button; nothing else on the page may.
+    expect(html.split(F.closeBlocked)).toHaveLength(2);
+    expect(html.replace(F.closeBlocked, '')).not.toContain(FINDINGS_COPY.closeByDecision.label);
     const list = await renderList('assessor', w.f.projectId);
     expect(list).not.toContain(`>${FINDINGS_COPY.list.decisionDone}<`);
     expect(list).not.toContain(FINDINGS_COPY.closeByDecision.label);
@@ -614,9 +616,9 @@ describe('C4 fixes: names in bdi, the accept form after an acceptance, separator
       walk(tree);
       return seen;
     };
-    expect(await keyOf(open)).toEqual(['open:none']);
+    expect(await keyOf(open)).toEqual(['open:none:0']);
     const first = (await keyOf(closed))[0];
-    expect(first).toMatch(/^closed_accepted_risk:[0-9a-f-]{36}$/);
+    expect(first).toMatch(/^closed_accepted_risk:[0-9a-f-]{36}:1$/);
     // A keep-accepted save leaves the state as it is and adds an accepted risk: the key must change so the form remounts behind its trigger.
     await addAcceptedRisk(fx, closed.id, { lookAgainOn: '2020-06-01' });
     const second = (await keyOf(closed))[0];

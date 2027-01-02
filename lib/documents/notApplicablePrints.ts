@@ -9,8 +9,8 @@ export type NotApplicablePrints = 'plan' | 'data_card' | 'model_card' | 'both';
 
 /**
  * Whether one document prints a question's Not applicable reason, by lib/documents/resolve.ts: a `record` source whose parts hold
- * `reason` or `status` prints the Not applicable line (`extract`, :315-317); a `record_option` source always does (:855); a
- * question named by more than one field prints whole, every part, in the first of them (`resolveFields`, :903, ALL_PARTS).
+ * `reason` or `status` prints the Not applicable line (`extract`); a `record_option` source always does (`SOURCE_RESOLVERS`); a
+ * question named by more than one field prints whole, every part, in the first of them (`resolveFields`, ALL_PARTS).
  */
 export function printsNotApplicableReason(map: Pick<FieldMap, 'fields'>, questionId: string): boolean {
   const own = map.fields.map((e) => e.sources.filter((s) => (s.kind === 'record' || s.kind === 'record_option') && s.questionId === questionId));

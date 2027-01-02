@@ -17,7 +17,7 @@ const slowLine = (phase: DocumentPhase): string => (phase === 'issuing' ? S.stil
 
 /** The server's field messages S-18 knows (lib/data/documents.ts); any other is never shown. */
 const KNOWN_FIELD_MESSAGES: ReadonlySet<string> = new Set([
-  F.sealNotOfReview, F.chooseSeal, F.notTypeable, F.mustBeText, F.chooseEthics, F.notOfState, F.chooseDocument, MSG_SEAL_CHECK_FAILED,
+  F.sealNotOfReview, F.chooseSeal, F.notTypeable, F.mustBeText, F.chooseEthics, F.notOfState, F.noSuchDay, F.chooseDocument, MSG_SEAL_CHECK_FAILED,
 ]);
 const TOO_LONG = /^Use at most \d+ characters\.$/;
 export const isKnownFieldMessage = (message: string): boolean => KNOWN_FIELD_MESSAGES.has(message) || TOO_LONG.test(message);
@@ -41,9 +41,9 @@ export type GenerateEvent =
   | { kind: 'outcome'; outcome: SendOutcome<unknown> };
 
 /**
- * The line for a failed send. "Nothing was issued" is said only where the client knows it: a 4xx refusal, or a preview (which writes
- * nothing). After an Issue that got no reply, or a 5xx, the client cannot know: that line says the document may have been issued and
- * that Retry is safe, which holds because Issue replays on its request id (idempotentWrite).
+ * The line for a failed send. A 4xx answer to an Issue says that this request was refused, and nothing about an earlier one. After an
+ * Issue that got no reply, or a 5xx, the client cannot know what happened: that line says the document may have been issued and that
+ * Retry is safe, which holds because Issue replays on its request id (idempotentWrite).
  */
 /** A refusal because a seal no longer matches its record: not a lost reply, and the same on every retry. */
 function isIntegrityFailure(outcome: Exclude<SendOutcome<unknown>, { kind: 'saved' }>): boolean {
@@ -103,6 +103,12 @@ const ETHICS_SUB: Readonly<Record<string, readonly string[]>> = {
   [ETHICS_APPROVED]: ['committee', 'reference', 'date'],
   [ETHICS_NOT_REQUIRED]: ['why', 'decidedBy'],
 };
+
+/** The typed values of the fields a document has: what was typed for a field of another seal's map stays in the form and is not sent. */
+export function typedOf(values: Readonly<Record<string, string>>, fields: ReadonlyArray<{ fieldId: string }>): Record<string, string> {
+  const own = new Set(fields.map((f) => f.fieldId));
+  return Object.fromEntries(Object.entries(values).filter(([id]) => own.has(id.split(':')[0])));
+}
 
 /**
  * The typed values a request carries: every filled value, except a sub-field of a state the person moved away from (it is hidden in the

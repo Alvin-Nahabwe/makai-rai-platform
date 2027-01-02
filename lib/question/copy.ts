@@ -1,9 +1,12 @@
+import { QUESTION_CARD_COPY as CARD } from '@/lib/question/card/copy';
+
+const NEW_PARTS_PRINT = 'In the working report, and in documents from a new seal, a part left empty prints as "Not recorded".';
+
 /**
  * The question page's own words: its navigation, its region headings, the earlier-wording disclosure, the current
  * decision, the question's content and the finding link; the stage page's and the history page's own words, with
- * DecisionHistoryList's. SERVER ONLY: the pages, CurrentDecision, DecisionHistoryList, QuestionContent and
- * QuestionFindingLink, all server components, import it; no 'use client' file does, so these words are not shipped to the
- * browser.
+ * DecisionHistoryList's. SERVER ONLY: no file the browser is sent may import it, directly or through another module
+ * (__tests__/lint/browser-copy.test.ts). The words the browser draws are in lib/question/card/copy.ts.
  */
 export const QUESTION_COPY = Object.freeze({
   nav: Object.freeze({
@@ -11,7 +14,7 @@ export const QUESTION_COPY = Object.freeze({
     /** The reader's way on, under "Next: question n" (components/question/ReadingAside.tsx). */
     position: (n: number, of: number, stage: string): string => `Question ${n} of ${of} in ${stage}`,
     /** The strip's link to the stage page. */
-    allQuestions: 'All questions',
+    allQuestions: CARD.allQuestions,
   }),
   /**
    * The frame of the question page outside the decision card and the route column: the top strip from 1160px
@@ -46,10 +49,10 @@ export const QUESTION_COPY = Object.freeze({
     /** The list of the question's risk areas under "Why this is asked". */
     riskAreas: 'Risk areas',
   }),
+  /** On paper only: the boxes of a saved answer load when a person comes near them, so a printed page can be without them. */
+  boxesOnPaper: 'The boxes of this answer can be missing from this page on paper. The history of the question has them all.',
   headings: Object.freeze({
-    current: 'Current decision',
     seals: 'Sealed reviews',
-    record: 'Record a decision',
     findings: 'Findings',
   }),
   /**
@@ -60,29 +63,61 @@ export const QUESTION_COPY = Object.freeze({
   /** The way on at the foot of the main column, after the form. */
   foot: Object.freeze({
     next: (title: string): string => `Next question: ${title}`,
-    last: 'This is the last question in this stage.',
+    last: CARD.last,
   }),
-  /**
-   * The link to a stage's end screen (path to outputs), on the stage page, the last question and the reading view. The
-   * screen's own words are in lib/question/end/copy.ts (STAGE_END_COPY), apart from this object, which the question page ships.
-   */
+  /** The link to a stage's end screen (path to outputs). */
   end: Object.freeze({
-    link: 'Where your project stands',
+    link: CARD.endLink,
+  }),
+  /** On a "Yes" or "Partly" from before the question asked for one of its parts. "Not recorded" is what a document prints for an empty one. */
+  newParts: Object.freeze({
+    line: "This question has new parts since your team's answer.",
+    /** Alone where the note above it has said that the answer stands, and how to clear it. */
+    prints: NEW_PARTS_PRINT,
+    writer: `The answer stands as it was given. ${NEW_PARTS_PRINT} Save the answer again to clear this note.`,
+    reader: `The answer stands as it was given. ${NEW_PARTS_PRINT}`,
   }),
   reworded: Object.freeze({
     line: "The description of good practice changed after your team's decision.",
     summary: 'See the earlier description',
   }),
+  /** The mark on an answer whose question asks something else since (lib/question/changeWords.ts). The checks are for a person who can answer it now. */
+  questionChanged: Object.freeze({
+    line: "This question changed after your team's decision.",
+    /** When the question reads as before and only an answer's label or help changed: the answer, by its shared word. */
+    answerLine: (answer: string): string => `What "${answer}" covers here changed after your team's decision.`,
+    check: 'Your answer stands until your team saves a new one. Check that it still fits. If it does, save it again to clear this note.',
+    /** The other answer by its label on the form, then the shared word the line above it uses. */
+    checkOther: (label: string, answer: string): string => `Your answer stands until your team saves a new one. Check whether "${label}"${label === answer ? '' : ` (${answer})`} now fits better. If not, save your answer again to clear this note.`,
+    /** For a person who may only read: why the line above names an answer that is not the team's. */
+    readerOther: (label: string, answer: string): string => `Your team's answer stands. "${label}"${label === answer ? '' : ` (${answer})`} may now fit better.`,
+    summary: 'See what changed',
+    text: (earlier: string): string => `The question was: ${earlier}`,
+    answerLabels: Object.freeze({
+      then: (answer: string, words: string): string => `The answer "${answer}" said: ${words}`,
+      only: (answer: string, words: string): string => `The answer "${answer}" now says: ${words}`,
+    }),
+    answerPrompts: Object.freeze({
+      then: (answer: string, words: string): string => `The help for "${answer}" said: ${words}`,
+      only: (answer: string, words: string): string => `The help for "${answer}" now says: ${words}`,
+    }),
+    now: (words: string): string => `It now says: ${words}`,
+  }),
+  /** Beside an answer with ticks whose options were renamed or added to since, for a person who can answer it now. */
+  optionsChanged: (renamed: boolean, added: number): string => {
+    const isNew = added === 1 ? 'one option is new' : `${added} options are new`;
+    const what = added === 0 ? 'Some options have new names' : renamed ? `Some options have new names, and ${isNew}` : `${isNew[0].toUpperCase()}${isNew.slice(1)}`;
+    return `${what}. Check that your ticks are still right.`;
+  },
   current: Object.freeze({
     none: 'No decision yet.',
     history: (n: number): string => `See all versions (${n})`,
     withdrawn: (code: string): string => `No decision. The last decision was withdrawn (${code}).`,
     withdrawnNoCode: 'No decision. The last decision was withdrawn.',
     version: (n: number): string => `version ${n}`,
-    decidedBy: (who: string, date: string | null): string => (date === null ? `Decided by: ${who}.` : `Decided by: ${who}, ${date}.`),
+    decidedBy: CARD.decidedBy,
     enteredBy: (name: string, day: string, time: string): string => `Entered by: ${name} on ${day} at ${time}`,
-    // "Deleted user" takes no suffix; the same rule as lib/decision/copy.ts formerMemberName, which a unit test pins.
-    formerMember: (name: string): string => (name === 'Deleted user' ? name : `${name} (former member)`),
+    formerMember: CARD.formerMember,
     reason: 'Reason',
     evidence: 'Evidence',
     noEvidence: 'None',
@@ -108,7 +143,7 @@ export const QUESTION_COPY = Object.freeze({
     withdrawnNoBase: (who: string, day: string, kind: string | null): string =>
       (kind === null ? `The last decision was withdrawn by ${who} on ${day}.` : `The last decision was withdrawn by ${who} on ${day} (${kind}).`),
     evidence: 'Evidence',
-    noEvidence: 'None yet',
+    noEvidence: 'None attached',
     /** A file's line under its name: the size, a separator the page draws, then this. */
     added: (day: string): string => `added ${day}`,
     download: 'Download',
@@ -121,11 +156,11 @@ export const QUESTION_COPY = Object.freeze({
     linkOwn: (host: string): string => `(${host})`,
     /** After the name of a link that is not a web address (shown as text, not as a link): the address, cleaned. */
     notWebLink: Object.freeze({ before: ' (', after: ')' }),
-    stillOpen: (n: number): string => `Still open on this question: ${n} ${n === 1 ? 'finding' : 'findings'}`,
+    stillOpen: (n: number): string => `Open findings linked to this question: ${n}`,
     mitigation: (what: string): string => `Mitigation: ${what}`,
-    noMitigationYet: 'No mitigation yet',
-    /** Beside "No mitigation yet": a finding is assigned through its mitigations (vocabulary "Assigned to"). */
-    notAssignedYet: 'Not assigned yet',
+    noMitigationYet: 'No open mitigation',
+    /** Beside "No open mitigation": a finding is assigned through its mitigations (vocabulary "Assigned to"). */
+    notAssignedYet: 'Not assigned to anyone',
     /** After the word Overdue and a separator the page draws. */
     wasDue: (day: string): string => `was due ${day}`,
     /** The term before its definition in the reading view: the vocabulary's word, capitalised. */
@@ -140,14 +175,14 @@ export const QUESTION_COPY = Object.freeze({
   /** components/question/QuestionContent.tsx. */
   content: Object.freeze({
     /** The folded control's summary in the guidance aside (one link that opens the list in place). */
-    jump: (n: number): string => `Ways teams address this (${n})`,
+    jump: (n: number): string => `Suggested controls (${n})`,
     goodPractice: 'What good looks like',
     whyAsked: 'Why this is asked',
   }),
   /** The stage page, All questions. */
   stage: Object.freeze({
     topics: (titles: readonly string[]): string => titles.join(' · '),
-    nothingRecorded: 'Nothing is recorded for this stage yet. Open any question to start. You can work on the stages in any order.',
+    nothingRecorded: 'No decision is recorded for this stage yet. You can open any question. The stages can be done in any order.',
     reviewName: (name: string): string => `${name}:`,
     showMore: 'Show more' as const,
     /**
@@ -175,17 +210,12 @@ export const QUESTION_COPY = Object.freeze({
     reason: 'Reason',
     decidedBy: 'Decided by',
     enteredBy: 'Entered by',
+    exception: 'Exception, as it was recorded',
     questionThen: 'Question as worded then',
     goodPracticeThen: 'What good looked like',
     evidence: 'Evidence',
     noEvidence: 'None',
   }),
   /** components/findings/QuestionFindingLink.tsx. */
-  findingLink: Object.freeze({
-    open: 'This question has an open finding.',
-    /** The open finding has a decision closure available and no mitigation open. */
-    closable: 'This question has a finding that can now be closed.',
-    view: 'View the finding',
-    raise: 'Raise a finding about this question',
-  }),
+  findingLink: CARD.findingLink,
 });

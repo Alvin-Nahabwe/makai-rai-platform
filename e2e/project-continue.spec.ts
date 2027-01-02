@@ -7,6 +7,7 @@ import { expectNoSeriousA11yViolations } from './helpers/a11y';
 import { expectNoHorizontalScroll } from './helpers/reflow';
 import { PROJECT_COPY } from '../lib/project/copy';
 import { closeOpenedContexts } from './helpers/contexts';
+import { RUNNING_SEMVER } from './helpers/runningContent';
 
 // Every context a test opened is closed after it (helpers/contexts.ts says why).
 test.afterEach(closeOpenedContexts);
@@ -51,7 +52,7 @@ test.beforeAll(async () => {
   archived = await addProject(fx, { name: `Archived ${randomUUID().slice(0, 8)}`, archived: true });
 });
 
-test('C11 G5: an assessor on a fresh project sees the stage link Next: Question 1 · Continue, which opens the first question of Pre-processing', async ({ browser }) => {
+test('C11 G5 FR-DOC-09 clause 9: an assessor on a fresh project sees the stage link Next: Question 1 · Continue, which opens the first question of Pre-processing', async ({ browser }) => {
   const page = await signedIn(browser, fx.members.assessor);
   await page.goto(projectPage(project.id));
   // The one primary is the working report; recording starts from the stage's own link.
@@ -68,7 +69,7 @@ test('C11 G5 I1: after a saved decision, the in-processing stage link opens the 
   const res = await page.context().request.post(`/api/v1/orgs/${fx.org.slug}/projects/${project.id}/decisions`, {
     headers: { origin: new URL(page.url()).origin },
     data: {
-      requestId: randomUUID(), stage: 'in-processing', questionId: IP[1], baseVersionNumber: null, status: 'done', scopeAnswer: null,
+      requestId: randomUUID(), stage: 'in-processing', questionId: IP[1], contentSemver: RUNNING_SEMVER, baseVersionNumber: null, status: 'done', scopeAnswer: null,
       optionsInPlace: [], reasonCode: null, reason: `Seeded reason ${randomUUID()} for this decision.`,
       decidedBy: { kind: 'outside_role', role: 'principal_investigator' }, declaredDate: '2026-10-30', evidenceIds: [],
     },
@@ -89,12 +90,12 @@ test('C11 G5 I1: after a saved decision, the in-processing stage link opens the 
 });
 
 for (const role of ['reviewer', 'viewer'] as const) {
-  test(`C11 O1: a ${role} sees the stage links as Next: Question N · View, never Continue, and the report as the one primary`, async ({ browser }) => {
+  test(`C11 O1 FR-DOC-09 clause 9: a ${role} sees the stage links as Next: Question N · View, never Continue, and the report as the one primary`, async ({ browser }) => {
     const page = await signedIn(browser, fx.members[role]);
     await page.goto(projectPage(project.id));
     await expect(page.locator('nav.project-actions').getByRole('link', { name: PROJECT_COPY.findings, exact: true })).toBeVisible();   // the page rendered, the role's own row
     await expect(page.getByText(PROJECT_COPY.start)).toHaveCount(0);
-    await expect(page.getByText(PROJECT_COPY.continue)).toHaveCount(0);
+    await expect(page.getByText('Continue recording')).toHaveCount(0);
     await expect(page.getByText(/· Continue$/)).toHaveCount(0);
     await expect(nextLink(page, 'pre-processing', 'View')).toHaveCount(1);
     await expect(page.locator('main .ui-button--primary')).toHaveText(REPORT);
@@ -106,7 +107,7 @@ test('C11 O1: an archived project shows View links and no Continue, to its owner
   await page.goto(projectPage(archived.id));
   await expect(page.getByText(PROJECT_COPY.archivedBanner)).toBeVisible();
   await expect(page.getByText(PROJECT_COPY.start)).toHaveCount(0);
-  await expect(page.getByText(PROJECT_COPY.continue)).toHaveCount(0);
+  await expect(page.getByText('Continue recording')).toHaveCount(0);
   await expect(page.getByText(/· Continue$/)).toHaveCount(0);
   await expect(nextLink(page, 'pre-processing', 'View')).toHaveCount(1);
 });

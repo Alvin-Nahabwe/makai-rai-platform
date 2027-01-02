@@ -15,12 +15,12 @@ describe('Archive and Unarchive: what a refusal means (F8, C4 re-review 1)', () 
 
   it('UX-27 F8: a 403 stops with its line and does not refresh, because the refresh unmounts the control and the line with it', () => {
     expect(refusalOf(403)).toEqual({ kind: 'stop', line: PROJECT_WRITE_COPY.forbidden });
-    expect(FORBIDDEN_LINE).toBe('You can no longer change this project. Ask an Owner or Admin if you need to.');   // pinned once
+    expect(FORBIDDEN_LINE).toBe('This change was refused. Copy anything you typed, then reload the page. If you still cannot make it, ask an Owner or Admin.');   // pinned once
   });
 
   it('UX-27 F8: a 404 stops with its line and does not refresh', () => {
     expect(refusalOf(404)).toEqual({ kind: 'stop', line: PROJECT_WRITE_COPY.gone });
-    expect(GONE_LINE).toBe('This project no longer exists.');   // pinned once
+    expect(GONE_LINE).toBe('This project is no longer here, or you no longer have access to it.');   // pinned once
   });
 
   it('UX-27: another state (409) refreshes with no line; a server error or a limit offers Retry', () => {
@@ -62,12 +62,12 @@ describe('The project form: what a refusal means (F8, SPEC-2)', () => {
 
 describe('The three writers when the outcome is not known (CONSOLIDATED 8 #7; the ruled texts, pinned once)', () => {
   it('UX-27: Archive and Unarchive say the action may already have happened, and that Retry will not do it twice', () => {
-    expect(PROJECT_WRITE_COPY.archive.lost).toBe('Not archived yet. We did not get a reply in time, so it may already be archived. Select Retry. It will not archive twice.');
-    expect(PROJECT_WRITE_COPY.unarchive.lost).toBe('Not unarchived yet. We did not get a reply in time, so it may already be unarchived. Select Retry. It will not unarchive twice.');
+    expect(PROJECT_WRITE_COPY.archive.lost).toBe('We did not get a clear reply, so it may already be archived. Select Retry. It will not archive twice.');
+    expect(PROJECT_WRITE_COPY.unarchive.lost).toBe('We did not get a clear reply, so it may already be unarchived. Select Retry. It will not unarchive twice.');
   });
 
   it('UX-27: the project form names its own button, and says the project or the changes may already be saved', () => {
-    expect(PROJECT_FORM_COPY.noReply.create).toBe('Not created yet. We did not get a reply in time, so the project may already be created. Select Create project again.');
-    expect(PROJECT_FORM_COPY.noReply.save).toBe('Not saved yet. We did not get a reply in time, so your changes may already be saved. Select Save changes again. It will not be saved twice.');
+    expect(PROJECT_FORM_COPY.noReply.create).toBe('We did not get a clear reply, so the project may already be created. Select Create project again.');
+    expect(PROJECT_FORM_COPY.noReply.save).toBe('We did not get a clear reply, so your changes may already be saved. Select Save changes again. It will not be saved twice.');
   });
 });

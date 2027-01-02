@@ -29,7 +29,7 @@ function snap(docType: DocumentSnapshot['documentType'], stage: Stage, s: Spec):
     id: 'mv-1', findingId: 'f-1', mitigationId: 'm-1', versionNumber: 1, baseVersionNumber: null, what: s.what, changeNote: null,
     owner: user('Amina N.'), dueDate: '2026-11-10', status: s.status ?? 'done', kind: s.kind, followsControl: null, closureNote: null,
     closureDecisionVersionId: s.kind === 'action' ? null : 'dv-2', cancelReason: null, enteredBy: user('Amina N.'), enteredByRole: 'assessor',
-    findingSeq: 1, receivedAt: '2026-10-30T09:00:00.000Z', evidence: [], erasedFields: [],
+    findingSeq: 1, receivedAt: '2026-10-30T09:00:00.000Z', evidence: [], erasedFields: [], heldBy: null, askedOn: null, confirmation: null,
   };
   const f: FindingView = {
     id: 'f-1', projectId: 'p', stage, source: 'shortfall', questionId: 'Q-PP-01', decisionVersionId: 'dv-1', riskArea: null, title: 'Labels drift',
@@ -64,18 +64,18 @@ const card = (s: Spec) => resolveFields(mc, snap('model_card', 'in-processing', 
 describe('a mitigation closed by a decision, as a document prints it (D-408)', () => {
   it('FR-FND-06 FR-DOC-01: MP-05 prints "Closed because the decision changed." under the finding for a done decision_changed with no text and no tombstone', () => {
     const text = fieldText(plan({ what: null, kind: 'decision_changed' }), 'MP-05');
-    expect(text).toBe(`1. Labels drift\nSource: question Q-PP-01\nRisk area: none\nDescription: Coders disagree.\nStatus: Closed\nClosed by Amina N. on 30 Oct 2026.\n${CHANGED}`);
+    expect(text).toBe(`1. Labels drift\nSource: question Q-PP-01\nRisk area: Not recorded\nDescription: Coders disagree.\nStatus: Closed\nClosed by Amina N. on 30 Oct 2026.\n${CHANGED}`);
   });
 
   it('FR-FND-06 FR-DOC-01: MP-05 prints "Closed because the decision was withdrawn." under the finding for a done decision_withdrawn', () => {
     expect(fieldText(plan({ what: null, kind: 'decision_withdrawn' }), 'MP-05'))
-      .toBe(`1. Labels drift\nSource: question Q-PP-01\nRisk area: none\nDescription: Coders disagree.\nStatus: Closed\nClosed by Amina N. on 30 Oct 2026.\n${WITHDRAWN}`);
+      .toBe(`1. Labels drift\nSource: question Q-PP-01\nRisk area: Not recorded\nDescription: Coders disagree.\nStatus: Closed\nClosed by Amina N. on 30 Oct 2026.\n${WITHDRAWN}`);
   });
 
   it('FR-FND-06 FR-DOC-01: MC-24 of the model card lists neither decision kind as a done mitigation', () => {
-    // MC-24 is the done mitigations, then question Q-IP-15 (undecided here): no mitigation is left to list.
-    expect(fieldText(card({ what: null, kind: 'decision_changed' }), 'MC-24')).toBe('None\nNot recorded');
-    expect(fieldText(card({ what: null, kind: 'decision_withdrawn' }), 'MC-24')).toBe('None\nNot recorded');
+    // MC-24 is the done mitigations alone: none is left to list.
+    expect(fieldText(card({ what: null, kind: 'decision_changed' }), 'MC-24')).toBe('None');
+    expect(fieldText(card({ what: null, kind: 'decision_withdrawn' }), 'MC-24')).toBe('None');
   });
 
   it('FR-REV-08 (SRS 7.5.6): a decision-kind row with a tombstone prints the erased line, not the sentence', () => {

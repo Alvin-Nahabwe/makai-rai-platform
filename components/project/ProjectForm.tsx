@@ -11,14 +11,16 @@ import { ErrorSummary } from '@/components/ui/ErrorSummary';
 import { Icon } from '@/components/ui/Icon';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { StatusRegion } from '@/components/ui/StatusRegion';
-import { FieldError, FieldLabel } from '@/components/ui/TextInput';
+import { FieldError, FieldHint, FieldLabel } from '@/components/ui/TextInput';
 import { requestIdFor, sendWrite, type RetryState } from '@/lib/client/retrySafeWrite';
-import { DATASET_SIZE_WORDS, LIFECYCLE_STAGE_WORDS, PERSONAL_DATA_WORDS } from '@/lib/project/labels';
+import { DATASET_SIZE_WORDS, LIFECYCLE_STAGE_WORDS, PERSONAL_DATA_WORDS, USE_WORDS } from '@/lib/project/labels';
 import { PROJECT_FORM_COPY } from '@/lib/project/form/copy';
+import { previewKey, type FormPreview } from '@/lib/project/form/preview';
 import { PROJECT_WRITE_COPY } from '@/lib/project/write/copy';
 import { datePartsOf, parseDateParts } from '@/lib/ui/dateParts';
 import { signInAgainHref } from '@/lib/auth/idle';
 import { formRefusalOf } from '@/lib/projects/writeRefusal';
+import type { FormOnUse } from '@/lib/question/needsUse';
 import type { DateParts } from '@/components/ui/types';
 import type { CalendarDate, FieldError as ApiFieldError } from '@/types/record';
 import type { PROJECT_METADATA_FIELDS } from '@/lib/validate';
@@ -31,28 +33,31 @@ const C = PROJECT_FORM_COPY;
 export type ProjectFormValues = { name: string; description: string } &
   Partial<Record<(typeof PROJECT_METADATA_FIELDS)[number], string | boolean | number | null>>;
 
-type Mode = { mode: 'create' } | { mode: 'edit'; projectId: string; initial: ProjectFormValues };
+/** `use`: the questions in use depend on whether anybody uses the system, so the form asks. `everInUse`: the project has said before that it was in use, which counts for good. `notYet`: what the statement leaves asked. */
+type Mode = ({ mode: 'create' } | { mode: 'edit'; projectId: string; initial: ProjectFormValues; preview?: FormPreview }) & { use?: FormOnUse };
 
 /** Every text-like field of the form, as strings. */
 const TEXT_FIELDS = [
   'name', 'aiSystemType', 'aiSystemTypeOther', 'description', 'institution', 'department', 'country', 'deploymentSector', 'targetPopulation',
-  'teamSize', 'datasetType', 'datasetSize', 'processesPersonalData', 'fundingSource', 'regulatoryContext', 'developmentStage',
+  'teamSize', 'datasetType', 'datasetSize', 'processesPersonalData', 'dataCollectionStarted', 'fundingSource', 'regulatoryContext', 'developmentStage',
 ] as const;
 /** The two dates, each the kit's DateField: three boxes, held as DateParts. */
 const DATE_FIELDS = ['projectStart', 'projectEnd'] as const;
 type TextFieldName = (typeof TEXT_FIELDS)[number];
 type DateFieldName = (typeof DATE_FIELDS)[number];
-export type FormState = Record<TextFieldName, string> & Record<DateFieldName, DateParts>;
+/** `useOfSystem` is absent where the form does not ask it, so that a save sends nothing about it. */
+export type FormState = Record<TextFieldName, string> & Record<DateFieldName, DateParts> & { useOfSystem?: string };
 
 const isDateField = (field: string): field is DateFieldName => (DATE_FIELDS as readonly string[]).includes(field);
 
 export function initialState(p: Mode): FormState {
-  const texts = Object.fromEntries(TEXT_FIELDS.map((f) => [f, ''])) as Record<TextFieldName, string>;
+  const texts: Record<TextFieldName, string> & { useOfSystem?: string } = { ...(Object.fromEntries(TEXT_FIELDS.map((f) => [f, ''])) as Record<TextFieldName, string>), ...(p.use !== undefined && { useOfSystem: '' }) };
   if (p.mode === 'create') return { ...texts, projectStart: datePartsOf(null), projectEnd: datePartsOf(null) };
   for (const f of TEXT_FIELDS) {
     const v = p.initial[f];
     texts[f] = v === null || v === undefined ? '' : String(v);
   }
+  if (p.use !== undefined) texts.useOfSystem = String(p.initial.useOfSystem ?? '');
   // An absent key is no date, as an absent text is ''. The edit page passes 'YYYY-MM-DD' or null (edit/page.tsx); any
   // other string throws in datePartsOf, by design.
   const dateOf = (f: DateFieldName) => datePartsOf((p.initial[f] ?? null) as CalendarDate | null);
@@ -83,12 +88,14 @@ export function submissionOf(form: FormState, editing: boolean): Submission {
     if (f === 'name' || f === 'description' || f === 'aiSystemTypeOther') continue;
     const v = form[f].trim();
     if (v === '') { if (editing) body[f] = null; continue; }
-    if (f === 'processesPersonalData') body[f] = v === 'true';
+    if (f === 'processesPersonalData' || f === 'dataCollectionStarted') body[f] = v === 'true';
     // A whole number goes as a number; any other text goes as typed, so the server refuses it with its own message beside
     // the field. Never Number() of other text: NaN is written as null and would clear the field silently.
     else if (f === 'teamSize') body[f] = /^\d+$/.test(v) ? Number(v) : v;
     else body[f] = v;
   }
+  if (form.useOfSystem) body.useOfSystem = form.useOfSystem;
+  else if (editing && form.useOfSystem !== undefined) body.useOfSystem = null;
   const other = form.aiSystemTypeOther.trim();
   if (form.aiSystemType === 'other' && other !== '') body.aiSystemTypeOther = other;
   else if (editing) body.aiSystemTypeOther = null;
@@ -111,10 +118,11 @@ export function summaryTargetOf(field: string): string {
  * placeholder, a number or date type, no count line, the absent `aria-invalid` and `name` the form had), so the field is
  * composed here.
  */
-function Field({ id, label, required = false, error, children }: { id: string; label: string; required?: boolean; error?: string; children: ReactNode }): ReactElement {
+function Field({ id, label, required = false, error, hint, children }: { id: string; label: string; required?: boolean; error?: string; hint?: string; children: ReactNode }): ReactElement {
   return (
     <div className="ui-field">
       <FieldLabel htmlFor={id} label={label} required={required} />
+      {hint === undefined ? null : <FieldHint id={`${id}-hint`}>{hint}</FieldHint>}
       {children}
       {error ? <FieldError id={`${id}-error`} message={error} /> : null}
     </div>
@@ -127,6 +135,57 @@ function SelectBox({ children }: { children: ReactNode }): ReactElement {
     <div className="ui-select__wrap">
       {children}
       <span className="ui-select__icon"><Icon name="chevron-down" size={20} /></span>
+    </div>
+  );
+}
+
+const PREVIEW_ID = 'project-form-preview';
+/** The choices that the preview is about, as the form holds them. */
+type Choices = Record<'developmentStage' | 'dataCollectionStarted' | 'processesPersonalData', string> & { useOfSystem?: string };
+
+/** What the statement on use does, before the save, and that it does nothing where the system was in use. It counts while the system was never in use, as the server's rule has it (lib/question/needsUse.ts). */
+function onUse(now: Choices, saved: Choices, { everInUse, notYet = [] }: FormOnUse): { lines: string[]; note: string[] } {
+  const W = C.preview;
+  const inUse = everInUse || now.developmentStage === 'deployed';
+  const [was, is] = [saved.useOfSystem === 'nobody' && !everInUse, now.useOfSystem === 'nobody' && !inUse];
+  // The first "Deployed" is what cannot be taken back. Beside "Yes" nothing is said of it: the team has said that somebody has used the system or will.
+  const first = !everInUse && inUse;
+  const forGood = !first || now.useOfSystem === undefined || now.useOfSystem === 'yes' ? [] : [now.useOfSystem === 'nobody' ? W.forGood : W.fromThenOn];
+  if (is && !was) return { lines: [W.noUse, ...(notYet.length === 0 ? [] : [W.stillAsked(notYet.length)])], note: [] };
+  if (was && !is) return { lines: [W.askedAgain, ...forGood], note: [] };
+  if (now.useOfSystem === 'nobody' && inUse) return { lines: [], note: [W.noEffect, ...forGood] };
+  return { lines: forGood, note: [] };
+}
+
+/** What the choices do to the list of findings and to the questions, before the save. The region is there from the start, so that a change is announced. */
+function Preview({ preview, now, saved, on }: { preview?: FormPreview; now: Choices; saved: Choices; on: FormOnUse }): ReactElement {
+  const e = preview?.[previewKey(now.developmentStage, now.dataCollectionStarted, now.processesPersonalData)];
+  const W = C.preview;
+  const ends = e?.ends ?? [];
+  const n = ends.length;
+  const lines = e === undefined ? [] : [
+    ...(e.returns > 0 ? [W.returns(e.returns)] : []), ...(e.leaves > 0 ? [W.leaves(e.leaves)] : []),
+    ...(e.opens > 0 ? [W.opens(e.opens)] : []), ...(e.waits > 0 ? [W.waits(e.waits)] : []), ...(e.back > 0 ? [W.back(e.back)] : []),
+    ...(n > 0 ? [now.developmentStage === '' ? W.endNoStage(n) : W.endInUse(n)] : []),
+  ];
+  const use = onUse(now, saved, on);
+  const all = [...use.lines, ...lines];
+  const changed = (Object.keys(now) as Array<keyof Choices>).some((k) => now[k] !== saved[k]);
+  return (
+    <div role="status" id={PREVIEW_ID} className="project-form__preview" data-testid="form-preview">
+      {all.length > 0 ? <p>{[W.lead, ...all].join(' ')}</p> : changed && preview !== undefined ? <p>{W.nothing}</p> : null}
+      {use.note.length === 0 ? null : <p>{use.note.join(' ')}</p>}
+      {n === 0 ? null : <ul>{ends.map((name, i) => <li key={i}>{name}</li>)}</ul>}
+    </div>
+  );
+}
+
+/** The questions that the saved statement leaves asked because their answer is "Not yet", each with the way to its page: only a person closes one. No announcement: it is there when the page opens. */
+function StillAsked({ questions, project }: { questions: NonNullable<FormOnUse['notYet']>; project: string }): ReactElement {
+  return (
+    <div id="useOfSystem-not-yet" className="project-form__preview">
+      <p id="useOfSystem-not-yet-why">{C.preview.notYet(questions.length)}</p>
+      <ul aria-labelledby="useOfSystem-not-yet-why">{questions.map((q) => <li key={q.id}><a href={`${project}/stages/${q.stage}/questions/${q.id}`}>{q.text}</a></li>)}</ul>
     </div>
   );
 }
@@ -144,6 +203,7 @@ export default function NewProjectForm(p: Mode) {
   const orgSlug = (params?.slug ?? '') as string;
   const editing = p.mode === 'edit';
   const [form, setForm] = useState<FormState>(() => initialState(p));
+  const [saved] = useState<Choices>(form);
   const [showDetails, setShowDetails] = useState(editing);
   // The details animate only once the person has pressed the toggle: shown on load (edit mode) or opened for a refused
   // field, they appear without motion (nothing moves on page load).
@@ -221,23 +281,31 @@ export default function NewProjectForm(p: Mode) {
   }
 
   /** The error linked to its control, so a screen reader reads it with the field (WCAG 3.3.1). */
-  const fieldA = (name: string) => (fieldErrors[name] ? { 'aria-invalid': true as const, 'aria-describedby': `${name}-error` } : {});
+  const fieldA = (name: string, hint?: string) => ({
+    ...(fieldErrors[name] && { 'aria-invalid': true as const }),
+    ...((fieldErrors[name] || hint !== undefined) && { 'aria-describedby': [hint === undefined ? '' : `${name}-hint`, fieldErrors[name] ? `${name}-error` : ''].join(' ').trim() }),
+  });
   const inputClass = (name: string) => (fieldErrors[name] ? 'ui-input ui-input--invalid' : 'ui-input');
   const selectClass = (name: string) => (fieldErrors[name] ? 'ui-select ui-select--invalid' : 'ui-select');
   /** A one-line text field: the label, the native input in the kit's classes, the error. */
-  const text = (name: Exclude<TextFieldName, 'description'>, label: string, placeholder?: string) => (
-    <Field id={name} label={label} error={fieldErrors[name]}>
+  const text = (name: Exclude<TextFieldName, 'description'>, label: string, placeholder?: string, hint?: string) => (
+    <Field id={name} label={label} error={fieldErrors[name]} hint={hint}>
       <input
-        id={name} className={inputClass(name)} {...fieldA(name)} type="text" placeholder={placeholder}
+        id={name} className={inputClass(name)} {...fieldA(name, hint)} type="text" placeholder={placeholder}
         value={form[name]} onChange={(e) => updateField(name, e.target.value)}
       />
     </Field>
   );
-  /** A select of the descriptive words, "Not chosen" first. */
-  const select = (name: TextFieldName, label: string, words: Readonly<Record<string, string>>) => (
-    <Field id={name} label={label} error={fieldErrors[name]}>
+  const preview = p.mode === 'edit' ? p.preview : undefined;
+  const previewed = preview !== undefined || p.use !== undefined;
+  /** A select of the descriptive words, "Not chosen" first. `about`: the preview says what its choice does. */
+  const select = (name: TextFieldName | 'useOfSystem', label: string, words: Readonly<Record<string, string>>, about = false, hint?: string) => (
+    <Field id={name} label={label} error={fieldErrors[name]} hint={hint}>
       <SelectBox>
-        <select id={name} className={selectClass(name)} {...fieldA(name)} value={form[name]} onChange={(e) => updateField(name, e.target.value)}>
+        <select
+          id={name} className={selectClass(name)} {...fieldA(name, hint)} value={form[name]}
+          {...(about && previewed && { 'aria-describedby': [hint === undefined ? '' : `${name}-hint`, fieldErrors[name] ? `${name}-error` : '', PREVIEW_ID].filter((x) => x !== '').join(' ') })}
+          onChange={(e) => updateField(name, e.target.value)}>
           <option value="">{C.notChosen}</option>
           {Object.entries(words).map(([value, w]) => <option key={value} value={value}>{w}</option>)}
         </select>
@@ -312,8 +380,19 @@ export default function NewProjectForm(p: Mode) {
 
             <div className="form-row">
               {select('datasetSize', L.datasetSize, DATASET_SIZE_WORDS)}
-              {select('processesPersonalData', L.processesPersonalData, PERSONAL_DATA_WORDS)}
+              {select('processesPersonalData', L.processesPersonalData, PERSONAL_DATA_WORDS, true)}
             </div>
+
+            <div className="form-row">
+              {select('developmentStage', L.developmentStage, LIFECYCLE_STAGE_WORDS, true)}
+              {select('dataCollectionStarted', L.dataCollectionStarted, PERSONAL_DATA_WORDS, true)}
+            </div>
+
+            {p.use === undefined ? null : select('useOfSystem', L.useOfSystem, USE_WORDS, true, C.help.useOfSystem)}
+            {p.mode === 'edit' && p.use?.notYet !== undefined && !p.use.everInUse && saved.useOfSystem === 'nobody' && form.useOfSystem === 'nobody' && form.developmentStage !== 'deployed'
+              ? <StillAsked questions={p.use.notYet} project={`/orgs/${orgSlug}/projects/${p.projectId}`} /> : null}
+
+            {previewed ? <Preview preview={preview} on={p.use ?? { everInUse: false }} saved={saved} now={{ developmentStage: form.developmentStage, dataCollectionStarted: form.dataCollectionStarted, processesPersonalData: form.processesPersonalData, ...(p.use !== undefined && { useOfSystem: form.useOfSystem }) }} /> : null}
 
             <div className="form-row">
               {text('fundingSource', L.fundingSource)}
@@ -321,7 +400,6 @@ export default function NewProjectForm(p: Mode) {
             </div>
 
             <div className="form-row">
-              {select('developmentStage', L.developmentStage, LIFECYCLE_STAGE_WORDS)}
               <Field id="teamSize" label={L.teamSize} error={fieldErrors.teamSize}>
                 <input id="teamSize" className={inputClass('teamSize')} {...fieldA('teamSize')} type="text" inputMode="numeric" value={form.teamSize} onChange={(e) => updateField('teamSize', e.target.value)} />
               </Field>
@@ -345,7 +423,7 @@ export default function NewProjectForm(p: Mode) {
 
             <div className="form-row">
               {text('country', L.country)}
-              {text('targetPopulation', L.targetPopulation, P.targetPopulation)}
+              {text('targetPopulation', L.targetPopulation, P.targetPopulation, C.help.targetPopulation)}
             </div>
           </section>
 

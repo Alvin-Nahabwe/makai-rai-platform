@@ -125,6 +125,48 @@ test('NFR-A11Y-02 (harness): a focused field under a fixed bar fails the focus c
   await expect(expectFocusVisibleAndUncovered(page)).rejects.toThrow(/nothing is focused/);
 });
 
+test('NFR-A11Y-02 (harness): a link that breaks over two lines passes the focus check, and fails it with either line covered', async ({ page }) => {
+  const broken = (bar: string) => `<html lang="en"><head><style>
+    body{margin:0} p{width:200px;margin:100px 0 0;font:16px/40px monospace} a:focus{outline:3px solid #036;}
+    #bar{position:fixed;left:0;width:200px;height:40px;background:#fff;${bar}}
+  </style></head><body><p>Words before <a id="link" href="#x">link words</a> and after</p><div id="bar"></div></body></html>`;
+  const focus = async (bar: string) => {
+    await page.setContent(broken(bar));
+    await page.locator('#link').focus();
+  };
+  await focus('display:none');
+  const link = await page.locator('#link').evaluate((el) => {
+    const box = el.getBoundingClientRect();
+    return { lines: el.getClientRects().length, atCentre: document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)?.id };
+  });
+  expect(link, 'the link breaks over two lines and is not at the centre of the box around them').toEqual({ lines: 2, atCentre: '' });
+  await expectFocusVisibleAndUncovered(page);
+  for (const top of [100, 140]) {
+    await focus(`top:${top}px;`);
+    await expect(expectFocusVisibleAndUncovered(page), `a bar at ${top}px`).rejects.toThrow(/covered by div#bar/);
+  }
+});
+
+test('NFR-A11Y-02 (harness): a cover at the centre of a link of three lines is found, though no line has its own centre there', async ({ page }) => {
+  await page.setContent(`<html lang="en"><head><style>
+    body{margin:0} p{width:210px;margin:100px 0 0;font:16px/40px monospace} a:focus{outline:3px solid #036;}
+    #dot{position:fixed;width:12px;height:12px;background:#fff}
+  </style></head><body><p><a id="link" href="#x">twenty letters wide. fourteen wide. twentylettersaswide.</a></p><div id="dot"></div></body></html>`);
+  const place = (inside: boolean) => page.evaluate((on) => {
+    const link = document.getElementById('link')!;
+    const box = link.getBoundingClientRect();
+    const [x, y] = [box.left + box.width / 2, box.top + box.height / 2];
+    Object.assign(document.getElementById('dot')!.style, { left: `${on ? x - 6 : 900}px`, top: `${y - 6}px` });
+    const middle = link.getClientRects()[1];
+    return { lines: link.getClientRects().length, centreOnMiddleLine: x < middle.right, middleLineCentreClear: middle.left + middle.width / 2 < x - 6 };
+  }, inside);
+  expect(await place(false)).toEqual({ lines: 3, centreOnMiddleLine: true, middleLineCentreClear: true });
+  await page.locator('#link').focus();
+  await expectFocusVisibleAndUncovered(page);
+  await place(true);
+  await expect(expectFocusVisibleAndUncovered(page)).rejects.toThrow(/covered by div#dot/);
+});
+
 test('NFR-A11Y-02 (harness): an outline that is transparent, or that the field has without focus too, is not a focus indicator', async ({ page }) => {
   const field = async (always: string, rule: string) => {
     await page.setContent(`<html lang="en"><head><style>

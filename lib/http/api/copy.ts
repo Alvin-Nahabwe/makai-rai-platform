@@ -10,13 +10,13 @@
  */
 export const API_COPY = Object.freeze({
   /** 401 `unauthenticated`. */
-  unauthenticated: 'You have been signed out. Sign in again.',
+  unauthenticated: 'You are not signed in. Sign in, then try again.',
   /** 403 `must_change_password`. */
   mustChangePassword: 'Change your password before you continue.',
   /** 404 `not_found`. */
   notFound: 'This page or file is not available. It may have been removed, or you may not have access.',
   /** 403 `forbidden`. */
-  forbidden: 'Your role does not allow this. Ask an Owner or Admin.',
+  forbidden: 'Your role does not allow this. Ask an Owner.',
   /** 503 `database_unavailable`. */
   databaseUnavailable: 'The platform is not answering. Try again in a few minutes.',
   /** 500 `internal_error`: the text has no full stop after the reference, and it is kept so. */

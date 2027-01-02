@@ -4,10 +4,12 @@ import { expectNoSeriousA11yViolations } from './helpers/a11y';
 import { failOnDialog } from './helpers/dialogs';
 import { expectNoHorizontalScroll } from './helpers/reflow';
 import { actAsSeat, expectMovedOn, fillValid, fixtureOrgSlug, newProject, openQuestion, questionPath, saveViaApi, seatOf, seatRequest, stagePath } from './helpers/session';
+import { DECISION_OUTCOME_COPY } from '../lib/decision/outcome/copy';
 import { QUESTION_COPY } from '../lib/question/copy';
 import { STAGE_LIST_COPY } from '../lib/question/list/copy';
 import { STATUS_MARK_COPY } from '../lib/ui/copy';
 import { closeOpenedContexts } from './helpers/contexts';
+import { RUNNING_SEMVER } from './helpers/runningContent';
 
 // Every context a test opened is closed after it (helpers/contexts.ts says why).
 test.afterEach(closeOpenedContexts);
@@ -111,17 +113,17 @@ test('saving a decision in the form updates the open question\'s status in the c
   await expect(row(page, Q)).toContainText(STAGE_LIST_COPY.line.version(1));
 });
 
-test('a question left unsaved is "not saved yet" in the column; once it is saved, the column no longer says so (review F1)', async ({ page, baseURL }) => {
+test('a question left unsaved says in the column that its changes are kept; once it is saved, the column no longer says so (review F1)', async ({ page, baseURL }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   const projectId = await openQuestion(page, 'assessor', Q, baseURL!);
   await fillValid(page);
   await page.goto(questionPath(projectId, Q));
-  await expect(row(page, Q)).toContainText(/not saved yet \(kept in this browser until /);
+  await expect(row(page, Q)).toContainText(/changes kept in this browser until \d{1,2} [A-Z][a-z]{2} \d{4} at the latest/);
   await fillValid(page);
   await page.getByRole('button', { name: 'Save decision' }).click();
   await expectMovedOn(page, Q);
   await expect(row(page, Q).locator('.status-label')).toHaveText(/^Done/);
-  await expect(row(page, Q)).not.toContainText('not saved yet');
+  await expect(row(page, Q)).not.toContainText('kept in this browser');
 });
 
 test('at 375 the column follows the main content and shows the same line, folded, with the filter and the link', async ({ page, baseURL }) => {
@@ -207,7 +209,7 @@ test('fix round 3 (S3-N1): with the personal data question answered and every ki
   try {
     const save = async (questionId: string, over: Record<string, unknown>) => {
       const res = await ctx.post(`/api/v1/orgs/${fixtureOrgSlug()}/projects/${projectId}/decisions`, { data: {
-        requestId: crypto.randomUUID(), stage: 'pre-processing', questionId, baseVersionNumber: null, status: 'done', scopeAnswer: null,
+        requestId: crypto.randomUUID(), stage: 'pre-processing', questionId, contentSemver: RUNNING_SEMVER, baseVersionNumber: null, status: 'done', scopeAnswer: null,
         optionsInPlace: [], reasonCode: null, reason: 'Saved through the API for the reflow check',
         decidedBy: { kind: 'outside_role', role: 'supervisor' }, declaredDate: '2026-10-12', evidenceIds: [], ...over,
       } });
@@ -283,7 +285,7 @@ test('screenshots of the column and the stage page at 1280, 1440 and 375, dark, 
     await openQuestion(page, 'assessor', q, baseURL!, projectId);
     await fillValid(page, { reason });
     await page.getByRole('button', { name: 'Save decision' }).click();
-    await expect(page.locator('[data-region="answer-form"] .save-status').getByRole('alert')).toContainText('Not saved');
+    await expect(page.locator('[data-region="answer-form"] .save-status').getByRole('alert')).toContainText(DECISION_OUTCOME_COPY.save.connection);
   }
   await page.unroute('**/decisions');
   for (const [width, height] of [[1280, 800], [375, 812]] as const) {

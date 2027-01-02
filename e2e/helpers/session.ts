@@ -4,7 +4,9 @@ import type { OrgRole } from '@prisma/client';
 import { MANIFEST_PATH, type FixtureManifest, type FixtureManifestUser } from '../fixtures/manifest';
 import { DECISION_FORM_COPY } from '../../lib/decision/form/copy';
 import { REASON_OPTIONAL } from '../../lib/decision/copy';
+import { FIELD_COPY } from '../../lib/ui/field/copy';
 import { AUTH_COPY } from '../../lib/auth/copy';
+import { RUNNING_SEMVER } from './runningContent';
 
 /**
  * Shared sign-in helpers for specs that need a real session in a browser context of their own. Every sign-in goes
@@ -190,12 +192,17 @@ export async function openWhoWhen(page: Page): Promise<void> {
  * opens as the signed-in person (or the earlier decider on a change) and the device's today (answer cost). On a change of a
  * decision someone else made, the fields open with the date empty, and a valid answer needs a date, so with no date part
  * given it presses Today there. Passing `decidedBy` or a date part opens them with Change first. `reason: ''` leaves the
- * optional reason empty. The reason box is found by its exact name, "Reason (optional)".
+ * reason empty. The reason box is found by its exact name: "Reason (required)" while Not applicable is checked, else
+ * "Reason (optional)".
  */
 export async function fillValid(page: Page, over: { status?: string | null; reason?: string; decidedBy?: string; day?: string; month?: string; year?: string } = {}): Promise<void> {
   if (over.status !== null) await page.getByRole('radio', { name: over.status ?? 'Done', exact: true }).check();
   const reason = over.reason ?? 'Compared a rule-based alert with the model.';
-  if (reason !== '') await page.getByLabel(`${DECISION_FORM_COPY.fields.reason} ${REASON_OPTIONAL}`, { exact: true }).fill(reason);
+  if (reason !== '') {
+    // Read from the checked radio, not `over.status`: a question has its own answer words, and `status: null` keeps the choice.
+    const marker = await page.locator('#decision-status-not_applicable:checked').count() > 0 ? FIELD_COPY.required : REASON_OPTIONAL;
+    await page.getByLabel(`${DECISION_FORM_COPY.fields.reason} ${marker}`, { exact: true }).fill(reason);
+  }
   if (over.decidedBy !== undefined || over.day !== undefined || over.month !== undefined || over.year !== undefined) await openWhoWhen(page);
   if (over.decidedBy !== undefined) await page.getByLabel('Decided by (required)').selectOption({ label: over.decidedBy });
   if (over.day !== undefined || over.month !== undefined || over.year !== undefined) {
@@ -226,6 +233,22 @@ export async function backToQuestion(page: Page, projectId: string, questionId: 
   await waitForQuestionPage(page);
 }
 
+/**
+ * Goes to the boxes of an answer that the page opens with, and waits until they are there. The page fetches them at once when the browser
+ * says that the person has already done something on it, and else when the person first scrolls or they come on the screen
+ * (AnswerPartsOnDemand.tsx). Playwright's own checks of a page count as doing something, so which of the two happens turns on whether one
+ * of them ran before the form was drawn. A test that reads the boxes therefore goes to them first, as a person does. The line that waits
+ * for them can leave the page while it is scrolled to, so the scroll is tried until no such line is left.
+ */
+export async function goToParts(page: Page): Promise<void> {
+  const waiting = page.locator('.answer-parts__waiting');
+  await expect(async () => {
+    if (await waiting.count() > 0) await waiting.first().scrollIntoViewIfNeeded({ timeout: 1000 });
+    await expect(page.locator('.answer-parts:not(.answer-parts__waiting)').first()).toBeVisible({ timeout: 1000 });
+    await expect(waiting).toHaveCount(0, { timeout: 1000 });
+  }).toPass({ timeout: 15_000 });
+}
+
 /** The ids Q-PP-<from> to Q-PP-<to>. */
 export const ppRange = (from: number, to: number): string[] => Array.from({ length: to - from + 1 }, (_, i) => `Q-PP-${String(from + i).padStart(2, '0')}`);
 
@@ -240,7 +263,7 @@ export async function seedAnswers(baseURL: string, projectId: string, ids: reado
     for (const questionId of ids) {
       const gate = questionId === 'Q-PP-GATE-SENSITIVE';
       const res = await ctx.post(`/api/v1/orgs/${fixtureOrgSlug()}/projects/${projectId}/decisions`, { data: {
-        requestId: crypto.randomUUID(), stage: 'pre-processing', questionId, baseVersionNumber: null,
+        requestId: crypto.randomUUID(), stage: 'pre-processing', questionId, contentSemver: RUNNING_SEMVER, baseVersionNumber: null,
         status: gate ? null : 'done', scopeAnswer: gate ? 'no' : null, optionsInPlace: [], reasonCode: null, reason: '',
         decidedBy: { kind: 'outside_role', role: 'supervisor' }, declaredDate: '2026-10-12', evidenceIds: [],
       } });
@@ -279,7 +302,7 @@ export async function saveViaApi(
   const ctx = await seatRequest(baseURL, role);
   try {
     const res = await ctx.post(`/api/v1/orgs/${fixtureOrgSlug()}/projects/${projectId}/decisions`, { data: {
-      requestId: crypto.randomUUID(), stage: stageOf(questionId), questionId, baseVersionNumber: over.baseVersionNumber ?? null,
+      requestId: crypto.randomUUID(), stage: stageOf(questionId), questionId, contentSemver: RUNNING_SEMVER, baseVersionNumber: over.baseVersionNumber ?? null,
       status: over.status ?? 'done', scopeAnswer: null, optionsInPlace: [], reasonCode: null, reason: over.reason ?? 'Saved through the API',
       decidedBy: { kind: 'outside_role', role: 'supervisor' }, declaredDate: '2026-10-12', evidenceIds: [],
     } });

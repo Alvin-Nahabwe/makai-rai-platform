@@ -6,6 +6,7 @@ import { HOME_COPY } from '@/lib/home/copy';
 import { PROJECT_COPY } from '@/lib/project/copy';
 import { positionWords, tallyWords } from '@/lib/ui/copy';
 import { questionHref } from '@/lib/question/draft';
+import { AboutQuestions, CountingNote } from '@/components/followup/CountNotes';
 import { ListLink } from '@/components/ui/ListLink';
 import { MarkShape } from '@/components/ui/StatusMark';
 import { STAGE_NAME, plural } from '@/components/project/StageColumn';
@@ -18,7 +19,7 @@ const C = PROJECT_COPY.stage;
  * every kind, so a kind added to the kit fails to compile here rather than vanishing from the tally.
  */
 const TALLY_RANK: Readonly<Record<StatusMarkKind, number>> = {
-  done: 0, partly: 1, not_yet: 2, not_applicable: 3, does_not_apply: 4, scope_answered: 5, no_decision: 6,
+  done: 0, partly: 1, not_yet: 2, not_applicable: 3, does_not_apply: 4, no_use: 5, scope_answered: 6, no_decision: 7,
 };
 const TALLY_ORDER = (Object.keys(TALLY_RANK) as StatusMarkKind[]).sort((a, b) => TALLY_RANK[a] - TALLY_RANK[b]);
 
@@ -115,7 +116,7 @@ function StagePlate({ orgSlug, projectId, stage, next, recording, heading }: {
       {open ? (
         <p className="home-stage__open">
           {stage.openFindings > 0
-            ? <ListLink href={`${project}/findings?stage=${stage.stage}`}>{plural(stage.openFindings, C.openFinding, C.openFindings)}</ListLink>
+            ? <span><ListLink href={`${project}/findings?stage=${stage.stage}`}>{plural(stage.openFindings, C.openFinding, C.openFindings)}</ListLink><AboutQuestions counts={stage} /></span>
             : null}
           {stage.overdueMitigations > 0
             ? <ListLink href={`${project}#${stage.stage}`}><OverdueWord />{HOME_COPY.overdueCount(stage.overdueMitigations)}</ListLink>
@@ -152,6 +153,7 @@ export function StagesOverview({ orgSlug, projectId, projectName, stages, next, 
           <StagePlate key={s.stage} orgSlug={orgSlug} projectId={projectId} stage={s} next={next} recording={recording} heading={below(heading)} />
         ))}
       </div>
+      {recording ? <CountingNote counts={stages} /> : null}
     </section>
   );
 }

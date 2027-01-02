@@ -1,7 +1,7 @@
 import type { Stage } from '@/types/record';
 import type { ReactElement } from 'react';
 import { ListLink } from '@/components/ui/ListLink';
-import { QUESTION_COPY } from '@/lib/question/copy';
+import { QUESTION_CARD_COPY } from '@/lib/question/card/copy';
 
 export type QuestionFindingLinkProps = { orgSlug: string; projectId: string; stage: Stage; questionId: string; currentVersionId: string | null; openFinding: { findingId: string; closable?: true } | null; canRaise: boolean };
 
@@ -21,9 +21,9 @@ export function QuestionFindingLink(p: QuestionFindingLinkProps): ReactElement |
   return (
     <div>
       {p.openFinding === null ? null : (
-        <p>{p.openFinding.closable === true ? QUESTION_COPY.findingLink.closable : QUESTION_COPY.findingLink.open} <ListLink href={`${base}/${p.openFinding.findingId}`}>{QUESTION_COPY.findingLink.view}</ListLink></p>
+        <p>{p.openFinding.closable === true ? QUESTION_CARD_COPY.findingLink.closable : QUESTION_CARD_COPY.findingLink.open} <ListLink href={`${base}/${p.openFinding.findingId}`}>{QUESTION_CARD_COPY.findingLink.view}</ListLink></p>
       )}
-      {p.canRaise ? <p><ListLink href={`${base}?${query.toString()}#raise`}>{QUESTION_COPY.findingLink.raise}</ListLink></p> : null}
+      {p.canRaise ? <p><ListLink href={`${base}?${query.toString()}#raise`}>{QUESTION_CARD_COPY.findingLink.raise}</ListLink></p> : null}
     </div>
   );
 }

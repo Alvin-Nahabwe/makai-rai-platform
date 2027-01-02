@@ -36,7 +36,7 @@ function decision(qid: string, status: DecisionStatus | null = 'done', over: { o
       id: `dv-${qid}-1`, orgId: 'o', projectId: 'p', stage: stageOf(qid), questionId: qid, contentVersionId: 'cv1', versionNumber: 1, baseVersionNumber: null,
       status, scopeAnswer: over.scopeAnswer ?? null, optionsInPlace: over.optionsInPlace ?? [],
       reasonCode: status === 'not_applicable' ? NA_CODE.code : null, reason: status === 'not_applicable' ? 'Whole register used.' : null,
-      reasonSalt: null, decidedByUserId: 'u-Amina N.', decidedByRole: null, declaredOn: new Date('2026-10-12T00:00:00Z'), declaredPrecision: 'day',
+      reasonSalt: null, partCodes: null, answerCode: null, partTexts: null, partTextsSalt: null, decidedByUserId: 'u-Amina N.', decidedByRole: null, declaredOn: new Date('2026-10-12T00:00:00Z'), declaredPrecision: 'day',
       withdrawalCode: null, enteredById: 'u-enterer', enteredByRole: 'assessor', receivedAt: new Date('2026-10-30T09:00:00Z'), requestId: 'r',
       requestDigest: 'd', evidenceIds: [],
     },
@@ -117,7 +117,7 @@ function typical(): DraftRecord {
   });
 }
 
-describe('buildWorkingReportSummary (Task 7)', () => {
+describe('buildWorkingReportSummary (Task 7; FR-DOC-09 clauses 1 and 7)', () => {
   it('page 1 lists the same open items as the draft mitigation plans of the stages with answers', () => {
     const r = typical();
     const s = buildWorkingReportSummary(r, plain);
@@ -279,7 +279,7 @@ describe('buildWorkingReportSummary (Task 7)', () => {
   it('Review Focus 5: no answers gives empty lists', () => {
     const s = buildWorkingReportSummary(record({}), approved);
     expect(s).toEqual({
-      takenAt: TAKEN, controlsShown: true, omittedAnswers: 0, omittedByStage: { 'pre-processing': 0, 'in-processing': 0, 'post-processing': 0 }, nextSteps: [], riskAccepted: [], inPlace: [], doesNotApply: [],
+      takenAt: TAKEN, controlsShown: true, omittedAnswers: 0, omittedByStage: { 'pre-processing': 0, 'in-processing': 0, 'post-processing': 0 }, nextSteps: [], riskAccepted: [], inPlace: [], doesNotApply: [], mustHaves: [],
     });
   });
 
@@ -346,7 +346,7 @@ describe('per-question wording in the working report and the documents (D4)', ()
     expect(savedLabelled.answer).toBe('Partly compared');
   });
 
-  // An "Already in place" item prints the label of the version it was saved under, as the open and the
+  // An "Recorded as done" item prints the label of the version it was saved under, as the open and the
   // "Doesn't apply" items do. Saved under a version whose Done label differs from the running version's.
   const inPlaceSummary = () => {
     const running = { ...plain, semver: '0.0.9-running', questions: new Map([...plain.questions].map(([id, q]) => [id, id === 'Q-PP-12' ? { ...q, answerLabels: { ...LABELS, done: 'Yes, today\'s words' } } : q])) };
@@ -355,30 +355,30 @@ describe('per-question wording in the working report and the documents (D4)', ()
   };
   const inPlaceLine = `${WORKING_REPORT_PAGE.answer}: ${LABELS.done}`;
 
-  it('walk I-1, ruling P112: an "Already in place" item carries the label of the version it was saved under', () => {
+  it('walk I-1, ruling P112: a "Recorded as done" item carries the label of the version it was saved under', () => {
     expect(inPlaceSummary().inPlace).toEqual([{ stage: 'pre-processing', questionId: 'Q-PP-12', questionText: plain.questions.get('Q-PP-12')!.text, questionWhenAnswered: false, answer: LABELS.done }]);
   });
 
-  it('ruling P113: an "Already in place" item saved under other wording than today\'s is marked, with the saved-under stem', () => {
+  it('ruling P113: a "Recorded as done" item saved under other wording than today\'s is marked, with the saved-under stem', () => {
     const older = { ...plain, questions: new Map([...plain.questions].map(([id, q]) => [id, id === 'Q-PP-12' ? { ...q, text: 'An older wording of Q-PP-12?' } : q])) };
     const r = record({ 'pre-processing': { decisions: [decision('Q-PP-12', 'done')] } }, { contents: new Map([['cv1', older]]) });
     expect(buildWorkingReportSummary(r, plain).inPlace).toEqual([{ stage: 'pre-processing', questionId: 'Q-PP-12', questionText: 'An older wording of Q-PP-12?', questionWhenAnswered: true, answer: 'Done' }]);
   });
 
-  it('walk I-1, ruling P112: the screen prints an "Already in place" item\'s saved-under label', () => {
-    const html = renderToStaticMarkup(createElement(Summary, { summary: inPlaceSummary(), headingId: 'h' }));
+  it('walk I-1, ruling P112: the screen prints a "Recorded as done" item\'s saved-under label', () => {
+    const html = renderToStaticMarkup(createElement(Summary, { summary: inPlaceSummary(), base: '/orgs/acme/projects/p1', headingId: 'h' }));
     expect(html).toContain(inPlaceLine);
     expect(html).not.toContain('Yes, today&#x27;s words');
   });
 
-  it('walk I-1, ruling P112: the PDF prints an "Already in place" item\'s saved-under label', () => {
+  it('walk I-1, ruling P112: the PDF prints a "Recorded as done" item\'s saved-under label', () => {
     const text = summaryPage(inPlaceSummary(), { organisationName: 'Org', projectName: 'Project' }).plainText;
     expect(text).toContain(inPlaceLine);
     expect(text).not.toContain('Yes, today\'s words');
   });
 
   // A "Doesn't apply" item carries the same Answer line, from the version it
-  // was saved under, and the same saved-under marker, as the open and "Already in place" items do.
+  // was saved under, and the same saved-under marker, as the open and "Recorded as done" items do.
   const naSummary = () => {
     const running = { ...plain, semver: '0.0.9-running', questions: new Map([...plain.questions].map(([id, q]) => [id, id === 'Q-PP-08' ? { ...q, answerLabels: { ...LABELS, not_applicable: 'No longer applies, today\'s words' } } : q])) };
     const r = record({ 'pre-processing': { decisions: [decision('Q-PP-08', 'not_applicable')] } }, { contents: new Map([['cv1', labelled('Q-PP-08', '0.0.1-fixture')]]) });
@@ -402,7 +402,7 @@ describe('per-question wording in the working report and the documents (D4)', ()
   });
 
   it('owner 29 Nov 2026: the screen prints a "Doesn\'t apply" item\'s saved-under label on its own line, and the label once', () => {
-    const html = renderToStaticMarkup(createElement(Summary, { summary: naSummary(), headingId: 'h' }));
+    const html = renderToStaticMarkup(createElement(Summary, { summary: naSummary(), base: '/orgs/acme/projects/p1', headingId: 'h' }));
     expect(html).toContain(naLine);
     expect(html).not.toContain('today&#x27;s words');
     expect(html.split(LABELS.not_applicable)).toHaveLength(2);
@@ -428,7 +428,7 @@ describe('per-question wording in the working report and the documents (D4)', ()
   };
 
   it('owner 29 Nov 2026: the screen prints a gate-derived row\'s reason line with no Answer line; a saved one keeps it', () => {
-    const html = renderToStaticMarkup(createElement(Summary, { summary: derivedSummary(), headingId: 'h' }));
+    const html = renderToStaticMarkup(createElement(Summary, { summary: derivedSummary(), base: '/orgs/acme/projects/p1', headingId: 'h' }));
     expect(html).toContain(`<span class="report-code">Q-PP-13</span> ${plain.questions.get('Q-PP-13')!.text.replace(/'/g, '&#x27;')}</p><p class="report-item__fact">${GATE_DERIVED_NA}</p></li>`);
     expect(html).toContain(`<span class="report-code">Q-PP-08</span>`);
     expect(html.match(new RegExp(`${WORKING_REPORT_PAGE.answer}: `, 'g'))).toHaveLength(1);
@@ -445,7 +445,7 @@ describe('per-question wording in the working report and the documents (D4)', ()
   it('Task 6 Step 1 (silent M-4, ts M-3): a not applicable line for a question its own content lacks is refused by name, as extract refuses it', () => {
     const d = decision('Q-PP-09', 'not_applicable');
     d.row.questionId = 'Q-PP-99';
-    expect(() => notApplicableLine(d, plain)).toThrow(/documents: question Q-PP-99 is not in its own content 0\.0\.1-fixture/);
+    expect(() => notApplicableLine(d, plain, stage('pre-processing'))).toThrow(/documents: question Q-PP-99 is not in its own content 0\.0\.1-fixture/);
   });
 
   it('review M-2: an open item whose question its own content lacks stops the report by name, as the "In place" list does', () => {

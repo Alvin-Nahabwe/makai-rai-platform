@@ -16,7 +16,7 @@ import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { loadStagePage } from '@/lib/question/stagePage';
 import { loadQuestionOpenWork } from '@/lib/question/openWork';
 import { loadQuestionPanel } from '@/lib/question/panel';
-import { findingLabel } from '@/components/home/parts';
+import { findingName } from '@/lib/findings/findingName';
 import { changesSince } from '@/lib/home/queries';
 import { loadHome } from '@/lib/home/load';
 import { resetDb, testDb } from '../helpers/db';
@@ -120,7 +120,7 @@ describe('names: never "Untitled finding" for an area finding (design §6.9)', (
     const { area } = await acProject();
     const view = (await listFindings(ctxFor(fx, 'viewer'), project.id, stage)).find((f) => f.id === area.id);
     expect(view?.area).toEqual({ name: 'Historical & Societal Bias', retired: false, questionIds: ['Q-PP-04', 'Q-PP-05', 'Q-PP-06'] });
-    expect(findingLabel(view!)).toBe('Historical & Societal Bias');
+    expect(findingName(view!)).toBe('Historical & Societal Bias');
     const work = await loadQuestionOpenWork(ctxFor(fx, 'viewer'), { projectId: project.id, stage, questionId: 'Q-PP-05', today: TODAY });
     expect(work.findings).toEqual([{ findingId: area.id, title: 'Historical & Societal Bias', mitigations: [] }]);
   });
@@ -148,9 +148,9 @@ describe('S-14 placement (design §6.4, §6.6, §7)', () => {
     const heading = (areaId: string) => page.areaHeadings.find((h) => h.stage === stage && h.areaId === areaId);
     expect(heading('PP-01')).toMatchObject({ name: 'Techno-solutionist Bias', tier: 'must-have', areaFindingId: null, areaActions: false, findingIds: [e1.id] });
     expect(heading('PP-03')).toMatchObject({ areaFindingId: area.id, areaActions: true, findingIds: [area.id] });
-    expect(heading('PP-03')?.controls.map((c) => c.id)).toEqual(['C-03', 'C-04', 'C-06']);
     const items = page.stages.flatMap((s) => [...s.noMitigation, ...s.overdue, ...s.other]);
-    expect(items.find((i) => i.id === e1.id)).toMatchObject({ kind: 'earlier', area: { id: 'PP-01', name: 'Techno-solutionist Bias', retired: false }, folded: false });
+    expect(items.find((i) => i.id === area.id)?.controlCount).toBe(3);
+    expect(items.find((i) => i.id === e1.id)).toMatchObject({ kind: 'earlier', controlCount: 3, area: { id: 'PP-01', name: 'Techno-solutionist Bias', retired: false }, folded: false });
     // Team findings sit under no area heading (they close the stage's list).
     expect(page.areaHeadings.flatMap((h) => h.findingIds)).toHaveLength(3);
   });
@@ -263,14 +263,14 @@ describe('Home (rulings T5-R1, T5-R2)', () => {
     await decide('Q-PP-05', 'not_yet', 'owner');
     await decide('Q-PP-06', 'partly', 'owner');
     const { groups } = await changesSince(ctxFor(fx, 'viewer'), { since, excludeUserId: null, limitGroups: 10 });
-    const of = (kind: string) => groups.filter((g) => g.kind === kind).map((g) => [g.who.userId, g.count]);
+    const of = (kind: string) => groups.filter((g) => g.kind === kind).map((g) => [g.who?.userId, g.count]);
     // No person raises an area finding: its first line is a question added to it, by its saver; never "raised a finding".
     expect(of('finding')).toEqual([]);
     // Two lines on one area finding by one person count one finding added to.
     expect(of('added_to_finding').sort()).toEqual([[fx.members.assessor.userId, 1], [fx.members.owner.userId, 1]].sort());
   });
 
-  it('an area finding is not listed under "Findings you raised", but stays in the project\'s findings and counts', async () => {
+  it('an area finding is not listed under "Open findings you raised", but stays in the project\'s findings and counts', async () => {
     const v = await addDecision(fx, project.id, { stage, questionId: 'Q-PP-04', contentVersionId: cv, status: 'partly', by: 'reviewer' });
     // An area finding whose first line's saver is the reviewer, written directly (a reviewer cannot save decisions).
     const area = await testDb.finding.create({ data: {

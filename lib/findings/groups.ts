@@ -29,7 +29,7 @@ const oldestFirst = (x: FindingView, y: FindingView) => x.raisedAt.localeCompare
 
 /**
  * UX-15: "Decision now done: close it" (FR-FND-06; a gate answered "no" is listed here too), then "Decision withdrawn:
- * close it" (FR-DEC-08), then the open findings per stage ("Open, no mitigation yet" first, then those with overdue
+ * close it" (FR-DEC-08), then the open findings per stage ("Open, with no open mitigation" first, then those with overdue
  * mitigations, then the rest), then "Accepted risks to look at again", then closed, then withdrawn. Each finding is in
  * exactly one group: a finding to close by a decision is in its toClose group only, a finding on the look-again list in
  * that group only, and a withdrawn finding never in an open or closed group (FR-FND-07). Within a group the oldest

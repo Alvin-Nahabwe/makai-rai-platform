@@ -1,0 +1,25 @@
+import { PROBE_KEY } from '@/lib/client/draftEvents';
+
+/**
+ * The browser's localStorage for a caller that reads or deletes the drafts it holds: `openDraftStore(heldStorage())`. A browser
+ * whose storage is full refuses the store's trial write, so `openDraftStore()` answers null although earlier drafts are still
+ * there. Here that one write is not made; every other call goes to the storage as it is, and a draft it refuses is still refused.
+ * Null where the storage cannot be read at all. Beside lib/client/drafts.ts, not in it:
+ * __tests__/lint/d16-permitted-change.test.ts limits that file's changes.
+ */
+export function heldStorage(): Storage | null {
+  try {
+    const s = localStorage;
+    return {
+      get length() { return s.length; },
+      key: (i) => s.key(i),
+      getItem: (k) => s.getItem(k),
+      setItem: (k, v) => { if (k !== PROBE_KEY) s.setItem(k, v); },
+      removeItem: (k) => { s.removeItem(k); },
+      clear: () => { s.clear(); },
+    };
+  } catch {
+    // Reading the property throws where site data is blocked, and where there is no browser: nothing can be held there.
+    return null;
+  }
+}

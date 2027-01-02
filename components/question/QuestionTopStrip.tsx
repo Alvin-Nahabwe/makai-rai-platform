@@ -23,7 +23,7 @@ const F = QUESTION_COPY.frame;
 const C = PROJECT_COPY.followUpCounts;
 
 /** The tally's kinds in the kit's order (lib/ui/copy.ts TALLY_WORDS), with "does not apply" where the kit puts it. */
-const KINDS: readonly StatusMarkKind[] = ['done', 'partly', 'not_yet', 'not_applicable', 'does_not_apply', 'scope_answered', 'no_decision'];
+const KINDS: readonly StatusMarkKind[] = ['done', 'partly', 'not_yet', 'not_applicable', 'does_not_apply', 'no_use', 'scope_answered', 'no_decision'];
 
 /**
  * The vocabulary entry each tally word is defined by (an (i) beside each
@@ -32,7 +32,7 @@ const KINDS: readonly StatusMarkKind[] = ['done', 'partly', 'not_yet', 'not_appl
  * to be defined at first use (`defineOnFirstUse: false`, which `Definition` refuses), so it gets no tip.
  */
 const DEFINED: Readonly<Partial<Record<StatusMarkKind, DefinedEntry>>> = {
-  done: TERM_DONE, partly: TERM_PARTLY, not_yet: TERM_NOT_YET, not_applicable: TERM_NOT_APPLICABLE, does_not_apply: TERM_DOES_NOT_APPLY,
+  done: TERM_DONE, partly: TERM_PARTLY, not_yet: TERM_NOT_YET, not_applicable: TERM_NOT_APPLICABLE, does_not_apply: TERM_DOES_NOT_APPLY, no_use: TERM_DOES_NOT_APPLY,
 };
 
 export type QuestionTopStripProps = {
@@ -102,7 +102,7 @@ export function QuestionTopStrip({ stage, n, total }: QuestionTopStripProps): Re
       <ul className="question-top__tally" role="list" aria-label={F.tallyHeading}>
         {kinds.map((k) => {
           const count = tally[k] ?? 0;
-          // The kit's words for one kind: "9 done", "1 answered"; the count is drawn in bold, so only the words follow it.
+          // The kit's words for one kind: "9 done", "1 personal data question answered"; the count is drawn in bold, so only the words follow it.
           const all = tallyWords({ [k]: count });
           if (!all.startsWith(`${count} `)) throw new Error(`QuestionTopStrip: the tally's words for ${k} do not start with the count`);
           const words = all.slice(String(count).length + 1);

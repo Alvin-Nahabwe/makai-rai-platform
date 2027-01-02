@@ -20,7 +20,7 @@ describe('Definition', () => {
 
   it('renders a paragraph with as="p"', () => {
     const html = renderToStaticMarkup(<Definition of={TERM_FINDING} as="p" />);
-    expect(html).toMatch(/^<p class="ui-definition" data-definition="finding">A gap your team has noted/);
+    expect(html).toBe(`<p class="ui-definition" data-definition="finding">${TERM_FINDING.definition}</p>`);
   });
 
   it('sets the id on the element when given, so a control can name it with aria-describedby', () => {

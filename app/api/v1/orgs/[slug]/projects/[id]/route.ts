@@ -3,9 +3,10 @@ import { requireOrgContext, requireOrgContextWithIdentity } from '@/lib/auth/con
 import { NotFoundError, withOrg } from '@/lib/data/tenant';
 import { lookupUserNames } from '@/lib/data/identity';
 import { idempotentWrite, requestDigest } from '@/lib/data/idempotency';
-import { assertProjectWritable } from '@/lib/data/projectGuard';
+import { assertProjectWritableAlone } from '@/lib/data/projectGuard';
 import { readJsonBody } from '@/lib/http/jsonBody';
 import { asJsonObject, assertRequestId, parseRequestIdBody } from '@/lib/http/requestIdBody';
+import { logRaised, raiseAfterForm, type RaisedItem } from '@/lib/data/itemWrites';
 import { projectHasRecords } from '@/lib/data/projects';
 import { ConflictError, ValidationFailed } from '@/lib/http/errors';
 import { toResponse } from '@/lib/http/toResponse';
@@ -66,7 +67,7 @@ export async function PATCH(
 
     let descriptionValue: string | undefined;
     if (description !== undefined) {
-      const descResult = validateString(description, 'Description', 2000, false, 'description');
+      const descResult = validateString(description, 'Description', 2000, false);
       if (descResult.error) throw new ValidationFailed([{ field: 'description', message: descResult.error.message }]);
       descriptionValue = descResult.value;
     }
@@ -78,14 +79,17 @@ export async function PATCH(
     assertRequestId(raw);   // before the digest, which throws on a number
 
     // The edit runs once per request id; a replay re-reads the project and writes nothing.
-    // A project in another organisation is not visible under RLS: assertProjectWritable answers it 404.
+    // A project in another organisation is not visible under RLS: assertProjectWritableAlone answers it 404.
     const columns = metadataColumnValues(metadataResult.value);
     const digest = requestDigest({ path: { id }, body: raw });
+    let raised: RaisedItem[] = [];
     const outcome = await idempotentWrite(ctx, {
       table: 'request_receipts', route: ROUTE_PATCH, requestId: requestId as string, digest, actorUserId: identity.userId,
       write: async (tx) => {
-        await assertProjectWritable(tx, id);
-        return tx.project.update({
+        // Alone: what the form says decides what an answer or a decision in flight may do, so each sees one state of it.
+        await assertProjectWritableAlone(tx, id);
+        const was = await tx.projectMetadata.findFirst({ where: { projectId: id }, select: { processesPersonalData: true } });
+        const project = await tx.project.update({
           where: { id },
           data: {
             ...(nameValue !== undefined && { name: nameValue }),
@@ -94,6 +98,8 @@ export async function PATCH(
           },
           include: { metadata: true },
         });
+        raised = await raiseAfterForm(tx, ctx, { projectId: id, userId: identity.userId }, was?.processesPersonalData ?? null, project.metadata?.processesPersonalData ?? null, { requestId: requestId as string, digest });
+        return project;
       },
       receipt: () => ({ rowId: null }),
       replay: async (tx) => {
@@ -102,6 +108,7 @@ export async function PATCH(
         return project;
       },
     });
+    if (!outcome.replayed) logRaised(ctx, { userId: identity.userId, role: ctx.role }, id, raised);
     return NextResponse.json(outcome.value);
   } catch (e) {
     return toResponse(e);
@@ -123,7 +130,7 @@ export async function DELETE(
     await idempotentWrite(ctx, {
       table: 'request_receipts', route: ROUTE_DELETE, requestId: body.requestId, digest, actorUserId: identity.userId,
       write: async (tx) => {
-        // Lock the row first. Every record write reads it FOR SHARE (assertProjectWritable) and holds that to its
+        // Lock the row first. Every record write locks it too (lib/data/projectGuard.ts) and holds that to its
         // commit, so this waits for a write in flight, and the emptiness check below sees the rows it committed.
         // A write that starts after this lock waits for the delete and finds no project.
         const locked = await tx.$queryRaw<{ archivedAt: Date | null }[]>`SELECT "archivedAt" FROM "projects" WHERE "id" = ${id} FOR UPDATE`;

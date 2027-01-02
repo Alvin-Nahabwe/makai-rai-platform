@@ -42,7 +42,7 @@ import AuthenticatedLayout from '@/app/(authenticated)/layout';
 import { StagingBanner } from '@/components/layout/StagingBanner';
 import { STAGING_BANNER_TEXT } from '@/lib/staging/copy';
 
-const TEXT = 'Staging. This copy holds test data only, and nothing here reaches real users.';
+const TEXT = "Staging. This copy is for test data only. Do not enter other people's details or real project records.";
 const ENV = process.env.MAKRAI_ENVIRONMENT;
 
 beforeEach(() => {
@@ -65,7 +65,7 @@ describe('StagingBanner', () => {
     process.env.MAKRAI_ENVIRONMENT = 'staging';
     const html = renderToStaticMarkup(<StagingBanner />);
     expect(html).toMatch(/<div role="note" class="staging-notice">/);
-    expect(html.replace(/<[^>]*>/g, '')).toBe(TEXT);
+    expect(html.replace(/<[^>]*>/g, '')).toBe(TEXT.replace(/'/g, '&#x27;'));
     expect(html).not.toMatch(/<h[1-6]|aria-live|role="(status|alert)"|<script/);
   });
 

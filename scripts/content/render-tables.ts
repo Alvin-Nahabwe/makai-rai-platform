@@ -12,7 +12,8 @@
  *   npx tsx scripts/content/render-tables.ts texts <version> <out-dir>
  *
  * `texts` renders, from the loaded content `<version>`, one file per stage with each question's texts, and
- * `help-and-reason-codes.md` with the document help lines and the reason codes. Every file is built from
+ * `help-and-reason-codes.md` with the document help lines and the reason codes; from 5.4.0 also `other-content.md` with
+ * everything that no other batch holds. Every file is built from
  * `signOffPayload` of its batch and ends with that batch's hash, so a table shows exactly what the owner's approval signs.
  *
  * Without `--bank` the v0.5.0 bank is read with `git show <base.commit>:<base.file>` and must hash to
@@ -25,11 +26,17 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 import { canonicalJson } from '@/lib/integrity/canonical.mjs';
-import { loadContent } from '@/lib/content/loader';
 import { SEMVER_RE } from '@/lib/content/semver';
 import { signOffHash, signOffPayload, type QuestionSetBatch, type QuestionSetPayload, type SignOffPayload } from '@/lib/content/signoffs';
-import { ANSWER_KEYS, type LoadedContent } from '@/types/content';
-import type { Stage } from '@/types/record';
+import { signsOtherContent } from '@/lib/content/validate';
+import { DOCUMENT_TITLES } from '@/lib/documents/copy';
+import { contentWithFieldMaps } from '@/lib/documents/fieldMaps';
+import { firstFields } from '@/lib/documents/resolve';
+import { PROJECT_FORM_COPY } from '@/lib/project/form/copy';
+import { WHO_FOR_COPY } from '@/lib/question/scope/copy';
+import { ANSWER_KEYS, type AnswerPart, type LoadedContent, type QuestionText } from '@/types/content';
+import type { FieldMap, FieldMapEntry, FieldSource, RecordPart, SourceStage, StageShow } from '@/types/documents';
+import { DOCUMENT_TYPES, type Stage } from '@/types/record';
 
 import {
   baseQuestions,
@@ -148,11 +155,17 @@ export function describeSource(s: CoverageFieldSource): string {
     case 'record':
       return s.parts === undefined || s.parts.length === 0 ? `${s.questionId}` : `${s.questionId} ${s.parts.join(', ')}`;
     case 'record_option':
-      return `${s.questionId} option '${s.option}'`;
+      return `${s.questionId}${s.status === true ? ' status,' : ''} option '${s.option}'`;
+    case 'record_part':
+      return `${s.questionId} part '${s.part}'`;
+    case 'results':
+      return `results of ${(s.questionIds ?? []).join(', ')}`;
+    case 'stage':
+      return `open questions and decisions (${s.stage}, ${s.show})`;
     case 'typed':
       return s.structured === undefined ? 'typed' : `typed (${s.structured})`;
     case 'project':
-      return `project: ${s.field}`;
+      return `project: ${s.field}${s.label === undefined ? '' : `, called "${s.label}"`}`;
     case 'findings':
       return `findings (${s.stage}, ${s.filter}${s.areas === undefined ? '' : `, ${s.areas.join(', ')}`})`;
     case 'mitigations':
@@ -283,12 +296,49 @@ export function renderQuestionSetTables(i: {
   return out;
 }
 
+/** A text of a question as the sheet's reader finds it in the rows above. */
+const textName = (t: QuestionText): string => (t === 'text' ? 'the question' : t.replace(/^answerLabels\./, 'the label of ').replace(/^answerPrompts\./, 'the help for '));
+
+/** One part of an answer as rows: every field it has, so what is signed is what the signer reads. */
+function partRows(a: AnswerPart): string[] {
+  const at = `Part ${a.id} (${a.type}${a.showsAfter === undefined ? '' : `, shown after a ${a.showsAfter.part} that means ${a.showsAfter.meaning}`})`;
+  const rows = [`| ${at}, on the form | ${cell(String(a.label))} |`];
+  if (a.hint !== undefined) rows.push(`| ${at}, hint | ${cell(a.hint)} |`);
+  if (a.besideForm !== undefined) rows.push(`| ${at}, after the hint | ${cell(WHO_FOR_COPY.line(`the text under "${(PROJECT_FORM_COPY.labels as Readonly<Record<string, string>>)[a.besideForm] ?? a.besideForm}" in the project form`))} |`);
+  rows.push(`| ${at}, where it is read | ${cell(String(a.readingLabel))} |`);
+  if (a.choices !== undefined && a.choices.length === 0) rows.push(`| ${at}, choices | none |`);
+  for (const c of a.choices ?? []) {
+    // A row for each field: in one row a word could move from one to the next and the sheet would read the same.
+    const of = `${at}, choice \`${String(c.code)}\``;
+    rows.push(`| ${of} | ${cell(String(c.label))} |`);
+    if (c.help !== undefined) rows.push(`| ${of}, help | ${cell(String(c.help))} |`);
+    rows.push(`| ${of}, a document prints | ${cell(String(c.sentence))} |`);
+    if (c.meaning !== undefined) rows.push(`| ${of}, means | ${cell(String(c.meaning))} |`);
+  }
+  return rows;
+}
+
+/** How the signer's sheet names what a question's answers put on the list of open items, and until when an open item can wait. */
+const ITEM_WORDS: Readonly<Record<string, string>> = {
+  unknown: 'not known yet', concern: 'a check found a problem', not_in_place: 'not in place', required: 'a rule stands behind it and it is not settled', general: 'open',
+};
+const DUE_WORDS: Readonly<Record<string, string>> = {
+  before_data: 'until data collection has started or development begins', before_use: 'until testing begins', in_use: 'until the system is in use',
+};
+
+const RULE_WORDS: Readonly<Record<string, string>> = { exception: 'yes, and the body that made it can grant an exception', no_exception: 'yes, and nobody can grant an exception' };
+
+type TextTables = Record<Stage | 'help-and-reason-codes', string> & { 'other-content'?: string };
+
 /**
- * The text tables of `c`, content `version`: `<stage>` for each stage and `help-and-reason-codes`, each a Markdown file built from the
- * batch's sign-off payload and ending with its SHA-256.
+ * The text tables of `c`, content `version`: `<stage>` for each stage, `help-and-reason-codes` and, for a version whose owner signs
+ * them, `other-content`: each a Markdown file built from the batch's sign-off payload and ending with its SHA-256.
  */
-export function renderTextTables(c: LoadedContent, version: string): Record<Stage | 'help-and-reason-codes', string> {
-  const out = {} as Record<Stage | 'help-and-reason-codes', string>;
+export function renderTextTables(c: LoadedContent, version: string): TextTables {
+  const out = {} as TextTables;
+  const mapping = signOffPayload(c, 'risk-mapping') as Extract<SignOffPayload, { batch: 'risk-mapping' }>;
+  const notSuggested = new Map(mapping.questions.map((x) => [x.id, x.controlsNotSuggested]));
+  const forProblem = new Map(mapping.questions.map((x) => [x.id, x.controlsForProblem]));
   for (const stage of STAGES) {
     const p = signOffPayload(c, stage) as Extract<SignOffPayload, { batch: Stage }>;
     const lines = [`# The ${stage} texts of content ${version}`, '', `${p.questions.length} questions, in the order S-12 shows them.`, ''];
@@ -304,6 +354,32 @@ export function renderTextTables(c: LoadedContent, version: string): Record<Stag
       if (q.answerPrompts !== undefined) for (const k of ANSWER_KEYS) lines.push(`| Answer prompt, ${k} | ${cell(q.answerPrompts[k])} |`);
       const same = sameAs.get(q.id);
       if (same !== undefined) lines.push(`| Practice same as | ${same.length === 0 ? 'none' : cell(same.join(', '))} |`);
+      for (const e of q.askedOtherwise ?? []) {
+        const who = e.answers === undefined ? 'every answer' : `an answer ${e.answers.join(' or ')}`;
+        lines.push(`| Marked as changed since ${e.in.join(', ')} | for ${who}: ${e.changed.map(textName).join(', ')} |`);
+      }
+      q.options?.forEach((o, i) => {
+        const before = q.optionsBefore?.[o];
+        lines.push(`| Option ${i + 1} | ${cell(before === undefined ? o : `${o} (before: ${before.join('; ')})`)} |`);
+      });
+      if (q.kind !== undefined) lines.push(`| Kind (not on a page) | ${cell(q.kind)} |`);
+      if (q.primaryArea !== undefined) lines.push(`| Risk area it belongs to | ${cell(q.primaryArea)} |`);
+      if (q.tier !== undefined) lines.push(`| Tier | ${cell(q.tier)} |`);
+      if (q.gapSentence !== undefined) lines.push(`| Gap sentence, on findings by risk area | ${cell(q.gapSentence)} |`);
+      if (q.noControlCovers !== undefined) lines.push(`| No control covers it | ${q.noControlCovers ? 'yes' : 'no'} |`);
+      if (q.source !== undefined) lines.push(`| Source (not on a page) | ${cell(q.source)} |`);
+      if (q.ruleBehind !== undefined) lines.push(`| A rule stands behind it (not on a page) | ${RULE_WORDS[q.ruleBehind] ?? cell(q.ruleBehind)} |`);
+      if (q.due !== undefined) lines.push(`| An open item can wait | ${DUE_WORDS[q.due] ?? cell(q.due)} |`);
+      if (q.needsUse === true) lines.push('| Asked | not where the project says that nobody has used the system and nobody will, while nothing was ever recorded on the question |');
+      for (const [type, s] of Object.entries(q.findingSentences ?? {})) lines.push(`| Open item, ${ITEM_WORDS[type] ?? type} | ${cell(s)} |`);
+      if (q.waived !== undefined) lines.push(`| Fifth answer, a waiver: label | ${cell(q.waived.label)} |`, `| Fifth answer, a waiver: prompt | ${cell(q.waived.prompt)} |`);
+      for (const a of q.answerParts ?? []) lines.push(...partRows(a));
+      for (const h of q.heldParts ?? []) lines.push(`| Not asked, ${h.part}: a document prints | ${h.none === true ? 'nothing: it does not fit this question' : cell(String(h.sentence))} |`);
+      // Signed in the risk-mapping batch, and shown here beside the question it is about.
+      const left = notSuggested.get(q.id);
+      if (left !== undefined) lines.push(`| Controls not suggested | ${cell(left.map((id) => `${id} ${c.controls.get(id)?.name ?? '(not a control)'}`).join('; '))} |`);
+      const found = forProblem.get(q.id);
+      if (found !== undefined) lines.push(`| Controls for a problem found | ${cell(found.map((id) => `${id} ${c.controls.get(id)?.name ?? '(not a control)'}`).join('; '))} |`);
       q.evidenceExamples.forEach((e, i) => lines.push(`| Evidence example ${i + 1} | ${cell(e)} |`));
       if (q.helpText !== null) lines.push(`| Help text | ${cell(q.helpText)} |`);
       if (q.example !== null) lines.push(`| Example | ${cell(q.example)} |`);
@@ -319,7 +395,116 @@ export function renderTextTables(c: LoadedContent, version: string): Record<Stag
   for (const r of h.reasonCodes) lines.push(`| \`${r.code}\` | ${r.status} | ${cell(r.label)} | ${cell(r.useWhen)} | ${cell(r.reasonMustSay)} |`);
   lines.push('', `Batch \`help-and-reason-codes\` sha256: \`${signOffHash(h)}\``);
   out['help-and-reason-codes'] = `${lines.join('\n')}\n`;
+  if (signsOtherContent(version)) out['other-content'] = otherContentTable(c, version);
   return out;
+}
+
+/** A source as the map holds it, every key of it: the value that is signed. */
+function sourceValue(s: FieldSource): string {
+  const { kind, ...rest } = s;
+  return [kind, ...Object.entries(rest).map(([k, v]) => `${k} ${typeof v === 'string' ? `"${v}"` : Array.isArray(v) ? v.join(', ') : String(v)}`)].join('; ');
+}
+
+const PIECE_WORDS: Record<RecordPart, string> = { status: 'the status', reason: 'the reason', options: 'the ticks', scope: 'Yes, No or Not sure', evidence: '' };
+const FINDING_WORDS = { all: 'every finding, withdrawn ones too', open: 'the open findings', open_and_closed: 'the findings that are open or closed, not the withdrawn ones',
+  closed_by_mitigation: 'the findings closed by an action marked done or by a changed decision' } as const;
+const META_WORDS = { seals: 'the seals the document was made from: who sealed, the number and the date', deciders: 'the names or roles of those who gave the answers printed above',
+  no_decision: 'the questions of the stage that have no decision', not_applicable: 'the questions of the stage recorded as not applicable, each with its reason', review: 'the stage and the name of the review, with whom it was prepared for' } as const;
+
+const SHOW_WORDS: Readonly<Record<StageShow, string>> = {
+  facts: 'what the project form says of the development stage and data collection, and what changed after the seal', numbers: 'how many findings and questions are open, not due yet, to confirm or decided',
+  open: 'the open findings under what is the matter, each with its questions, its actions and the controls that fit it', due: 'the questions with no answer that should have one by now',
+  accepted: 'the risks that were accepted, of questions and of whole findings', exceptions: 'the exceptions and waivers that cover everything; the field is left out when there is none',
+  not_examining: 'the checks that the team decided not to make; the field is left out when there is none', limits: 'what the team recorded that it cannot find out any more; the field is left out when there is none',
+  to_confirm: 'the answers with no result, record or letter behind them, and what nobody recorded in the stage', later: 'the open questions whose moment has not come', closed: 'the closed findings, with what closed each question',
+  card: 'what is open in the whole stage and what the team decided, with the field that holds the rest of each answer the document prints',
+  unanswered: 'the other questions with no answer: not due yet, or with no set moment', not_applicable: 'the questions answered "Not applicable", and those that nobody has to answer, each with its reason',
+};
+
+/**
+ * What a document prints for one source of a field, in words, by the rules of the resolver (lib/documents/resolve.ts): an answer that
+ * several fields read prints whole in the first and the others only point to it, and an answer always prints its question and evidence.
+ */
+export function sourceWords(s: FieldSource, entry: FieldMapEntry, map: Pick<FieldMap, 'fields'>, c: LoadedContent): string {
+  const stem = (id: string): string => `${id} "${c.questions.get(id)?.text ?? 'not a question of this version'}"`;
+  const stageOf = (x: SourceStage): string => (x === 'review' ? 'the stage of the review' : `the ${x} stage`);
+  switch (s.kind) {
+    case 'record': case 'record_option': {
+      const first = firstFields(map).get(s.questionId);
+      if (first !== undefined && first !== entry.fieldId) return `only "See ${first}", where the answer to ${stem(s.questionId)} prints`;
+      if (first !== undefined) return `the whole answer to ${stem(s.questionId)}`;
+      if (s.kind === 'record_option') return `the answer to ${stem(s.questionId)}: ${s.status === true ? 'the status, ' : ''}the reason and the tick of "${s.option}" alone`;
+      const pieces = s.parts.map((p) => PIECE_WORDS[p] ?? p).filter((w) => w !== '');
+      return `the answer to ${stem(s.questionId)}: ${pieces.length === 0 ? 'its evidence alone' : pieces.join(', ')}`;
+    }
+    case 'record_part': return `of the answer to ${stem(s.questionId)}, the part "${c.questions.get(s.questionId)?.answerParts?.find((p) => p.id === s.part)?.readingLabel ?? s.part}" alone`;
+    case 'findings': {
+      if (s.filter === 'counts') return `how many findings ${stageOf(s.stage)} has, by state`;
+      const areas = s.areas === undefined ? '' : `, in the risk areas ${s.areas.map((a) => `${a} ${c.areas.get(a)?.name ?? ''}`.trim()).join('; ')}`;
+      return `${FINDING_WORDS[s.filter] ?? s.filter} of ${stageOf(s.stage)}${areas}${s.preface === undefined ? '' : `. Before them: "${s.preface}"`}${s.noneText === undefined ? '' : `. When there is none: "${s.noneText}"`}`;
+    }
+    case 'mitigations': return s.filter === 'counts' ? `how many actions ${stageOf(s.stage)} has, by state` : `the actions on findings of ${stageOf(s.stage)}${s.filter === 'done' ? ' that are marked done' : ''}`;
+    case 'accepted_risks': return `the risks accepted on findings of ${stageOf(s.stage)}, with who accepted them and why`;
+    case 'project': {
+      const label = (PROJECT_FORM_COPY.labels as Readonly<Record<string, string>>)[s.field];
+      return label === undefined ? 'the description of the dataset kept with the project, which the project form does not ask for' : `"${label}" from the project form${s.label === undefined ? '' : `, after the words "${s.label}:"`}`;
+    }
+    case 'typed': return s.structured === undefined ? 'what the team types when it makes the document' : 'the ethics review as the team types it when it makes the document: its state, the committee, the reference, the date, and why and by whom none was needed';
+    case 'meta': return META_WORDS[s.item] ?? s.item;
+    case 'mapping': return 'the controls that the framework suggests for each open finding';
+    case 'results': return `${s.preface === undefined ? '' : `"${s.preface}" Then `}for each of these questions its answer, what its check showed and the field with the rest: ${s.questionIds.map(stem).join('; ')}`;
+    case 'stage': return `${SHOW_WORDS[s.show]} (${stageOf(s.stage)})`;
+  }
+}
+
+/** The other-content batch as a sheet: every value of its payload, then its SHA-256. */
+export function otherContentTable(c: LoadedContent, version: string): string {
+  const p = signOffPayload(c, 'other-content') as Extract<SignOffPayload, { batch: 'other-content' }>;
+  const needsUse = new Set([...c.questions.values()].flatMap((q) => (q.needsUse === true ? [q.id] : [])));
+  const lines = [`# The ninth group: everything else that a page or a rule reads, content ${version}`, '',
+    'The names of the risk areas and the texts of their controls are signed with the risk mapping. No page shows the texts marked "not on a page".', ''];
+  const table = (head: string[], rows: string[][]) => { lines.push(`| ${head.join(' | ')} |`, `|${head.map(() => '---').join('|')}|`, ...rows.map((r) => `| ${r.map(cell).join(' | ')} |`), ''); };
+  const none = '(none)';
+  const applies = p.stageApplicability;
+  lines.push('## The platform, the stages and the modules', '');
+  table(['Text', 'Wording'], [
+    ['Description of the platform (not on a page)', p.platform ?? none],
+    ...p.stages.flatMap((s) => [[`Stage ${s.stage}: label (not on a page)`, s.label ?? none], [`Stage ${s.stage}: description (not on a page)`, s.description ?? none]]),
+    ...p.modules.flatMap((m) => [[`Module ${m.id}: title`, m.title], [`Module ${m.id}: description (not on a page)`, m.description ?? none],
+      [`Module ${m.id}: kinds of bias (not on a page)`, Array.isArray(m.momentsOfBias) ? m.momentsOfBias.join('; ') : none]]),
+  ]);
+  lines.push('## Which stages apply to a project', '', 'A project sees all three stages. A stage that does not apply yet says so. A project that has not said where it stands has all three.', '');
+  if (applies === null) lines.push('Every stage applies to every project.', '');
+  else table(['When the project says it is at', 'These apply'], Object.entries(applies).map(([at, stages]) => [at, stages.join(', ')]));
+  lines.push(p.controlSuggestionsApproved ? 'Suggested controls are shown.' : 'Suggested controls are hidden.', '');
+  lines.push('## What kind of question each one is', '',
+    'The kind is a code. `likert-5` asks for one of four answers, `checklist` adds options to tick, and `gate` decides whether other questions are asked.', '');
+  table(['Question', 'Module', 'Kind', 'Asked', 'Principle (not on a page)', 'Options'], p.questions.map((q) => [q.id, q.moduleId, q.type,
+    q.condition === null ? (needsUse.has(q.id) ? 'unless nobody uses the system' : 'always') : `unless ${q.condition.questionId} is answered No`, q.principle, q.options === null ? none : q.options.join('; ')]));
+  lines.push('The questions are in the order in which the pages show them.', '', '## The order of the controls', '', `${p.controls.join(', ')}.`, '', '## The risk areas', '');
+  for (const a of p.areas) {
+    lines.push(`### ${a.id} ${c.areas.get(a.id)?.name ?? ''}`, '', `Stage: ${a.stage}. Principle: ${a.principle}.`, '');
+    table(['Text', 'Wording'], [
+      ['Description', a.description], ['Context (pages call it "Examples")', a.context ?? none], ['Introduced (not on a page)', a.introduced ?? none],
+      ['Exposed (not on a page)', a.exposed ?? none], ['Mitigated (not on a page)', a.mitigated ?? none],
+      ...a.references.flatMap((r, i) => [[`Reference ${i + 1}`, r.citation], [`Reference ${i + 1}: DOI`, r.doi ?? none], [`Reference ${i + 1}: link`, r.url ?? none],
+        [`Reference ${i + 1}: why it is here`, r.relevance ?? none]]),
+    ]);
+  }
+  if (p.fieldMaps !== undefined) {
+    lines.push('## What each document prints', '',
+      'Each row is one field, in the order of the document. "Prints" says in words what stands there; numbered items print one after the other. "As signed" is the same as the software holds it.', '',
+      'An answer prints under its question, always with the names of its evidence and with who decided it. Where the question asks for parts of an answer, those print too, except beside a single tick. '
+        + 'A "Not applicable" prints its reason code and its reason. "The whole answer" is the status, the reason, every tick of a list and the evidence, whatever the field asks for: '
+        + 'when several fields read one question, the first prints the whole answer and the others only point to it.', '');
+    for (const t of DOCUMENT_TYPES) {
+      const m = p.fieldMaps[t];
+      lines.push(`### ${DOCUMENT_TITLES[t]}`, '', `Stage of its own: ${m.homeStage}. Version of the template: ${m.templateVersion}.`, '');
+      const listed = (xs: string[]): string => (xs.length === 1 ? xs[0] : xs.map((x, i) => `(${i + 1}) ${x}`).join(' '));
+      table(['Field', 'Section', 'Label', 'Prints', 'The team can add words', 'As signed'], m.fields.map((f) => [f.fieldId, f.section, f.label, listed(f.sources.map((s) => sourceWords(s, f, m, c))), f.typedAddition ? 'yes' : 'no', listed(f.sources.map(sourceValue))]));
+    }
+  }
+  return `${lines.join('\n')}\nBatch \`other-content\` sha256: \`${signOffHash(p)}\`\n`;
 }
 
 function loadBank(proposal: QuestionSetProposal, bankPath: string | undefined): CoverageBank {
@@ -335,7 +520,7 @@ function loadBank(proposal: QuestionSetProposal, bankPath: string | undefined): 
 if (isMainModule(import.meta.url)) {
   const [mode, proposalPath, outDir, ...rest] = process.argv.slice(2);
   if (mode === 'texts' && proposalPath !== undefined && outDir !== undefined && rest.length === 0) {
-    const tables = renderTextTables(loadContent(proposalPath), proposalPath);
+    const tables = renderTextTables(contentWithFieldMaps(proposalPath), proposalPath);
     mkdirSync(outDir, { recursive: true });
     for (const [name, text] of Object.entries(tables)) {
       const file = path.join(outDir, `${name}.md`);

@@ -26,6 +26,9 @@ export const ACTION_KINDS: readonly string[] = ['keep', 'reword', 'merge', 'cut'
 export const FIELD_SOURCE_KINDS: readonly string[] = [
   'record',
   'record_option',
+  'record_part',
+  'results',
+  'stage',
   'findings',
   'mitigations',
   'accepted_risks',
@@ -59,8 +62,13 @@ export interface CoverageAreas {
 }
 export interface CoverageFieldSource {
   kind: string;
+  questionIds?: readonly string[];
+  part?: string;
+  show?: string;
   questionId?: string;
   option?: string;
+  /** `record_option` only: the source prints its question's status too. */
+  status?: true;
   /** The rest of `FieldSource` (types/documents.ts), read only to show a field's sources. */
   parts?: string[];
   field?: string;
@@ -69,6 +77,8 @@ export interface CoverageFieldSource {
   filter?: string;
   areas?: string[];
   item?: string;
+  /** Of a project source: the words before its text. */
+  label?: string;
 }
 export interface CoverageFieldMap {
   documentType: string;
@@ -500,7 +510,10 @@ export function checkCoverage(i: CoverageInput): CoverageResult {
       for (const s of field.sources) {
         if (!FIELD_SOURCE_KINDS.includes(s.kind)) {
           fail(`${where} has a source of kind '${s.kind}', which is not a field-source kind`);
-        } else if (s.kind === 'record' || s.kind === 'record_option') {
+        } else if (s.kind === 'results') {
+          if (s.questionIds === undefined || s.questionIds.length === 0) fail(`${where} has a results source with no questionIds`);
+          for (const id of s.questionIds ?? []) reads.add(id);
+        } else if (s.kind === 'record' || s.kind === 'record_option' || s.kind === 'record_part') {
           if (typeof s.questionId !== 'string') fail(`${where} has a ${s.kind} source with no questionId`);
           else reads.add(s.questionId);
           if (s.kind === 'record_option' && typeof s.option !== 'string') fail(`${where} has a record_option source with no option`);

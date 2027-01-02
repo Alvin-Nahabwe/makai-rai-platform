@@ -289,7 +289,8 @@ afterEach(async () => {
 
 /**
  * A server that signs a seat in (csrf, credentials callback, session) and answers everything else through `others`. With no
- * handler for a path it answers the app's HTML not-found page, as a route that does not exist does.
+ * handler for a path it answers the app's HTML not-found page, as a route that does not exist does; the read of a question's
+ * decision, which names the content version every save sends, answers unless a handler takes it.
  */
 async function stubServer(others: (req: IncomingMessage, res: ServerResponse) => boolean = () => false): Promise<Stub> {
   const hits: Stub['hits'] = [];
@@ -314,6 +315,7 @@ async function stubServer(others: (req: IncomingMessage, res: ServerResponse) =>
     }
     if (path === '/api/auth/session') return json(200, /session=/.test(req.headers.cookie ?? '') ? { user: { id: 'u1' } } : null);
     if (others(req, res)) return;
+    if (/\/questions\/[^/]+\/decision$/.test(path)) return json(200, { current: null, contentSemver: '9.9.9' });
     res.writeHead(404, { 'content-type': 'text/html' });
     res.end('<html><body>404: This page could not be found.</body></html>');
   });
@@ -369,6 +371,73 @@ it('NFR-PERF-04: against a server whose routes are not there, every operation is
   expect(allowed.status).toBe(0);
   expect(allowed.stdout).toContain('op=save-decision pending');
   expect(allowed.stderr).toMatch(/allowed by --allow-pending/);
+}, 30_000);
+
+it('a save names the content version that the decision read gives', async () => {
+  const sent: string[] = [];
+  const stub = await stubServer((req, res) => {
+    const reply = (status: number, body: unknown) => {
+      res.writeHead(status, { 'content-type': 'application/json' });
+      res.end(JSON.stringify(body));
+    };
+    if (/\/questions\/[^/]+\/decision\?stage=pre-processing$/.test(req.url ?? '')) {
+      reply(200, { current: null, contentSemver: '9.9.9' });
+      return true;
+    }
+    if (!req.url?.endsWith('/decisions')) return false;
+    let raw = '';
+    req.on('data', (d) => (raw += d));
+    req.on('end', () => {
+      sent.push(JSON.parse(raw).contentSemver);
+      reply(201, { versionNumber: sent.length });
+    });
+    return true;
+  });
+  await runAsync(['--base', stub.base, '--manifest', manifestFile(), '--project', 'p1', '--users', '1', '--seconds', '1', '--only', 'save-decision']);
+  expect(sent.length).toBeGreaterThan(0);
+  expect(new Set(sent)).toEqual(new Set(['9.9.9']));
+}, 30_000);
+
+it.each([
+  ['the boxes that the seeded answer holds', { parts: { codes: { result: 'none' }, texts: { groups: 'Women\t420\t0.81' } } }, { codes: { result: 'none' }, texts: { groups: 'Women\t420\t0.81' } }],
+  ['an empty set, where the answer holds none', { parts: null }, { codes: {}, texts: {} }],
+  ['nothing, where the release has no boxes', {}, undefined],
+])('NFR-PERF-04 FR-DEC-01: every save sends %s', async (_what, more, expected) => {
+  const sent: unknown[] = [];
+  const stub = await stubServer((req, res) => {
+    const reply = (status: number, body: unknown) => {
+      res.writeHead(status, { 'content-type': 'application/json' });
+      res.end(JSON.stringify(body));
+    };
+    if (/\/questions\/[^/]+\/decision\?stage=pre-processing$/.test(req.url ?? '')) {
+      reply(200, { current: { versionNumber: 5, ...more }, contentSemver: '9.9.9' });
+      return true;
+    }
+    if (!req.url?.endsWith('/decisions')) return false;
+    let raw = '';
+    req.on('data', (d) => (raw += d));
+    req.on('end', () => {
+      sent.push(JSON.parse(raw).parts);
+      reply(201, { versionNumber: 5 + sent.length });
+    });
+    return true;
+  });
+  await runAsync(['--base', stub.base, '--manifest', manifestFile(), '--project', 'p1', '--users', '1', '--seconds', '1', '--only', 'save-decision']);
+  expect(sent.length).toBeGreaterThan(0);
+  for (const parts of sent) expect(parts).toEqual(expected);
+}, 30_000);
+
+it('a seat whose decision read fails sends no save, and the run counts the read\'s own status', async () => {
+  const stub = await stubServer((req, res) => {
+    if (!/\/decision\?stage=/.test(req.url ?? '')) return false;
+    res.writeHead(500, { 'content-type': 'application/json' });
+    res.end('{"error":"x"}');
+    return true;
+  });
+  const r = await runAsync(['--base', stub.base, '--manifest', manifestFile(), '--project', 'p1', '--users', '1', '--seconds', '1', '--only', 'save-decision']);
+  expect(stub.hits.filter((h) => h.path.endsWith('/decisions'))).toEqual([]);
+  expect(r.stdout).toMatch(/^op=save-decision notmeasured errors=1 firstStatus=500$/m);
+  expect(r.status).toBe(1);
 }, 30_000);
 
 it('NFR-PERF-04: a JSON 404 from a route is the route refusing, not the route missing: that operation is an error and the run exits 1', async () => {
@@ -502,13 +571,13 @@ it('NFR-PERF-04: the seats sign in one at a time, in manifest order, before the 
 
 it('NFR-PERF-04: every save of a virtual user differs from its last one, and the users differ from each other', () => {
   // A save equal to the current version is refused with 422, so a repeated body would be refused after the first.
-  const base = { requestId: 'r', stage: 'pre-processing', questionId: 'Q-PP-01', baseVersion: null, userId: 'u1', today: '2026-10-30' };
+  const base = { requestId: 'r', stage: 'pre-processing', questionId: 'Q-PP-01', baseVersion: null, userId: 'u1', today: '2026-10-30', contentSemver: '9.9.9' };
   const a1 = saveDecisionBody({ ...base, i: 0, n: 1 });
   const a2 = saveDecisionBody({ ...base, i: 0, n: 2, baseVersion: 1 });
   const b1 = saveDecisionBody({ ...base, i: 1, n: 1, userId: 'u2' });
   expect([a1.reason, a2.reason, b1.reason]).toEqual(['load u0 #1', 'load u0 #2', 'load u1 #1']);
   expect(new Set([a1.reason, a2.reason, b1.reason]).size).toBe(3);
-  expect(a1).toMatchObject({ stage: 'pre-processing', questionId: 'Q-PP-01', baseVersionNumber: null, status: 'done', decidedBy: { kind: 'member', userId: 'u1' }, declaredDate: '2026-10-30' });
+  expect(a1).toMatchObject({ contentSemver: '9.9.9', stage: 'pre-processing', questionId: 'Q-PP-01', baseVersionNumber: null, status: 'done', decidedBy: { kind: 'member', userId: 'u1' }, declaredDate: '2026-10-30' });
   expect(a2.baseVersionNumber).toBe(1);
   // Nothing else of a body is a reason to think two saves are the same save: the request id is the caller's.
   expect(saveDecisionBody({ ...base, i: 0, n: 3, requestId: 'other' }).requestId).toBe('other');

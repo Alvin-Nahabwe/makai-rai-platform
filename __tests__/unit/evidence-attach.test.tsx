@@ -34,14 +34,14 @@ const EVIDENCE = [
 const V2 = {
   id: 'dv2', projectId: 'p1', stage: 'pre-processing', questionId: 'Q-PP-01', versionNumber: 2, baseVersionNumber: 1,
   content: { contentVersionId: 'c1', semver: '0.0.1-fixture', contentHash: 'h' }, status: 'partly', scopeAnswer: null,
-  optionsInPlace: [], reasonCode: null, reason: 'Theirs', reasonErased: null, decidedBy: { kind: 'outside_role', role: 'supervisor' },
+  optionsInPlace: [], reasonCode: null, reason: 'Theirs', reasonErased: null, parts: null, partTextsErased: null, decidedBy: { kind: 'outside_role', role: 'supervisor' },
   declaredDate: '2026-10', declaredPrecision: 'month', withdrawalCode: null, enteredBy: { userId: 'u-j', name: 'Joseph K.', formerMember: false },
   enteredByRole: 'assessor', receivedAt: '2026-10-12T07:42:00.000Z', evidence: EVIDENCE,
 } as DecisionVersionView;
 const PANEL_WITH_V2: QuestionPanelData = {
   orgSlug: 'org-a', projectId: 'p1', projectArchived: false, stage: 'pre-processing',
-  question: { id: 'Q-PP-01', type: 'likert-5', text: 't', principle: 'p', gaps: [], expectedPractice: 'e', whyAsked: 'w', reasonPrompt: 'r', evidenceExamples: [], stage: 'pre-processing', moduleId: 'M1', moduleTitle: 'Problem Formulation', order: 0 },
-  runningQuestion: { id: 'Q-PP-01', type: 'likert-5', text: 't', principle: 'p', gaps: [], expectedPractice: 'e', whyAsked: 'w', reasonPrompt: 'r', evidenceExamples: [], stage: 'pre-processing', moduleId: 'M1', moduleTitle: 'Problem Formulation', order: 0 },
+  question: { id: 'Q-PP-01', type: 'likert-5', text: 't', expectedPractice: 'e', whyAsked: 'w', reasonPrompt: 'r', evidenceExamples: [], stage: 'pre-processing', moduleTitle: 'Problem Formulation', order: 0 },
+  runningQuestion: { id: 'Q-PP-01', type: 'likert-5', text: 't', expectedPractice: 'e', whyAsked: 'w', reasonPrompt: 'r', evidenceExamples: [], stage: 'pre-processing', moduleTitle: 'Problem Formulation', order: 0 },
   position: { index: 0, total: 24, previousId: null, nextId: 'Q-PP-02' }, current: V2, historyCount: 2, seals: [], reasonCodes: [],
   members: [], viewer: { userId: 'u-me', name: 'Amina N.', role: 'assessor' }, canWrite: true, canRaiseFinding: true,
   lastOwnSaveDate: null, openFinding: null, consequence: { kind: 'none' }, gateAnswer: null, contentSemver: '0.0.1-fixture', orgId: 'o1',

@@ -2,14 +2,35 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { buildLoadedContent } from '@/lib/content/loader';
-import { areaControlsShown, controlCoverage } from '@/lib/findings/lines';
+import { areaControlsShown, controlCoverage, controlLines, controlsLeftOut, itemLine } from '@/lib/findings/lines';
 
 /**
  * A flagged line is not shown the area's controls: an area finding shows its area's controls only
  * while at least one open (short) line is a practice some control covers. One predicate, read by S-14, S-15, the working report
  * and MP-04.
  */
-const line = (status: 'short' | 'in_place' | 'withdrawn', noControlCovers: boolean, removed = false) => ({ status, noControlCovers, removed });
+const line = (status: 'short' | 'in_place' | 'withdrawn', noControlCovers: boolean, removed = false) => ({ status, noControlCovers, removed, notSuggested: [] });
+
+describe('itemLine', () => {
+  // Without questions, so that the type alone decides.
+  const content = { questions: new Map() } as unknown as Parameters<typeof itemLine>[2];
+  const at = (type: Parameters<typeof itemLine>[0], state: 'open' | 'accepted' | 'settled' = 'open') => itemLine(type, { questionId: 'Q-PP-09', state: { state } as Parameters<typeof itemLine>[1]['state'] }, content);
+  it('says that no control covers a problem that was found, and leaves every other type to its question', () => {
+    expect((['concern', 'unknown', 'not_in_place', 'required', 'general'] as const).filter((t) => at(t).noControlCovers)).toEqual(['concern']);
+  });
+  it('counts it as short until it is over', () => {
+    expect((['open', 'accepted', 'settled'] as const).map((s) => at('general', s).status)).toEqual(['short', 'short', 'in_place']);
+  });
+});
+
+describe('controlLines', () => {
+  const content = { questions: new Map([['Q-1', { noControlCovers: true }], ['Q-2', {}]]) } as unknown as Parameters<typeof controlLines>[2];
+  const of = (...items: Array<[string, 'open' | 'later' | 'accepted']>) => areaControlsShown(controlLines('not_in_place', items.map(([questionId, state]) => ({ questionId, state: { state } as Parameters<typeof itemLine>[1]['state'] })), content));
+  it('of a finding that is open, asks its open questions alone; of another, all of them', () => {
+    expect([of(['Q-1', 'open'], ['Q-2', 'later']), of(['Q-1', 'open'], ['Q-2', 'accepted']), of(['Q-1', 'later'], ['Q-2', 'open'])]).toEqual([false, false, true]);
+    expect([of(['Q-1', 'later'], ['Q-2', 'later']), of(['Q-1', 'later'])]).toEqual([true, false]);
+  });
+});
 
 describe('areaControlsShown (T9-R3)', () => {
   it('shows the controls while one open line is not flagged, whatever else the finding holds', () => {
@@ -61,5 +82,29 @@ describe('controlCoverage: whether a finding shows its area\'s controls, and why
 
   it('a team finding shows its area\'s controls whatever lines are passed', () => {
     expect(controlCoverage({ source: 'team', questionId: 'Q-PP-02' }, v3, [line('short', true)])).toBe('covered');
+  });
+});
+
+describe('controlsLeftOut: the controls of its area a finding does not offer', () => {
+  const area = { source: 'area' as const, questionId: null };
+  const open = (notSuggested: string[], over: object = {}) => ({ ...line('short', false), notSuggested, ...over });
+  const out = (...lines: ReturnType<typeof open>[]) => [...controlsLeftOut(area, v3, lines)];
+
+  it('an area finding leaves out what every open line leaves out', () => {
+    expect(out(open(['C-03', 'C-06']))).toEqual(['C-03', 'C-06']);
+    expect(out(open(['C-03', 'C-06']), open(['C-06']))).toEqual(['C-06']);
+    expect(out(open(['C-03']), open([]))).toEqual([]);
+    expect(out()).toEqual([]);
+  });
+
+  it('a line that is not open, whose question is gone, or that no control covers does not count', () => {
+    for (const over of [{ status: 'in_place' as const }, { status: 'withdrawn' as const }, { removed: true }, { noControlCovers: true }]) {
+      expect(out(open([], over as object), open(['C-06'])), JSON.stringify(over)).toEqual(['C-06']);
+    }
+  });
+
+  it('a team finding leaves out none, and a source it does not know is refused', () => {
+    expect([...controlsLeftOut({ source: 'team', questionId: 'Q-PP-04' }, v3, [open(['C-06'])])]).toEqual([]);
+    expect(() => controlsLeftOut({ source: 'other' as never, questionId: null }, v3, [])).toThrow();
   });
 });

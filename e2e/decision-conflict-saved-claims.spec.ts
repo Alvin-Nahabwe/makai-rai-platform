@@ -7,7 +7,7 @@ import { testDb } from '../__tests__/helpers/db';
 import { escapeRe } from '../__tests__/helpers/escapeRe';
 import { currentAcceptances } from '../__tests__/helpers/legalStub';
 import { DECISION_FORM_COPY } from '../lib/decision/form/copy';
-import { FINDING_NOTE, REASON_OPTIONAL, WHO_WHEN_COPY, WITHDRAW_COPY, savedLine, whoWhenSummary } from '../lib/decision/copy';
+import { REASON_OPTIONAL, WHO_WHEN_COPY, WITHDRAW_COPY, savedLine, whoWhenSummary } from '../lib/decision/copy';
 import { DELETE_PHRASE } from '../lib/export/messages';
 import { DECISION_OUTCOME_COPY } from '../lib/decision/outcome/copy';
 import { EVIDENCE_COPY } from '../lib/evidence/copy';
@@ -16,6 +16,7 @@ import { QUESTION_COPY } from '../lib/question/copy';
 import { UI_COPY } from '../lib/ui/copy';
 import { formatDeclaredDate } from '../lib/format/dates';
 import type { DeclaredDate } from '../types/record';
+import { RUNNING_SEMVER } from './helpers/runningContent';
 
 /**
  * A conflict never leaves the card saying something about a version the form knows is no longer the current one. From the moment
@@ -513,7 +514,7 @@ async function blockStorage(page: Page): Promise<void> {
  */
 async function conflictWithNewer(page: Page, baseURL: string, variant: Variant, evidence = false, decider = seatOf('admin').userId, refresh: 'hold' | 'fail' = 'hold'): Promise<Newer> {
   const projectId = await openQuestion(page, 'admin', Q, baseURL);
-  const answer = { stage: stageOf(Q), questionId: Q, scopeAnswer: null, optionsInPlace: [], reasonCode: null };
+  const answer = { stage: stageOf(Q), questionId: Q, contentSemver: RUNNING_SEMVER, scopeAnswer: null, optionsInPlace: [], reasonCode: null };
   let myLinkId: string | null = null;
   if (variant === 'first') await expect(visible(page, QUESTION_COPY.current.none)).toHaveCount(1);
   else {
@@ -649,7 +650,7 @@ const ownVersion = (variant: Variant, n: Newer, held: boolean) => ({
  * form. The note "Starting from version N." (N the newer version) comes with the page's data, not before it.
  */
 const newerVersion = (variant: Variant, n: Newer, held: boolean) => (variant === 'withdrawn'
-  ? { note: false as const, open: false, newerDate: false, consequence: [FINDING_NOTE.slice(FINDING_NOTE.indexOf(', a finding')), C.version(n.number + 1).replace(/\.$/, '')] }
+  ? { note: false as const, open: false, newerDate: false, consequence: [', or keeps it in the finding it is already in.', C.version(n.number + 1).replace(/\.$/, '')] }
   : { note: held ? (false as const) : n.number, open: true, newerDate: true, consequence: held ? null : C.keepsOpen('Partly') });
 
 test('evidence the person\'s own version carries is not called evidence "from the current decision" once a newer version is known, before and after the reload', async ({ page, baseURL }) => {
@@ -783,7 +784,7 @@ function todayText(): string {
 test('a save that stays on the question, its reload held: the form states the version it just saved, not the one the page opened with', async ({ page, baseURL }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   const projectId = await openQuestion(page, 'admin', Q, baseURL!);
-  const mine = { stage: stageOf(Q), questionId: Q, scopeAnswer: null, optionsInPlace: [], reasonCode: null, baseVersionNumber: null, status: 'done', reason: 'Version 1', decidedBy: { kind: 'member', userId: seatOf('admin').userId }, declaredDate: '2026-10-12', evidenceIds: [] };
+  const mine = { stage: stageOf(Q), questionId: Q, contentSemver: RUNNING_SEMVER, scopeAnswer: null, optionsInPlace: [], reasonCode: null, baseVersionNumber: null, status: 'done', reason: 'Version 1', decidedBy: { kind: 'member', userId: seatOf('admin').userId }, declaredDate: '2026-10-12', evidenceIds: [] };
   expect((await post(baseURL!, 'admin', `${projectId}/decisions`, mine)).status).toBe(201);
   await page.reload(); await waitForQuestionPage(page);
   // Decided by and Decided on are opened, so the date hint is on screen: before the save it names version 1's date.
@@ -960,7 +961,7 @@ test.describe('a decider who has left the organisation decided the person\'s own
   test('a decider who has left, on the page as it opens: the Decided by field shows them as chosen, labelled a former member', async ({ page, baseURL }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     const projectId = await openQuestion(page, 'admin', Q, baseURL!);
-    const mine = { stage: stageOf(Q), questionId: Q, scopeAnswer: null, optionsInPlace: [], reasonCode: null, baseVersionNumber: null, status: 'done', reason: 'Version 1', decidedBy: { kind: 'member', userId: gone }, declaredDate: '2026-10-12', evidenceIds: [] };
+    const mine = { stage: stageOf(Q), questionId: Q, contentSemver: RUNNING_SEMVER, scopeAnswer: null, optionsInPlace: [], reasonCode: null, baseVersionNumber: null, status: 'done', reason: 'Version 1', decidedBy: { kind: 'member', userId: gone }, declaredDate: '2026-10-12', evidenceIds: [] };
     // The server takes a former member as the decider of a new version.
     expect((await post(baseURL!, 'admin', `${projectId}/decisions`, mine)).status).toBe(201);
     await page.reload(); await waitForQuestionPage(page);
@@ -1161,7 +1162,7 @@ test.describe('a decider who has left, named by the page', () => {
   });
 
   const decidedBy = (page: Page) => page.locator('#decision-decided-by');
-  const answer = { stage: stageOf(Q), questionId: Q, scopeAnswer: null, optionsInPlace: [], reasonCode: null, evidenceIds: [] };
+  const answer = { stage: stageOf(Q), questionId: Q, contentSemver: RUNNING_SEMVER, scopeAnswer: null, optionsInPlace: [], reasonCode: null, evidenceIds: [] };
 
   /**
    * The conflict view's "Your version" names the decider as `label` (with the date the draft keeps, if any), and does not say "not

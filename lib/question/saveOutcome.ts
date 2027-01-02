@@ -1,5 +1,6 @@
 import { formerMemberName, problemSummary, savedMessage } from '@/lib/decision/copy';
 import { DECISION_OUTCOME_COPY } from '@/lib/decision/outcome/copy';
+import { formatDay } from '@/lib/format/dates';
 import type { SendOutcome } from '@/lib/client/retrySafeWrite';
 import type { DecisionVersionView } from '@/types/api';
 import type { FieldError } from '@/types/record';
@@ -12,9 +13,10 @@ import type { FieldError } from '@/types/record';
 
 /**
  * M-01 to M-12 (SRS 7.5.7); GATE: a save refused until the person accepts new terms or changes their password; DISCARDED: not an
- * SRS message, the line announced after "Discard my version".
+ * SRS message, the line announced after "Discard my version"; DOES_NOT_APPLY: not an SRS message either, a save on a question
+ * the personal data answer switched off, in the server's own sentence.
  */
-export type SaveMessageId = 'M-01' | 'M-02' | 'M-03' | 'M-04' | 'M-05' | 'M-06' | 'M-07' | 'M-08' | 'M-09' | 'M-10' | 'M-11' | 'M-12' | 'GATE' | 'DISCARDED';
+export type SaveMessageId = 'M-01' | 'M-02' | 'M-03' | 'M-04' | 'M-05' | 'M-06' | 'M-07' | 'M-08' | 'M-09' | 'M-10' | 'M-11' | 'M-12' | 'GATE' | 'DISCARDED' | 'DOES_NOT_APPLY';
 export interface SaveStatus {
   id: SaveMessageId; text: string; live: 'polite' | 'assertive'; next: 'none' | 'retry' | 'sign_in' | 'conflict' | 'fix' | 'go';
   /** A link beside the status line, for `next: 'go'`. */
@@ -46,7 +48,7 @@ export function savingStatus(slow: boolean): SaveStatus {
  * A decision version view as `POST /api/v1/orgs/[slug]/projects/[id]/decisions` answers it: the fields the status
  * line reads.
  */
-function isVersionView(v: unknown): v is DecisionVersionView {
+export function isVersionView(v: unknown): v is DecisionVersionView {
   const c = v as Partial<DecisionVersionView> | null | undefined;
   return typeof c === 'object' && c !== null && typeof c.versionNumber === 'number' && typeof c.receivedAt === 'string'
     && typeof c.enteredBy === 'object' && c.enteredBy !== null && typeof c.enteredBy.userId === 'string';
@@ -56,6 +58,11 @@ function isVersionView(v: unknown): v is DecisionVersionView {
 export function conflictCurrent(o: SendOutcome<DecisionVersionView>): DecisionVersionView | null {
   if (o.kind !== 'rejected' || o.status !== 409 || o.body.code !== 'base_version_moved') return null;
   return isVersionView(o.body.current) ? o.body.current : null;
+}
+
+/** `line`, then the decision that still stands under the saved answer, where the reply names one. */
+export function withStands(line: string, v: Pick<DecisionVersionView, 'stands'>): string {
+  return v.stands === undefined ? line : `${line} ${DECISION_OUTCOME_COPY.stands[v.stands.kind](v.stands.lastDay === null ? null : formatDay(v.stands.lastDay))}`;
 }
 
 /**
@@ -72,21 +79,35 @@ export function statusForOutcome(o: SendOutcome<DecisionVersionView>, ctx: { vie
     // re-sends the same id, and the server replays the version if it had been saved (FR-DEC-07).
     if (!isVersionView(v)) return failure('M-07', 'retry');
     return o.status === 201
-      ? { id: 'M-03', text: savedMessage(v, ctx.timeText(v.receivedAt), ctx.viewerId), live: 'polite', next: 'none' }
-      : { id: 'M-04', text: DECISION_OUTCOME_COPY.alreadySaved(ctx.timeText(v.receivedAt), v.versionNumber), live: 'polite', next: 'none' };
+      ? { id: 'M-03', text: withStands(savedMessage(v, ctx.timeText(v.receivedAt), ctx.viewerId), v), live: 'polite', next: 'none' }
+      : { id: 'M-04', text: withStands(DECISION_OUTCOME_COPY.alreadySaved(ctx.timeText(v.receivedAt), v.versionNumber), v), live: 'polite', next: 'none' };
   }
   if (o.kind === 'not_saved') return o.reason === 'timeout' ? failure('M-06', 'retry') : failure('M-05', 'retry');
   const { status } = o;
   const code = o.body.code;
   if (status === 401) return failure('M-08', 'sign_in');
   if (status === 403 && code === 'forbidden') return failure('M-09', 'none');
+  if (status === 403 && code === 'does_not_apply_by_owner') return { id: 'DOES_NOT_APPLY', text: o.body.error, live: 'assertive', next: 'none' };
+  // "Save all" read this text from the browser's storage. The form words its own summary, and shows this only for a reply with no message.
   if (status === 422) return { id: 'M-11', text: problemSummary(Math.max(1, o.body.fields?.length ?? 0)), live: 'assertive', next: 'fix' };
   if (status === 409 && code === 'project_archived') return failure('M-12', 'none');
+  if (status === 409 && (code === 'question_does_not_apply' || code === 'parts_not_held')) return { id: 'DOES_NOT_APPLY', text: o.body.error, live: 'assertive', next: 'none' };
   if (status === 409 && code === 'base_version_moved') {
     const current = conflictCurrent(o);
     if (current !== null) return { id: 'M-10', text: conflictText(current, ctx.viewerId, ctx.timeText), live: 'assertive', next: 'conflict' };
   }
   return failure('M-07', 'retry');
+}
+
+/** Whether a refusal says that the page is of another version of the questions than the running one. */
+export const isOutOfDate = (fields: readonly FieldError[]): boolean => fields.some((f) => f.field === 'contentSemver');
+
+/**
+ * The refused fields as the form says them. A page of an earlier version of the questions has to be reloaded, which loses the
+ * text where this browser cannot keep it, so that line then says to copy it first.
+ */
+export function refusalLines(fields: readonly FieldError[], storageUnavailable: boolean): FieldError[] {
+  return fields.map((f) => (storageUnavailable && isOutOfDate([f]) ? { ...f, message: DECISION_OUTCOME_COPY.outOfDateCopyFirst } : f));
 }
 
 /**
@@ -127,43 +148,4 @@ export function conflictText(current: DecisionVersionView, viewerId: string, tim
     ? DECISION_OUTCOME_COPY.conflict.own(at)
     // A named former member reads "<name> (former member)" here as elsewhere; "Deleted user" stays bare.
     : DECISION_OUTCOME_COPY.conflict.other(current.enteredBy.formerMember ? formerMemberName(current.enteredBy.name) : current.enteredBy.name, at);
-}
-
-/**
- * The withdrawal's lines (7.4.2 S-13 row: "Withdrawing..." then "Withdrawn. The question has no current decision.";
- * failures follow the 7.4.1 pattern). `maybeArrived` is the line for every outcome where the withdrawal may have
- * been recorded (no reply, a lost reply, a 2xx that is not a version):
- * `POST /api/v1/orgs/[slug]/projects/[id]/questions/[questionId]/withdrawal` replays a repeated request id
- * (FR-DEC-07), so Retry cannot withdraw twice. The words are DECISION_OUTCOME_COPY.withdraw's.
- */
-export const WITHDRAW_TEXT = DECISION_OUTCOME_COPY.withdraw;
-
-export type WithdrawResult =
-  | { kind: 'withdrawn' } | { kind: 'fix'; fields: FieldError[] }
-  | { kind: 'failed'; text: string; retry: boolean; action?: { label: string; href: string } };
-
-/**
- * What one outcome of `POST /api/v1/orgs/[slug]/projects/[id]/questions/[questionId]/withdrawal` means for the
- * withdrawal control (FR-DEC-08). A 403 that is the identity gate
- * (`acceptances_required`, `must_change_password`, the codes the save path branches on) says what to do first, with the
- * save path's own link for that case (`navigationForOutcome`, back to `here`); a 403 about the role keeps its line.
- */
-export function withdrawOutcome(o: SendOutcome<DecisionVersionView>, here = ''): WithdrawResult {
-  if (o.kind === 'saved') return isVersionView(o.body) ? { kind: 'withdrawn' } : { kind: 'failed', text: WITHDRAW_TEXT.maybeArrived, retry: true };
-  if (o.kind === 'not_saved') return { kind: 'failed', text: WITHDRAW_TEXT.maybeArrived, retry: true };
-  const { status, body } = o;
-  if (status === 422) return { kind: 'fix', fields: body.fields !== undefined && body.fields.length > 0 ? body.fields : [{ field: 'reason', message: body.error }] };
-  if (status === 401) return { kind: 'failed', text: WITHDRAW_TEXT.signedOut, retry: false };
-  if (status === 403) {
-    const gate = navigationForOutcome(o, here);
-    if (gate !== null && gate.kind === 'go') {
-      const terms = body.code === 'acceptances_required';
-      const G = DECISION_OUTCOME_COPY.gate;
-      return { kind: 'failed', text: terms ? WITHDRAW_TEXT.terms : WITHDRAW_TEXT.password, retry: false, action: { label: terms ? G.termsLink : G.passwordLink, href: gate.href } };
-    }
-    return { kind: 'failed', text: WITHDRAW_TEXT.forbidden, retry: false };
-  }
-  if (status === 409 && body.code === 'base_version_moved') return { kind: 'failed', text: WITHDRAW_TEXT.moved, retry: false };
-  if (status === 409 && body.code === 'project_archived') return { kind: 'failed', text: WITHDRAW_TEXT.archived, retry: false };
-  return { kind: 'failed', text: WITHDRAW_TEXT.server, retry: true };
 }

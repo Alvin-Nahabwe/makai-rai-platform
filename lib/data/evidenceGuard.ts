@@ -1,4 +1,5 @@
 import { ValidationFailed } from '../http/errors';
+import { DECISION_FIELDS_COPY } from '../findings/decisionCopy';
 import type { TenantTx } from './tenant';
 
 /**
@@ -12,6 +13,15 @@ export async function assertEvidenceAttachable(tx: TenantTx, projectId: string, 
   if (wanted.length === 0) return;
   const found = await tx.evidence.count({ where: { projectId, id: { in: wanted } } });
   if (found !== wanted.length) {
-    throw new ValidationFailed([{ field: 'evidenceIds', message: 'One of the attached files or links belongs to another project. Remove it and save again.' }]);
+    throw new ValidationFailed([{ field: 'evidenceIds', message: 'One or more of the attached files or links are not part of this project. Remove them and save again.' }]);
+  }
+}
+
+/** The same for a row that links one record or none: the refusal names `field`. */
+export async function assertEvidenceLinkable(tx: TenantTx, projectId: string, evidenceId: string | null, field = 'evidenceId'): Promise<void> {
+  if (evidenceId === null) return;
+  try { await assertEvidenceAttachable(tx, projectId, [evidenceId]); } catch (e) {
+    if (e instanceof ValidationFailed) throw new ValidationFailed([{ field, message: DECISION_FIELDS_COPY.evidenceId }]);
+    throw e;
   }
 }

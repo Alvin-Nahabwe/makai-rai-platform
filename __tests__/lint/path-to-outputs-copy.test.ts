@@ -33,7 +33,7 @@ describe('path-to-outputs copy has no claims (SRS 7.5.3)', () => {
 
   it('page 1 of the working report PDF holds no claim (Task 8)', () => {
     assertNoClaims('working report PDF copy', {
-      WORKING_REPORT_TITLE, ...WORKING_REPORT_PAGE, omitted: WORKING_REPORT_PAGE.omitted(1), omittedMany: WORKING_REPORT_PAGE.omitted(3),
+      WORKING_REPORT_TITLE, ...WORKING_REPORT_PAGE, omitted: WORKING_REPORT_PAGE.omitted(1), omittedMany: WORKING_REPORT_PAGE.omitted(3), mustHaves: WORKING_REPORT_PAGE.mustHaves('Pre-processing'),
     });
   });
 
@@ -67,7 +67,7 @@ describe('path-to-outputs copy has no claims (SRS 7.5.3)', () => {
     const E = STAGE_END_COPY;
     assertNoClaims('end of stage copy', {
       heading: E.heading, link: E.link, openReport: E.openReport, start: E.start('In-processing'), view: E.view('In-processing'),
-      openHeading: E.openHeading, nothingOpen: E.nothingOpen, more: E.more(2), moreOne: E.more(1), title: E.title, whatMeans: E.whatMeans('risk area'),
+      openHeading: E.openHeading, nothingOpen: E.nothingOpen, mustHaves: E.mustHaves, more: E.more(2), moreOne: E.more(1), title: E.title, whatMeans: E.whatMeans('risk area'),
     });
   });
 

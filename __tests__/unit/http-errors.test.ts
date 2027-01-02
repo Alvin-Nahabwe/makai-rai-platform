@@ -102,11 +102,11 @@ describe('lib/http/errors, toResponse, assertSameOrigin, pgErrors', () => {
     expect(new RateLimitedError(60).message).toBe('Too many attempts. Wait 1 minute, then try again.');
     expect(new RateLimitedError(61).message).toBe('Too many attempts. Wait 2 minutes, then try again.');
     expect(new RateLimitedError(30, 'export_busy').message).toBe(HTTP_COPY.exportBusy);
-    expect(new ErasedError('2026-11-02').message).toBe('This record was erased on 2 Nov 2026.');
-    expect(new AcceptancesRequiredError(['terms']).message).toBe('Accept the updated terms before you continue.');
+    expect(new ErasedError('2026-11-02').message).toBe('The file or text you asked for was erased on 2 Nov 2026.');
+    expect(new AcceptancesRequiredError(['terms']).message).toBe('Accept the current legal texts before you continue.');
     const cross = toResponse(await Promise.resolve().then(() => { try { assertSameOrigin(req({ origin: 'https://evil.example', host: 'makrai.org' })); } catch (e) { return e; } }));
     expect(await cross.json()).toEqual({ error: HTTP_COPY.outOfDate, code: 'cross_origin' });
-    expect(HTTP_COPY.outOfDate).toBe('This page is out of date. Reload it and try again.');
+    expect(HTTP_COPY.outOfDate).toBe('The request was refused. Reload the page and try again.');
   });
 
   it('NFR-MNT-01: an AppError status outside 400 to 599 is refused where it is thrown, not when toResponse answers', () => {

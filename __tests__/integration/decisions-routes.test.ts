@@ -2,10 +2,11 @@ import { randomUUID } from 'node:crypto';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import type { OrgRole } from '@prisma/client';
-import type { SaveDecisionRequest } from '@/types/api';
+import type { SaveDecisionBody } from '@/types/api';
 import { PENDING_ROUTES } from '@/lib/authz/routeActions';
 import { POST as SAVE_POST } from '@/app/api/v1/orgs/[slug]/projects/[id]/decisions/route';
 import { POST as WITHDRAW_POST } from '@/app/api/v1/orgs/[slug]/projects/[id]/questions/[questionId]/withdrawal/route';
+import { runningContent } from '@/lib/content/loader';
 import { resetDb, testDb } from '../helpers/db';
 import { useFixtureContent } from '../helpers/content';
 import { clearSession, sessionFor } from '../helpers/authSession';
@@ -35,8 +36,8 @@ beforeEach(async () => {
   clearSession();
 });
 
-const body = (over: Partial<SaveDecisionRequest> = {}): SaveDecisionRequest => ({
-  requestId: randomUUID(), stage: 'pre-processing', questionId: 'Q-PP-01', baseVersionNumber: null, status: 'done', scopeAnswer: null,
+const body = (over: Partial<SaveDecisionBody> = {}): SaveDecisionBody => ({
+  requestId: randomUUID(), stage: 'pre-processing', questionId: 'Q-PP-01', baseVersionNumber: null, contentSemver: runningContent().semver, status: 'done', scopeAnswer: null,
   optionsInPlace: [], reasonCode: null, reason: 'Fixture reason', decidedBy: { kind: 'member', userId: fx.members.assessor.userId },
   declaredDate: '2026-10-12', evidenceIds: [], ...over,
 });
@@ -141,6 +142,11 @@ describe('the decision routes (contract Routes rows 1 and 2)', () => {
     const r = await post('assessor', body());
     expect(r.status).toBe(409);
     expect((await r.json()).code).toBe('project_archived');
+    // The personal data question takes the project's row by the other guard (assertProjectWritableAlone).
+    const g = await post('assessor', body({ questionId: 'Q-PP-GATE-SENSITIVE', status: null, scopeAnswer: 'no' }));
+    expect(g.status).toBe(409);
+    expect((await g.json()).code).toBe('project_archived');
+    expect(await countVersions()).toBe(0);
     await addDecision(fx, project.id, { stage: 'pre-processing', questionId: 'Q-PP-01', contentVersionId });
     const w = await withdraw('assessor', { requestId: randomUUID(), stage: 'pre-processing', baseVersionNumber: 1, withdrawalCode: 'duplicate', reason: 'Duplicate.' });
     expect(w.status).toBe(409);

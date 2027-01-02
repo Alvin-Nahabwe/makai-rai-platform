@@ -21,6 +21,12 @@ const bodyOf = (s: ReturnType<typeof submissionOf>) => {
   return s.body;
 };
 
+it('the help of a field is read out with the field', () => {
+  const html = renderToStaticMarkup(<ProjectForm mode="edit" projectId="p1" initial={{ name: 'P', description: '' }} />);
+  expect(html.match(/<input[^>]*id="targetPopulation"[^>]*>/)?.[0]).toContain('aria-describedby="targetPopulation-hint"');
+  expect(html).toMatch(new RegExp(`id="targetPopulation-hint"[^>]*>${C.help.targetPopulation.slice(0, 20)}`));
+});
+
 describe('case 1: the Other text (defect 21)', () => {
   it('is in the page only while AI system type is Other, directly after that select, labelled and with no limit or placeholder of its own', () => {
     expect(renderToStaticMarkup(<ProjectForm mode="create" />)).not.toContain('id="aiSystemTypeOther"');
@@ -175,5 +181,18 @@ describe('cases 5 and 6, and the actions', () => {
     expect(actions).toMatch(/<a[^>]*class="ui-button ui-button--quiet"[^>]*href="\/orgs\/o\/projects"[^>]*>Cancel<\/a>|<a[^>]*href="\/orgs\/o\/projects"[^>]*class="ui-button ui-button--quiet"[^>]*>Cancel<\/a>/);
     const edited = renderToStaticMarkup(<ProjectForm mode="edit" projectId="p1" initial={{ name: 'P', description: '' }} />);
     expect(edited).toMatch(/href="\/orgs\/o\/projects\/p1"[^>]*>Cancel</);
+  });
+});
+
+describe('the start of data collection', () => {
+  it('is a yes or no question beside the development status; no answer is sent as nothing, and clears it on edit', () => {
+    const html = renderToStaticMarkup(<ProjectForm mode="edit" projectId="p1" initial={{ name: 'P', description: '', dataCollectionStarted: true }} />);
+    const select = html.match(/<select[^>]*id="dataCollectionStarted"[^>]*>([\s\S]*?)<\/select>/)?.[1] ?? '';
+    expect([...select.matchAll(/<option[^>]*value="([^"]*)"[^>]*>([^<]*)</g)].map((m) => [m[1], m[2]])).toEqual([['', C.notChosen], ['true', 'Yes'], ['false', 'No']]);
+    expect(select).toMatch(/value="true" selected/);
+    expect(html).toContain(`>${C.labels.dataCollectionStarted}`);
+    expect(bodyOf(submissionOf(create({ dataCollectionStarted: 'false' }), false)).dataCollectionStarted).toBe(false);
+    expect(bodyOf(submissionOf(create(), false))).not.toHaveProperty('dataCollectionStarted');
+    expect(bodyOf(submissionOf(edit(), true)).dataCollectionStarted).toBeNull();
   });
 });

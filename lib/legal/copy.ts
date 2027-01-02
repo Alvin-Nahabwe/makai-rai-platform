@@ -4,7 +4,7 @@ import type { AcceptedKind } from '@/types/legal';
 export const LEGAL_COPY = Object.freeze({
   /** S-05 when a text the person accepted before has a newer version. */
   changes: Object.freeze({
-    heading: 'The terms have changed',
+    heading: 'Changes to legal texts you accepted',
     /** "Terms of service: version 1 is now version 2"; `name` is LEGAL_KIND_NAMES' lower-case name. */
     title: (name: string, from: string, to: string): string => `${name.charAt(0).toUpperCase()}${name.slice(1)}: version ${from} is now version ${to}`,
     whatChanged: 'What changed',
@@ -30,7 +30,7 @@ export const LEGAL_PAGE_COPY = Object.freeze({
   fingerprintAfter: ', for checking that this text has not changed',
   /** The words of the link to this version, and the sentence that follows the link in the same paragraph. */
   linkToVersion: (version: string): string => `Link to version ${version}`,
-  textWillNotChange: 'This text will not change.',
+  textWillNotChange: 'This version will not change.',
   pastVersions: 'Past versions',
   allVersions: (name: string): string => `All versions of the ${name}`,
   earlierVersion: (currentVersion: string, publishedOn: string): string =>
@@ -43,24 +43,32 @@ export const MY_ACCEPTANCES_COPY = Object.freeze({
   empty: 'You have not accepted any legal texts yet.',
   accepted: (name: string, version: string, date: string): string => `${name}, version ${version}. Accepted on ${date}.`,
   /** After a row that no longer counts as an acceptance. */
-  olderVersion: 'This was an older version. Accept the current version.',
+  olderVersion: 'This does not count as accepting a published version. Accept the current version.',
   newerAvailable: (version: string): string => `Version ${version} is now available.`,
   read: 'Read',
   readAndAccept: 'Read and accept',
 });
 
 /**
- * What changed in each published version after version 1 of an accepted kind, by version: the
- * owner-approved summaries, one paragraph per text. Plain summaries, not quoted legal text, so they are not wrapped in
- * `verbatim` and the vocabulary lint reads them. Never reworded here: __tests__/unit/legal-change-summaries.test.ts pins
- * the object's sha256. Server code only, like the rest of this module: S-04's bundle never carries them.
+ * The versions published while the platform had no users. Only a pilot's accounts and the platform's own had accepted the
+ * version before, so there is no summary of what changed, and S-05 shows none.
+ */
+export const LEGAL_VERSIONS_WITHOUT_SUMMARY: Readonly<Record<AcceptedKind, readonly string[]>> = Object.freeze({
+  terms: ['3'], privacy: ['4'], 'cross-border-consent': [],
+});
+
+/**
+ * What changed in each published version after version 1 of an accepted kind, by version: one
+ * paragraph per text. Plain summaries, not quoted legal text, so they are not wrapped in
+ * `verbatim` and the vocabulary lint reads them. A new wording is a decision
+ * of its own: __tests__/unit/legal-change-summaries.test.ts pins the object's sha256. Server code only, like the rest of this module: S-04's bundle never carries them.
  */
 export const LEGAL_CHANGE_SUMMARIES: Readonly<Record<AcceptedKind, Readonly<Record<string, string>>>> = Object.freeze({
   terms: Object.freeze({
-    '2': "The terms now say who provides the platform, how to contact us, and that the law of Uganda applies. They say that the platform records your team's decisions and does not approve or vouch for any AI system. They explain what it means to use the platform for your institution, what each team role can do, and what MAK-AI promises when it handles your team's records. They also say how an account or an organisation's records can be deleted, and how the terms will change in future.",
+    '2': "The terms now say who provides the platform, how to contact us, and that the law of Uganda applies. They say that the platform records your team's decisions and does not approve or vouch for any AI system. They explain what it means to use the platform for your institution, what every member can read, what owners and admins can do, and what MAK-AI promises when it handles your team's records. They also say how an account or an organisation's records can be deleted, and how the terms will change in future.",
   }),
   privacy: Object.freeze({
-    '2': "The earlier notice said you could not download your data or delete your account. You now can, on the My account page, and the notice explains what stays after deletion and why. It now says who is responsible for your data. It names every company that stores or carries your data, including the one that runs the server, and the country each is in. It also says how long each kind of data is kept, and how to use each of your rights. Finally, it describes the cookies and browser storage the platform uses, and how to complain.",
+    '2': "The earlier notice said you could not download your data or delete your account. You can do both on the My account page, and the notice explains what stays after deletion and why. It now says who is responsible for your data. It names every company that stores or carries your data, including the one that runs the server, and says where each one handles it. It also says how long each kind of data is kept, and how to use each of your rights. Finally, it describes the cookies and browser storage the platform uses, and how to complain.",
     '3': "MAK-AI now counts how far projects get, how long each stage takes, and which parts of the platform teams use, so it can improve the platform. Section 5 explains this new purpose and its lawful basis. The counts come from records the platform already keeps, show projects and organisations only as codes, and contain no names, email addresses or record text.",
   }),
   'cross-border-consent': Object.freeze({

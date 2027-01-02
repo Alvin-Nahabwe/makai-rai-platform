@@ -19,6 +19,7 @@ import { PROJECT_FIELD_MESSAGES } from '../lib/projects/copy';
 import { LIFECYCLE_STAGE_WORDS } from '../lib/project/labels';
 import { UI_COPY } from '../lib/ui/copy';
 import { closeOpenedContexts } from './helpers/contexts';
+import { RUNNING_SEMVER } from './helpers/runningContent';
 
 // Every context a test opened is closed after it (helpers/contexts.ts says why).
 test.afterEach(closeOpenedContexts);
@@ -102,7 +103,7 @@ test.beforeAll(async ({ browser }) => {
     const res = await owner.context().request.post(`/api/v1/orgs/${fx.org.slug}/projects/${main.id}/decisions`, {
       headers: { origin: new URL(owner.url()).origin },
       data: {
-        requestId: randomUUID(), stage, questionId, baseVersionNumber: null, status: 'done', scopeAnswer: null, optionsInPlace: [],
+        requestId: randomUUID(), stage, questionId, contentSemver: RUNNING_SEMVER, baseVersionNumber: null, status: 'done', scopeAnswer: null, optionsInPlace: [],
         reasonCode: null, reason: `Seeded reason ${randomUUID()} for this decision.`, decidedBy: { kind: 'outside_role', role: 'principal_investigator' },
         declaredDate: '2026-10-30', evidenceIds: [],
       },
@@ -434,7 +435,7 @@ test('UX-27 NFR-INT-02: S-09 keeps its request id when the same form is sent aga
   expect(ids[2]).not.toBe(ids[0]);
 });
 
-test('UX-27 (M-02): create, archive and unarchive each say "Still saving. The connection is slow." when the server is held past 10 seconds', async ({ browser }) => {
+test('UX-27 (M-02): create, archive and unarchive each say "Still saving. No reply yet." when the server is held past 10 seconds', async ({ browser }) => {
   test.setTimeout(150_000);
   const SLOW = PROJECT_FORM_COPY.slow;   // the form's line; Archive and Unarchive say their own (archive.slow, unarchive.slow)
   const hold = async (route: import('@playwright/test').Route) => { await new Promise((ok) => setTimeout(ok, 11_500)); await route.continue(); };
@@ -653,7 +654,7 @@ test('FR-PRJ-02: a new project\'s S-10 shows the 7.4.2 empty texts in each stage
   const empty = await addProject(fx, { name: `PRJ fresh ${RUN}` });
   const page = await signedIn(browser, fx.members.owner);
   await page.goto(path(`/projects/${empty.id}`));
-  await expect(page.getByText('No decisions recorded yet', { exact: true })).toHaveCount(3);
+  await expect(page.getByText('No question has a decision', { exact: true })).toHaveCount(3);
   await expect(page.getByText(PROJECT_COPY.noOverdue)).toHaveCount(3);   // each line's Still open
   await expect(page.getByText('No stage review yet.')).toHaveCount(3);
 });
@@ -675,7 +676,7 @@ for (const width of [1280, 360, 320]) {
 }
 
 test('NFR-SEC-11 FR-PRJ-01: hostile project text shows as text on S-08, S-10 and S-32', async ({ browser }) => {
-  // A Viewer: Home names every active project only in a Viewer's "Still open"; a person who records
+  // A Viewer: Home names every active project only in a Viewer's "Where each project stands"; a person who records
   // sees one project's stages, which need not be this one. S-10 and S-32 read the same for every role.
   const page = await signedIn(browser, fx.members.viewer);
   failOnDialog(page);

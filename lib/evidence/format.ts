@@ -1,17 +1,12 @@
 import { EVIDENCE_COPY } from '@/lib/evidence/copy';
+import { stripBidiControls } from '@/lib/text/bidi';
 
 /**
- * Pure name and number helpers for evidence. No server or browser import (the copy module imports nothing), so client
+ * Pure name and number helpers for evidence. No server or browser import (the copy and bidi modules import nothing), so client
  * components use them.
  */
 
-/** The bidi controls a file name must not carry on screen or in a header: U+202A to U+202E, U+2066 to U+2069. */
-export const BIDI_CONTROLS = /[\u202A-\u202E\u2066-\u2069]/g;
-
-/** A name without bidi controls. The stored name is never changed; only what is shown or sent in a header. */
-export function stripBidiControls(name: string): string {
-  return name.replace(BIDI_CONTROLS, '');
-}
+export { BIDI_CONTROLS, stripBidiControls } from '@/lib/text/bidi';
 
 /**
  * A stored link address as the reader's page uses it, parsed ONCE so the address the browser follows and the host the

@@ -5,3 +5,11 @@
  * content does not carry the module that turns values into owner-role SQL.
  */
 export const SEMVER_RE = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?$/;
+
+/** True when semver `a` is earlier than `b` by major, minor, patch; the same triple (a pre-release tag included) is not earlier. */
+export function isEarlier(a: string, b: string): boolean {
+  const n = (v: string): number[] => v.split('-')[0].split('.').map(Number);
+  const [x, y] = [n(a), n(b)];
+  for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] < y[i];
+  return false;
+}

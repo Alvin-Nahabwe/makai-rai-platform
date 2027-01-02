@@ -31,7 +31,7 @@ function sealedDecision(qid: string, s: Spec): SealedDecision {
   const row: DecisionVersionRow = {
     id: `dv-${qid}-1`, orgId: 'o', projectId: 'p', stage: (content.questions.get(qid) as { stage: Stage }).stage, questionId: qid, contentVersionId: 'cv1',
     versionNumber: 1, baseVersionNumber: null, status: s.status === undefined ? 'done' : s.status, scopeAnswer: s.scopeAnswer ?? null,
-    optionsInPlace: [], reasonCode: null, reason: s.reason ?? 'A reason.', reasonSalt: null,
+    optionsInPlace: [], reasonCode: null, reason: s.reason ?? 'A reason.', reasonSalt: null, partCodes: null, answerCode: null, partTexts: null, partTextsSalt: null,
     decidedByUserId: 'u-Amina N.', decidedByRole: null, declaredOn: new Date('2026-10-12T00:00:00Z'), declaredPrecision: 'day', withdrawalCode: null,
     enteredById: 'u-enterer', enteredByRole: 'assessor', receivedAt: new Date('2026-10-30T09:00:00Z'), requestId: 'r', requestDigest: 'd', evidenceIds: [],
   };
@@ -103,7 +103,7 @@ describe('item 2: a gap beside a value (the owner\'s decision of 14 November 202
 
   it('DC-05 [typed, project]: an empty typed box beside the project value prints nothing and the field does not count', () => {
     const r = resolveFields(dataCardMap, snapshot({}, { metadata: { datasetSize: 'medium_1k_100k' } }), {});
-    expect(text(r, 'DC-05')).toBe(projectMark('1,000 to 100,000 records'));
+    expect(text(r, 'DC-05')).toBe(projectMark('1,000 to 99,999 records'));
     expect(r.notRecordedFields).not.toContain('DC-05');
     // An empty project part beside a typed value prints nothing either.
     const typedOnly = resolveFields(dataCardMap, snapshot({}), { 'DC-05': '12,400 visits' });
@@ -133,13 +133,13 @@ describe('item 2: a gap beside a value (the owner\'s decision of 14 November 202
 
   it('MC-12 [typed, record evidence]: an empty typed box beside the question\'s lines prints nothing and the field does not count', () => {
     const r = resolveFields(modelCardMap, snapshot({ 'Q-PP-08': {} }), {});
-    expect(text(r, 'MC-12')).toBe(`${stemOf('Q-PP-08')}\n${NO_EVIDENCE}`);
+    expect(text(r, 'MC-12')).toBe(`${stemOf('Q-PP-08')}\nStatus: Done\n${NO_EVIDENCE}`);
     expect(r.notRecordedFields).not.toContain('MC-12');
   });
 
   it('DC-23 [record x4, findings]: no decision on any of the four prints "Not recorded" once, then the findings part, and counts', () => {
     const r = resolveFields(dataCardMap, snapshot({}), {});
-    expect(text(r, 'DC-23')).toBe(`${NOT_RECORDED}\nNone`);
+    expect(text(r, 'DC-23')).toBe(`${NOT_RECORDED}\nFindings raised from the team's answers show where a practice was not reported as done. They do not show what a check found.\nNo finding is listed here.`);
     expect(r.notRecordedFields).toContain('DC-23');
   });
 
@@ -151,7 +151,7 @@ describe('item 2: a gap beside a value (the owner\'s decision of 14 November 202
     expect(at(noDecisionLine('Q-PP-19'))).toBeGreaterThan(at('Reason: Compared with the census.'));
     expect(at(noDecisionLine('Q-PP-22'))).toBeGreaterThan(at(noDecisionLine('Q-PP-19')));
     expect(at(noDecisionLine('Q-PP-17'))).toBeGreaterThan(at(noDecisionLine('Q-PP-22')));
-    expect(l[l.length - 1]).toBe('None');
+    expect(l[l.length - 1]).toBe('No finding is listed here.');
     expect(l).not.toContain(NOT_RECORDED);
     expect(r.notRecordedFields).toContain('DC-23');
   });

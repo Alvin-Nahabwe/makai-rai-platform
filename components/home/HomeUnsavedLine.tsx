@@ -1,7 +1,9 @@
 'use client';
 
 import { useEffect, useState, type ReactElement } from 'react';
+import { onDraftsChanged } from '@/lib/client/draftEvents';
 import { openDraftStore, type DraftStore } from '@/lib/client/drafts';
+import { heldStorage } from '@/lib/client/heldStorage';
 import { HOME_UNSAVED_COPY } from '@/lib/home/unsaved/copy';
 
 /**
@@ -17,7 +19,7 @@ export function unsavedSentence(store: DraftStore | null, userId: string, orgId:
 
 /**
  * Home's unsaved-changes line: how many items this account has unsaved changes on in
- * this browser, for this organisation. Read once after mount, as the account page's drafts list reads it (the server and
+ * this browser, for this organisation. Read after mount, and again when a draft is changed or deleted, as the account page's drafts list reads it (the server and
  * the hydration pass render nothing, so the two agree; opening the store probes storage with a write, so it is not done
  * on every render). Storage is read through the draft store, which catches each storage call itself. Renders nothing
  * when the store is null or the count is 0. Words only: the drafts list with links is the account page's.
@@ -25,9 +27,11 @@ export function unsavedSentence(store: DraftStore | null, userId: string, orgId:
 export function HomeUnsavedLine({ userId, orgId }: { userId: string; orgId: string }): ReactElement | null {
   const [sentence, setSentence] = useState<string | null>(null);
   useEffect(() => {
-    // localStorage exists only in the browser, after hydration: a one-shot read on mount.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setSentence(unsavedSentence(openDraftStore(), userId, orgId, new Date()));
+    // localStorage exists only in the browser, after hydration: read on mount, and again when a draft is changed or deleted.
+    const store = openDraftStore(heldStorage());
+    const read = (): void => setSentence(unsavedSentence(store, userId, orgId, new Date()));
+    read();
+    return onDraftsChanged(read);
   }, [userId, orgId]);
   return sentence === null ? null : <p className="home-unsaved">{sentence}</p>;
 }

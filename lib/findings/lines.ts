@@ -1,8 +1,9 @@
-import type { LoadedContent } from '@/types/content';
+import type { LoadedContent, LoadedQuestion } from '@/types/content';
 import type { FindingSource, StoredDecisionStatus } from '@/types/record';
 import { usesAreaFindings } from '@/lib/content/findingFields';
 import { unknownFindingSource } from '@/lib/findings/source';
 import { deriveLineStatus } from '@/lib/findings/state.mjs';
+import { isOver, type ItemState, type ItemType } from '@/lib/findings/itemState';
 
 /**
  * Pure helpers of the findings release. They read nothing but their arguments, so a screen, the seal and
@@ -79,7 +80,7 @@ export function placeEarlierFinding(questionId: string, content: LoadedContent):
  * the area (retired), or when `content` does not use area findings. The server check and the page's
  * select list both read this, so they match; a stored value outside it is the update's own exception, not part of the list.
  * `lines`: an area finding's live lines (read for an area finding only). None of the area's controls while `controlCoverage` is
- * not `covered`.
+ * not `covered`, and never one its questions leave out (`controlsLeftOut`).
  */
 export function controlChoice(
   finding: { source: FindingSource; riskArea: string | null; questionId: string | null }, content: LoadedContent, lines: readonly ShownLine[],
@@ -91,7 +92,7 @@ export function controlChoice(
   if (controlCoverage(finding, content, lines) !== 'covered') return [];
   let areaId: string | null = null;
   switch (finding.source) {
-    case 'area':
+    case 'area': case 'item':
       areaId = finding.riskArea;
       break;
     case 'team': areaId = finding.riskArea; break;
@@ -103,10 +104,9 @@ export function controlChoice(
       break;
     default: return unknownFindingSource(finding.source, 'controlChoice');
   }
-  const area = areaId === null ? undefined : content.areas.get(areaId);
-  if (area === undefined) return all;
-  const listed = new Set(area.controls ?? []);
-  return all.filter((c) => listed.has(c.id));
+  if (areaId === null || !content.areas.has(areaId)) return all;
+  const offered = new Set(offeredControls(finding, areaId, content, lines).map((c) => c.id));
+  return all.filter((c) => offered.has(c.id));
 }
 
 /**
@@ -126,8 +126,42 @@ export function areaFindingName(
   return { name: then.name, retired: true };
 }
 
-/** What `areaControlsShown` reads of an area finding's live line. `removed`: running content no longer holds its question. */
-export type ShownLine = { status: 'short' | 'in_place' | 'withdrawn'; noControlCovers: boolean; removed: boolean };
+/**
+ * What decides the controls of an area finding, per live line. `removed`: `content` no longer holds its question. `notSuggested`:
+ * the controls the question's own lists leave out here: those that do not fit it (`controlsNotSuggested`), and those for a problem that
+ * its check finds (`controlsForProblem`), which a missing answer does not show.
+ */
+export type ShownLine = { status: 'short' | 'in_place' | 'withdrawn' | 'moved'; noControlCovers: boolean; removed: boolean; notSuggested: readonly string[] };
+
+/** A live line with what `content` says of its question's controls. */
+export function shownLine(l: { questionId: string; status: ShownLine['status'] }, content: LoadedContent): ShownLine {
+  const q = content.questions.get(l.questionId);
+  return { status: l.status, noControlCovers: q?.noControlCovers === true, removed: q === undefined, notSuggested: untilFound(q) };
+}
+
+/** The controls that a question does not offer while no problem is known. */
+export const untilFound = (q: Pick<LoadedQuestion, 'controlsNotSuggested' | 'controlsForProblem'> | undefined): string[] => [...(q?.controlsNotSuggested ?? []), ...(q?.controlsForProblem ?? [])];
+
+/**
+ * Whether the controls of its area fit an open item of this type. They say how to make a check, how to put a protection in place or how to
+ * do what is asked. For a problem that a check has found, only those fit that its question names for it.
+ */
+export const suggestsControls = (type: ItemType): boolean => type !== 'concern';
+/** An open item as a line: open until it is over. A problem offers what its question names for it, and else no control covers it. */
+export function itemLine(type: ItemType, i: { questionId: string; state: ItemState }, content: LoadedContent): ShownLine {
+  const line = shownLine({ questionId: i.questionId, status: isOver(i.state.state) ? 'in_place' : 'short' }, content);
+  if (suggestsControls(type)) return line;
+  const q = content.questions.get(i.questionId);
+  const fits = q?.controlsForProblem ?? [];
+  const all = q?.primaryArea === undefined ? [] : content.areas.get(q.primaryArea)?.controls ?? [];
+  return { ...line, noControlCovers: fits.length === 0, notSuggested: all.filter((id) => !fits.includes(id)) };
+}
+
+/** The lines that decide the controls of a finding of items: its open ones, and all of them where none is open. One that waits for its moment brings no control into a finding that is open for another. */
+export function controlLines(type: ItemType, items: ReadonlyArray<{ questionId: string; state: ItemState }>, content: LoadedContent): ShownLine[] {
+  const open = items.filter((i) => i.state.state === 'open');
+  return (open.length > 0 ? open : items).map((i) => itemLine(type, i, content));
+}
 
 /**
  * Whether a finding shows its area's controls, and why not (a line flagged `noControlCovers` is not
@@ -155,7 +189,7 @@ export function areaControlsShown(lines: readonly ShownLine[]): boolean {
  */
 export function earlierFindingLine(questionId: string | null, content: LoadedContent): ShownLine {
   const q = questionId === null ? undefined : content.questions.get(questionId);
-  return { status: 'short', noControlCovers: q?.noControlCovers === true, removed: false };
+  return { status: 'short', noControlCovers: q?.noControlCovers === true, removed: false, notSuggested: untilFound(q) };
 }
 
 /**
@@ -168,7 +202,7 @@ export function controlCoverage(
   finding: { source: FindingSource; questionId: string | null }, content: LoadedContent, lines: readonly ShownLine[],
 ): ControlCoverage {
   switch (finding.source) {
-    case 'area': return lineCoverage(lines);
+    case 'area': case 'item': return lineCoverage(lines);
     case 'shortfall': return lineCoverage([earlierFindingLine(finding.questionId, content)]);
     case 'team': return 'covered';
     default: return unknownFindingSource(finding.source, 'controlCoverage');
@@ -176,7 +210,33 @@ export function controlCoverage(
 }
 
 /**
- * An area's controls on S-14's heading, in the area's order: none for an area `content`
+ * The area's controls a finding does not offer: those that every open line some control covers leaves out. An earlier finding goes by
+ * its question; a team finding is about the area and leaves none out. Every screen, document and the server read this one rule.
+ */
+export function controlsLeftOut(
+  finding: { source: FindingSource; questionId: string | null }, content: LoadedContent, lines: readonly ShownLine[],
+): ReadonlySet<string> {
+  switch (finding.source) {
+    case 'area': case 'item': break;
+    case 'shortfall': return new Set(earlierFindingLine(finding.questionId, content).notSuggested);
+    case 'team': return new Set();
+    default: return unknownFindingSource(finding.source, 'controlsLeftOut');
+  }
+  const [first, ...rest] = lines.filter((l) => l.status === 'short' && !l.removed && !l.noControlCovers);
+  return new Set((first?.notSuggested ?? []).filter((id) => rest.every((l) => l.notSuggested.includes(id))));
+}
+
+/** The controls of `areaId` a finding offers, in the area's order: none while `controlCoverage` is not `covered`. */
+export function offeredControls(
+  finding: { source: FindingSource; questionId: string | null }, areaId: string, content: LoadedContent, lines: readonly ShownLine[],
+): Array<{ id: string; name: string }> {
+  if (controlCoverage(finding, content, lines) !== 'covered') return [];
+  const out = controlsLeftOut(finding, content, lines);
+  return areaControls(areaId, content).filter((c) => !out.has(c.id));
+}
+
+/**
+ * An area's controls, in the area's order: none for an area `content`
  * no longer holds (retired: its controls are not offered either, `controlChoice`); a control the area lists but
  * `content` lacks is a content fault the content check refuses ("lists …, which is not a control"), so it is refused here
  * rather than shown by its id.

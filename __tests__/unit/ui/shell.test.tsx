@@ -333,7 +333,7 @@ describe('the rail, ported from the sidebar (UX-02, UX-41)', () => {
     // when the session ended; a refusal is logged by name, the person stays on the page, and the rail says they are still
     // signed in (__tests__/unit/sign-out-refused.test.tsx).
     expect(source).toMatch(/onClick=\{\(\) => \{ void signOutFromRail\(shell\.userId, showSignOut, signOutPending\); \}\}/);
-    expect(source).toMatch(/clearLastProjects\(userId\);\s*try \{\s*await signOutClearingDrafts\(userId, '\/login'\);\s*\} catch/);
+    expect(source).toMatch(/clearLastProjects\(userId\);\s*try \{\s*await \(await load\(\)\)\.signOutClearingDrafts\(userId, '\/login'\);\s*\} catch/);
   });
 });
 
@@ -367,7 +367,7 @@ describe('the public pages load no shell stylesheet (plan 1A Task 12, fix round 
     // Every page.tsx under app/(public)/ is walked from disk, so a new public page is covered without an edit.
     const publicPages = readdirSync('app/(public)', { recursive: true, encoding: 'utf8' })
       .filter((f) => f === 'page.tsx' || f.endsWith('/page.tsx')).map((f) => `app/(public)/${f}`);
-    expect(publicPages.length).toBeGreaterThanOrEqual(8);
+    expect(publicPages.length).toBeGreaterThanOrEqual(7);
     const roots = ['app/layout.tsx', 'app/not-found.tsx', 'app/(public)/layout.tsx', ...publicPages, 'components/layout/Footer.tsx',
       'components/layout/PublicHeader.tsx', 'components/layout/ThemeToggle.tsx', 'components/layout/IdleWarning.tsx'];
     const reached = closure(roots);
@@ -387,7 +387,8 @@ describe('the public pages load no shell stylesheet (plan 1A Task 12, fix round 
       rail: importersOf('components/layout/Rail.tsx'),
       orgSwitcher: importersOf('components/layout/OrgSwitcher.tsx'),
     }).toEqual({
-      shellCss: ['components/layout/AppShell.tsx', 'components/layout/OrgSwitcher.tsx', 'components/layout/Rail.tsx', 'components/layout/TopBar.tsx'],
+      // The kit's gallery, for development, stands outside the shell and draws the term tip, whose rules are the shell's.
+      shellCss: ['app/dev/ui-kit/page.tsx', 'components/layout/AppShell.tsx', 'components/layout/OrgSwitcher.tsx', 'components/layout/Rail.tsx', 'components/layout/TopBar.tsx'],
       // Help's layout renders the shell only past the gates; /help's signed-out first visit, with whatever its layout's
       // module graph loads, is measured by e2e/first-visit-transfer.spec.ts.
       appShell: ['app/(authenticated)/layout.tsx', 'app/help/layout.tsx'],

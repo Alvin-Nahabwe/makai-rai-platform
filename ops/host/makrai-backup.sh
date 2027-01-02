@@ -194,7 +194,13 @@ BYTES=$(stat -c %s "${PLAIN_FILE}")
 # `pipefail` a failing stage makes the whole pipeline fail even when earlier
 # stages printed correct output, so `|| echo 0` APPENDED a zero instead of
 # substituting one -- yielding "8075\n0" and `[: integer expression expected`.
-PREV=$(find "${BACKUP_DIR}" -maxdepth 1 -name 'makrai-*.sql.gz.gpg' ! -name "*${TIMESTAMP}*" \
+# A host that starts again on an empty database has small dumps, and every earlier backup is larger until
+# the prune takes it: each night would be discarded for a month. The marker file says when the new
+# database began (deployment.md 9.12a); only backups taken after it are compared. No marker, or one that
+# is older than every backup, and the guard is as it was.
+SINCE=()
+[ ! -e "${BACKUP_DIR}/.new-database" ] || SINCE=(-newer "${BACKUP_DIR}/.new-database")
+PREV=$(find "${BACKUP_DIR}" -maxdepth 1 -name 'makrai-*.sql.gz.gpg' ! -name "*${TIMESTAMP}*" "${SINCE[@]}" \
        -printf '%s\n' 2>/dev/null | sort -n | tail -1)
 PREV=${PREV:-0}
 if [ "${PREV}" -ne 0 ] && [ "${BYTES}" -lt $((PREV / 2)) ]; then

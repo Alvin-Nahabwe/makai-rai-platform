@@ -24,12 +24,12 @@ const row = (questionId: string, over: Partial<StageRow> = {}): StageRow => ({
   versionNumber: null, declaredDate: null, openFindings: 0, changedSinceSeal: false, reworded: false, inPlace: null, kind: 'none', evidenceCount: 0, ...over,
 });
 const KIND_MARK: Record<StageRow['kind'], StatusMarkKind> = {
-  none: 'no_decision', shortfall: 'partly', done: 'done', not_applicable: 'not_applicable', scope: 'scope_answered', not_applicable_by_gate: 'does_not_apply',
+  none: 'no_decision', shortfall: 'partly', done: 'done', not_applicable: 'not_applicable', scope: 'scope_answered', not_applicable_by_gate: 'does_not_apply', no_use: 'no_use',
 };
 const data = (rows: StageRow[], over: Partial<StagePageData> = {}): StagePageData => ({
-  orgSlug: 'org-a', orgId: 'o1', projectId: 'p1', projectName: 'Project A', projectArchived: false, stage: 'pre-processing', viewerId: 'u1',
+  orgSlug: 'org-a', orgId: 'o1', projectId: 'p1', projectName: 'Project A', projectArchived: false, stage: 'pre-processing', viewerId: 'u1', contentSemver: '1.0.0',
   rows, nothingRecorded: false, changed: null, review: null, followUp: { openFindings: 0, overdueMitigations: 0 },
-  marks: Object.fromEntries(rows.map((r) => [r.questionId, KIND_MARK[r.kind]])), scopeAnswer: null, sealStep: { kind: 'hidden' }, ...over,
+  marks: Object.fromEntries(rows.map((r) => [r.questionId, KIND_MARK[r.kind]])), scopeAnswer: null, sealStep: { kind: 'hidden' }, mustHaves: [], ...over,
 });
 
 const ROWS = [
@@ -269,18 +269,18 @@ describe('The route column: after a save', () => {
 });
 
 describe('The route column: the filter', () => {
-  it('a small <select> labelled "Show", one option per filter "{label} {count}" in spec 8\'s words and the stage page\'s order; no count on "Not saved in this browser"', async () => {
+  it('a small <select> labelled "Show", one option per filter "{label} {count}" in spec 8\'s words and the stage page\'s order; no count on "Unsaved changes in this browser"', async () => {
     const h = await column(data(ROWS), 'Q-PP-01', 'no_decision');
     expect(h).toMatch(/<label[^>]*for="route-column-show"[^>]*>Show<\/label>/);
     expect(h).toMatch(/<select[^>]*class="route-filter__select"[^>]*id="route-column-show"|<select[^>]*id="route-column-show"[^>]*class="route-filter__select"/);
     const options = [...h.matchAll(/<option value="([a-z_]+)"( selected="")?>([^<]*)<\/option>/g)].map((m) => [m[1], m[3], m[2] !== undefined]);
     expect(options).toEqual([
       ['all', 'All 6', false], ['no_decision', 'No decision 2', true], ['shortfalls', 'Partly or not yet 1', false],
-      ['done_without_evidence', 'Done, no evidence attached 1', false], ['reworded', 'Good practice changed since the decision 1', false],
-      ['drafts', 'Not saved in this browser', false],
+      ['done_without_evidence', 'Done, no evidence attached 1', false], ['reworded', 'Question or good practice changed since the decision 1', false],
+      ['drafts', 'Unsaved changes in this browser', false],
     ]);
-    expect(STAGE_LIST_COPY.filters.drafts).toBe('Not saved in this browser');
-    expect(h).not.toMatch(/Not saved in this browser 0/);
+    expect(STAGE_LIST_COPY.filters.drafts).toBe('Unsaved changes in this browser');
+    expect(h).not.toMatch(/Unsaved changes in this browser 0/);
   });
 
   it('the select sits in the GET form with the noscript submit, so ?show works with scripts off', async () => {

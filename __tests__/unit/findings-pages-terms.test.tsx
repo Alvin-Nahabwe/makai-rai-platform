@@ -5,6 +5,7 @@ import { FindingPageView, withStoredControl } from '@/components/findings/Findin
 import { MitigationForm } from '@/components/findings/MitigationForm';
 import { REVIEW_COPY } from '@/lib/review/copy';
 import type { MitigationVersionView } from '@/types/api';
+import { FINDING_ITEMS_COPY } from '@/lib/findings/items/copy';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import type { FindingListItem, FindingPageData, FindingsPageData } from '@/lib/findings/pageData';
 import {
@@ -27,22 +28,28 @@ const esc = (s: string) => s.replaceAll('&', '&amp;').replaceAll("'", '&#x27;').
 const row = (over: Partial<FindingListItem> = {}): FindingListItem => ({
   id: 'f1', stage: 'pre-processing', title: 'Labels are inconsistent', sourceLabel: FINDINGS_COPY.labels.raisedByTeam, sourceStatus: null,
   stateLabel: FINDINGS_COPY.labels.open, state: 'open', decisionVersionId: null, closeReason: null, closeLines: null, openMitigations: 0, overdueMitigations: 0,
-  raisedAt: '2026-11-15T07:00:00.000Z', kind: 'team', area: null, questionRemoved: false, tier: null, lines: [], shortLines: 0, folded: false, gapSentence: null, hasNoMitigation: false, coverage: 'covered', ...over,
+  raisedAt: '2026-11-15T07:00:00.000Z', kind: 'team', area: null, questionRemoved: false, tier: null, lines: [], shortLines: 0, folded: false, gapSentence: null, hasNoMitigation: false, coverage: 'covered', controlCount: 1, items: null, doneNotAnswered: false, ...over,
 });
 
 const data = (over: Partial<FindingsPageData> = {}): FindingsPageData => ({
   orgSlug: 'o', orgId: 'org', projectId: 'p', projectName: 'Triage model', archived: false, userId: 'u', stageFilter: null,
   canRaise: true, canClose: true, canMitigate: true, canAccept: true, usesAreas: false, notApplying: [], shown: null, empty: false, decisionDone: [], decisionWithdrawn: [], gateNo: [], areaHeadings: [],
-  stages: [{ stage: 'pre-processing', name: 'Pre-processing', heading: 'Pre-processing: 1 finding', count: 1, noMitigation: [row()], overdue: [], other: [] }],
-  lookAgain: [], closed: [], withdrawn: [],
-  raise: { areas: { 'pre-processing': [{ id: 'RA-01', name: 'Unfair results' }], 'in-processing': [], 'post-processing': [] }, prefill: null },
-  ...over,
+  stages: [{ stage: 'pre-processing', name: 'Pre-processing', count: 1, noMitigation: [row()], overdue: [], other: [] }],
+  lookAgain: [], toCheck: [], closed: [], withdrawn: [],
+  raise: { areas: { 'pre-processing': [{ id: 'RA-01', name: 'Unfair results' }], 'in-processing': [], 'post-processing': [] }, asksReport: false, prefill: null },
+  sections: null, openCount: { findings: 1, questions: 0 }, ...over,
 });
 
 const page = (d: FindingsPageData) => renderToStaticMarkup(<FindingsPageView data={d} />);
 
+describe('the number of what is open', () => {
+  it.each([[1, 0, '1 open finding.'], [2, 1, '2 open findings, 1 open question.'], [1, 3, '1 open finding, 3 open questions.']])('%i and %i', (findings, questions, want) => {
+    expect(FINDING_ITEMS_COPY.list.count(findings, questions)).toBe(want);
+  });
+});
+
 describe('S-14 first-use definitions', () => {
-  it('the heading holds "Findings"; finding and mitigation are defined under it, mitigation before "Open, no mitigation yet"', () => {
+  it('the heading holds "Findings"; finding and mitigation are defined under it, mitigation before "Open, with no open mitigation"', () => {
     const out = page(data());
     expect(out).toContain(`<h1 class="ui-page-header__title" aria-describedby="findings-term-finding"><span data-term="finding">${FINDINGS_COPY.titles.findings}</span></h1>`);
     expect(out).toContain(`<dt>Finding</dt><dd><span class="ui-definition" id="findings-term-finding" data-definition="finding">${esc(TERM_FINDING.definition)}</span></dd>`);
@@ -53,8 +60,8 @@ describe('S-14 first-use definitions', () => {
 
   it('each stage group heading marks the stage, and its meaning follows the heading', () => {
     const out = page(data({ stages: [
-      { stage: 'pre-processing', name: 'Pre-processing', heading: 'Pre-processing: 1 finding', count: 1, noMitigation: [row()], overdue: [], other: [] },
-      { stage: 'in-processing', name: 'In-processing', heading: 'In-processing: 2 findings', count: 2, noMitigation: [], overdue: [], other: [row({ id: 'f2', stage: 'in-processing' }), row({ id: 'f3', stage: 'in-processing' })] },
+      { stage: 'pre-processing', name: 'Pre-processing', count: 1, noMitigation: [row()], overdue: [], other: [] },
+      { stage: 'in-processing', name: 'In-processing', count: 2, noMitigation: [], overdue: [], other: [row({ id: 'f2', stage: 'in-processing' }), row({ id: 'f3', stage: 'in-processing' })] },
     ] }));
     expect(out).toContain(`<h2 id="g-pre-processing"><span data-term="stage-1">Pre-processing</span>: 1 finding</h2><p class="ui-definition" data-definition="stage-1">${esc(TERM_STAGE_1.definition)}</p>`);
     expect(out).toContain(`<h2 id="g-in-processing"><span data-term="stage-2">In-processing</span>: 2 findings</h2><p class="ui-definition" data-definition="stage-2">${esc(TERM_STAGE_2.definition)}</p>`);
@@ -79,12 +86,30 @@ describe('S-14 first-use definitions', () => {
   it('defines the decision statuses the rows show, and accepted risk when the page lists one', () => {
     const shortfall = row({ id: 'f9', sourceLabel: FINDINGS_COPY.labels.fromDecisionWith('Partly'), sourceStatus: 'partly' });
     const closed = row({ id: 'f8', state: 'closed_accepted_risk', stateLabel: FINDINGS_COPY.labels.closedByAcceptedRiskBy('Grace A.') });
-    const out = page(data({ stages: [{ stage: 'pre-processing', name: 'Pre-processing', heading: 'Pre-processing: 1 finding', count: 1, noMitigation: [shortfall], overdue: [], other: [] }], closed: [closed] }));
+    const out = page(data({ stages: [{ stage: 'pre-processing', name: 'Pre-processing', count: 1, noMitigation: [shortfall], overdue: [], other: [] }], closed: [closed] }));
     expect(out).toContain(`<dt><span data-term="partly">${TERM_PARTLY.term}</span></dt>`);
     expect(out).not.toContain('data-definition="not-yet"');
     expect(out).toContain(`<dt><span data-term="accepted-risk">Accepted risk</span></dt>`);
     expect(firstUseProblems(out)).toEqual([]);
     expect(page(data())).not.toContain('data-definition="accepted-risk"');
+  });
+
+  it('defines control when an area\'s "Suggested controls" line shows, and not when none does', () => {
+    const area = row({ id: 'a1', kind: 'area', area: { id: 'PP-01', name: 'Selection', retired: false }, title: 'Selection' });
+    const withArea = (over: Partial<FindingListItem>) => page(data({
+      usesAreas: true,
+      areaHeadings: [{ stage: 'pre-processing', areaId: 'PP-01', name: 'Selection', retired: false, tier: null, findingIds: ['a1'], areaFindingId: 'a1', areaActions: false }],
+      stages: [{ stage: 'pre-processing', name: 'Pre-processing', count: 1, noMitigation: [{ ...area, ...over }], overdue: [], other: [] }],
+    }));
+    const shown = withArea({});
+    expect(shown).toContain(FINDINGS_COPY.areas.ways(1));
+    expect(shown).toContain('<dt><span data-term="control">Control</span></dt>');
+    expect(firstUseProblems(shown).filter((p) => p.id === 'control')).toEqual([]);
+    for (const over of [{ coverage: 'none_covered' as const }, { controlCount: 0 }]) {
+      const none = withArea(over);
+      expect(none).not.toContain('Suggested controls (');
+      expect(none).not.toContain('data-definition="control"');
+    }
   });
 
   it('an empty project names Partly and Not yet in its sentence, so both are defined', () => {
@@ -100,11 +125,12 @@ const user = { userId: 'u1', name: 'Grace A.', formerMember: false };
 const mitigation = (over: Partial<MitigationVersionView> = {}): MitigationVersionView => ({
   id: 'mv1', findingId: 'f1', mitigationId: 'm1', versionNumber: 1, baseVersionNumber: null, what: 'Relabel the data', changeNote: null,
   owner: user, dueDate: '2026-12-01', status: 'planned', kind: 'action', followsControl: null, closureNote: null, closureDecisionVersionId: null,
-  cancelReason: null, enteredBy: user, enteredByRole: 'assessor', findingSeq: 2, receivedAt: '2026-11-15T07:00:00.000Z', evidence: [], erasedFields: [], ...over,
+  cancelReason: null, enteredBy: user, enteredByRole: 'assessor', findingSeq: 2, receivedAt: '2026-11-15T07:00:00.000Z', evidence: [], erasedFields: [],
+  heldBy: null, askedOn: null, confirmation: null, ...over,
 });
 const finding = (over: Partial<FindingPageData> = {}, detail: Partial<FindingPageData['detail']> = {}): FindingPageData => ({
   orgSlug: 'o', orgId: 'org', projectId: 'p', projectName: 'Triage model', archived: false, viewer: { userId: 'u1', name: 'Grace A.' },
-  kind: 'team', area: null, tier: null, lines: [], closeArea: null, areaEarlier: [], gapSentence: null, controlCoverage: 'covered',
+  kind: 'team', area: null, tier: null, lines: [], closeArea: null, areaEarlier: [], gapSentence: null, controlCoverage: 'covered', items: null, whole: null, movedTo: [], takesWork: true,
   detail: {
     id: 'f1', projectId: 'p', stage: 'pre-processing', source: 'team', questionId: null, decisionVersionId: null, riskArea: null,
     title: 'Labels are inconsistent', description: null, raisedBy: user, raisedAt: '2026-11-15T07:00:00.000Z', state: 'open',
@@ -112,8 +138,8 @@ const finding = (over: Partial<FindingPageData> = {}, detail: Partial<FindingPag
   },
   title: 'Labels are inconsistent', sourceLabel: FINDINGS_COPY.labels.raisedByTeam, stateLabel: FINDINGS_COPY.labels.open, questionText: null,
   version: null, contentSemver: '0.0.1-fixture', mitigations: [], closingRecords: [], closure: null, questionHref: null, ownerCannotAct: [],
-  owners: [user], members: [user], controls: [], controlNames: [], riskAreaName: null, closeByDecision: null, closeBlocked: false,
-  canMitigate: false, canAccept: false, canReopen: false, canWithdraw: false, ...over,
+  owners: [user], members: [{ ...user, role: 'owner' }], controls: [], controlNames: [], riskAreaName: null, closeByDecision: null, closeBlocked: false,
+  canMitigate: false, canAccept: false, canReopen: false, canWithdraw: false, mayConfirm: false, ...over,
 });
 const findingPage = (d: FindingPageData) => renderToStaticMarkup(<FindingPageView data={d} />);
 /** The title the team typed: the browser spec skips a node that is wholly team text. */
@@ -151,6 +177,17 @@ describe('S-15 first-use definitions', () => {
     const out = findingPage(finding({ stateLabel: FINDINGS_COPY.labels.closedByAcceptedRiskBy('Grace A.') }, { state: 'closed_accepted_risk', acceptedRisk: accepted, acceptedRisks: [accepted] }));
     expect(out).toContain('<dt><span data-term="accepted-risk">Accepted risk</span></dt>');
     expect(firstUseProblems(out, [...TEAM, 'Committee minutes'])).toEqual([]);
+  });
+
+  it('a finding whose page lists its area\'s suggested controls defines control under the heading, and one that lists none does not', () => {
+    const inArea = (controlCoverage: FindingPageData['controlCoverage']) => findingPage(finding({ controlCoverage, controls: ['C-03', 'C-04', 'C-06'].map((id) => ({ id, name: id })), riskAreaName: 'Historical & Societal Bias' }, { riskArea: 'PP-03' }));
+    const shown = inArea('covered');
+    expect(shown).toContain(`<h2 id="f-ways">${FINDINGS_COPY.finding.ways}</h2>`);
+    expect(shown).toContain('<dt><span data-term="control">Control</span></dt>');
+    expect(firstUseProblems(shown, TEAM).filter((p) => p.id === 'control')).toEqual([]);
+    const none = inArea('none_covered');
+    expect(none).not.toContain('id="f-ways"');
+    expect(none).not.toContain('data-definition="control"');
   });
 
   // The gate cause sentences. A gate's version stores a scope answer and no status (decision_versions_answer_check),
@@ -198,7 +235,7 @@ describe('S-15 first-use definitions', () => {
 
 describe('F7: the cancel reason an acceptance writes', () => {
   it('shows the stored "risk accepted" of earlier rows in the new words, and the new words as they are', () => {
-    const card = (cancelReason: string) => findingPage(finding({ mitigations: [{ current: mitigation({ status: 'cancelled', cancelReason }), versions: 2, history: [], overdue: false }] }));
+    const card = (cancelReason: string) => findingPage(finding({ mitigations: [{ current: mitigation({ status: 'cancelled', cancelReason }), versions: 2, history: [], overdue: false, canConfirm: false }] }));
     const shown = `${FINDINGS_COPY.mitigation.cancelReason} <bdi>${esc(FINDINGS_COPY.mitigation.riskAcceptedCancel)}</bdi>`;
     expect(card(STORED_CANCEL_REASONS.riskAcceptedBeforeLd25)).toContain(shown);
     expect(card(STORED_CANCEL_REASONS.riskAccepted)).toContain(shown);

@@ -9,7 +9,10 @@ import { NotFoundError, withOrg, type TenantTx } from '@/lib/data/tenant';
 import { draftSnapshot, liveDecisionRows, readDocumentSnapshot, readDraftRecord, type DraftRecord } from '@/lib/data/documents';
 import { loadFieldMap } from '@/lib/documents/fieldMaps';
 import { resolveFields } from '@/lib/documents/resolve';
-import { DRAFT_PROJECT_MARK, GATE_DERIVED_NA, NOT_RECORDED_YET, PROJECT_MARK, docTextErasedLine, draftReviewLine, findingOnQuestion } from '@/lib/documents/copy';
+import {
+  DRAFT_PROJECT_MARK, GATE_DERIVED_NA, NOT_RECORDED_YET, PERSONAL_DATA_DIFFERS_DRAFT, PERSONAL_DATA_DIFFERS_SEALED, PROJECT_MARK, docTextErasedLine,
+  draftReviewLine, findingOnQuestion,
+} from '@/lib/documents/copy';
 import type { LoadedQuestion } from '@/types/content';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { loadContent } from '@/lib/content/loader';
@@ -56,8 +59,13 @@ const ANSWER_META = new Set(['deciders', 'no_decision', 'not_applicable']);
 const answerFields = (type: DocumentType): string[] => loadFieldMap(type).fields
   .filter((e) => e.sources.every((s) => ANSWER_KINDS.has(s.kind)) || e.sources.some((s) => s.kind === 'meta' && ANSWER_META.has(s.item)))
   .map((e) => e.fieldId);
-/** The one deliberate difference on those fields: the line under a project value (ADR 0023). */
-const asDraft = (t: string | null): string | null => (t === null ? null : t.split(PROJECT_MARK).join(DRAFT_PROJECT_MARK));
+/**
+ * The two deliberate differences on those fields: the line under a project value (ADR 0023), and the line under the form's
+ * statement when it contradicts the personal data question's answer (step 0, R7), which in a sealed document says from when
+ * each answer is.
+ */
+const asDraft = (t: string | null): string | null =>
+  (t === null ? null : t.split(PROJECT_MARK).join(DRAFT_PROJECT_MARK).split(PERSONAL_DATA_DIFFERS_SEALED).join(PERSONAL_DATA_DIFFERS_DRAFT));
 const textOf = (r: ReturnType<typeof resolveFields>, id: string) => r.fields.find((f) => f.fieldId === id);
 
 beforeEach(async () => {
@@ -128,8 +136,20 @@ describe('the draft record (Task 6)', () => {
       'pre-processing:DC-32', 'in-processing:MC-30', 'pre-processing:DC-03', 'pre-processing:MP-02', 'pre-processing:MP-03', 'pre-processing:MP-06',
       'pre-processing:MP-07', 'pre-processing:MP-08', 'post-processing:MP-07',
     ]));
-    // The project mark is the only rewrite: a project value was printed, and the draft prints the draft mark under it.
+    // Both rewrites were exercised: a project value was printed with the draft mark under it, and the form says Yes where the
+    // personal data question says No.
+    expect(textOf(resolveFields(loadFieldMap('data_card'), draftSnapshot(r, 'data_card', 'pre-processing'), {}), 'DC-35')?.text).toContain(PERSONAL_DATA_DIFFERS_DRAFT);
+    expect(textOf(resolveFields(loadFieldMap('data_card'), await readSealed({ ...sealed['pre-processing'], documentType: 'data_card' }), {}), 'DC-35')?.text).toContain(PERSONAL_DATA_DIFFERS_SEALED);
     expect(textOf(resolveFields(loadFieldMap('data_card'), draftSnapshot(r, 'data_card', 'pre-processing'), {}), 'DC-03')?.text).toBe(`A national fund\n${DRAFT_PROJECT_MARK}`);
+  });
+
+  it('holds the answers, and so names the deciders, in the order of the questions, in whatever order the answers were recorded', async () => {
+    const recorded = ['Q-IP-05', 'Q-IP-04', 'Q-IP-03', 'Q-IP-02', 'Q-IP-01'];
+    for (const q of recorded) await decide('in-processing', q);
+    const sealed = await sealAll();
+    const draft = draftSnapshot(await readDraft(), 'model_card', 'in-processing');
+    const seal = await readSealed({ ...sealed['in-processing'], documentType: 'model_card' });
+    for (const s of [draft, seal]) expect([...s.stages['in-processing']!.decisions.keys()]).toEqual([...recorded].sort());
   });
 
   it('gate-derived Not applicable: with the gate answered No, Q-PP-13 and Q-PP-14 print GATE_DERIVED_NA in the draft as in a seal taken at the same moment', async () => {

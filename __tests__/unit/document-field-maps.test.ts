@@ -21,6 +21,38 @@ const mapWith = (source: FieldSource): unknown => ({
   fields: [{ fieldId: 'DC-99', label: 'A field', section: 'Section', sources: [source], typedAddition: false }],
 });
 
+describe('a map with a value or a key that nothing reads', () => {
+  it.each([['findings', 'opened'], ['mitigations', 'open']])('a %s source with the unknown filter %j', (kind, filter) => {
+    expect(() => parseFieldMap(mapWith({ kind, stage: 'pre-processing', filter } as unknown as FieldSource), fixture())).toThrow(`field map DC-99: a ${kind} source cannot filter by "${filter}"`);
+    expect(() => parseFieldMap(mapWith({ kind, stage: 'pre-processing' } as unknown as FieldSource), fixture())).toThrow(`field map DC-99: a ${kind} source cannot filter by "undefined"`);
+  });
+  it('a key beside its fields', () => {
+    const map = mapWith({ kind: 'findings', stage: 'pre-processing', filter: 'open' }) as object;
+    expect(() => parseFieldMap(map, fixture())).not.toThrow();
+    expect(() => parseFieldMap({ ...map, homestage: 'pre-processing' }, fixture())).toThrow('field map: a map has no key "homestage"');
+  });
+});
+
+describe('the sources that need questions which stand on the list one by one', () => {
+  const [typed, untyped] = [() => loadContent('0.0.8-fixture'), () => loadContent('0.0.7-fixture')];
+  it('a list of a stage: a name it knows, and content whose findings have types', () => {
+    const card = { kind: 'stage', stage: 'pre-processing', show: 'card' } as const;
+    expect(() => parseFieldMap(mapWith(card), typed())).not.toThrow();
+    expect(() => parseFieldMap(mapWith(card), untyped())).toThrow('field map DC-99: a stage source needs questions that stand on the list one by one, and those of content 0.0.7-fixture do not');
+    expect(() => parseFieldMap(mapWith({ ...card, show: 'cards' as 'card' }), typed())).toThrow('field map DC-99: a stage source cannot show "cards"');
+  });
+  it('a list of results: questions that ask for one, each with a field that prints its answer', () => {
+    const source = (questionIds: string[], preface?: string): FieldSource => ({ kind: 'results', questionIds, ...(preface !== undefined && { preface }) });
+    const withAnswer = (s: FieldSource) => { const m = mapWith(s) as FieldMap; return { ...m, fields: [...m.fields, { ...m.fields[0], fieldId: 'DC-98', sources: [{ kind: 'record' as const, questionId: 'Q-PP-09', parts: ['status' as const] }] }] }; };
+    expect(() => parseFieldMap(withAnswer(source(['Q-PP-09'], 'What was found.')), typed())).not.toThrow();
+    expect(() => parseFieldMap(withAnswer(source(['Q-PP-04'])), typed())).toThrow('field map DC-99: question Q-PP-04 is in the results, and no field prints its answer');
+    expect(() => parseFieldMap(withAnswer(source(['Q-PP-06'])), typed())).toThrow('field map DC-99: question Q-PP-06 asks for no result');
+    expect(() => parseFieldMap(withAnswer(source(['Q-PP-99'])), typed())).toThrow('field map DC-99: question Q-PP-99 is not in content 0.0.8-fixture');
+    expect(() => parseFieldMap(withAnswer(source([])), typed())).toThrow('field map DC-99: a results source names no question');
+    expect(() => parseFieldMap(withAnswer(source(['Q-PP-09'], ' ')), typed())).toThrow('field map DC-99: preface must be a non-empty string');
+  });
+});
+
 /** An uncompressed seven-object PDF whose bytes this test controls: the decoding rule is pinned on them, not only on react-pdf's output. */
 function handBuiltPdf(a: { cmap: string; content: string; flate?: boolean }): Buffer {
   const stream = (dict: string, body: string, flate = false) => {
@@ -80,6 +112,15 @@ describe('the committed field maps', () => {
     expect(() => parseFieldMap(mapWith({ kind: 'record', questionId: 'Q-PP-12', parts: ['scope'] }), fixture())).toThrow(/scope/);
   });
 
+  it('FR-DOC-01: an option source may ask for the status with `true` and nothing else, and no other source has the key', () => {
+    const option = fixture().questions.get('Q-PP-16')?.options?.[0] as string;
+    const source = { kind: 'record_option', questionId: 'Q-PP-16', option } as const;
+    expect(() => parseFieldMap(mapWith(source), fixture())).not.toThrow();
+    expect(() => parseFieldMap(mapWith({ ...source, status: true }), fixture())).not.toThrow();
+    for (const status of [false, 'true', 1, null, undefined]) expect(() => parseFieldMap(mapWith({ ...source, status } as never), fixture()), String(status)).toThrow(/status must be true/);
+    expect(() => parseFieldMap(mapWith({ kind: 'record', questionId: 'Q-PP-12', parts: ['reason'], status: true } as never), fixture())).toThrow(/no key "status"/);
+  });
+
   it('FR-DOC-01: an options part on a question that is not a checklist is refused', () => {
     expect(() => parseFieldMap(mapWith({ kind: 'record', questionId: 'Q-PP-12', parts: ['options'] }), fixture())).toThrow(/options/);
   });
@@ -100,7 +141,9 @@ describe('the erasure key-to-column list', () => {
     const defining = readdirSync(dir).filter((d) => d !== 'migration_lock.toml').sort()
       .filter((d) => /FUNCTION\s+erase_text_field\s*\(/.test(readFileSync(join(dir, d, 'migration.sql'), 'utf8')));
     const sql = readFileSync(join(dir, defining[defining.length - 1], 'migration.sql'), 'utf8');
-    const values = sql.slice(sql.indexOf('FROM (VALUES'), sql.indexOf(') AS c(tbl, key, text_col, salt_col)'));
+    // The list ends at its alias, and starts at the nearest VALUES before it: the migration may define other functions with lists.
+    const upTo = sql.slice(0, sql.indexOf(') AS c(tbl, key, text_col, salt_col)'));
+    const values = upTo.slice(upTo.lastIndexOf('FROM (VALUES'));
     const rows = values.split('\n').filter((l) => /^\s*\(/.test(l));
     const fromSql = [...values.matchAll(/\('([a-z_]+)',\s*'(\w+)',\s*'(\w+)',\s*'\w+'\)/g)].map((m) => [m[1], m[2], m[3]]);
     expect(fromSql.length).toBeGreaterThan(10);

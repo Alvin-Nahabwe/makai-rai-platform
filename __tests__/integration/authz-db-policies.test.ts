@@ -130,6 +130,14 @@ async function seedEveryTenantTable(fx: OrgFixture): Promise<void> {
      VALUES (gen_random_uuid()::text, $1, $2, $3, '{}'::jsonb, 'fv_4_0_0') RETURNING id`, org, ids.id, owner);
   await run(`INSERT INTO remediation_items (id, "assessmentId", "areaId", "areaName", tier, description, "orgId")
     VALUES (gen_random_uuid()::text, $1, 'A1', 'Area', 'gap', 'Probe item', $2)`, assessmentId, org);
+  // Findings by type: a decision on the finding, a project fact, the confirmation of an action that another person marked done, and a notice.
+  await run(`INSERT INTO item_decisions (id, "orgId", "projectId", stage, "findingId", kind, bearer, "lastDay", "endsAt", "enteredById", "enteredByRole", "requestId", "requestDigest")
+    VALUES (gen_random_uuid()::text, $1, $2, (SELECT stage FROM findings WHERE id = $3), $3, 'accepted', 'project', '2027-06-30', '2027-06-30T21:00:00Z', $4, 'owner', gen_random_uuid(), 'probe')`, org, ids.id, ids.findingId, owner);
+  await run(`INSERT INTO project_facts (id, "orgId", "projectId", fact, number, value) VALUES (gen_random_uuid()::text, $1, $2, 'development_stage', 1, 'testing')`, org, ids.id);
+  const { id: doneVersionId } = await addMitigationVersion(fx, ids.findingId, { status: 'done', owner: 'assessor', dueDate: '2026-12-01' });
+  await run(`INSERT INTO action_confirmations (id, "orgId", "versionId", "confirmedById", "confirmedByRole", "requestId", "requestDigest")
+    VALUES (gen_random_uuid()::text, $1, $2, $3, 'reviewer', gen_random_uuid(), 'probe')`, org, doneVersionId, fx.members.reviewer.userId);
+  await run(`INSERT INTO end_notice_log (id, "orgId", "projectId", "lastDay", "userId", attempt, outcome) VALUES (gen_random_uuid()::text, $1, $2, '2027-06-30', $3, 1, 'claimed')`, org, ids.id, owner);
   await run(`INSERT INTO issued_document_sources (id, "orgId", "documentId", "sourceTable", "sourceId") VALUES (gen_random_uuid()::text, $1, $2, 'evidence', $3)`, org, ids.documentId, ids.evidenceId);
   await run(`INSERT INTO document_events (id, "orgId", "documentId", kind, reason, "byId", "requestId", "requestDigest")
     VALUES (gen_random_uuid()::text, $1, $2, 'withdrawn', 'Probe reason', $3, gen_random_uuid(), 'probe')`, org, ids.documentId, owner);

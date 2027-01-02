@@ -1,19 +1,25 @@
-import type { ReactElement } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { Definition, Term } from '@/components/ui/Definition';
 import { TermTip } from '@/components/ui/TermTip';
+import { DUE_COPY } from '@/lib/question/confirm/copy';
+import { keyedTermTips } from '@/components/question/termTips';
+import { MustHaveList } from '@/components/question/MustHaveList';
+import { stageTerm } from '@/components/question/StageMeaning';
 import { ReportDraftLine } from '@/components/report/ReportDraftLine';
 import '@/components/ui/buttonStyles';
 import { draftSnapshot, type DraftRecord } from '@/lib/data/documents';
-import { CONTROLS_AFTER_APPROVAL, DOCUMENT_TITLES, NO_RISK_AREA_GROUP, PART_MESSAGE, emptyFieldText, STAGE_TERMS, WORKING_REPORT_BUSY_MESSAGE, WORKING_REPORT_PAGE as W, WORKING_REPORT_RATE_LIMITED_MESSAGE, draftLine } from '@/lib/documents/copy';
+import { CONTROLS_AFTER_APPROVAL, DOCUMENT_TITLES, PART_MESSAGE, emptyFieldText, STAGE_TERMS, WORKING_REPORT_BUSY_MESSAGE, WORKING_REPORT_PAGE as W, WORKING_REPORT_RATE_LIMITED_MESSAGE, draftLine } from '@/lib/documents/copy';
 import { Callout } from '@/components/ui/Callout';
 import { API_COPY } from '@/lib/http/api/copy';
 import type { ReportRefusal } from '@/lib/http/exportRefusal';
 import { loadFieldMap } from '@/lib/documents/fieldMaps';
 import { resolveFields } from '@/lib/documents/resolve';
-import { firstControlsAt, groupKey, workingReportPages, type OpenItem, type ReportControl, type ReportPageRef, type WorkingReportPart, type WorkingReportSummary } from '@/lib/documents/workingReport';
+import { CONFIRM_COPY } from '@/lib/question/confirm/copy';
+import { OPEN_HEADINGS, PLAN_COPY } from '@/lib/documents/open/copy';
+import { couldSuggest, firstControlAt, groupKey, noteKey, startsSection, workingReportPages, type OpenItem, type OpenSectionKey, type ReportControl, type ReportPageRef, type WorkingReportPageOne, type WorkingReportPart } from '@/lib/documents/workingReport';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { PROJECT_COPY } from '@/lib/project/copy';
-import { TERM_CONTROL, TERM_RISK_AREA, TERM_WORKING_REPORT } from '@/lib/vocabulary/terms';
+import { TERM_CONTROL, TERM_FINDING, TERM_RISK_AREA, TERM_WORKING_REPORT } from '@/lib/vocabulary/terms';
 import type { DefinedEntry } from '@/lib/vocabulary/types';
 import type { Stage } from '@/types/record';
 import './report.css';
@@ -21,10 +27,10 @@ import './report.css';
 const C = PROJECT_COPY.workingReport;
 
 /** The (i) beside a term the page defines at its first use. */
-const tip = (term: DefinedEntry): ReactElement => <TermTip of={term} label={PROJECT_COPY.whatMeans(term.term)} />;
+const tip = (term: DefinedEntry): ReactElement => <TermTip key={term.id} of={term} label={PROJECT_COPY.whatMeans(term.term)} />;
 
 type Refusal = { reason: ReportRefusal; reference: string | null };
-type Props = { orgSlug: string; projectId: string; record: DraftRecord; summary: WorkingReportSummary; refusal?: Refusal | null };
+type Props = { orgSlug: string; projectId: string; record: DraftRecord; summary: WorkingReportPageOne; refusal?: Refusal | null };
 
 /**
  * Why a download opened as a page came back here (the route's redirect, lib/http/exportRefusal.ts), in the route's
@@ -72,15 +78,16 @@ const titleOf = (ref: ReportPageRef): string => {
 
 /**
  * `define`: this list is the page's first "Suggested controls", the first use of the term when page 1 shows controls. `ofGroup`:
- * the area's own list, after its items, set apart from the last of them as a block of its own with a
- * heading.
+ * the area's own list, after its items, set apart from the last of them as a block of its own. The words stand once: as the
+ * heading of an area's list, as a line above an item's own.
  */
-function Controls({ controls, define, ofGroup = false }: { controls: readonly ReportControl[]; define: boolean; ofGroup?: boolean }): ReactElement {
+function Controls({ controls, define, ofGroup = false, level = 5 }: { controls: readonly ReportControl[]; define: boolean; ofGroup?: boolean; level?: 5 | 6 }): ReactElement {
+  const Heading = `h${level}` as const;
+  const words = ofGroup ? FINDINGS_COPY.finding.ways : W.controls;
+  const label = define ? <><Term of={TERM_CONTROL}>{words}</Term>{tip(TERM_CONTROL)}</> : words;
   return (
     <div className={ofGroup ? 'report-item__controls report-group__controls' : 'report-item__controls'}>
-      {/* The area's list opens with its own heading, in the screens' words. */}
-      {ofGroup ? <h5 className="report-group__ways">{FINDINGS_COPY.finding.ways}</h5> : null}
-      <p className="report-item__fact">{define ? <><Term of={TERM_CONTROL}>{W.controls}</Term>{tip(TERM_CONTROL)}</> : W.controls}</p>
+      {ofGroup ? <Heading className="report-group__ways">{label}</Heading> : <p className="report-item__fact">{label}</p>}
       <ul>
         {controls.map((c) => (
           <li key={c.id} data-control>
@@ -92,41 +99,131 @@ function Controls({ controls, define, ofGroup = false }: { controls: readonly Re
   );
 }
 
-/** `defineControls`: this item holds the page's first "Suggested controls", the first use of the term when page 1 shows controls. */
-function Item({ item, defineControls }: { item: OpenItem; defineControls: boolean }): ReactElement {
+const answerOf = (word: string): string => `${W.answer}: ${word}`;
+/** The title of a question on the list names it already. */
+const placeOf = (i: OpenItem): string => C.placeOf(stageName(i.stage), i.facts === undefined ? i.questionId : null);
+
+/** `firstControl`: the key of the page's first use of "control" (firstControlAt), which may be a line of this item. */
+function Item({ item, firstControl, tips }: { item: OpenItem; firstControl: string | null; tips: Tips }): ReactElement {
+  const note = FINDINGS_COPY.areas.noControlCovers;
   return (
     <li className="report-item" data-open-item>
-      <p className="report-item__title">{item.title}</p>
+      <Said className="report-item__title" text={item.title} tips={tips[item.itemId]} />
       {item.questionText !== null && !item.title.includes(item.questionText) ? <p className="report-item__fact">{item.questionWhenAnswered ? W.questionWhenAnswered : W.question}: {item.questionText}</p> : null}
-      {item.answer !== null ? <p className="report-item__fact">{W.answer}: {item.answer}</p> : null}
+      {item.answer !== null ? <Said className="report-item__fact" text={answerOf(item.answer)} tips={tips[`${item.itemId} answer`]} /> : null}
+      {item.result !== undefined ? <p className="report-item__fact">{item.result}</p> : null}
+      {(item.facts ?? []).map((f, n) => <Said key={n} className="report-item__fact" text={f} tips={tips[`${item.itemId} ${n}`]} />)}
       {item.alsoAreas.length > 0 ? <p className="report-item__fact">{W.alsoTouches}: {item.alsoAreas.join(', ')}</p> : null}
       {/* A line no control covers says so. */}
-      {item.noControlCovers ? <p className="report-item__fact">{FINDINGS_COPY.areas.noControlCovers}</p> : null}
-      {item.controls.length > 0 ? <Controls controls={item.controls} define={defineControls} /> : null}
-      <p className="report-item__place">{C.placeOf(stageName(item.stage), item.questionId)}</p>
+      {item.noControlCovers ? <p className="report-item__fact">{noteKey(item) === firstControl ? <><Term of={TERM_CONTROL}>{note}</Term>{tip(TERM_CONTROL)}</> : note}</p> : null}
+      {item.controls.length > 0 ? <Controls controls={item.controls} define={item.itemId === firstControl} /> : null}
+      <Said className="report-item__place" text={placeOf(item)} tips={tips[`${item.itemId} place`]} />
     </li>
   );
 }
 
+// CONTROLS_AFTER_APPROVAL around its two terms. A wording without either word fails here, when the module loads.
+const [, LATER_1, LATER_CONTROLS, LATER_2, LATER_AREAS, LATER_3] = /^(.*?)(controls)(.*?)(risk areas)(.*)$/.exec(CONTROLS_AFTER_APPROVAL) as RegExpExecArray;
+
+/** The line that says controls appear later: the page's first use of both its terms, each defined straight after its own word. */
+function ControlsLater(): ReactElement {
+  return (
+    <p className="report-muted">
+      {LATER_1}<Term of={TERM_CONTROL}>{LATER_CONTROLS}</Term>{tip(TERM_CONTROL)}
+      {LATER_2}<Term of={TERM_RISK_AREA}>{LATER_AREAS}</Term>{tip(TERM_RISK_AREA)}{LATER_3}
+    </p>
+  );
+}
+
+/** The name of a risk area over its questions; `under`: below the heading of a section. */
+const GroupHead = ({ under, children }: { under: boolean; children: ReactNode }): ReactElement => (under ? <h5 className="report-open__area">{children}</h5> : <h4>{children}</h4>);
+
+type Tips = Readonly<Record<string, readonly DefinedEntry[]>>;
+/** One text of a list of open or decided questions, with the (i) of each term that the page uses here first. */
+function Said({ text, tips = [], className }: { text: string; tips?: readonly DefinedEntry[]; className?: string }): ReactElement {
+  return <p className={className}>{tips.reduceRight<ReactNode>((words, t) => <Term of={t}>{words}</Term>, text)}{tips.map(tip)}</p>;
+}
+type Keyed = { text: string; key?: string };
+/** What page 1 says of the open questions where findings have types, in reading order. `later`: the line on controls that are not approved yet stands above them. */
+const openTexts = (s: WorkingReportPageOne, later: boolean): Keyed[] => [
+  ...(later ? [{ text: CONTROLS_AFTER_APPROVAL }] : []),
+  ...s.nextSteps.flatMap((g, n): Keyed[] => [
+    ...(startsSection(s.nextSteps, n) ? [{ key: `${g.section}`, text: OPEN_HEADINGS[g.section as OpenSectionKey].name }, { key: `${g.section} what`, text: OPEN_HEADINGS[g.section as OpenSectionKey].what }] : []),
+    ...(g.section === 'concern' ? [] : [{ text: g.areaName }]),
+    ...g.items.flatMap((i): Keyed[] => [
+      { key: i.itemId, text: i.title }, ...(i.answer === null ? [] : [{ key: `${i.itemId} answer`, text: answerOf(i.answer) }]), ...(i.facts ?? []).map((text, k) => ({ key: `${i.itemId} ${k}`, text })),
+      ...(i.noControlCovers ? [{ text: FINDINGS_COPY.areas.noControlCovers }] : []), { key: `${i.itemId} place`, text: placeOf(i) },
+    ]),
+    ...(s.controlsShown && g.controls.length > 0 ? [{ text: FINDINGS_COPY.finding.ways }] : []),
+  ]),
+];
+/** The terms that page 1 uses first in a list of open or decided questions, by the text that does; none before findings have types. */
+function tipsOf(s: WorkingReportPageOne, later: boolean): Tips {
+  if (s.decided === undefined) return {};
+  return keyedTermTips([
+    ...openTexts(s, later),
+    ...s.mustHaves.flatMap((m): Keyed[] => [{ key: `due ${m.stage}`, text: stageName(m.stage) }, ...[...m.questions, ...(m.others ?? [])].map(({ text }) => ({ text }))]),
+    ...s.decided.flatMap((d): Keyed[] => [{ key: d.key, text: d.heading }, ...d.rows.flatMap((x) => [{ key: x.id, text: x.title }, ...x.facts.map((text, k) => ({ key: `${x.id} ${k}`, text })), { key: `${x.id} place`, text: stageName(x.stage) }])]),
+    ...(s.toConfirm ?? []).flatMap((c) => [{ key: `confirm ${c.questionId}`, text: c.text }, { key: `why ${c.questionId}`, text: CONFIRM_COPY.why[c.why] }, { key: `place ${c.questionId}`, text: stageName(c.stage) }]),
+  ]);
+}
+
+/** The heading of what is the matter with the open questions under it, and its sentence. */
+function SectionHead({ of, tips }: { of: OpenSectionKey; tips: Tips }): ReactElement {
+  const { name, what } = OPEN_HEADINGS[of];
+  const own = tips[of] ?? [];
+  return (
+    <>
+      <h4 className="report-open__heading">{own.reduceRight<ReactNode>((words, t) => <Term of={t}>{words}</Term>, name)}{own.map(tip)}</h4>
+      <Said className="report-open__what" text={what} tips={tips[`${of} what`]} />
+    </>
+  );
+}
+
 /** Page 1 on screen: the same blocks, in the same order, as the PDF's page 1 (lib/documents/render/summaryPage.tsx). */
-export function Summary({ summary: s, headingId }: { summary: WorkingReportSummary; headingId: string }): ReactElement {
+export function Summary({ summary: s, base, headingId }: { summary: WorkingReportPageOne; base: string; headingId: string }): ReactElement {
   const byStage = <T extends { stage: Stage }>(rows: readonly T[]) => groupRuns(rows, (r) => r.stage);
-  const firstControls = s.controlsShown ? firstControlsAt(s.nextSteps) : null;
+  // While controls are hidden, the line above the groups defines "control".
+  const later = !s.controlsShown && s.nextSteps.length > 0 && couldSuggest(s.nextSteps);
+  const tips = tipsOf(s, later);
+  const said = Object.values(tips).flat().some((t) => t.id === TERM_CONTROL.id);
+  const firstControl = later || said ? null : firstControlAt(s.nextSteps, s.controlsShown);
+  // Only the headings of groups with no area say "risk area". The first of them defines it, unless the line above the groups has.
+  const definesArea = later ? undefined : s.nextSteps.find((g) => g.areaId === null && g.section !== 'concern');
+  // Where findings have types, what the team found stands above what it has not answered yet.
+  const typed = s.decided !== undefined;
+  const due = s.mustHaves.map(({ stage, questions, others }, at) => {
+    const name = stageName(stage);
+    const [before, after] = (others === undefined ? W.mustHaves(name) : DUE_COPY.mustHavesOf(name)).split(name);
+    return (
+      <MustHaveList key={stage} base={base} stage={stage} questions={questions} level={4} before={[...(typed ? openTexts(s, later).map((x) => x.text) : []), ...s.mustHaves.slice(0, at).flatMap((m) => m.questions.map((q) => q.text))]}
+        heading={<>{before}<Term of={stageTerm(stage)}>{name}</Term>{after}</>} headingTip={typed && !(tips[`due ${stage}`] ?? []).some((t) => t.id === stageTerm(stage).id) ? undefined : tip(stageTerm(stage))}
+        others={others} othersLabel={DUE_COPY.othersOf(others?.length ?? 0, questions.length > 0, name)} othersHeading={questions.length > 0 ? undefined : { heading: <Term of={stageTerm(stage)}>{name}</Term>, label: DUE_COPY.others(others?.length ?? 0, false) }} />
+    );
+  });
+  const open = (
+    <>
+      {s.nextSteps.length === 0 ? (s.mustHaves.length === 0 ? <p><Term of={TERM_FINDING}>{W.nothingOpen}</Term>{tip(TERM_FINDING)}</p> : null) : later ? <ControlsLater /> : null}
+      {s.nextSteps.map((g, n) => (
+        <div key={groupKey(g)} className="report-group">
+          {startsSection(s.nextSteps, n) ? <SectionHead of={g.section as OpenSectionKey} tips={tips} /> : null}
+          {/* The problems found are one group and stand under their section's heading alone. */}
+          {g.section === 'concern' ? null : <GroupHead under={g.section !== undefined}>{g.areaId === null ? <Term of={TERM_RISK_AREA}>{g.areaName}</Term> : g.areaName}{g === definesArea ? tip(TERM_RISK_AREA) : null}</GroupHead>}
+          <ul className="report-items">{g.items.map((i) => <Item key={i.itemId} item={i} firstControl={firstControl} tips={tips} />)}</ul>
+          {/* With area findings, the area's controls once, after its items, as S-14 lists them. */}
+          {s.controlsShown && g.controls.length > 0 ? <Controls controls={g.controls} define={groupKey(g) === firstControl} ofGroup level={g.section === undefined ? 5 : 6} /> : null}
+        </div>
+      ))}
+    </>
+  );
   return (
     <section id="report-summary" className="report-section" aria-labelledby={headingId}>
       <h2 id={headingId}>{W.title}</h2>
       {s.omittedAnswers > 0 ? <p className="report-note">{W.omitted(s.omittedAnswers)}</p> : null}
 
       <h3>{W.nextSteps}</h3>
-      {s.nextSteps.length === 0 ? <p>{W.nothingOpen}</p> : !s.controlsShown ? <p className="report-muted"><Term of={TERM_CONTROL}>{CONTROLS_AFTER_APPROVAL}</Term>{tip(TERM_CONTROL)}</p> : null}
-      {s.nextSteps.map((g) => (
-        <div key={g.areaId ?? g.areaName} className="report-group">
-          <h4>{g.areaName === NO_RISK_AREA_GROUP ? <><Term of={TERM_RISK_AREA}>{g.areaName}</Term>{tip(TERM_RISK_AREA)}</> : g.areaName}</h4>
-          <ul className="report-items">{g.items.map((i) => <Item key={i.itemId} item={i} defineControls={i.itemId === firstControls} />)}</ul>
-          {/* With area findings, the area's controls once, after its items, as S-14 lists them. */}
-          {s.controlsShown && g.controls.length > 0 ? <Controls controls={g.controls} define={groupKey(g) === firstControls} ofGroup /> : null}
-        </div>
-      ))}
+      {typed ? <>{open}{due}</> : <>{due}{open}</>}
+      {s.notDue === undefined || s.notDue === 0 ? null : <p>{PLAN_COPY.notDue(s.notDue)}</p>}
 
       {s.riskAccepted.length > 0 ? (
         <>
@@ -143,6 +240,36 @@ export function Summary({ summary: s, headingId }: { summary: WorkingReportSumma
         </>
       ) : null}
 
+      {(s.decided ?? []).map((d) => (
+        <div key={d.key} className="report-group">
+          <h3>{(tips[d.key] ?? []).reduceRight<ReactNode>((words, t) => <Term of={t}>{words}</Term>, d.heading)}{(tips[d.key] ?? []).map(tip)}</h3>
+          <ul className="report-items">
+            {d.rows.map((x) => (
+              <li key={x.id} className="report-item">
+                <Said className="report-item__title" text={x.title} tips={tips[x.id]} />
+                {x.facts.map((f, n) => <Said key={n} className="report-item__fact" text={f} tips={tips[`${x.id} ${n}`]} />)}
+                <Said className="report-item__place" text={stageName(x.stage)} tips={tips[`${x.id} place`]} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+      {s.toConfirm === undefined || s.toConfirm.length === 0 ? null : (
+        <>
+          <h3>{CONFIRM_COPY.heading}</h3>
+          <p>{CONFIRM_COPY.lead}</p>
+          <ul className="report-items">
+            {s.toConfirm.map((c) => (
+              <li key={c.questionId} className="report-item">
+                <Said className="report-item__title" text={PLAN_COPY.question(c.questionId, c.text)} tips={tips[`confirm ${c.questionId}`]} />
+                <Said className="report-item__fact" text={CONFIRM_COPY.why[c.why]} tips={tips[`why ${c.questionId}`]} />
+                <Said className="report-item__place" text={stageName(c.stage)} tips={tips[`place ${c.questionId}`]} />
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+
       <h3>{W.inPlace}</h3>
       {s.inPlace.length === 0 ? <p>{W.nothingInPlace}</p> : null}
       {byStage(s.inPlace).map(([stage, rows]) => (
@@ -153,6 +280,9 @@ export function Summary({ summary: s, headingId }: { summary: WorkingReportSumma
               <li key={q.questionId} className="report-item">
                 <p className="report-item__title"><span className="report-code">{q.questionId}</span> {q.questionWhenAnswered ? `${W.questionWhenAnswered}: ` : null}{q.questionText}</p>
                 <p className="report-item__fact">{W.answer}: {q.answer}</p>
+                {q.result === undefined ? null : <p className="report-item__fact">{q.result}</p>}
+                {q.toConfirm === undefined ? null : <p className="report-item__fact">{W.toConfirm(q.toConfirm)}</p>}
+                {q.notes?.map((line, n) => <p key={n} className="report-item__fact">{line}</p>)}
               </li>
             ))}
           </ul>
@@ -169,7 +299,7 @@ export function Summary({ summary: s, headingId }: { summary: WorkingReportSumma
               <li key={q.questionId} className="report-item">
                 <p className="report-item__title"><span className="report-code">{q.questionId}</span> {q.questionWhenAnswered ? `${W.questionWhenAnswered}: ` : null}{q.questionText}</p>
                 {q.answer !== null ? <p className="report-item__fact">{W.answer}: {q.answer}</p> : null}
-                <p className="report-item__fact">{q.why}</p>
+                {q.why.split('\n').map((line, n) => <p key={n} className="report-item__fact">{line}</p>)}
               </li>
             ))}
           </ul>
@@ -246,7 +376,7 @@ export function WorkingReportView({ orgSlug, projectId, record, summary, refusal
       {pages.map((ref) => {
         const headingId = `${sectionId(ref)}-heading`;
         return ref.kind === 'summary'
-          ? <Summary key="summary" summary={summary} headingId={headingId} />
+          ? <Summary key="summary" summary={summary} base={`/orgs/${orgSlug}/projects/${projectId}`} headingId={headingId} />
           : <DraftDocument key={partOf(ref)} record={record} ref_={ref} headingId={headingId} />;
       })}
         </td></tr></tbody>

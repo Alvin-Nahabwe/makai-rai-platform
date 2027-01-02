@@ -9,7 +9,7 @@ import { spawnSync } from 'node:child_process';
  * a container scan fails on it. Neither production image needs npm to do its job: the web image runs `node server.js`, and the
  * migrator runs Prisma from the project's own `node_modules`. So the `runner` and `migrator` stages delete npm, its two bin links
  * and `npx`, and the migrator gets a small stand-in `npx` (`docker/npx-standin.sh`) so that every operator command written as
- * `migrator npx prisma ...` keeps working. The `deps` and `builder` stages still need npm to install and build, and are
+ * `migrator npx prisma ...` keeps working. The `builder` stage still needs npm to install and build, and is
  * discarded or inherited only for their files.
  *
  * The Dockerfile is read line by line, as the neighbouring lint tests read it (`telemetry-off.test.ts`). The stand-in is run for
@@ -50,7 +50,7 @@ describe('neither production image carries the npm CLI', () => {
     expect(removalOf(lines, NPM_PATHS), `${stage} has a RUN rm -rf line naming ${NPM_PATHS.join(', ')}`).toBeGreaterThanOrEqual(0);
   });
 
-  it.each(['deps', 'builder'])('%s keeps npm, and nothing in it removes or replaces the npm paths', (stage) => {
+  it.each(['builder'])('%s keeps npm, and nothing in it removes or replaces the npm paths', (stage) => {
     const lines = stageLines(dockerfile, stage);
     expect(lines.length, `the Dockerfile has a ${stage} stage`).toBeGreaterThan(0);
     // Any instruction that names one of the paths could remove npm (RUN rm/mv/ln) or replace npx (COPY, ADD, RUN cp).

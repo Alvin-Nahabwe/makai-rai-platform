@@ -1,0 +1,1848 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "makrai.seal/3",
+  "description": "The seal manifest of SRS 5.4, version 3: the permanent record of what a stage review sealed. Every key is always present; a value that is absent is null. Free text appears only as a salted digest. The bytes are RFC 8785 canonical JSON restricted to strings, integers, booleans, null, arrays and objects, which a schema cannot say; arrays are sorted by the canonicaliser (decisions and moved questions by question id; mitigations by mitigation id; findings, events, lines, items, answers, decisions about items, facts, confirmations and evidence by id; optionsInPlace by its own words in NFC, by code unit), which a schema cannot say either. Version 3 is version 2 (docs/formats/seal-2.schema.json, which every seal made before it keeps) with these additions: the entry of a question's own answer carries parts, the answers to the question's further fields; a finding, its events, its actions and its acceptance carry their times, and an action who holds it, who confirmed it and the answer that closed it; a linked record carries the time it was added to the platform; the seal carries the number of its review; and the manifest holds the open items of the stage, with every answer, decision and fact that their states rest on, so that the states can be worked out again from it alone. A seal is of version 3 when the content version it was made under asks for such fields or raises open items in any stage, and whenever the stage holds an open item; otherwise it is of version 2.",
+  "type": "object",
+  "properties": {
+    "format": {
+      "const": "makrai.seal/3"
+    },
+    "seal": {
+      "$ref": "#/$defs/seal"
+    },
+    "project": {
+      "type": "string",
+      "description": "The project id."
+    },
+    "organisation": {
+      "type": "string",
+      "description": "The organisation id."
+    },
+    "content": {
+      "$ref": "#/$defs/content"
+    },
+    "decisions": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "$ref": "#/$defs/noDecision"
+          },
+          {
+            "$ref": "#/$defs/derivedDecision"
+          },
+          {
+            "$ref": "#/$defs/decision"
+          }
+        ]
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/finding"
+      }
+    },
+    "lines": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/line"
+      },
+      "description": "Every line of an area finding of the stage when sealed. A line added later is not named."
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/item"
+      },
+      "description": "Every open item of the stage when sealed, over or not. One added later is not named."
+    },
+    "answers": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/answer"
+      },
+      "description": "Every answer that the state of an item rests on, and those to a question recorded as impossible to find out, from the one that the person saw."
+    },
+    "itemDecisions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/itemDecision"
+      },
+      "description": "Every decision of the stage about an item, an older finding or a question."
+    },
+    "facts": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/fact"
+      },
+      "description": "What the states rest on beside the answers: every development stage, archiving and statement on use of the project, and the latest of its two other facts."
+    }
+  },
+  "required": [
+    "answers",
+    "content",
+    "decisions",
+    "facts",
+    "findings",
+    "format",
+    "itemDecisions",
+    "items",
+    "lines",
+    "organisation",
+    "project",
+    "seal"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "saltedDigest": {
+      "type": "object",
+      "properties": {
+        "d": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "description": "SHA-256(salt || 0x00 || field name || 0x00 || UTF-8(NFC(text))), lower-case hex."
+        }
+      },
+      "required": [
+        "d"
+      ],
+      "additionalProperties": false
+    },
+    "utcInstant": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$"
+    },
+    "calendarDate": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "declaredDate": {
+      "type": "string",
+      "pattern": "^\\d{4}(-\\d{2}(-\\d{2})?)?$",
+      "description": "YYYY, YYYY-MM or YYYY-MM-DD; the precision is the length."
+    },
+    "stage": {
+      "enum": [
+        "pre-processing",
+        "in-processing",
+        "post-processing"
+      ]
+    },
+    "orgRole": {
+      "enum": [
+        "owner",
+        "admin",
+        "assessor",
+        "reviewer",
+        "viewer"
+      ]
+    },
+    "outsideRole": {
+      "enum": [
+        "principal_investigator",
+        "supervisor",
+        "ethics_committee",
+        "data_access_committee",
+        "institutional_dpo",
+        "funder",
+        "other"
+      ]
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "content": {
+      "type": "object",
+      "properties": {
+        "semver": {
+          "type": "string",
+          "minLength": 1
+        },
+        "contentHash": {
+          "$ref": "#/$defs/sha256"
+        }
+      },
+      "required": [
+        "semver",
+        "contentHash"
+      ],
+      "additionalProperties": false
+    },
+    "seal": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "number": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "stageReviewId": {
+          "type": "string"
+        },
+        "stage": {
+          "$ref": "#/$defs/stage"
+        },
+        "preparedFor": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/saltedDigest"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sealedBy": {
+          "type": "string",
+          "description": "The sealer's user id."
+        },
+        "sealedByRole": {
+          "$ref": "#/$defs/orgRole"
+        },
+        "sealedAt": {
+          "$ref": "#/$defs/utcInstant"
+        },
+        "reviewNumber": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The number of the stage review among those of its stage, as its name says it."
+        }
+      },
+      "required": [
+        "id",
+        "number",
+        "stageReviewId",
+        "stage",
+        "preparedFor",
+        "sealedBy",
+        "sealedByRole",
+        "sealedAt",
+        "reviewNumber"
+      ],
+      "additionalProperties": false
+    },
+    "decider": {
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "outsideRole": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/outsideRole"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "userId",
+        "outsideRole"
+      ],
+      "additionalProperties": false
+    },
+    "evidence": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "file",
+            "link"
+          ]
+        },
+        "sha256": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/sha256"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fileName": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/saltedDigest"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "url": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/saltedDigest"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "label": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/saltedDigest"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "at": {
+          "$ref": "#/$defs/utcInstant"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sha256",
+        "fileName",
+        "url",
+        "label",
+        "at"
+      ],
+      "additionalProperties": false
+    },
+    "noDecision": {
+      "type": "object",
+      "properties": {
+        "question": {
+          "type": "string"
+        },
+        "none": {
+          "const": true
+        },
+        "withdrawal": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The current version when the decision was withdrawn."
+        }
+      },
+      "required": [
+        "question",
+        "none",
+        "withdrawal"
+      ],
+      "additionalProperties": false
+    },
+    "derivedDecision": {
+      "type": "object",
+      "properties": {
+        "question": {
+          "type": "string"
+        },
+        "derived": {
+          "const": "not_applicable_gate"
+        },
+        "from": {
+          "type": "string",
+          "description": "The gate version id."
+        },
+        "content": {
+          "$ref": "#/$defs/content"
+        }
+      },
+      "required": [
+        "question",
+        "derived",
+        "from",
+        "content"
+      ],
+      "additionalProperties": false
+    },
+    "decision": {
+      "type": "object",
+      "properties": {
+        "question": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "number": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "content": {
+          "$ref": "#/$defs/content"
+        },
+        "status": {
+          "anyOf": [
+            {
+              "enum": [
+                "done",
+                "partly",
+                "not_yet",
+                "not_applicable",
+                "withdrawn"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "scopeAnswer": {
+          "anyOf": [
+            {
+              "enum": [
+                "yes",
+                "no",
+                "not_sure"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "optionsInPlace": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "decidedBy": {
+          "$ref": "#/$defs/decider"
+        },
+        "declaredDate": {
+          "$ref": "#/$defs/declaredDate"
+        },
+        "declaredPrecision": {
+          "enum": [
+            "day",
+            "month",
+            "year"
+          ]
+        },
+        "reasonCode": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "enteredBy": {
+          "type": "string"
+        },
+        "enteredByRole": {
+          "$ref": "#/$defs/orgRole"
+        },
+        "receivedAt": {
+          "$ref": "#/$defs/utcInstant"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/saltedDigest"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/evidence"
+          }
+        },
+        "parts": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/parts"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "code": {
+          "anyOf": [
+            {
+              "enum": [
+                "waived"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "waived: a body with the authority waived what the question asks for. Null for every other answer."
+        }
+      },
+      "required": [
+        "question",
+        "id",
+        "number",
+        "content",
+        "status",
+        "scopeAnswer",
+        "optionsInPlace",
+        "decidedBy",
+        "declaredDate",
+        "declaredPrecision",
+        "reasonCode",
+        "enteredBy",
+        "enteredByRole",
+        "receivedAt",
+        "reason",
+        "evidence",
+        "parts",
+        "code"
+      ],
+      "additionalProperties": false
+    },
+    "findingEvent": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "reopened",
+            "withdrawn"
+          ]
+        },
+        "findingSeq": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "by": {
+          "type": "string"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/saltedDigest"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "at": {
+          "$ref": "#/$defs/utcInstant"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "findingSeq",
+        "by",
+        "reason",
+        "at"
+      ],
+      "additionalProperties": false
+    },
+    "mitigation": {
+      "type": "object",
+      "properties": {
+        "versionId": {
+          "type": "string"
+        },
+        "mitigationId": {
+          "type": "string"
+        },
+        "number": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "findingSeq": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "kind": {
+          "enum": [
+            "action",
+            "decision_changed",
+            "decision_withdrawn"
+          ]
+        },
+        "status": {
+          "enum": [
+            "planned",
+            "in_progress",
+            "done",
+            "cancelled"
+          ]
+        },
+        "owner": {
+          "type": "string"
+        },
+        "dueDate": {
+          "$ref": "#/$defs/calendarDate"
+        },
+        "followsControl": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "what": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/saltedDigest"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "changeNote": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/saltedDigest"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "closureNote": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/saltedDigest"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "cancelReason": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/saltedDigest"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "enteredBy": {
+          "type": "string"
+        },
+        "enteredByRole": {
+          "$ref": "#/$defs/orgRole"
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/evidence"
+          }
+        },
+        "at": {
+          "$ref": "#/$defs/utcInstant"
+        },
+        "closureDecision": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The id of the answer whose change closed the action, where no person did."
+        },
+        "heldBy": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/saltedDigest"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Who outside the team has to act, as it was typed."
+        },
+        "askedOn": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/calendarDate"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The day it was asked of them."
+        },
+        "confirmations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/confirmation"
+          },
+          "description": "Each time a second person said that a version of this action was done, by id. It can be an earlier version than the one here."
+        }
+      },
+      "required": [
+        "versionId",
+        "mitigationId",
+        "number",
+        "findingSeq",
+        "kind",
+        "status",
+        "owner",
+        "dueDate",
+        "followsControl",
+        "what",
+        "changeNote",
+        "closureNote",
+        "cancelReason",
+        "enteredBy",
+        "enteredByRole",
+        "evidence",
+        "at",
+        "heldBy",
+        "askedOn",
+        "confirmations",
+        "closureDecision"
+      ],
+      "additionalProperties": false
+    },
+    "confirmation": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "number": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "required": [
+            "id",
+            "number"
+          ],
+          "additionalProperties": false
+        },
+        "by": {
+          "type": "string"
+        },
+        "byRole": {
+          "$ref": "#/$defs/orgRole"
+        },
+        "at": {
+          "$ref": "#/$defs/utcInstant"
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/evidence"
+          },
+          "maxItems": 1
+        }
+      },
+      "required": [
+        "id",
+        "version",
+        "by",
+        "byRole",
+        "at",
+        "evidence"
+      ],
+      "additionalProperties": false
+    },
+    "acceptedRisk": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "findingSeq": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "acceptedBy": {
+          "$ref": "#/$defs/decider"
+        },
+        "accepterRole": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/orgRole"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Null when an outside role accepted."
+        },
+        "enteredBy": {
+          "type": "string"
+        },
+        "enteredByRole": {
+          "$ref": "#/$defs/orgRole"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/saltedDigest"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "lookAgainNote": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/saltedDigest"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "lookAgainDate": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/calendarDate"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "at": {
+          "$ref": "#/$defs/utcInstant",
+          "description": "When the acceptance was recorded."
+        }
+      },
+      "required": [
+        "id",
+        "findingSeq",
+        "acceptedBy",
+        "accepterRole",
+        "enteredBy",
+        "enteredByRole",
+        "reason",
+        "lookAgainNote",
+        "lookAgainDate",
+        "at"
+      ],
+      "additionalProperties": false
+    },
+    "finding": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "source": {
+          "enum": [
+            "shortfall",
+            "team",
+            "area",
+            "item"
+          ]
+        },
+        "question": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "decisionVersion": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "riskArea": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "title": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/saltedDigest"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "description": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/saltedDigest"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "state": {
+          "enum": [
+            "open",
+            "closed_mitigation",
+            "closed_accepted_risk",
+            "withdrawn",
+            "accepted",
+            "moved",
+            "exception",
+            "not_examining",
+            "later",
+            "settled",
+            "ended",
+            "answer_withdrawn"
+          ],
+          "description": "Of a finding of open items, by its items. Of any other, by its events, actions and acceptances, and moved when its questions stand on newer findings."
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/findingEvent"
+          }
+        },
+        "mitigations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/mitigation"
+          }
+        },
+        "acceptedRisk": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/acceptedRisk"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "type": {
+          "anyOf": [
+            {
+              "enum": [
+                "unknown",
+                "concern",
+                "not_in_place",
+                "required",
+                "general"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Of a finding of open items: the type that its items share. Null for every other finding."
+        },
+        "at": {
+          "$ref": "#/$defs/utcInstant",
+          "description": "When the finding was raised."
+        },
+        "raisingNumber": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Of a finding of a single question from before findings had types: the number of the answer that raised it."
+        },
+        "moved": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "at",
+              "finding",
+              "question"
+            ],
+            "properties": {
+              "question": {
+                "type": "string"
+              },
+              "finding": {
+                "type": "string",
+                "description": "The newer finding that holds the latest item of the question."
+              },
+              "at": {
+                "$ref": "#/$defs/utcInstant"
+              }
+            }
+          },
+          "description": "The questions that were answered again since findings have types, and stand on a newer finding now."
+        },
+        "reportedBy": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/saltedDigest"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Who reported it from outside the team."
+        },
+        "reportedHow": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/saltedDigest"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How it reached the team."
+        },
+        "reportedOn": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/calendarDate"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The day of the report."
+        }
+      },
+      "required": [
+        "id",
+        "source",
+        "question",
+        "decisionVersion",
+        "riskArea",
+        "title",
+        "description",
+        "state",
+        "events",
+        "mitigations",
+        "acceptedRisk",
+        "type",
+        "raisingNumber",
+        "moved",
+        "reportedBy",
+        "reportedHow",
+        "reportedOn",
+        "at"
+      ],
+      "additionalProperties": false
+    },
+    "line": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "areaFindingId",
+        "current",
+        "decisionVersionId",
+        "gate",
+        "id",
+        "questionId",
+        "raisingContent",
+        "raisingNumber",
+        "status"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The finding_lines row id."
+        },
+        "areaFindingId": {
+          "type": "string",
+          "description": "The area finding the line belongs to; one of the manifest's findings."
+        },
+        "questionId": {
+          "type": "string",
+          "description": "The question the line is about."
+        },
+        "decisionVersionId": {
+          "type": "string",
+          "description": "The Partly or Not yet decision version that put the question on the line (its raising version), a version of that question the seal names."
+        },
+        "raisingNumber": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The raising version's version number."
+        },
+        "current": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "baseNumber",
+            "id",
+            "status"
+          ],
+          "description": "The question's current version at sealing.",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "status": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "done",
+                    "partly",
+                    "not_yet",
+                    "not_applicable",
+                    "withdrawn"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "baseNumber": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The version this one follows; for a withdrawal, the version it withdraws."
+            }
+          }
+        },
+        "gate": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "scopeAnswer"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "scopeAnswer": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "yes",
+                        "no",
+                        "not_sure"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "For a conditional question, its gate's current version at sealing and its answer; null otherwise."
+        },
+        "status": {
+          "enum": [
+            "short",
+            "in_place",
+            "withdrawn",
+            "moved"
+          ],
+          "description": "The line's status at sealing: Done or Doesn't apply is in place; a withdrawal of the raising version is withdrawn; the gate answered no is in place; otherwise short. A gate's no does not count when the project's form says that personal data is used. Moved: the question has an open item on a newer finding."
+        },
+        "raisingContent": {
+          "$ref": "#/$defs/content"
+        }
+      }
+    },
+    "parts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "codes",
+        "texts"
+      ],
+      "properties": {
+        "codes": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Each choice by the name of its part, as the code of the content version the answer was saved under. Empty when no choice was made."
+        },
+        "texts": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/saltedDigest"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "All the texts of the answer as one salted digest, null when none was written. The digest is over the canonical JSON of the texts by the name of their part, with the field name partTexts, so the texts are erased together and not one by one."
+        }
+      },
+      "description": "What a comparison showed and the like. Null for an answer that has none: every answer except Yes and Partly, and every question that asks for no such field."
+    },
+    "answerRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "number"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "number": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "description": "An answer: its version id and its number among the answers to its question."
+    },
+    "item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "answer",
+        "at",
+        "due",
+        "finding",
+        "gate",
+        "id",
+        "kind",
+        "number",
+        "question",
+        "ruleBehind",
+        "state",
+        "type"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The finding_lines row id."
+        },
+        "finding": {
+          "type": "string",
+          "description": "The finding that holds it; one of the manifest's findings."
+        },
+        "question": {
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "unknown",
+            "concern",
+            "not_in_place",
+            "required",
+            "general"
+          ]
+        },
+        "kind": {
+          "enum": [
+            "examination",
+            "examination_without_result",
+            "safeguard",
+            "rule",
+            "record",
+            "general"
+          ],
+          "description": "The kind of its question."
+        },
+        "ruleBehind": {
+          "anyOf": [
+            {
+              "enum": [
+                "exception",
+                "no_exception"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Set when a rule from outside the project stands behind the question: whether it allows an exception."
+        },
+        "due": {
+          "anyOf": [
+            {
+              "enum": [
+                "before_data",
+                "before_use",
+                "in_use"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "From when it is owed. Null: at once."
+        },
+        "number": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Counts the items of its question and type."
+        },
+        "answer": {
+          "$ref": "#/$defs/answerRef",
+          "description": "The answer that raised it."
+        },
+        "at": {
+          "$ref": "#/$defs/utcInstant"
+        },
+        "gate": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "scopeAnswer"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "scopeAnswer": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "yes",
+                        "no",
+                        "not_sure"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "For a conditional question, its gate's current version at sealing and its answer."
+        },
+        "state": {
+          "$ref": "#/$defs/itemState"
+        }
+      },
+      "description": "An open item of the stage when sealed: one question, in one type, from the answer that raised it."
+    },
+    "itemState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "after",
+        "beside",
+        "by",
+        "state"
+      ],
+      "properties": {
+        "state": {
+          "enum": [
+            "open",
+            "accepted",
+            "exception",
+            "not_examining",
+            "later",
+            "settled",
+            "ended",
+            "earlier",
+            "withdrawn"
+          ]
+        },
+        "by": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "minProperties": 1,
+              "properties": {
+                "answer": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "decision": {
+                  "type": "string"
+                },
+                "scope": {
+                  "const": true
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What the state rests on: the number of an answer, the id of a decision, or the personal data answer."
+        },
+        "after": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "decision",
+                "how"
+              ],
+              "properties": {
+                "decision": {
+                  "type": "string"
+                },
+                "how": {
+                  "enum": [
+                    "answer",
+                    "ended",
+                    "first_use",
+                    "last_day",
+                    "no_stage"
+                  ]
+                },
+                "number": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "row": {
+                  "type": "string"
+                },
+                "fact": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The last decision that no longer counts, and what ended it."
+        },
+        "beside": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "decision"
+              ],
+              "properties": {
+                "decision": {
+                  "type": "string"
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A decision that stands and covers a part only."
+        }
+      },
+      "description": "The state of an item at the moment of sealing, worked out from the rows that the manifest names."
+    },
+    "answer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "at",
+        "code",
+        "content",
+        "id",
+        "kind",
+        "number",
+        "parts",
+        "question",
+        "result",
+        "status"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "question": {
+          "type": "string"
+        },
+        "number": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "at": {
+          "$ref": "#/$defs/utcInstant"
+        },
+        "status": {
+          "enum": [
+            "done",
+            "partly",
+            "not_yet",
+            "not_applicable",
+            "withdrawn"
+          ]
+        },
+        "code": {
+          "anyOf": [
+            {
+              "enum": [
+                "waived"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "result": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The code of what an examination showed."
+        },
+        "parts": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/parts"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What the answer chose and said. Documents print it for an earlier answer too."
+        },
+        "kind": {
+          "enum": [
+            "examination",
+            "examination_without_result",
+            "safeguard",
+            "rule",
+            "record",
+            "general"
+          ],
+          "description": "The kind of the question that the answer was given to. It comes from the content; the check of a seal takes it as written here."
+        },
+        "content": {
+          "$ref": "#/$defs/content",
+          "description": "The version of the questions whose words the answer was given in."
+        }
+      },
+      "description": "An answer that the state of an item rests on: every version of a question with an item, from the one that raised its first, and of one recorded as impossible to find out, from the one that the person saw."
+    },
+    "itemDecision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "answer",
+        "at",
+        "bearer",
+        "code",
+        "covers",
+        "decidedBy",
+        "decidedOn",
+        "deciderRole",
+        "ends",
+        "endsAt",
+        "enteredBy",
+        "enteredByRole",
+        "evidence",
+        "finding",
+        "findingSeq",
+        "goOn",
+        "id",
+        "item",
+        "kind",
+        "lastDay",
+        "lookAgainOn",
+        "number",
+        "question",
+        "stageFact",
+        "texts"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "item": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The item it is about."
+        },
+        "finding": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The finding it is about: one from before findings had types, or one raised by hand."
+        },
+        "question": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "number": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Counts the decisions about the same item, finding or question."
+        },
+        "findingSeq": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "kind": {
+          "enum": [
+            "accepted",
+            "exception",
+            "not_examining",
+            "no_longer_applies",
+            "cannot_establish",
+            "ended"
+          ]
+        },
+        "code": {
+          "anyOf": [
+            {
+              "enum": [
+                "worse",
+                "not_all",
+                "by_hand",
+                "not_done_any_more",
+                "recorded_by_mistake"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Why it was ended, or why the item no longer applies."
+        },
+        "ends": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Of a row that ended a decision: that decision."
+        },
+        "answer": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/answerRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The answer that the person who decided saw."
+        },
+        "stageFact": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The number of the project's development stage at that time; 0 when none was stated."
+        },
+        "bearer": {
+          "anyOf": [
+            {
+              "enum": [
+                "project",
+                "other_people"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Who bears an accepted risk."
+        },
+        "covers": {
+          "anyOf": [
+            {
+              "enum": [
+                "all",
+                "part",
+                "not_sure"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "goOn": {
+          "anyOf": [
+            {
+              "enum": [
+                "gap_stated",
+                "replace",
+                "retire"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "decidedBy": {
+          "$ref": "#/$defs/decider"
+        },
+        "deciderRole": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/orgRole"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The role of the member who decided, at that time."
+        },
+        "decidedOn": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/calendarDate"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "lastDay": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/calendarDate"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "endsAt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/utcInstant"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The moment after its last day."
+        },
+        "lookAgainOn": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/calendarDate"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "texts": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/saltedDigest"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Everything that was typed, as one salted digest with the field name texts."
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/evidence"
+          }
+        },
+        "enteredBy": {
+          "type": "string"
+        },
+        "enteredByRole": {
+          "$ref": "#/$defs/orgRole"
+        },
+        "at": {
+          "$ref": "#/$defs/utcInstant"
+        }
+      },
+      "description": "A decision about an item, an older finding or a question, or a row that ended one."
+    },
+    "fact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "at",
+        "by",
+        "fact",
+        "id",
+        "number",
+        "value"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "fact": {
+          "enum": [
+            "development_stage",
+            "data_collection_started",
+            "uses_personal_data",
+            "use_of_system",
+            "archived"
+          ]
+        },
+        "number": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "value": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "by": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "at": {
+          "$ref": "#/$defs/utcInstant"
+        }
+      },
+      "description": "Something that the project's form or its archive mark said, and since when."
+    }
+  }
+}

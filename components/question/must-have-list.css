@@ -1,0 +1,40 @@
+/* A stage's must-have questions with no answer (components/question/MustHaveList.tsx), on the stage page, the end-of-stage
+   screen and the working report. The rules live here, imported by the list alone, so no page's own stylesheet gains an importer.
+   Two classes on the heading and its place: each page sets its headings' margins by element. */
+
+.must-haves .must-haves__heading {
+  margin-block: var(--space-5) var(--space-2);
+}
+
+.must-haves .must-haves__items {
+  max-inline-size: var(--measure-reading);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.must-haves__items li {
+  padding-block: var(--space-1);
+  overflow-wrap: anywhere;
+}
+
+.must-haves__number {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* The other questions that are due, folded: a stage can have many. */
+.must-haves__others {
+  margin-block-start: var(--space-3);
+}
+
+.must-haves__others > summary {
+  display: list-item;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  min-block-size: var(--target-min);
+  padding-block: var(--space-1);
+  cursor: pointer;
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-link);
+}

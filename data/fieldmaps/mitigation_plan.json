@@ -1,7 +1,7 @@
 {
   "documentType": "mitigation_plan",
   "homeStage": "review",
-  "templateVersion": "5.0.0",
+  "templateVersion": "5.1.0",
   "fields": [
     {
       "fieldId": "MP-01",
@@ -25,7 +25,7 @@
     {
       "fieldId": "MP-03",
       "label": "Open findings and their mitigations",
-      "section": "Remaining risks: open findings and accepted risks",
+      "section": "Open findings and accepted risks",
       "sources": [
         {"kind": "findings", "stage": "review", "filter": "open"},
         {"kind": "mitigations", "stage": "review", "filter": "current"}
@@ -34,8 +34,8 @@
     },
     {
       "fieldId": "MP-04",
-      "label": "Controls the framework suggests for each open finding",
-      "section": "Remaining risks: open findings and accepted risks",
+      "label": "Controls the framework suggests for open findings",
+      "section": "Open findings and accepted risks",
       "sources": [
         {"kind": "mapping"}
       ],
@@ -44,7 +44,7 @@
     {
       "fieldId": "MP-06",
       "label": "Accepted risks",
-      "section": "Remaining risks: open findings and accepted risks",
+      "section": "Open findings and accepted risks",
       "sources": [
         {"kind": "accepted_risks", "stage": "review"}
       ],
@@ -52,8 +52,8 @@
     },
     {
       "fieldId": "MP-05",
-      "label": "Findings closed, with their evidence",
-      "section": "Findings closed by a mitigation",
+      "label": "What the team recorded about each closed finding",
+      "section": "Findings closed by a mitigation or a changed decision",
       "sources": [
         {"kind": "findings", "stage": "review", "filter": "closed_by_mitigation"},
         {"kind": "mitigations", "stage": "review", "filter": "done"}
@@ -63,7 +63,7 @@
     {
       "fieldId": "MP-07",
       "label": "Questions of this stage with no decision",
-      "section": "Gaps the reader should know about",
+      "section": "Questions left unanswered or recorded as not applicable",
       "sources": [
         {"kind": "meta", "item": "no_decision"}
       ],
@@ -71,8 +71,8 @@
     },
     {
       "fieldId": "MP-08",
-      "label": "Questions marked Not applicable, and why",
-      "section": "Gaps the reader should know about",
+      "label": "Questions recorded as not applicable, and why",
+      "section": "Questions left unanswered or recorded as not applicable",
       "sources": [
         {"kind": "meta", "item": "not_applicable"}
       ],
@@ -81,7 +81,7 @@
     {
       "fieldId": "MP-09",
       "label": "Team note to the reader",
-      "section": "Notes and sign-off",
+      "section": "Notes and stage seal",
       "sources": [
         {"kind": "typed"}
       ],
@@ -90,7 +90,7 @@
     {
       "fieldId": "MP-10",
       "label": "Sealed by, seal number and date",
-      "section": "Notes and sign-off",
+      "section": "Notes and stage seal",
       "sources": [
         {"kind": "meta", "item": "seals"}
       ],

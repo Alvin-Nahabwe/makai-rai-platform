@@ -51,7 +51,7 @@ const routesOf = (appDir: string): string[] =>
     .filter((r) => !r.split('/').some((segment) => segment.startsWith('@')))
     .sort();
 
-/** The page addresses the group-gate lint expects: one entry per page file under app/ (the shell's @project mirrors are not addresses). It grows with each new route. */
+/** The page addresses the group-gate lint expects: one entry per page file under app/ (the shell's @project mirrors are not addresses). It grows with each new route. `/terms` and `/privacy` have no page: next.config.ts redirects them. */
 const ROUTES_AT_BASE = [
   '/', '/about', '/acceptances', '/account', '/admin/accounts', '/admin/organisations', '/admin/organisations/[id]',
   '/admin/organisations/new', '/change-password', '/explore/controls', '/explore/framework', '/forgot-password', '/help',
@@ -64,7 +64,7 @@ const ROUTES_AT_BASE = [
   '/orgs/[slug]/projects/[id]/stages/[stage]/next',
   '/orgs/[slug]/projects/[id]/stages/[stage]/questions/[questionId]',
   '/orgs/[slug]/projects/[id]/stages/[stage]/questions/[questionId]/history', '/orgs/[slug]/projects/new',
-  '/orgs/[slug]/settings/members', '/orgs/[slug]/settings/organisation', '/privacy', '/reset-password', '/terms',
+  '/orgs/[slug]/settings/members', '/orgs/[slug]/settings/organisation', '/reset-password',
 ].sort();
 
 describe('the (gate) route group (plan 1B Task 1)', () => {

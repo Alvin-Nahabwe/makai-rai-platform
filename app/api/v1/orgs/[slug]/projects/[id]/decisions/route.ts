@@ -12,7 +12,8 @@ import { toResponse } from '@/lib/http/toResponse';
  * (no session 401, not a member 404, a role without `decision:write` 403), then the body's shape, then the
  * digest of the path ids and the parsed body (so a request id reused against another project answers 409
  * `request_id_reused`), then the service. 201 with the new version; 200 with the
- * same body when the request id was seen before ("already saved as version N", FR-DEC-07). The response is
+ * same body when the request id was seen before ("already saved as version N", FR-DEC-07); 409 `question_does_not_apply`
+ * when the team's answer to the personal data question switched this question off. The response is
  * built only after the service's transaction has committed (NFR-REL-04). POST only: no autosave or draft
  * endpoint exists on the server (UX-24).
  */

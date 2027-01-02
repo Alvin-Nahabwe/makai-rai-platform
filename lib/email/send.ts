@@ -1,4 +1,5 @@
 import { Resend } from 'resend';
+import { EmailNoAnswerError } from './failure';
 
 /**
  * The ONE transport export. No template logic lives
@@ -31,6 +32,9 @@ export function mailUnavailable(): 'sender_unset' | 'api_key_unset' | null {
   return null;
 }
 
+/** How long the provider may take. A person can be waiting for the answer, and the reminder run uses the same limit. */
+export const EMAIL_SEND_TIMEOUT_MS = 10_000;
+
 export async function sendEmail(message: {
   to: string;
   from: string;
@@ -44,7 +48,12 @@ export async function sendEmail(message: {
   }
 
   const resend = new Resend(apiKey);
-  const { data, error } = await resend.emails.send(message);
+  const limit = AbortSignal.timeout(EMAIL_SEND_TIMEOUT_MS);
+  const { data, error } = await resend.emails.send(message, { signal: limit });
+
+  // Past the limit the SDK folds the abort into its own `application_error`, which reads like a refusal. It is not one: no
+  // answer came, and the provider may still deliver.
+  if (error && limit.aborted) throw new EmailNoAnswerError(`The mail provider did not answer within ${EMAIL_SEND_TIMEOUT_MS} ms.`);
 
   // `!data.id` closes a half-success gap: the SDK's `id: string` is a
   // compile-time guarantee only, not a runtime one — a shell object

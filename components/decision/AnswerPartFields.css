@@ -1,0 +1,22 @@
+/* The parts of an answer, under the reason: a rule above them, one measure for their line, and a quiet button to clear a choice. */
+.answer-parts { margin-block-end: var(--space-6); padding-block-start: var(--space-4); border-block-start: 1px solid var(--color-border-container); }
+.answer-parts__heading { margin: 0 0 var(--space-1); }
+.answer-parts__heading--alone { margin-block-end: var(--space-4); }
+.answer-parts__lead { margin: 0 0 var(--space-4); max-inline-size: var(--measure-reading); color: var(--color-ink-muted); }
+.answer-parts__choice { margin-block-end: var(--space-5); }
+.answer-parts .ui-radio-cards { margin-block-end: 0; }
+.answer-parts__clear { min-block-size: var(--target-primary); margin-block-start: var(--space-2); padding: 0; border: 0; background: none; color: var(--color-link); font: inherit; text-decoration: underline; cursor: pointer; }
+.answer-parts__lost { white-space: pre-line; overflow-wrap: anywhere; }
+p + .answer-parts__lost { margin-block-start: var(--space-2); }
+.answer-parts__gone { display: block; margin-block-start: var(--space-1); color: var(--color-ink); font-weight: var(--font-weight-semibold); }
+.group-rows { min-inline-size: 0; margin: 0 0 var(--space-5); padding: 0; border: 0; }
+.group-rows__row { display: grid; column-gap: var(--space-4); padding-block-start: var(--space-3); border-block-start: 1px solid var(--color-border-container); }
+.group-rows__row .ui-field { margin-block-end: var(--space-3); }
+.group-rows__small { max-inline-size: var(--measure-reading); margin: 0 0 var(--space-2); }
+.group-rows__small:empty { margin: 0; }
+.group-rows__row > button { justify-self: start; margin-block-start: 0; }
+.group-rows > button { display: block; inline-size: 100%; margin-block-start: var(--space-3); border-block-start: 1px solid var(--color-border-container); text-align: start; }
+@media (min-width: 769px) {
+  .group-rows__row { grid-template-columns: 3fr 2fr 3fr; align-items: end; }
+  .group-rows__row > :not(.ui-field) { grid-column: 1 / -1; }
+}

@@ -5,7 +5,7 @@ import { createFileEvidence, createLinkEvidence } from '@/lib/data/evidence';
 import { requestDigest } from '@/lib/data/idempotency';
 import { normaliseFileName } from '@/lib/evidence/format';
 import { MAX_BYTES } from '@/lib/evidence/inspect';
-import { parseLinkEvidenceBody } from '@/lib/evidence/link';
+import { parseLinkEvidenceBody } from '@/lib/evidence/linkBody';
 import { AppError, ValidationFailed } from '@/lib/http/errors';
 import { readJsonBody } from '@/lib/http/jsonBody';
 import { assertSameOrigin } from '@/lib/http/sameOrigin';

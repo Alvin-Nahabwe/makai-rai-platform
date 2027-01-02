@@ -30,7 +30,7 @@ vi.mock('@/lib/content/loader', async () => {
 
 const TERM = `data-term="${TERM_MODEL_CARD.id}"`;
 const DEF = `data-definition="${TERM_MODEL_CARD.id}"`;
-const html = (contentSemver: string) => renderToStaticMarkup(FindingSuggestions({ contentSemver, riskArea: 'IP-05' }) ?? <></>);
+const html = (contentSemver: string) => renderToStaticMarkup(FindingSuggestions({ contentSemver, riskArea: 'IP-05', offered: ['C-13', 'C-15', 'C-18'] }) ?? <></>);
 const count = (s: string, needle: string) => s.split(needle).length - 1;
 
 describe('S-15: "model card" is defined once, on the first card that uses it', () => {

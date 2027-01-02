@@ -2,7 +2,7 @@ import type { Stage } from '@/types/record';
 import { PROJECT_COPY } from '@/lib/project/copy';
 
 /**
- * The words of the suggestions: the question page's "Ways teams address this" slot, the finding page's, and the control
+ * The words of the suggestions: the question page's "Suggested controls" slot, the finding page's, and the control
  * card they and the Guidance page's controls list share. SERVER ONLY: SuggestedControls, FindingSuggestions and
  * ControlCard are server components (ControlCard reads the served files' sizes from disk), and no 'use client' file
  * imports this module.
@@ -16,7 +16,7 @@ export const SUGGESTIONS_COPY = Object.freeze({
     type: (word: string): string => `Type: ${word}`,
     typeWords: Object.freeze({ technical: 'Technical', procedural: 'Procedural', informational: 'Informational' }) as Readonly<Record<string, string>>,
     alsoHelps: (areaNames: readonly string[]): string => `Also helps with: ${areaNames.join(', ')}`,
-    usuallyApplied: (stage: Stage): string => `Usually applied in ${PROJECT_COPY.stageNames[stage]}`,
+    usuallyApplied: (stage: Stage): string => `Listed under a risk area of ${PROJECT_COPY.stageNames[stage]}`,
     template: (controlName: string): string => `Template: ${controlName}`,
     notebookTitle: 'Notebook: how to apply this with a free tool to your own data',
     downloadNotebook: 'Download notebook',
@@ -24,7 +24,7 @@ export const SUGGESTIONS_COPY = Object.freeze({
     runsOn: 'Run it on your own computer or in a notebook service.',
     /** The product owner checked, alone; the label says so and never implies experts. */
     reviewed: (_reviewer: string, date: string): string => `Checked by the product owner on ${date}.`,
-    freeResources: 'Free resources',
+    freeResources: 'Resources',
     resourceTypeWords: Object.freeze({ framework: 'Framework', tool: 'Tool', paper: 'Paper', guidance: 'Guidance' }) as Readonly<Record<string, string>>,
     resource: (title: string, typeWord: string): string => `${title} (${typeWord})`,
     resourceElsewhere: (title: string, typeWord: string): string => `${title} (${typeWord}, opens another site)`,

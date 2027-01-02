@@ -27,7 +27,7 @@ BEGIN
   JOIN framework_versions f ON f.id = d."contentVersionId"
   WHERE f.semver <> ALL (ARRAY[
     -- guard list start
-    '5.0.0', '5.1.0', '5.2.0', '5.2.1', '5.3.0'
+    '5.0.0', '5.1.0', '5.2.0', '5.2.1', '5.3.0', '5.4.0'
     -- guard list end
   ]);
   IF unknown_semver IS NOT NULL THEN
@@ -54,7 +54,8 @@ counts(semver, stage, questions, gated) AS (VALUES
   ('5.1.0', 'pre-processing', 22, 2), ('5.1.0', 'in-processing', 22, 0), ('5.1.0', 'post-processing', 23, 0),
   ('5.2.0', 'pre-processing', 22, 2), ('5.2.0', 'in-processing', 22, 0), ('5.2.0', 'post-processing', 23, 0),
   ('5.2.1', 'pre-processing', 22, 2), ('5.2.1', 'in-processing', 22, 0), ('5.2.1', 'post-processing', 23, 0),
-  ('5.3.0', 'pre-processing', 22, 2), ('5.3.0', 'in-processing', 22, 0), ('5.3.0', 'post-processing', 23, 0)
+  ('5.3.0', 'pre-processing', 22, 2), ('5.3.0', 'in-processing', 22, 0), ('5.3.0', 'post-processing', 23, 0),
+  ('5.4.0', 'pre-processing', 22, 2), ('5.4.0', 'in-processing', 22, 0), ('5.4.0', 'post-processing', 23, 0)
   -- count table end
 ),
 -- gate start
@@ -119,8 +120,14 @@ cur AS (
   FROM dec
   ORDER BY "projectId", "questionId", "versionNumber" DESC
 ),
+-- A gate "no" that the project form contradicts removes nothing, once a version whose findings have types (5.4.0 on) is the
+-- published one, as in the application (lib/question/scopeThatCounts.ts). Releasing a version ends the one before it.
 gate_no AS (
-  SELECT c."projectId" FROM cur c JOIN gate g ON c."questionId" = g.gate_id WHERE c."scopeAnswer" = 'no'
+  SELECT c."projectId" FROM cur c JOIN gate g ON c."questionId" = g.gate_id
+  WHERE c."scopeAnswer" = 'no'
+    AND NOT (EXISTS (SELECT 1 FROM project_metadata m WHERE m."projectId" = c."projectId" AND m."processesPersonalData")
+             AND EXISTS (SELECT 1 FROM framework_versions v WHERE v.status = 'published'
+                         AND CASE WHEN v.semver ~ '^[0-9]+[.][0-9]+[.][0-9]+$' THEN string_to_array(v.semver, '.')::int[] >= ARRAY[5, 4, 0] ELSE false END))
 ),
 -- Answered: the current version is not a withdrawal, carries a status or a scope answer, and its author is a
 -- counted user (a later version by the platform admin or the synthetic user leaves the question unanswered); a
@@ -192,9 +199,12 @@ facts AS (
             WHERE f."orgId" = s."orgId" AND f."projectId" = s.id AND mv."receivedAt" < w.t1
             ORDER BY mv."mitigationId", mv."versionNumber" DESC) latest
           WHERE latest.status NOT IN ('done', 'cancelled'))::int AS open_mitigations,
-         (SELECT count(*) FROM accepted_risks ar
+         -- Rows recorded, whether they still stand or not: accepted_risks holds those of before findings had types, item_decisions the later ones.
+         ((SELECT count(*) FROM accepted_risks ar
             JOIN findings f ON f."orgId" = ar."orgId" AND f.id = ar."findingId"
-            WHERE f."orgId" = s."orgId" AND f."projectId" = s.id AND ar."receivedAt" < w.t1)::int AS accepted_risks,
+            WHERE f."orgId" = s."orgId" AND f."projectId" = s.id AND ar."receivedAt" < w.t1)
+          + (SELECT count(*) FROM item_decisions i
+            WHERE i."orgId" = s."orgId" AND i."projectId" = s.id AND i.kind = 'accepted' AND i."receivedAt" < w.t1))::int AS accepted_risks,
          (SELECT count(*) FROM evidence e WHERE e."orgId" = s."orgId" AND e."projectId" = s.id AND e."uploadedAt" < w.t1)::int AS evidence,
          (SELECT count(*) FROM stage_reviews r WHERE r."orgId" = s."orgId" AND r."projectId" = s.id AND r."openedAt" < w.t1)::int AS reviews,
          (SELECT count(*) FROM seals sl JOIN stage_reviews r ON r."orgId" = sl."orgId" AND r.id = sl."stageReviewId"

@@ -40,7 +40,7 @@ const JOSEPH = { userId: 'u-j', name: 'Joseph K.', formerMember: false };
 const V1: DecisionVersionView = {
   id: 'dv1', projectId: 'p1', stage: 'pre-processing', questionId: 'Q-PP-01', versionNumber: 1, baseVersionNumber: null,
   content: { contentVersionId: 'c1', semver: '0.0.1-fixture', contentHash: 'h1' }, status: 'done', scopeAnswer: null,
-  optionsInPlace: [], reasonCode: null, reason: 'Mine, version 1', reasonErased: null,
+  optionsInPlace: [], reasonCode: null, reason: 'Mine, version 1', reasonErased: null, parts: null, partTextsErased: null,
   decidedBy: { kind: 'member', user: GONE }, declaredDate: '2026-10-12', declaredPrecision: 'day',
   withdrawalCode: null, enteredBy: { userId: ME.userId, name: ME.name, formerMember: false }, enteredByRole: 'assessor',
   receivedAt: '2026-10-12T07:42:00.000Z', evidence: [],
@@ -223,6 +223,18 @@ describe('the decider the answer holds, named from the page', () => {
       expect(nameOf(heardReply)).toBe(GONE.name);
       const p2 = { ...p1, formerDeciders: [{ userId: GONE.userId, name: 'Deleted user' }] };
       expect(nameOf(hear(heardReply, p2, reply))).toBe('Deleted user');
+    });
+
+    it('page data read before the account was deleted, arriving after the reply that named it "Deleted user", does not bring the name back', () => {
+      const reply = named(V1, 1, 'Deleted user');
+      const afterReply = hear({ page: PAGE, newest: null, names: [] }, PAGE, reply);
+      expect(nameOf(afterReply)).toBe('Deleted user');
+      const late = { ...PAGE, current: named(V2, 2, GONE.name), formerDeciders: [{ userId: GONE.userId, name: GONE.name }] };
+      expect(nameOf(hear(afterReply, late, reply))).toBe('Deleted user');
+      // Both in one round, in either order.
+      const deleted = { userId: GONE.userId, name: 'Deleted user' };
+      expect(heardNames([], [deleted, GONE])).toEqual([deleted]);
+      expect(heardNames([], [GONE, deleted])).toEqual([deleted]);
     });
 
     it('a page reload after a reply that carried the earlier name brings "Deleted user", and it wins (main re-review M-B)', () => {

@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { TEAM_EXPORT_FORMAT } from '@/lib/data/export';
 
 /**
- * The team export's format (makrai.team-export/1, docs/formats/team-export-1.json) against the Prisma schema, table by
+ * The format the team export writes (`TEAM_EXPORT_FORMAT`, its file in docs/formats/) against the Prisma schema, table by
  * table (C4 EXP-1 RE-3, controller ruling). readExportSnapshot writes every column of each exported table, and the
  * format refuses any property it does not name (additionalProperties false), so a migration that adds a column to an
  * exported table must update the export and the format in the same change, or list the column below as excluded with
@@ -10,7 +11,8 @@ import { readFileSync } from 'node:fs';
  */
 
 const SCHEMA = readFileSync('prisma/schema.prisma', 'utf8');
-const FORMAT = JSON.parse(readFileSync('docs/formats/team-export-1.json', 'utf8')) as {
+const FORMAT_FILE = `docs/formats/${TEAM_EXPORT_FORMAT.replace('makrai.', '').replace('/', '-')}.json`;
+const FORMAT = JSON.parse(readFileSync(FORMAT_FILE, 'utf8')) as {
   definitions: Record<string, { properties: Record<string, unknown> }>;
 };
 
@@ -37,8 +39,9 @@ const TABLES: Array<{
 }> = [
   {
     model: 'Project', definition: 'project',
-    added: ['metadata', 'decisionVersions', 'decisionEvidence', 'evidence', 'findings', 'findingEvents', 'mitigationVersions',
-      'mitigationEvidence', 'acceptedRisks', 'stageReviews', 'seals', 'issuedDocuments', 'issuedDocumentSeals', 'documentEvents'],
+    added: ['metadata', 'decisionVersions', 'decisionEvidence', 'evidence', 'findings', 'findingEvents', 'findingLines', 'mitigationVersions',
+      'mitigationEvidence', 'acceptedRisks', 'stageReviews', 'seals', 'issuedDocuments', 'issuedDocumentSeals', 'documentEvents',
+      'itemDecisions', 'projectFacts', 'actionConfirmations', 'endNotices'],
     excluded: {
       orgId: 'the export is of one organisation, named once at the top',
       createdById: 'EXP.md Task 1 lists a project as id, name, description, archivedAt and createdAt',
@@ -46,14 +49,19 @@ const TABLES: Array<{
     },
   },
   { model: 'ProjectMetadata', definition: 'projectMetadata' },
-  { model: 'DecisionVersion', definition: 'decisionVersion' },
+  { model: 'DecisionVersion', definition: 'decisionVersion', added: ['answerLabel', 'parts', 'partTextsErasedAt'] },
   { model: 'DecisionEvidence', definition: 'decisionEvidence' },
   { model: 'Evidence', definition: 'evidence', renamed: { filename: 'fileName' }, added: ['file'] },
   { model: 'Finding', definition: 'finding' },
   { model: 'FindingEvent', definition: 'findingEvent' },
+  { model: 'FindingLine', definition: 'findingLine' },
   { model: 'MitigationVersion', definition: 'mitigationVersion' },
   { model: 'MitigationEvidence', definition: 'mitigationEvidence' },
   { model: 'AcceptedRisk', definition: 'acceptedRisk' },
+  { model: 'ItemDecision', definition: 'itemDecision' },
+  { model: 'ProjectFact', definition: 'projectFact' },
+  { model: 'ActionConfirmation', definition: 'actionConfirmation' },
+  { model: 'EndNoticeLog', definition: 'endNotice' },
   { model: 'StageReview', definition: 'stageReview' },
   { model: 'Seal', definition: 'seal' },
   {
@@ -65,7 +73,7 @@ const TABLES: Array<{
   { model: 'Tombstone', definition: 'tombstone' },
 ];
 
-describe('makrai.team-export/1 against prisma/schema.prisma', () => {
+describe('the format the team export writes against prisma/schema.prisma', () => {
   it('reads the format and the schema, so the comparison is not vacuous', () => {
     expect(Object.keys(FORMAT.definitions).length).toBeGreaterThanOrEqual(TABLES.length);
     expect(columnsOf('DecisionVersion')).toEqual(expect.arrayContaining(['id', 'reason', 'reasonSalt', 'receivedAt']));
@@ -81,7 +89,7 @@ describe('makrai.team-export/1 against prisma/schema.prisma', () => {
       ...(t.added ?? []),
     ].sort();
     const definition = FORMAT.definitions[t.definition];
-    expect(definition, `docs/formats/team-export-1.json has no definition ${t.definition}`).toBeDefined();
+    expect(definition, `${FORMAT_FILE} has no definition ${t.definition}`).toBeDefined();
     expect({ table: t.model, properties: Object.keys(definition.properties).sort() }).toEqual({ table: t.model, properties: expected });
   });
 });

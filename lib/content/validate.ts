@@ -1,14 +1,21 @@
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { principleSlugMap } from '@/data/constants';
+import { checkAnswerParts } from '@/lib/content/answerParts';
+import { sentenceCount } from '@/lib/content/sentences';
+import { checkTypedFindings, usesTypedFindings } from '@/lib/content/typedFindings';
+import { codePoints } from '@/lib/content/codePoints';
 import { AREA_LINES_MAX, FINDING_TIERS, GAP_SENTENCE_MAX_WORDS, usesAreaFindings } from '@/lib/content/findingFields';
 import { buildLoadedContent } from '@/lib/content/loader';
 import { riskAreaIdsOf } from '@/lib/content/riskAreas';
-import { SEMVER_RE } from '@/lib/content/semver';
-import { CONDITIONAL_SIGN_OFF_BATCHES, SIGN_OFF_BATCHES, signOffHash, signOffItems, signOffPayload, type SignOffBatch } from '@/lib/content/signoffs';
+import { SEMVER_RE, isEarlier } from '@/lib/content/semver';
+import { CONDITIONAL_SIGN_OFF_BATCHES, SIGN_OFF_BATCHES, signOffHash, signOffItems, signOffPayload, OWN_FIELD_MAPS_FROM, type SignOffBatch } from '@/lib/content/signoffs';
+import { checkChanges } from '@/lib/content/changeRules';
+import { hashFieldMaps } from '@/lib/content/fieldMapHash';
 import { ANSWER_KEYS, type ContentArea, type LoadedContent, type LoadedQuestion, type RevisionAction } from '@/types/content';
-import { STAGES } from '@/types/record';
+import { DOCUMENT_TYPES, STAGES } from '@/types/record';
+import { fieldMapFrom, withFieldMaps } from '@/lib/documents/fieldMaps';
 
 /**
  * The content check of a version directory (FR-CNT-01, FR-CNT-02; SRS 10.1.0, 10.1.1, 10.1.10 QC-01, QC-02, QC-05,
@@ -41,7 +48,6 @@ const ROLES = ['primary', 'supporting', 'supplementary'] as const;
 const SHA256 = /^[0-9a-f]{64}$/;
 
 const isRecord = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v);
-const codePoints = (s: string): number => [...s].length;
 const sha256Hex = (b: Uint8Array): string => createHash('sha256').update(b).digest('hex');
 const errorCode = (e: unknown): string => (e as NodeJS.ErrnoException).code ?? (e as Error).message;
 /** The JSON of a file's bytes, decoded as the loader decodes them (a byte order mark is dropped, bad UTF-8 throws). */
@@ -61,10 +67,7 @@ export function calendarTime(v: unknown): number {
   return Date.parse(v as string);
 }
 
-/** The number of sentence ends in a text: runs of `.`, `!` or `?` followed by white space or the end. */
-export function sentenceCount(text: string): number {
-  return (text.match(/[.!?]+(?=\s|$)/g) ?? []).length;
-}
+export { sentenceCount };
 
 /**
  * A file's parsed JSON, or the problem of reading or parsing it. Decoded by `parseBytes`, as the bundle files are, so
@@ -254,7 +257,7 @@ function readProposal(file: string, base: { questions: Map<string, BaseQuestion>
  * codes, links, `meta.version`, `signoffs.json` present), and the ids, stems and (risk area, control) pairs against
  * `baselineDir`'s 4.0.0 files: without an approved proposal the version is the 4.0.0 set, kept whole; with one, it is
  * the set the proposal's actions make. With `completeness`: QC-01's lengths, QC-06, and for each of the
- * seven batches a latest sign-off record whose sha256 and items match the current texts.
+ * batches that the version needs (`checkSignOffs`) a latest sign-off record whose sha256 and items match the current texts.
  */
 export function validateContentVersion(versionDir: string, opts: { baselineDir: string; proposalFile: string | null; completeness: boolean }): string[] {
   const semver = basename(versionDir);
@@ -295,6 +298,12 @@ function checkVersion(c: LoadedContent, bytes: ReadonlyMap<string, Buffer>, vers
   const questions = [...c.questions.values()];
 
   checkStructure(c, rawBank, rawAreas, questions, say);
+  const changes = questions.some((q) => q.askedOtherwise !== undefined || q.optionsBefore !== undefined);
+  if (changes || !isEarlier(c.semver, CHANGES_FROM)) {
+    const earlier = earlierVersions(c.semver, versionDir, say);
+    // Versions that cannot be read are said once; nothing can be compared with them.
+    if (earlier !== null) checkChanges(questions, earlier, say);
+  }
 
   const signoffs = readJson(join(/*turbopackIgnore: true*/ versionDir, 'signoffs.json'), 'signoffs.json');
   let records: unknown[] | null = null;
@@ -316,7 +325,12 @@ function checkVersion(c: LoadedContent, bytes: ReadonlyMap<string, Buffer>, vers
     }
   }
 
+  const own = checkFieldMaps(c, versionDir, opts.completeness, say);
   checkSourceLinks(c, opts.completeness, say);
+  checkBlankTexts(c, say);
+  for (const q of questions) checkAnswerParts(q, say);
+  const typed = usesTypedFindings(c) || !isEarlier(c.semver, TYPED_FINDINGS_FROM);
+  for (const q of questions) checkTypedFindings(q, typed, say);
   if (opts.completeness) {
     // Decided by the version, never read from its data, so a later version that lost its labels fails here.
     const versionUsesLabels = wordsAnswersPerQuestion(c.semver);
@@ -328,14 +342,14 @@ function checkVersion(c: LoadedContent, bytes: ReadonlyMap<string, Buffer>, vers
       held = approved.practiceSameAs ?? new Map();
     }
     const released = {
-      semver: c.semver, listed: questions.some((q) => q.practiceSameAs !== undefined) ? listedVersions(versionDir, say) : [],
+      semver: c.semver, listed: questions.some((q) => q.practiceSameAs !== undefined) ? listedVersions(versionDir, say, 'practiceSameAs') : [],
       approved: held,
     };
     for (const q of questions) {
       checkTexts(q, versionUsesLabels, say);
       checkWordingFields(q, versionUsesLabels, say, released);
     }
-    if (records !== null) checkSignOffs(c, records, say);
+    if (records !== null) checkSignOffs(own, records, say);
   }
 }
 
@@ -379,7 +393,6 @@ function checkShapes(c: LoadedContent, questions: readonly LoadedQuestion[], say
       }
     }
     for (const field of ['helpText', 'example'] as const) if (q[field] !== undefined && typeof q[field] !== 'string') say(`question ${q.id}: ${field} is not text`);
-    // S-12 shows "Principle: <principle>" for every question, kept, reworded or new.
     if (!isFilled(q.principle)) say(`question ${q.id}: principle is not a non-empty text`);
   }
   for (const a of c.areas.values()) {
@@ -560,7 +573,8 @@ function checkIds(questions: readonly LoadedQuestion[], base: Map<string, BaseQu
       if (q.stage !== b.stage || q.moduleId !== b.moduleId) say(`question ${id}: moved from ${b.stage} module ${b.moduleId}; a kept question keeps its place`);
       if (q.type !== b.type) say(`question ${id}: type changed from ${String(b.type)}; a kept question keeps its type`);
       if (q.principle !== b.principle) say(`question ${id}: principle changed; a kept question keeps its principle`);
-      if (b.type !== 'gate' && !sameList(q.options, b.options)) say(`question ${id}: options changed; a kept question keeps its options`);
+      // A checklist that says what its options were called before is compared with every earlier version instead (`checkChanges`).
+      if (b.type !== 'gate' && q.optionsBefore === undefined && !sameList(q.options, b.options)) say(`question ${id}: options changed; a kept question keeps its options`);
     }
     // QC-02 amended: a version that uses area findings is held to its own signed
     // risk-mapping record, not to the 4.0.0 pairs. `checkSignOffs` compares the record's hash with the recomputed mapping at release
@@ -624,11 +638,50 @@ function checkNewQuestions(questions: readonly LoadedQuestion[], approved: Appro
   }
 }
 
+/** A text of spaces, line breaks or characters with no width. */
+const isBlank = (t: string): boolean => t.replace(/[\s\p{Cf}]/gu, '') === '';
+
+/**
+ * Every text that the files give needs words, whoever reads it. From the version whose owner signs `other-content` on, the
+ * platform, each stage, each module and each risk area must have their texts too: the signature would otherwise cover a text that is not there.
+ */
+export function checkBlankTexts(c: LoadedContent, say: (p: string) => void): void {
+  const walk = (value: unknown, where: string, path: string): void => {
+    if (typeof value === 'string') { if (isBlank(value)) say(`${where}: ${path} is blank`); return; }
+    if (value === null || typeof value !== 'object') return;
+    for (const [k, v] of Object.entries(value)) walk(v, where, path === '' ? k : `${path}.${k}`);
+  };
+  // The loader copies a module's title onto its questions; it is named once, with the module.
+  for (const { moduleTitle: _title, ...q } of c.questions.values()) walk(q, `question ${q.id}`, '');
+  for (const a of c.areas.values()) walk(a, `risk area ${a.id}`, '');
+  for (const k of c.controls.values()) walk(k, `control ${k.id}`, '');
+  for (const r of c.reasonCodes) walk(r, `reason code ${r.code}`, '');
+  walk(c.documentHelp, 'documentHelp.json', '');
+  if (c.descriptions === undefined) return;
+  const { platform, stages, modules } = c.descriptions;
+  const needed = signsOtherContent(c.semver);
+  if (needed) for (const a of c.areas.values()) {
+    for (const k of ['description', 'context', 'introduced', 'exposed', 'mitigated'] as const) if (!isText(a[k])) say(`risk area ${a.id}: ${k} is not a text`);
+    a.references?.forEach((r, i) => { for (const k of ['citation', 'relevance'] as const) if (!isText(r[k])) say(`risk area ${a.id}: references.${i}.${k} is not a text`); });
+  }
+  const text = (value: string | null, where: string, field: string): void => {
+    if (value === null) { if (needed) say(`${where} has no ${field}`); } else walk(value, where, field);
+  };
+  text(platform, 'projectConfig.json', 'description');
+  for (const s of stages) for (const k of ['label', 'description'] as const) text(s[k], `stage ${s.stage}`, k);
+  for (const m of modules) {
+    for (const k of ['title', 'description'] as const) text(m[k], `module ${m.id}`, k);
+    if (needed && !listOf(m.momentsOfBias, isText)) say(`module ${m.id}: momentsOfBias is not a list of texts`);
+    walk(m.momentsOfBias, `module ${m.id}`, 'momentsOfBias');
+  }
+}
+
 /** QC-01 (IC-6) and QC-06 for one question. */
 function checkTexts(q: LoadedQuestion, versionUsesLabels: boolean, say: (p: string) => void): void {
   const limit = (field: 'expectedPractice' | 'whyAsked' | 'reasonPrompt', min: number, max: number, sentences: number | null): void => {
     const v: unknown = q[field];
     if (typeof v !== 'string') return say(`question ${q.id}: ${field} is not text (QC-01)`);
+    if (isBlank(v)) return;   // checkBlankTexts names it
     const n = codePoints(v);
     if (n < min || n > max) return say(`question ${q.id}: ${field} has ${n} characters; ${min} to ${max} required (QC-01)`);
     if (sentences !== null && sentenceCount(v) > sentences) say(`question ${q.id}: ${field} has ${sentenceCount(v)} sentences; at most ${sentences} allowed (QC-01)`);
@@ -641,8 +694,8 @@ function checkTexts(q: LoadedQuestion, versionUsesLabels: boolean, say: (p: stri
   if (!Array.isArray(ex) || ex.length < 1 || ex.length > 4) {
     say(`question ${q.id}: evidenceExamples has ${Array.isArray(ex) ? ex.length : 'no list of'} items; 1 to 4 required (QC-01)`);
   } else {
-    const empty = ex.findIndex((e) => typeof e !== 'string' || e.trim() === '');
-    if (empty >= 0) say(`question ${q.id}: evidenceExamples[${empty}] is empty (QC-01)`);
+    const other = ex.findIndex((e) => typeof e !== 'string');   // checkBlankTexts names a blank one
+    if (other >= 0) say(`question ${q.id}: evidenceExamples[${other}] is not text (QC-01)`);
   }
   if (q.id.includes('-EXTRA-') && typeof q.helpText === 'string' && q.helpText.startsWith('When ')) {
     say(`question ${q.id}: helpText begins with "When " (QC-06)`);
@@ -655,32 +708,108 @@ function checkTexts(q: LoadedQuestion, versionUsesLabels: boolean, say: (p: stri
  * `versions` is not a list of strings, is one problem and `null`: the entries are then not checked one by one, so one
  * cause gives one line.
  */
-function listedVersions(versionDir: string, say: (p: string) => void): readonly string[] | null {
+function listedVersions(versionDir: string, say: (p: string) => void, what: string): readonly string[] | null {
   const file = join(/*turbopackIgnore: true*/ dirname(versionDir), 'index.json');
   try {
     const v = (parseBytes(readFileSync(/*turbopackIgnore: true*/ file)) as Json | null)?.versions;
     if (Array.isArray(v) && v.every((x) => typeof x === 'string')) return v as string[];
-    say(`${file}: versions is not a list of strings, so practiceSameAs cannot be checked`);
+    say(`${file}: versions is not a list of strings, so ${what} cannot be checked`);
   } catch (e) {
-    say(`${file} cannot be read, so practiceSameAs cannot be checked: ${errorCode(e)}`);
+    say(`${file} cannot be read, so ${what} cannot be checked: ${errorCode(e)}`);
   }
   return null;
 }
 
-/** True when semver `a` is earlier than `b` by major, minor, patch; the same triple (a pre-release tag included) is not earlier. */
-export function isEarlier(a: string, b: string): boolean {
-  const n = (v: string): number[] => v.split('-')[0].split('.').map(Number);
-  const [x, y] = [n(a), n(b)];
-  for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] < y[i];
-  return false;
+/**
+ * The document field maps of the version's own (`<version>/fieldmaps/`), which a version from `OWN_FIELD_MAPS_FROM` on must have. Each
+ * is read against the version's questions, and `index.json` names them: with their hash in a complete version, with null before. Returns
+ * the content with its maps, for the signature that covers them, or the content as it is where they are absent or refused.
+ * An earlier version keeps the shared maps: with its own, documents of its seals would change, and no signature covers them.
+ */
+function checkFieldMaps(c: LoadedContent, versionDir: string, completeness: boolean, say: (p: string) => void): LoadedContent {
+  const dir = join(/*turbopackIgnore: true*/ versionDir, 'fieldmaps');
+  const there = existsSync(/*turbopackIgnore: true*/ dir);
+  const file = join(/*turbopackIgnore: true*/ dirname(versionDir), 'index.json');
+  if (isEarlier(c.semver, OWN_FIELD_MAPS_FROM)) {
+    let listed = false;
+    try {
+      const maps = existsSync(/*turbopackIgnore: true*/ file) ? (parseBytes(readFileSync(/*turbopackIgnore: true*/ file)) as Json | null)?.fieldMaps : undefined;
+      listed = isRecord(maps) && Object.hasOwn(maps, c.semver);
+    } catch (e) {
+      say(`field maps: ${file} cannot be read: ${errorCode(e)}`);
+    }
+    if (there || listed) say(`field maps: a version before ${OWN_FIELD_MAPS_FROM} has none of its own; take away ${[there && dir, listed && 'its entry in index.json'].filter(Boolean).join(' and ')}`);
+    return c;
+  }
+  if (!there) {
+    if (completeness) say(`field maps: a version from ${OWN_FIELD_MAPS_FROM} on has its own, in ${dir}`);
+    return c;
+  }
+  const bytes = new Map<string, Buffer>();
+  let good = true;
+  for (const t of DOCUMENT_TYPES) {
+    try {
+      bytes.set(t, readFileSync(/*turbopackIgnore: true*/ join(/*turbopackIgnore: true*/ dir, `${t}.json`)));
+    } catch (e) {
+      say(`field maps: ${t}.json cannot be read: ${errorCode(e)}`);
+      good = false;
+      continue;
+    }
+    try {
+      fieldMapFrom(t, bytes.get(t)!, c);
+    } catch (e) {
+      say(`field maps: ${t}.json: ${(e as Error).message}`);
+      good = false;
+    }
+  }
+  if (!good) return c;
+  const hash = hashFieldMaps((t) => bytes.get(t)!);
+  let named: unknown;
+  try {
+    const maps = (parseBytes(readFileSync(/*turbopackIgnore: true*/ file)) as Json | null)?.fieldMaps;
+    named = isRecord(maps) ? maps[c.semver] : undefined;
+  } catch (e) {
+    say(`field maps: ${file} cannot be read: ${errorCode(e)}`);
+    return c;
+  }
+  if (named === undefined) say(`field maps: index.json does not name them, so documents would keep the shared ones; write "fieldMaps": { "${c.semver}": null }`);
+  else if (named === null) {
+    if (completeness) say(`field maps: index.json holds no hash for them; write "fieldMaps": { "${c.semver}": "${hash}" }`);
+  } else if (named !== hash) say(`field maps: the hash in index.json is not theirs, which is ${hash}`);
+  return withFieldMaps(c, (t) => bytes.get(t)!);
+}
+
+/** The published versions before `semver`, oldest first, from the directories beside `versionDir`; null when one cannot be read. */
+function earlierVersions(semver: string, versionDir: string, say: (p: string) => void): LoadedContent[] | null {
+  const listed = listedVersions(versionDir, say, 'what changed since earlier versions');
+  if (listed === null) return null;
+  const out: LoadedContent[] = [];
+  for (const v of listed.filter((x) => isEarlier(x, semver)).sort((a, b) => (isEarlier(a, b) ? -1 : 1))) {
+    const dir = join(/*turbopackIgnore: true*/ dirname(versionDir), v);
+    try {
+      out.push(buildLoadedContent(v, (file) => readFileSync(/*turbopackIgnore: true*/ join(/*turbopackIgnore: true*/ dir, file))));
+    } catch (e) {
+      say(`the earlier version ${v} cannot be read, so what changed since it cannot be checked: ${(e as Error).message}`);
+      return null;
+    }
+  }
+  return out;
 }
 
 /** The first content version whose non-gate questions word their answers per question (per-question wording). */
 export const LABELS_FROM = '5.2.0';
 /** The first content version that must use area findings. */
 export const AREA_FINDINGS_FROM = '5.3.0';
+/** The first content version that says what changed since earlier ones, so its texts and options are compared with theirs. */
+export const CHANGES_FROM = '5.4.0';
+/** The first content version whose questions raise findings by type, so each says what it raises. */
+export const TYPED_FINDINGS_FROM = '5.4.0';
 /** The first content version whose approved proposal gives each question's `practiceSameAs`. */
 export const PRACTICE_SAME_AS_FROM = '5.2.1';
+/** The first content version whose owner also signs what no other batch holds (`other-content`). */
+export const OTHER_CONTENT_SIGNED_FROM = '5.4.0';
+/** Whether version `semver` needs the `other-content` sign-off, by its version alone. */
+export const signsOtherContent = (semver: string): boolean => !isEarlier(semver, OTHER_CONTENT_SIGNED_FROM);
 /** Whether version `semver` words its answers per question, by its version alone. */
 export const wordsAnswersPerQuestion = (semver: string): boolean => !isEarlier(semver, LABELS_FROM);
 /**
@@ -777,13 +906,15 @@ export function checkAreaLineCap(questions: readonly LoadedQuestion[], say: (p: 
  * The findings release's fields on one question. `required` is whether the version uses area findings
  * (`usesAreaFindings`): then every non-gate question needs `primaryArea`, `tier` and `gapSentence`, `noControlCovers` stays optional
  * and, when present, is `true`. `primaryArea` is a risk area of the question's own stage that the question also maps to.
- * A gate carries none of the four; a version that does not use area findings carries none.
+ * `controlsNotSuggested` is optional too: controls of the question's areas, of which its primary area keeps at least one.
+ * `controlsForProblem` is optional on a question whose check can find a problem: controls of its primary area, which is left another one.
+ * A gate carries none of the six; a version that does not use area findings carries none.
  */
 export function checkFindingFields(q: LoadedQuestion, areas: ReadonlyMap<string, ContentArea>, required: boolean, say: (p: string) => void): void {
   const at = `question ${q.id}`;
-  const present = (['primaryArea', 'tier', 'gapSentence', 'noControlCovers'] as const).filter((f) => q[f] !== undefined);
+  const present = (['primaryArea', 'tier', 'gapSentence', 'noControlCovers', 'controlsNotSuggested', 'controlsForProblem'] as const).filter((f) => q[f] !== undefined);
   if (q.type === 'gate') {
-    if (present.length > 0) say(`${at}: a gate carries no primaryArea, tier, gapSentence or noControlCovers`);
+    if (present.length > 0) say(`${at}: a gate carries no primaryArea, tier, gapSentence, noControlCovers, controlsNotSuggested or controlsForProblem`);
     return;
   }
   if (!required) {
@@ -810,9 +941,33 @@ export function checkFindingFields(q: LoadedQuestion, areas: ReadonlyMap<string,
     if (sentenceCount(sentence) !== 1) say(`${at}: gapSentence has ${sentenceCount(sentence)} sentences; exactly 1 required`);
   }
   if (q.noControlCovers !== undefined && q.noControlCovers !== true) say(`${at}: noControlCovers is not true (leave it out)`);
+  const own = typeof area === 'string' ? controlsOf(areas.get(area) ?? {}) : [];
+  const forProblem: unknown = q.controlsForProblem;
+  const listed = (x: unknown): x is string[] => Array.isArray(x) && x.length > 0 && x.every(isFilled);
+  if (forProblem !== undefined) {
+    if (q.noControlCovers === true) say(`${at}: controlsForProblem beside noControlCovers, which suggests none`);
+    if (q.answerParts?.find((p) => p.id === 'result')?.choices?.some((x) => x.meaning === 'concern') !== true) say(`${at}: controlsForProblem on a question whose answer can name no problem`);
+    if (!listed(forProblem)) say(`${at}: controlsForProblem is not a list of control ids (leave it out when there is none)`);
+    else forProblem.forEach((id, i) => {
+      if (forProblem.indexOf(id) !== i) say(`${at}: controlsForProblem names ${id} twice`);
+      if (!own.includes(id)) say(`${at}: controlsForProblem names ${id}, which ${String(area)}, its primary area, does not list`);
+      if (listed(q.controlsNotSuggested) && q.controlsNotSuggested.includes(id)) say(`${at}: controlsForProblem names ${id}, which controlsNotSuggested leaves out`);
+    });
+  }
+  const leftOut: unknown = q.controlsNotSuggested;
+  const kept = own.filter((id) => ![leftOut, forProblem].some((x) => listed(x) && x.includes(id)));
+  if (own.length > 0 && kept.length === 0 && (leftOut !== undefined || forProblem !== undefined)) say(`${at}: controlsNotSuggested ${forProblem === undefined ? 'leaves' : 'and controlsForProblem leave'} no control of ${String(area)}, its primary area`);
+  if (leftOut === undefined) return;
+  if (q.noControlCovers === true) say(`${at}: controlsNotSuggested beside noControlCovers, which suggests none`);
+  if (!listed(leftOut)) return say(`${at}: controlsNotSuggested is not a list of control ids (leave it out when there is none)`);
+  const reached = new Set([...areasOf(q)].flatMap((a) => controlsOf(areas.get(a) ?? {})));
+  leftOut.forEach((id: string, i) => {
+    if (leftOut.indexOf(id) !== i) say(`${at}: controlsNotSuggested names ${id} twice`);
+    if (!reached.has(id)) say(`${at}: controlsNotSuggested names ${id}, which none of its risk areas lists`);
+  });
 }
 
-/** Every batch a record may name: the seven required ones and the conditional `risk-mapping`. */
+/** Every batch a record may name: the seven required ones and the two conditional ones. */
 const KNOWN_BATCHES: readonly SignOffBatch[] = [...SIGN_OFF_BATCHES, ...CONDITIONAL_SIGN_OFF_BATCHES];
 
 /** For each batch, its latest record (by `at`) must match the current texts (FR-CNT-02); malformed records are named. */
@@ -822,7 +977,7 @@ function checkSignOffs(c: LoadedContent, records: readonly unknown[], say: (p: s
     const where = `signoffs.json records[${i}]`;
     if (!isRecord(r)) return say(`${where} is not an object`);
     const batch = r.batch;
-    if (typeof batch !== 'string' || !(KNOWN_BATCHES as readonly string[]).includes(batch)) return say(`${where}: batch ${JSON.stringify(batch)} is not one of the seven batches or risk-mapping`);
+    if (typeof batch !== 'string' || !(KNOWN_BATCHES as readonly string[]).includes(batch)) return say(`${where}: batch ${JSON.stringify(batch)} is not one of the seven batches, risk-mapping or other-content`);
     const label = `${where} (${batch})`;
     let ok = true;
     if (typeof r.approver !== 'string' || r.approver.trim() === '') { say(`${label}: approver is empty`); ok = false; }
@@ -836,7 +991,9 @@ function checkSignOffs(c: LoadedContent, records: readonly unknown[], say: (p: s
   });
   // A version that turns suggested controls on, or uses area findings, also needs the owner's risk-mapping sign-off (G6, docs/content/mapping-5.2.0/),
   // so content alone cannot switch controls on or change the mapping.
-  const required = c.controlSuggestionsApproved || usesAreaFindings(c) ? KNOWN_BATCHES : SIGN_OFF_BATCHES;
+  const required: SignOffBatch[] = [...SIGN_OFF_BATCHES];
+  if (c.controlSuggestionsApproved || usesAreaFindings(c)) required.push('risk-mapping');
+  if (signsOtherContent(c.semver)) required.push('other-content');
   for (const batch of required) {
     const l = latest.get(batch);
     if (l === undefined) {

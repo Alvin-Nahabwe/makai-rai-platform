@@ -25,6 +25,12 @@ export function stagesThatApply(c: Pick<LoadedContent, 'stageApplicability'>, de
   return new Set(STAGES.filter((s) => applies.includes(s)));
 }
 
+/** The gate question the conditional questions name (FR-CNT-04): the personal data question. Null when the content has none. */
+export function gateQuestionId(c: Pick<LoadedContent, 'questions'>): string | null {
+  for (const q of c.questions.values()) if (q.condition !== undefined) return q.condition.questionId;
+  return null;
+}
+
 /** The first stage after `after`, in STAGES order, that is in `applies`; null when none follows. */
 export function nextStageThatApplies(applies: ReadonlySet<Stage>, after: Stage): Stage | null {
   return STAGES.slice(STAGES.indexOf(after) + 1).find((s) => applies.has(s)) ?? null;

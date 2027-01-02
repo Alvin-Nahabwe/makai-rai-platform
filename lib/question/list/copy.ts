@@ -3,8 +3,9 @@ import { STATUS_MARK_COPY } from '@/lib/ui/copy';
 
 /**
  * The words of All questions, a stage's question list: the status words, filter labels and stage titles of
- * lib/question/stageList.ts, and the words of components/decision/StageQuestionList.tsx. StageQuestionList is a client
- * component, so this module ships to the browser on the stage page: it holds this list's words and nothing else.
+ * lib/question/stageList.ts, and the words of components/decision/StageQuestionList.tsx and of "Save all"
+ * (components/decision/SaveAllDrafts.tsx, lib/question/saveAll.ts). They run in the browser, so this module ships with the
+ * stage page and with the question page, whose column is the same list: it holds these words and nothing else.
  */
 export const STAGE_LIST_COPY = Object.freeze({
   stageTitle: Object.freeze({
@@ -24,9 +25,9 @@ export const STAGE_LIST_COPY = Object.freeze({
     doneNoEvidence: 'Done, no evidence attached',
     changedSinceSeal: (n: number | null): string => (n === null ? 'Changed since the last seal' : `Changed since seal ${n}`),
     /** The filter names what changed and since when. */
-    reworded: 'Good practice changed since the decision',
+    reworded: 'Question or good practice changed since the decision',
     /** Where the unsaved text is kept. */
-    drafts: 'Not saved in this browser',
+    drafts: 'Unsaved changes in this browser',
   }),
   form: Object.freeze({
     label: 'Show questions',
@@ -35,10 +36,12 @@ export const STAGE_LIST_COPY = Object.freeze({
   }),
   /** Decisions whose Save was pressed in this browser and that have not reached the server. */
   unsent: (n: number): string =>
-    (n === 1 ? '1 decision saved in this browser has not reached the server.' : `${n} decisions saved in this browser have not reached the server.`),
+    (n === 1 ? '1 decision you tried to save in this browser is not confirmed as saved.' : `${n} decisions you tried to save in this browser are not confirmed as saved.`),
   saveAll: (n: number): string => `Save all ${n} now`,
   retryAllSummary: (saved: number, n: number): string =>
-    (saved === n ? `${n} saved.` : `${saved} of ${n} saved. ${n - saved} not saved: see each question.`),
+    (saved === n ? `${n} saved.` : `${saved} of ${n} saved. ${n - saved} not confirmed as saved: see each question.`),
+  /** After a refused save's line, when the browser did not keep the answer either. */
+  notKept: 'This browser no longer keeps your answer.',
   noMatch: (label: string): string => `No questions match '${label}'. `,
   showAll: (n: number): string => `Show all ${n}`,
   /**
@@ -76,13 +79,17 @@ export const STAGE_LIST_COPY = Object.freeze({
     inPlace: (n: number, of: number): string => `${n} of ${of} in place`,
     openFindings: (n: number): string => `${n} open ${n === 1 ? 'finding' : 'findings'}`,
     changedSinceSeal: (n: number | null): string => `changed since seal ${n ?? ''}`,
+    resultOpen: 'result not recorded',
+    questionChanged: 'question changed',
     reworded: 'good practice changed',
-    notSaved: (date: string): string => `not saved yet (kept in this browser until ${date})`,
+    notSaved: (date: string): string => `changes kept in this browser until ${date} at the latest`,
+    /** The same draft on a question that does not apply; true on the stage page and in the question page's own column. */
+    notSavable: (date: string): string => `your unsaved answer cannot be saved while this does not apply (kept in this browser until ${date} at the latest)`,
   }),
   /**
-   * Under the filter group, once storage has been read and this browser keeps none: the "Not saved yet" option then shows
-   * no count. The text is DECISION_FORM_COPY.noStorage in lib/decision/form/copy.ts, repeated here, word for word, because this
-   * list imports only its own copy module, and __tests__/unit/stage-route.test.tsx holds the two equal.
+   * Under the filter group, once storage has been read and this browser keeps none: the "Unsaved changes in this browser"
+   * option then shows no count. Not the decision form's noStorage line: a reader who may not write sees this one, so it
+   * gives no order to save.
    */
-  noStorage: 'This browser cannot keep a copy of your text. Save before you leave this page.',
+  noStorage: 'This browser cannot keep a copy of text that is not saved.',
 });

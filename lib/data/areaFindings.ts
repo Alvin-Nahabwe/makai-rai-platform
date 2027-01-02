@@ -2,13 +2,14 @@ import type { OrgContext, TenantTx } from '@/lib/data/tenant';
 import { AreaLineRefusedError, classifyAreaWriteRefusal } from '@/lib/data/areaLineRefusal';
 import { FindingIntegrityError, placeEarlierFinding } from '@/lib/findings/lines';
 import { derivedRequestId } from '@/lib/data/idempotency';
-import { loadRecords, lockFinding, raisesAfterAcceptance, type FindingRecord } from '@/lib/data/findingRecords';
+import { loadRecords, lockFinding, raisesAfterAcceptance, type AnswerGiven, type FindingRecord } from '@/lib/data/findingRecords';
 import { runningContent } from '@/lib/content/loader';
 import { usesAreaFindings } from '@/lib/content/findingFields';
+import { usesTypedFindings } from '@/lib/content/typedFindings';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { AppError } from '@/lib/http/errors';
 import type { LoadedContent } from '@/types/content';
-import type { DecisionStatus, Stage } from '@/types/record';
+import type { CalendarDate, DecisionStatus, Stage } from '@/types/record';
 
 /**
  * Area findings: one open finding per (project, stage, risk area), holding one line per
@@ -34,10 +35,13 @@ export class AreaIsolationError extends Error {
  * close or add to an area finding of (project, stage, area) holds it, so at most one is open. Order in every writer: what
  * the write waits on before it (a receipt-mode write's request key; on the decision save, which runs `idempotentWrite` in
  * record mode and takes no request key, the `decision_versions` unique-index entry of its insert), then this key, then
- * `finding:<id>` locks in id order. Every writer takes one area key, except the decision save and withdrawal, which may take
- * several and takes them sorted by area id in one place, `lockAreasForDecisionSave`; a
+ * `finding:<id>` locks in id order. A writer that takes several area keys takes them sorted by area id, in one place for each kind of
+ * write: the decision save and withdrawal in `lockAreasForDecisionSave`, work on an older finding as a whole in `lockAreasOfOldFinding`,
+ * decisions on items in `lockItems` (lib/data/itemDecisions.ts); a
  * later take of a key the transaction holds does not wait. So that no wait cycle can form, a writer holding this key
- * never inserts a decision version and never takes `projects ... FOR UPDATE`.
+ * never inserts a decision version and never takes `projects ... FOR UPDATE`. The save of the personal data question holds
+ * that row `FOR UPDATE` too, so every writer takes the project row, shared or alone, before its first area or finding key:
+ * a writer that held a key and then waited for the row would wait for a save that waits for the key.
  *
  * The one-open rule also relies on READ COMMITTED: a read after this lock sees an area finding the previous holder
  * committed, which a REPEATABLE READ snapshot taken before the wait would not, so the key is refused otherwise
@@ -148,13 +152,13 @@ async function latestByRaisingVersion(
 
 /**
  * The area key an action on an existing finding takes, before any `finding:<id>` lock, and the area it names:
- *  - an area finding: the key of its own `riskArea`;
+ *  - an area finding or a finding of open items: the key of its own `riskArea`;
  *  - an earlier (shortfall) finding, only when `earlier` (its reopen): the key of the area its question's `primaryArea`
  *    in running content names (`placeEarlierFinding`), the key a save of that question takes; none when running content
  *    does not use area findings (no save then raises a line under any key) or no longer holds the question;
  *  - anything else (a team finding, a finding not found, which the caller then answers 404): none.
  * The finding's source, stage, risk area and question never change after insert, so reading them before the lock is safe.
- * Called after `assertProjectWritable` (a holder of this key never takes `projects ... FOR UPDATE`, see `lockArea`).
+ * Called after `assertProjectWritable` (once it holds this key, a writer never waits for the project row, see `lockArea`).
  */
 export async function lockAreaOfFinding(
   tx: TenantTx, projectId: string, findingId: string, opts: { earlier: boolean },
@@ -162,8 +166,8 @@ export async function lockAreaOfFinding(
   const f = await tx.finding.findFirst({ where: { id: findingId, projectId }, select: { source: true, stage: true, riskArea: true, questionId: true } });
   if (f === null) return null;
   const stage = f.stage as Stage;
-  if (f.source === 'area') {
-    // findings_area_check: an area finding always names its risk area.
+  if (f.source === 'area' || f.source === 'item') {
+    // findings_area_check: a finding of an area always names it.
     if (f.riskArea === null) throw new FindingIntegrityError(`areaFindings: area finding ${findingId} has no risk area`);
     await lockArea(tx, projectId, stage, f.riskArea);
     return f.riskArea;
@@ -175,6 +179,48 @@ export async function lockAreaOfFinding(
   if (place.kind !== 'area') return null;
   await lockArea(tx, projectId, stage, place.areaId);
   return place.areaId;
+}
+
+/**
+ * The keys an action takes that may close a finding from before findings had types, or accept it: what its answers still say is short is
+ * then put on newer findings, each in the area where its question stands today. So beside the finding's own area these are the areas of its
+ * questions in running content, and those where the questions already have items: the same keys, in the same order, as the save of an answer
+ * takes. Returns the area of an area finding, null for any other. Under content without types it is `lockAreaOfFinding` alone.
+ */
+export async function lockAreasOfOldFinding(tx: TenantTx, projectId: string, findingId: string): Promise<string | null> {
+  const content = runningContent();
+  const f = await tx.finding.findFirst({ where: { id: findingId, projectId }, select: { source: true, stage: true, riskArea: true, questionId: true, lines: { select: { questionId: true } } } });
+  if (f === null || !usesTypedFindings(content) || (f.source !== 'area' && f.source !== 'shortfall')) return lockAreaOfFinding(tx, projectId, findingId, { earlier: false });
+  const questions = f.source === 'area' ? f.lines.map((l) => l.questionId) : f.questionId === null ? [] : [f.questionId];
+  const holding = await tx.finding.findMany({ where: { projectId, source: 'item', lines: { some: { questionId: { in: questions } } } }, select: { riskArea: true }, distinct: ['riskArea'] });
+  const areas = new Set([f.source === 'area' ? f.riskArea : null, ...questions.map((q) => content.questions.get(q)?.primaryArea ?? null), ...holding.map((h) => h.riskArea)]);
+  for (const areaId of [...areas].filter((a): a is string => a !== null).sort()) await lockArea(tx, projectId, f.stage as Stage, areaId);
+  return f.source === 'area' ? f.riskArea : null;
+}
+
+/**
+ * The acceptance of the question's latest finding from before findings had types, where the answer `version` is no reason to raise it again
+ * (`raisesAfterAcceptance`); null where there is none. The save holds the key of the question's area and of every area whose finding holds it.
+ */
+export async function acceptanceStands(tx: TenantTx, version: AnswerGiven): Promise<{ lastDay: CalendarDate | null } | null> {
+  const { projectId, questionId } = version;
+  const latest = await latestByRaisingVersion(tx, projectId, questionId, await loadRecords(tx, { projectId, questionId, source: 'shortfall' }),
+    await loadRecords(tx, { projectId, source: 'area', lines: { some: { questionId } } }));
+  if (latest === null || (latest.state !== 'closed_accepted_risk' && latest.state !== 'accepted') || await raisesAfterAcceptance(tx, version, latest)) return null;
+  const until = latest.state === 'accepted' ? latest.old.acceptances.at(-1) : undefined;
+  if (until === undefined) return { lastDay: null };
+  const { lastDay } = await tx.itemDecision.findUniqueOrThrow({ where: { id: until.id }, select: { lastDay: true } });
+  return { lastDay: lastDay === null ? null : lastDay.toISOString().slice(0, 10) };
+}
+
+/**
+ * Whether the question's latest finding from before findings had types still answers for it: it is open, or a risk was accepted on it before
+ * findings had types. An acceptance until a day covers every question but one with a rule behind it (`ruleBehind`).
+ */
+export async function keptByOldFinding(tx: TenantTx, projectId: string, questionId: string, ruleBehind: boolean): Promise<boolean> {
+  const latest = await latestByRaisingVersion(tx, projectId, questionId, await loadRecords(tx, { projectId, questionId, source: 'shortfall' }),
+    await loadRecords(tx, { projectId, source: 'area', lines: { some: { questionId } } }));
+  return latest !== null && (latest.state === 'open' || latest.state === 'closed_accepted_risk' || (latest.state === 'accepted' && !ruleBehind));
 }
 
 /**
@@ -234,10 +280,13 @@ export async function assertNoEarlierFindingOpen(tx: TenantTx, projectId: string
  * The area keys a decision save or withdrawal takes after its insert, so that `closeByDecision`'s
  * staleness check, which reads each line's current version under the area key, is serialised against every write that can
  * change a line's status:
- *  - a save or withdrawal of a question holding a line in an area finding of its stage: that area's key;
- *  - a gate save: the keys of the areas whose findings hold lines of the questions conditioned on that gate (Q-PP-13, Q-PP-14);
+ *  - a save or withdrawal of a question holding a line in an area finding, or an item in a finding of open items, of its stage: that
+ *    finding's area, which is another than the question's where a later content version has moved it;
+ *  - a gate save: the keys of the areas whose findings hold lines of the questions conditioned on that gate (Q-PP-13, Q-PP-14), and, where
+ *    findings have types, of those questions' own areas, because it can put them on the list again;
  *  - a Partly or Not yet save: also its question's `primaryArea` key, the one `raiseAreaLine` then takes again (a transaction
- *    may take an advisory key it holds; the second take does not wait), so every key is taken here, in one order.
+ *    may take an advisory key it holds; the second take does not wait), so every key is taken here, in one order. Under
+ *    content whose findings have types, any save or withdrawal takes it.
  * Order: what the write waited on before (its insert's unique-index entry), then these keys sorted by area id, then finding
  * locks. Only content that uses area findings takes any (no statement otherwise, so a save under earlier content sends what it
  * sent before). An area finding holding such a line is keyed whatever its state. The key is per (project, stage, area), not per
@@ -253,10 +302,12 @@ export async function lockAreasForDecisionSave(
     ? [...content.questions.values()].filter((x) => x.condition?.questionId === questionId).map((x) => x.id)
     : [questionId];
   const keys = new Set<string>();
-  if ((status === 'partly' || status === 'not_yet') && q?.primaryArea !== undefined) keys.add(q.primaryArea);
+  // Where findings have types, a "Yes" can raise an item too, and any answer can settle one.
+  if ((status === 'partly' || status === 'not_yet' || usesTypedFindings(content)) && q?.primaryArea !== undefined) keys.add(q.primaryArea);
+  if (q?.type === 'gate' && usesTypedFindings(content)) for (const id of asked) { const a = content.questions.get(id)?.primaryArea; if (a !== undefined) keys.add(a); }
   if (asked.length > 0) {
     const holding = await tx.finding.findMany({
-      where: { projectId, stage, source: 'area', lines: { some: { questionId: { in: asked } } } }, select: { riskArea: true }, distinct: ['riskArea'],
+      where: { projectId, stage, source: { in: ['area', 'item'] }, lines: { some: { questionId: { in: asked } } } }, select: { riskArea: true }, distinct: ['riskArea'],
     });
     for (const h of holding) if (h.riskArea !== null) keys.add(h.riskArea);
   }

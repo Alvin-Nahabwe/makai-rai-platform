@@ -49,6 +49,12 @@ const nextConfig: NextConfig = {
     '/*': ['.env*'],
   },
   experimental: {
+    /**
+     * Fewer, larger script files (NFR-PERF-01, NFR-PERF-02). With Turbopack's own 20000 the question page's code came in five
+     * files where it had been three, and each file costs about 600 bytes of headers and compresses alone. Over all 71 pages, built both
+     * ways: none is larger, the question page is 7.1 KB smaller, the finding page 4.9 KB, most signed-in pages 1.2 KB.
+     */
+    turbopackChunking: { minChunkSize: 40_000 },
     serverActions: {
       bodySizeLimit: '2mb',
     },
@@ -64,10 +70,15 @@ const nextConfig: NextConfig = {
   /**
    * The About page moved from `/explore/about` (signed-in only) to `/about`
    * (public, S-28). The sidebar and bookmarks still point at the old address.
+   * The terms and the privacy notice moved to the legal text pages (S-06); old links and bookmarks still reach them.
    * `redirects()` only; `headers()` stays out of this file on purpose, see above.
    */
   async redirects() {
-    return [{ source: '/explore/about', destination: '/about', permanent: true }];
+    return [
+      { source: '/explore/about', destination: '/about', permanent: true },
+      { source: '/terms', destination: '/legal/terms', permanent: true },
+      { source: '/privacy', destination: '/legal/privacy', permanent: true },
+    ];
   },
 };
 

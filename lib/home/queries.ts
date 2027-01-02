@@ -1,6 +1,8 @@
 import { Prisma } from '@prisma/client';
 import { withOrg, type OrgContext } from '@/lib/data/tenant';
+import { decisionsToCheck } from '@/lib/data/decisionsToCheck';
 import { userRefs } from '@/lib/data/views';
+import { eatDate } from '@/lib/followup/overdue';
 import type { Stage } from '@/types/record';
 import type { ChangeGroup, SavedRef } from '@/lib/home/types';
 
@@ -73,9 +75,10 @@ export function lastSavedInSql(projectId: string, userId: string): Prisma.Sql {
 }
 
 /**
- * The organisation's saved changes after `since` ("Since your last saved change" and the Viewer's last 14 days):
+ * The organisation's saved changes after `since` ("Since you last saved or withdrew a decision in an active project" and the Viewer's last 14 days):
  * decision versions entered (a withdrawal included), team and earlier findings raised, area findings added to (every line, its
- * first included, by the person who entered the line's decision version: no person raises an area finding) and seals made,
+ * first included, by the person who entered the line's decision version: no person raises an area finding), decisions about findings
+ * recorded or ended, those that ended by themselves (with nobody beside them) and seals made,
  * grouped by day, person, kind, project and stage, newest first, at most `limitGroups` groups, with `more` when there are
  * others. `excludeUserId` leaves that person's own changes out (the reader's); `null` leaves nobody out. Archived projects
  * never supply a change. Names come from `userRefs` inside the same transaction, for the ids of this organisation's rows
@@ -87,6 +90,7 @@ export async function changesSince(
 ): Promise<{ groups: ChangeGroup[]; more: boolean }> {
   if (!Number.isInteger(opts.limitGroups) || opts.limitGroups < 1) throw new RangeError(`changesSince: limitGroups must be a whole number from 1, not ${opts.limitGroups}`);
   if (Number.isNaN(opts.since.getTime())) throw new RangeError('changesSince: since is not a time');
+  const ended = await endedGroups(ctx, opts.since);
   return withOrg(ctx, async (tx) => {
     const rows = await tx.$queryRaw<ChangeRow[]>(changesSinceSql(opts));
     const kept = rows.slice(0, opts.limitGroups);
@@ -96,11 +100,32 @@ export async function changesSince(
       if (ref === undefined) throw new Error(`changesSince: ${who}, who made a change in project ${rest.projectId}, has no account row`);
       return { ...rest, latestAt: latestAt.toISOString(), who: ref };
     });
-    return { groups, more: rows.length > opts.limitGroups };
+    // Cut only after both kinds are in one list, or an end by itself would push nothing out and never count towards "more".
+    const all = [...groups, ...ended].sort((a, b) => b.latestAt.localeCompare(a.latestAt));
+    return { groups: all.slice(0, opts.limitGroups), more: rows.length + ended.length > opts.limitGroups };
   });
 }
 
-type ChangeRow = Omit<ChangeGroup, 'who' | 'latestAt'> & { who: string; latestAt: Date };
+/** The decisions about findings that ended after `since` without a person ending them, by day, project and stage. No row records such an end. */
+async function endedGroups(ctx: OrgContext, since: Date): Promise<ChangeGroup[]> {
+  const rows = (await decisionsToCheck(ctx, { from: since, lastDay: eatDate(new Date()) })).filter((d) => d.ended !== null);
+  if (rows.length === 0) return [];
+  const projects = await withOrg(ctx, (tx) => tx.project.findMany({ where: { id: { in: rows.map((d) => d.projectId) } }, select: { id: true, name: true } }));
+  const nameOf = new Map(projects.map((p) => [p.id, p.name]));
+  const out = new Map<string, ChangeGroup>();
+  for (const { projectId, stage, ended } of rows) {
+    if (ended === null) continue;
+    const day = eatDate(new Date(ended.at));
+    const key = `${day}:${projectId}:${stage}`;
+    const g = out.get(key);
+    // The rows come with the latest first, so the first of a group gives its time.
+    if (g !== undefined) g.count += 1;
+    else out.set(key, { day, latestAt: ended.at, who: null, kind: 'ended', count: 1, projectId, projectName: nameOf.get(projectId) as string, stage });
+  }
+  return [...out.values()];
+}
+
+type ChangeRow = Omit<ChangeGroup, 'who' | 'latestAt' | 'kind'> & { who: string; latestAt: Date; kind: Exclude<ChangeGroup['kind'], 'ended'> };
 
 /**
  * `changesSince`'s one statement, a tagged template so every value is a bound parameter; exported only so the
@@ -116,11 +141,14 @@ export function changesSinceSql(opts: { since: Date; excludeUserId: string | nul
       FROM "decision_versions" v WHERE v."receivedAt" > ${since}::timestamptz
       UNION ALL
       SELECT f."orgId", f."projectId", f."stage", f."raisedById", 'finding', f."id", f."raisedAt"
-      FROM "findings" f WHERE f."raisedAt" > ${since}::timestamptz AND f."source" <> 'area'
+      FROM "findings" f WHERE f."raisedAt" > ${since}::timestamptz AND f."source" NOT IN ('area', 'item')
       UNION ALL
       SELECT l."orgId", l."projectId", l."stage", v."enteredById", 'added_to_finding', l."areaFindingId", l."linkedAt"
       FROM "finding_lines" l JOIN "decision_versions" v ON v."orgId" = l."orgId" AND v."id" = l."decisionVersionId"
       WHERE l."linkedAt" > ${since}::timestamptz
+      UNION ALL
+      SELECT d."orgId", d."projectId", d."stage", d."enteredById", 'finding_decisions', d."id", d."receivedAt"
+      FROM "item_decisions" d WHERE d."receivedAt" > ${since}::timestamptz
       UNION ALL
       SELECT s."orgId", r."projectId", r."stage", s."sealedById", 'seal', s."id", s."sealedAt"
       FROM "seals" s JOIN "stage_reviews" r ON r."orgId" = s."orgId" AND r."id" = s."stageReviewId"

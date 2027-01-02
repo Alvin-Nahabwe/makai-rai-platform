@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import type { PrismaClient } from '@prisma/client';
-import { isDatabaseUnavailable } from '@/lib/data/pgErrors';
+import { DATABASE_LOSS_CAUSES, isDatabaseUnavailable } from '@/lib/data/pgErrors';
 
 /**
  * The support reference of a failed request (NFR-OBS-05). A person who sees "Support reference:
@@ -20,8 +20,10 @@ export const UNAVAILABLE_ADAPTER_KINDS = ['DatabaseNotReachable', 'ConnectionClo
 /** The Node socket error codes of a connection that cannot be made or was lost. */
 export const UNAVAILABLE_ERRNO_CODES = ['ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT', 'ENOTFOUND', 'EAI_AGAIN'] as const;
 
-/** The thirteen names a `cause` may take. Fixed words, so no host, port or message can reach the log through one. */
-const CAUSES: ReadonlySet<string> = new Set([...UNAVAILABLE_PRISMA_CODES, ...UNAVAILABLE_ADAPTER_KINDS, ...UNAVAILABLE_ERRNO_CODES]);
+/** The names a `cause` may take. Fixed words, so no host, port or message can reach the log through one. */
+const CAUSES: ReadonlySet<string> = new Set([
+  ...UNAVAILABLE_PRISMA_CODES, ...UNAVAILABLE_ADAPTER_KINDS, ...UNAVAILABLE_ERRNO_CODES, ...DATABASE_LOSS_CAUSES,
+]);
 /** Why a working-report download answered 503 `report_busy` (lib/data/workingReportPdf.ts WorkingReportBusyError). */
 export const REPORT_BUSY_CAUSES: ReadonlySet<string> = new Set(['queue', 'serialization', 'tx_timeout']);
 /**
@@ -33,11 +35,14 @@ export const AREA_LINE_REFUSED_CAUSES: ReadonlySet<string> = new Set([
   '23503:finding_lines_check_refs:area_finding_not_found', '23514:finding_lines_check_refs:not_area_finding',
   '23514:finding_lines_check_refs:area_finding_scope', '23503:finding_lines_check_refs:version_not_found',
   '23514:finding_lines_check_refs:version_scope', '23514:finding_lines_check_refs:version_status',
-  ...['findings_area_check', 'findings_source_check', 'findings_shortfall_check', 'findings_stage_check', 'finding_lines_stage_check'].map((c) => `23514:${c}`),
+  '23514:finding_lines_check_refs:other_type', '23514:finding_lines_check_refs:other_question',
+  ...['findings_area_check', 'findings_source_check', 'findings_shortfall_check', 'findings_stage_check', 'finding_lines_stage_check',
+    'findings_type_check', 'findings_item_check', 'findings_reported_check', 'finding_lines_type_check', 'finding_lines_kind_check',
+    'finding_lines_ruleBehind_check', 'finding_lines_due_check', 'finding_lines_number_check', 'finding_lines_item_check'].map((c) => `23514:${c}`),
   ...['findings_orgId_projectId_fkey', 'findings_orgId_decisionVersionId_fkey', 'finding_lines_orgId_projectId_fkey',
     'finding_lines_orgId_areaFindingId_fkey', 'finding_lines_orgId_decisionVersionId_fkey'].map((c) => `23503:${c}`),
-  ...['findings_pkey', 'findings_orgId_id_key', 'findings_orgId_requestId_key', 'finding_lines_pkey',
-    'finding_lines_orgId_areaFindingId_questionId_key'].map((c) => `23505:${c}`),
+  ...['findings_pkey', 'findings_orgId_id_key', 'findings_orgId_requestId_key', 'findings_item_key', 'findings_item_concern_key', 'finding_lines_pkey',
+    'finding_lines_orgId_id_key', 'finding_lines_area_question_key', 'finding_lines_orgId_areaFindingId_questionId_decisionVersio_key', 'finding_lines_item_number_key'].map((c) => `23505:${c}`),
   '42501:insufficient_privilege', '23503:unrecognised', '23514:unrecognised', '23505:unrecognised',
 ]);
 
@@ -113,7 +118,7 @@ export function withUnavailableStamp(client: PrismaClient): PrismaClient {
  * One `console.error` of `{ event: 'REQUEST_FAILED', reference, status, code, cause, error, at }`.
  *
  * `cause` is written only when `status` is 503 and `code` is `database_unavailable`, so a pool exhaustion
- * (`TooManyConnections`) can be told from an outage (`ECONNREFUSED`), and only when it is one of the thirteen
+ * (`TooManyConnections`) can be told from an outage (`ECONNREFUSED`), and only when it is one of the
  * names above; for a 503 `report_busy` from `REPORT_BUSY_CAUSES`; and for a 500 `area_line_refused` from
  * `AREA_LINE_REFUSED_CAUSES`. Any other value is left out of the line rather than written. For any other status or code
  * the key is absent even when a caller passes one.

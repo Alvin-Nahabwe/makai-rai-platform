@@ -2,7 +2,9 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactElement, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
-import { DRAFT_PREFIX, openDraftStore, type DraftStore } from '@/lib/client/drafts';
+import { isDraftStorageEvent, onDraftsChanged } from '@/lib/client/draftEvents';
+import { openDraftStore, type DraftStore } from '@/lib/client/drafts';
+import { heldStorage } from '@/lib/client/heldStorage';
 import { requestIdFor, sendWrite, type RetryState } from '@/lib/client/retrySafeWrite';
 import type { Stage } from '@/types/record';
 import type { SealView } from '@/types/api';
@@ -15,7 +17,7 @@ import './review.css';
 import { clearRetry, loadRetry, retryAfter, saveRetry, sealRetryKey, sessionRetryStorage } from './retryStore';
 
 export type SealConfirmProps = {
-  orgSlug: string; projectId: string; reviewId: string; stage: Stage; sealNumber: number;
+  orgSlug: string; projectId: string; reviewId: string; stage: Stage;
   /** The signed-in account and its organisation: only this account's drafts are counted (UX-26). */
   userId: string; orgId: string;
   /** The question ids of the stage, so a draft of another stage is not counted (DraftKey holds the question only). */
@@ -24,16 +26,7 @@ export type SealConfirmProps = {
   children: ReactNode;
 };
 
-/** The draft store's own probe key (lib/client/drafts.ts), written and removed each time a store is opened. */
-const PROBE_KEY = `${DRAFT_PREFIX}probe`;
-
-/**
- * Whether a storage event can change the draft count: a draft key, or a cleared storage (key null). The probe key and
- * every other key are ignored, so another tab opening its draft store cannot make this tab read again.
- */
-export function isDraftStorageEvent(key: string | null): boolean {
-  return key === null || (key.startsWith(DRAFT_PREFIX) && key !== PROBE_KEY);
-}
+export { isDraftStorageEvent };
 
 /** This account's live drafts of the stage's questions in this project. It opens nothing and writes no probe; the store's `list` may remove an expired draft. */
 export function countStageDrafts(
@@ -43,12 +36,6 @@ export function countStageDrafts(
   const ofStage = new Set(f.questionIds);
   return store.list(f.userId, now, { orgId: f.orgId, projectId: f.projectId })
     .filter((d) => d.key.target.kind === 'question' && ofStage.has(d.key.target.questionId)).length;
-}
-
-function subscribeStorage(onChange: () => void): () => void {
-  const listener = (e: StorageEvent) => { if (isDraftStorageEvent(e.key)) onChange(); };
-  window.addEventListener('storage', listener);
-  return () => window.removeEventListener('storage', listener);
 }
 
 type Phase =
@@ -74,11 +61,11 @@ export function SealConfirm(props: SealConfirmProps): ReactElement {
   // Retry unmounts with the alert it sits in, so focus goes back to the seal button.
   const sealButtonRef = useRef<HTMLButtonElement>(null);
 
-  // The draft store is opened once per mount (its probe write is a storage event in every other tab), null on the
-  // server; the count is read from it after hydration (0 on the server) and again when a draft key changes in another tab.
-  const [store] = useState<DraftStore | null>(() => (typeof window === 'undefined' ? null : openDraftStore()));
+  // The draft store is opened once per mount, null on the server; the count is read from it after hydration (0 on the server)
+  // and again when a draft changes in another tab or this page deletes some.
+  const [store] = useState<DraftStore | null>(() => (typeof window === 'undefined' ? null : openDraftStore(heldStorage())));
   const drafts = useSyncExternalStore(
-    subscribeStorage,
+    onDraftsChanged,
     () => countStageDrafts(store, new Date(), { userId: props.userId, orgId: props.orgId, projectId: props.projectId, questionIds: props.questionIds }),
     () => 0,
   );
@@ -105,7 +92,7 @@ export function SealConfirm(props: SealConfirmProps): ReactElement {
     if (out.kind === 'saved' && ok) { setPhase({ kind: 'sealed', seal: out.body as SealView }); return; }
     // A 2xx that is not a seal says nothing sure: the same id is kept, so Retry replays whatever was written.
     if (out.kind === 'saved' || out.kind === 'not_saved') { setPhase({ kind: 'refused', message: SEAL_STATUS.lost, retry: true }); return; }
-    const refusal = sealRefusal(out, props.sealNumber);
+    const refusal = sealRefusal(out);
     setPhase({ kind: 'refused', message: refusal.message, retry: refusal.retry });
     // Another seal took the number: the page reloads so the button and the preview show the next seal.
     if (refusal.refresh) router.refresh();

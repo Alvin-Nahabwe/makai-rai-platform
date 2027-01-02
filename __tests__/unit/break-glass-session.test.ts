@@ -318,8 +318,8 @@ describe('the break-glass session hook at run time', () => {
     const time = /\b\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ\b/.exec(first.text)?.[0];
     expect(time, 'the notice carries no UTC time').toBeDefined();
     expect({ subject: first.subject, text: first.text }).toEqual(renderedNotice(time as string, ENTRY_ID));
-    // Nothing from the login and no address: only the three filled tokens vary.
-    expect(`${first.subject}\n${first.text}`).not.toMatch(/sentinel|@/);
+    // Nothing from the login and no address but the one for questions: only the filled tokens vary.
+    expect(`${first.subject}\n${first.text}`.replace('help@makrai.org', '')).not.toMatch(/sentinel|@/);
   });
 
   it('sends one email per recipient, ALERT_TO first, so no one sees another recipient', () => {
@@ -478,6 +478,7 @@ describe('the break-glass hook, its notice and the login stack, read as text', (
 
   it('16d: the notice file is exactly the ruled text and has no other placeholder', () => {
     const tpl = readFileSync(NOTICE, 'utf8');
+    // Not "every organisation": one sign-in sends at most 100 emails.
     expect(tpl).toBe(
       [
         'Subject: MAK-AI RAI Platform: emergency access to the server was used',
@@ -485,11 +486,15 @@ describe('the break-glass hook, its notice and the login stack, read as text', (
         'Someone signed in to the server that runs the MAK-AI RAI Platform. They used the',
         'emergency access, which is only for when the normal way in has failed.',
         '',
+        'This access can reach everything stored on the server, including your',
+        "organisation's records.",
+        '',
         'Time (UTC): {TIME_UTC}',
         'Reference: {ENTRY_ID}',
         '',
-        'We send this email to the Owners and Admins of every organisation on the',
+        'The server is set to email the Owners and Admins of organisations on the',
         'platform each time emergency access is used. You do not need to do anything.',
+        'If you have a question, write to help@makrai.org.',
         '',
       ].join('\n'),
     );

@@ -1,53 +1,50 @@
 import type { OrgRole, Prisma } from '@prisma/client';
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { assertCan, NotFoundError, withOrg, type OrgContext, type TenantTx } from '@/lib/data/tenant';
-import type { Actor, CalendarDate, DecisionVersionRow, DocumentType, FieldError, OutsideRole, Stage, StoredDecisionStatus, ScopeAnswer, DeclaredPrecision, UtcInstant, WithdrawalCode, WriteOutcome } from '@/types/record';
+import type { Actor, CalendarDate, DocumentType, FieldError, OutsideRole, Stage, UtcInstant, WriteOutcome } from '@/types/record';
 import { DOCUMENT_TYPES, STAGES } from '@/types/record';
 import type {
   AcceptedRiskView, ContentRef, DeciderView, DocumentPreview, EvidenceItemView, FindingEventView, FindingView, IssuedDocumentView,
   MitigationVersionView, PreviewDocumentRequest, TypedFieldValue, UserRef, WithdrawDocumentRequest,
 } from '@/types/api';
 import type { FieldMap } from '@/types/documents';
-import type { SealManifest } from '@/types/seal';
-import type { AnswerKey, LoadedContent } from '@/types/content';
+import type { ManifestConfirmation, SealManifest, SealManifestV3 } from '@/types/seal';
+import type { AnswerKey, ContentSemver, LoadedContent } from '@/types/content';
 import { AppError, ConflictError, ErasedError, NotImplementedError, ValidationFailed } from '@/lib/http/errors';
-import { FINDING_MESSAGES, NOT_STORABLE, textLength } from '@/lib/findings/validate';
+import { VALIDATION_COPY } from '@/lib/http/copy';
+import { FINDING_MESSAGES, isCalendarDate, NOT_STORABLE, textLength } from '@/lib/findings/validate';
 import { idempotentWrite, isRequestId } from '@/lib/data/idempotency';
 import { assertProjectWritable } from '@/lib/data/projectGuard';
 import { isSerializationFailure, isUniqueViolation, uniqueViolationIndex } from '@/lib/data/pgErrors';
-import { loadFieldMap } from '@/lib/documents/fieldMaps';
+import { loadFieldMapOf, ownStageOf } from '@/lib/documents/fieldMaps';
 // Types only: the renderer (React PDF, fonts) is loaded on the issue path alone (`rendererFor`), so a page that reads drafts never pulls it in.
 import type { RenderInput, Renderer } from '@/lib/documents/render';
-import { ethicsFieldIds, resolveFields, typedEntries } from '@/lib/documents/resolve';
+import { ethicsFieldIds, layoutStage, resolveFields, typedBoxes, typedEntries } from '@/lib/documents/resolve';
 import { contentRefById, resolveRunningContentVersion } from '@/lib/data/framework';
-import { erasedFields, evidenceViews, userRefs } from '@/lib/data/views';
-import { loadContent, questionsInStage, runningContent } from '@/lib/content/loader';
+import { erasedMark, erasureDates, evidenceViews, userRefs } from '@/lib/data/views';
+import { ANSWER_SELECT, readSinceSeal, readStageRecord, toDecisionRow, type AnswerRow } from '@/lib/data/stageRecord';
+import { loadContent, questionsInStage } from '@/lib/content/loader';
 import { logSecurityEvent } from '@/lib/security-logger';
 import { eatDate, isOverdue } from '@/lib/followup/overdue';
 import { answerLabel } from '@/lib/question/answerWords';
 import { parseFindingSource, unknownFindingSource } from '@/lib/findings/source';
 import { manifestIds } from '@/lib/seal/ids';
 import { stageReviewName } from '@/lib/seal/reviewName';
-import { FORMAT_V2, SEAL_SOURCE_SQL, checkSealRows, manifestFromRows, trustedManifest, type SealSourceRows, type TombstoneRow } from '@/lib/integrity/sealCheck.mjs';
+import { SEAL_SOURCE_SQL, checkSealRows, formatHasItems, manifestFromRows, trustedManifest, type SealSourceRows, type TombstoneRow } from '@/lib/integrity/sealCheck.mjs';
 import {
-  DOCUMENTS_COPY, ERASABLE_FIELDS, ETHICS_STATES, METADATA_KEYS, MSG_DOCUMENT_CHECK_FAILED, MSG_OTHER_SEAL_CHECK_FAILED, MSG_SEAL_CHECK_FAILED, DOCUMENT_TITLES, formatUtcDay,
+  DOCUMENTS_COPY, ERASABLE_FIELDS, ETHICS_STATES, METADATA_KEYS, MSG_DOCUMENT_CHECK_FAILED, MSG_OTHER_SEAL_CHECK_FAILED, MSG_SEAL_CHECK_FAILED, DOCUMENT_TITLES, formatUtcDay, textCopyWithdrawn,
 } from '@/lib/documents/copy';
-import { readStageRows, stagePlan } from '@/lib/seal/manifest';
+import { readStageRows, stagePlan, withoutQuestions } from '@/lib/seal/manifest';
+import { notAskedInSeal } from '@/lib/seal/needsUse';
 import { currentOrg } from '@/lib/seal/reads';
 import type {
-  DocumentSnapshot, DraftReviewRef, SealedDecision, SealedFinding, SealedLine, SealedSnapshot, SealedStage, SnapshotProvenance, SnapshotStage, StageDraft, StageSeal,
+  DocumentSnapshot, DraftReviewRef, SealedDecision, SealedFinding, SealedLine, SealedSnapshot, SealedStage, SnapshotProvenance, SnapshotStage, StageDraft, StageRecord, StageSeal,
 } from '@/lib/documents/resolve';
 
 // ─── The snapshot (NFR-INT-10) ───────────────────────────────────────────────────────────────────
 
 const day = (d: Date): CalendarDate => d.toISOString().slice(0, 10);
 
-const DECISION_SELECT = {
-  id: true, orgId: true, projectId: true, stage: true, questionId: true, contentVersionId: true, versionNumber: true,
-  baseVersionNumber: true, status: true, scopeAnswer: true, optionsInPlace: true, reasonCode: true, reason: true, reasonSalt: true,
-  decidedByUserId: true, decidedByRole: true, declaredOn: true, declaredPrecision: true, withdrawalCode: true, enteredById: true,
-  enteredByRole: true, receivedAt: true, requestId: true, requestDigest: true, evidence: { select: { evidenceId: true } },
-} satisfies Prisma.DecisionVersionSelect;
 const FINDING_SELECT = {
   id: true, projectId: true, stage: true, source: true, questionId: true, decisionVersionId: true, riskArea: true, title: true,
   description: true, raisedById: true, raisedAt: true,
@@ -57,6 +54,7 @@ const MITIGATION_SELECT = {
   id: true, findingId: true, mitigationId: true, versionNumber: true, baseVersionNumber: true, what: true, changeNote: true,
   ownerUserId: true, dueDate: true, status: true, kind: true, followsControl: true, closureNote: true, closureDecisionVersionId: true,
   cancelReason: true, enteredById: true, enteredByRole: true, findingSeq: true, receivedAt: true, evidence: { select: { evidenceId: true } },
+  heldBy: true, askedOn: true,
 } satisfies Prisma.MitigationVersionSelect;
 const RISK_SELECT = {
   id: true, findingId: true, acceptedByUserId: true, acceptedByRole: true, accepterRole: true, reason: true, lookAgainNote: true,
@@ -68,10 +66,13 @@ const SEAL_SELECT = {
 } satisfies Prisma.SealSelect;
 
 type SealRow = Prisma.SealGetPayload<{ select: typeof SEAL_SELECT }>;
-type DecisionRow = Prisma.DecisionVersionGetPayload<{ select: typeof DECISION_SELECT }>;
-type FindingRow = Prisma.FindingGetPayload<{ select: typeof FINDING_SELECT }>;
+/** What a document reads of a finding: its row, and who outside the team reported it. */
+const DOCUMENT_FINDING = { ...FINDING_SELECT, reportedBy: true, reportedHow: true, reportedOn: true } satisfies Prisma.FindingSelect;
+type FindingRow = Prisma.FindingGetPayload<{ select: typeof DOCUMENT_FINDING }>;
 type EventRow = Prisma.FindingEventGetPayload<{ select: typeof EVENT_SELECT }>;
 type MitigationRow = Prisma.MitigationVersionGetPayload<{ select: typeof MITIGATION_SELECT }>;
+/** The confirmations of actions that a manifest holds; the formats before the third have none. */
+const confirmationsIn = (m: SealManifest): ManifestConfirmation[] => (formatHasItems(m.format) ? (m as SealManifestV3).findings.flatMap((f) => f.mitigations.flatMap((x) => x.confirmations)) : []);
 type RiskRow = Prisma.AcceptedRiskGetPayload<{ select: typeof RISK_SELECT }>;
 
 /** In-memory rows a draft's manifest is built with, standing where a seal and its review would: never written. */
@@ -85,7 +86,7 @@ type StageOrigin =
 /** The rows one manifest names, as stored (nothing saved after the manifest was made is read: the ids come from the manifest). */
 interface RawStage {
   stage: Stage; origin: StageOrigin; manifest: SealManifest; derived: Map<string, string>;
-  decisions: DecisionRow[]; findings: FindingRow[]; events: EventRow[]; mitigations: MitigationRow[]; risks: RiskRow[];
+  decisions: AnswerRow[]; findings: FindingRow[]; events: EventRow[]; mitigations: MitigationRow[]; risks: RiskRow[];
 }
 
 /** How an error names a stage's manifest: its seal's id, or `draft:<stage>`. Ids only (NFR-PRIV-03). */
@@ -103,30 +104,46 @@ function metadataText(v: unknown): string | null {
   return String(v);
 }
 
-/** The id the 500 `integrity_failure` of a seal that cannot vouch for itself carries in the log, never in the answer. */
-function sealIntegrityFailure(sealId: string, kind: 'mismatch' | 'fingerprint_mismatch', stage: Stage, chosen: boolean): void {
+/**
+ * A seal that cannot be read, with the id and the stage it has, which the answer never carries. It is what the route answered before:
+ * 422 on `sealId` for the chosen seal, 500 `integrity_failure` for another stage's latest. The seal is logged where it is found.
+ */
+export class SealUnreadableError extends AppError {
+  constructor(readonly seal: { id: string; stage: Stage; chosen: boolean }) {
+    super(
+      seal.chosen ? 422 : 500, seal.chosen ? 'validation' : 'integrity_failure', seal.chosen ? VALIDATION_COPY.failed : MSG_OTHER_SEAL_CHECK_FAILED,
+      seal.chosen ? { fields: [{ field: 'sealId', message: MSG_SEAL_CHECK_FAILED }] } : undefined,
+    );
+  }
+}
+
+/**
+ * The id the 500 `integrity_failure` of a seal that cannot vouch for itself carries in the log, never in the answer. `at` is `format`
+ * for bytes in no format this version of the application knows, which after a rollback is a newer seal and no damage.
+ */
+function sealIntegrityFailure(sealId: string, kind: 'mismatch' | 'fingerprint_mismatch', stage: Stage, chosen: boolean, at?: string): void {
   // As serious as a PDF whose bytes do not hash to the stored value (readDocumentPdf logs that at 'critical').
-  logSecurityEvent('SEAL_CHECK_FAILED', 'critical', { details: { sealId, kind, stage, chosen } });
+  logSecurityEvent('SEAL_CHECK_FAILED', 'critical', { details: { sealId, kind, stage, chosen, ...(at !== undefined && { at }) } });
 }
 
 /** A seal whose stored bytes vouch for it (fingerprint, a readable manifest that names this seal), else null (NFR-INT-05). */
 function trusted(seal: SealRow, chosen: boolean): SealManifest | null {
   const gate = trustedManifest({ sealId: seal.id, manifestBytes: seal.manifest, fingerprint: seal.fingerprint });
   if (gate.kind === 'trusted') return gate.manifest;
-  sealIntegrityFailure(seal.id, gate.kind, seal.stageReview.stage as Stage, chosen);
+  sealIntegrityFailure(seal.id, gate.kind, seal.stageReview.stage as Stage, chosen, gate.kind === 'mismatch' ? gate.firstDifference : undefined);
   return null;
 }
 
-/** The rows a manifest names, read by their ids for either origin, so a draft and a seal are hydrated by the same code. */
+/** The rows a manifest names, read by their ids for either origin, so a draft and a seal are hydrated by the same code. In a stated order, so that a document lists the same things in the same order each time. */
 async function readRawStage(tx: TenantTx, stage: Stage, origin: StageOrigin, manifest: SealManifest): Promise<RawStage> {
   const ids = manifestIds(manifest);
   const decisionIds = manifest.decisions.flatMap((d) => ('id' in d ? [d.id] : []));
   const [decisions, findings, events, mitigations, risks] = [
-    await tx.decisionVersion.findMany({ where: { id: { in: decisionIds } }, select: DECISION_SELECT }),
-    await tx.finding.findMany({ where: { id: { in: [...ids.findings] } }, select: FINDING_SELECT }),
+    await tx.decisionVersion.findMany({ where: { id: { in: decisionIds } }, select: ANSWER_SELECT, orderBy: { questionId: 'asc' } }),
+    await tx.finding.findMany({ where: { id: { in: [...ids.findings] } }, select: DOCUMENT_FINDING, orderBy: [{ raisedAt: 'asc' }, { id: 'asc' }] }),
     await tx.findingEvent.findMany({ where: { id: { in: [...ids.findingEvents] } }, select: EVENT_SELECT, orderBy: { findingSeq: 'asc' } }),
     await tx.mitigationVersion.findMany({ where: { id: { in: [...ids.mitigationVersions] } }, select: MITIGATION_SELECT, orderBy: { findingSeq: 'asc' } }),
-    await tx.acceptedRisk.findMany({ where: { id: { in: [...ids.acceptedRisks] } }, select: RISK_SELECT }),
+    await tx.acceptedRisk.findMany({ where: { id: { in: [...ids.acceptedRisks] } }, select: RISK_SELECT, orderBy: [{ findingId: 'asc' }, { findingSeq: 'asc' }] }),
   ];
   // A named id with no row is a broken database, not a user's mistake: ids only in the message (NFR-PRIV-03).
   const of = originName(stage, origin);
@@ -135,31 +152,14 @@ async function readRawStage(tx: TenantTx, stage: Stage, origin: StageOrigin, man
   if (events.length !== ids.findingEvents.length || mitigations.length !== ids.mitigationVersions.length || risks.length !== ids.acceptedRisks.length) {
     throw new Error(`documents: ${of} names events, mitigation versions or accepted risks that have no row`);
   }
+  // A record is printed as part of an answer or an action only where the manifest names it there: a link made later is none of the record's.
+  const named = new Map<string, ReadonlySet<string>>([
+    ...manifest.decisions.flatMap((d) => ('id' in d ? [[d.id, new Set(d.evidence.map((e) => e.id))] as const] : [])),
+    ...manifest.findings.flatMap((f) => f.mitigations.map((m) => [m.versionId, new Set(m.evidence.map((e) => e.id))] as const)),
+  ]);
+  const withNamed = <T extends { id: string; evidence: { evidenceId: string }[] }>(rows: T[]): T[] => rows.map((r) => ({ ...r, evidence: r.evidence.filter((e) => named.get(r.id)?.has(e.evidenceId) === true) }));
   const derived = new Map(manifest.decisions.flatMap((d) => ('derived' in d ? [[d.question, d.from] as [string, string]] : [])));
-  return { stage, origin, manifest, derived, decisions, findings, events, mitigations, risks };
-}
-
-function toDecisionRow(r: DecisionRow): DecisionVersionRow {
-  const { evidence, ...rest } = r;
-  return {
-    ...rest,
-    stage: rest.stage as Stage, status: rest.status as StoredDecisionStatus | null, scopeAnswer: rest.scopeAnswer as ScopeAnswer | null,
-    decidedByRole: rest.decidedByRole as OutsideRole | null, declaredPrecision: rest.declaredPrecision as DeclaredPrecision | null,
-    withdrawalCode: rest.withdrawalCode as WithdrawalCode | null, evidenceIds: evidence.map((e) => e.evidenceId).sort(),
-  };
-}
-
-/** For each row id, the UTC date each of its fields was erased, the earliest tombstone of that field (each field prints its own date). */
-async function erasureDates(tx: TenantTx, table: string, ids: readonly string[]): Promise<Map<string, Map<string, CalendarDate>>> {
-  const wanted = [...new Set(ids)];
-  const out = new Map<string, Map<string, CalendarDate>>();
-  if (wanted.length === 0) return out;
-  const rows = await tx.$queryRaw<{ targetId: string; field: string; erasedOn: CalendarDate }[]>`
-    SELECT "targetId", "field", to_char(min("at") AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS "erasedOn"
-    FROM "tombstones" WHERE "targetTable" = ${table} AND "field" IS NOT NULL AND "targetId" = ANY (${wanted}::text[])
-    GROUP BY "targetId", "field"`;
-  for (const r of rows) out.set(r.targetId, new Map([...(out.get(r.targetId) ?? []), [r.field, r.erasedOn]]));
-  return out;
+  return { stage, origin, manifest, derived, decisions: withNamed(decisions), findings, events, mitigations: withNamed(mitigations), risks };
 }
 
 /** The review a sealed origin names; a draft origin names none (it reads reviews only for their names and states, ADR 0023). */
@@ -180,6 +180,11 @@ async function hydrateStages(tx: TenantTx, raw: ReadonlyMap<Stage, RawStage>, to
 }> {
   // Lookups for every stage at once.
   const all = [...raw.values()];
+  const records = new Map<Stage, StageRecord>();
+  for (const r of all) {
+    const record = await readStageRecord(tx, r.manifest, originName(r.stage, r.origin));
+    if (record !== undefined) records.set(r.stage, record);
+  }
   const sealers = all.flatMap((r) => { switch (r.origin.kind) { case 'sealed': return [r.origin.row.sealedById]; case 'draft': return []; } });
   const reviewIds = all.flatMap((r) => sealedReviewOf(r.origin)?.id ?? []);
   const people = [
@@ -187,20 +192,21 @@ async function hydrateStages(tx: TenantTx, raw: ReadonlyMap<Stage, RawStage>, to
     ...all.flatMap((r) => [
       ...r.decisions.flatMap((d) => (d.decidedByUserId === null ? [d.enteredById] : [d.enteredById, d.decidedByUserId])),
       ...r.findings.map((f) => f.raisedById), ...r.events.map((e) => e.byId),
-      ...r.mitigations.flatMap((m) => [m.ownerUserId, m.enteredById]),
+      ...r.mitigations.flatMap((m) => [m.ownerUserId, m.enteredById]), ...confirmationsIn(r.manifest).map((c) => c.by),
       ...r.risks.flatMap((x) => (x.acceptedByUserId === null ? [x.enteredById] : [x.enteredById, x.acceptedByUserId])),
     ]),
   ];
   const evidenceIds = all.flatMap((r) => [...r.decisions.flatMap((d) => d.evidence.map((e) => e.evidenceId)), ...r.mitigations.flatMap((m) => m.evidence.map((e) => e.evidenceId))]);
+  const linked = [...records.values()].flatMap((r) => [...r.decisions.values()].flatMap((d) => (d.evidence === null ? [] : [d.evidence.id])));
   const [refs, evidence, erasedDecisions, erasedMitigations, erasedRisks, erasedReviews, erasedFindings, erasedEvidence] = [
     await userRefs(tx, people),
     await evidenceViews(tx, evidenceIds),
-    await erasedFields(tx, 'decision_versions', all.flatMap((r) => r.decisions.map((d) => d.id))),
-    await erasedFields(tx, 'mitigation_versions', all.flatMap((r) => r.mitigations.map((m) => m.id))),
-    await erasedFields(tx, 'accepted_risks', all.flatMap((r) => r.risks.map((x) => x.id))),
-    await erasedFields(tx, 'stage_reviews', reviewIds),
+    await erasureDates(tx, 'decision_versions', all.flatMap((r) => r.decisions.map((d) => d.id))),
+    await erasureDates(tx, 'mitigation_versions', all.flatMap((r) => r.mitigations.map((m) => m.id))),
+    await erasureDates(tx, 'accepted_risks', all.flatMap((r) => r.risks.map((x) => x.id))),
+    await erasureDates(tx, 'stage_reviews', reviewIds),
     await erasureDates(tx, 'findings', all.flatMap((r) => r.findings.map((f) => f.id))),
-    await erasureDates(tx, 'evidence', evidenceIds),
+    await erasureDates(tx, 'evidence', [...evidenceIds, ...linked]),
   ];
   const person = (row: string, id: string): UserRef => {
     const ref = refs.get(id);
@@ -221,6 +227,7 @@ async function hydrateStages(tx: TenantTx, raw: ReadonlyMap<Stage, RawStage>, to
     contentRefs.set(id, ref);
     contents.set(id, loadContent(ref.semver));
   }
+  for (const a of [...records.values()].flatMap((r) => [...r.answers.values()])) contents.set(a.content.contentVersionId, loadContent(a.content.semver));
 
   const stages: Record<Stage, SnapshotStage | null> = { 'pre-processing': null, 'in-processing': null, 'post-processing': null };
   for (const [stage, r] of raw) {
@@ -232,7 +239,8 @@ async function hydrateStages(tx: TenantTx, raw: ReadonlyMap<Stage, RawStage>, to
       decisions.set(row.questionId, {
         row, content: contentRefs.get(row.contentVersionId) as ContentRef, enteredBy: person(row.id, row.enteredById), decidedBy,
         evidence: row.evidenceIds.map((id) => item(row.id, id)).sort((x, y) => x.uploadedAt.localeCompare(y.uploadedAt) || x.id.localeCompare(y.id)),
-        reasonErased: e !== undefined && e.fields.includes('reason') ? { erasedOn: e.erasedOn } : null,
+        reasonErased: erasedMark(e, 'reason'),
+        partTextsErased: erasedMark(e, 'partTexts'),
       });
     }
 
@@ -244,6 +252,7 @@ async function hydrateStages(tx: TenantTx, raw: ReadonlyMap<Stage, RawStage>, to
         const mitigationIds = new Set(listed.mitigations.map((m) => m.versionId));
         const mitigations = r.mitigations.filter((m: MitigationRow) => mitigationIds.has(m.id)).map((m): MitigationVersionView => {
           const e = erasedMitigations.get(m.id);
+          const confirmed = confirmationsIn(r.manifest).find((c) => c.version.id === m.id);
           return {
             id: m.id, findingId: m.findingId, mitigationId: m.mitigationId, versionNumber: m.versionNumber, baseVersionNumber: m.baseVersionNumber,
             what: m.what, changeNote: m.changeNote, owner: person(m.id, m.ownerUserId), dueDate: day(m.dueDate), status: m.status as MitigationVersionView['status'],
@@ -251,7 +260,10 @@ async function hydrateStages(tx: TenantTx, raw: ReadonlyMap<Stage, RawStage>, to
             cancelReason: m.cancelReason, enteredBy: person(m.id, m.enteredById), enteredByRole: m.enteredByRole as OrgRole,
             findingSeq: m.findingSeq, receivedAt: m.receivedAt.toISOString(),
             evidence: m.evidence.map((x) => item(m.id, x.evidenceId)).sort((x, y) => x.uploadedAt.localeCompare(y.uploadedAt) || x.id.localeCompare(y.id)),
-            erasedFields: e?.fields ?? [],
+            erasedFields: [...(e?.keys() ?? [])].sort(), heldBy: m.heldBy, askedOn: m.askedOn === null ? null : day(m.askedOn),
+            // What the seal holds, never the row as it is now: a confirmation given after the seal is none of its matter.
+            confirmation: confirmed === undefined ? null
+              : { by: person(m.id, confirmed.by), byRole: confirmed.byRole, receivedAt: confirmed.at, evidenceId: confirmed.evidence[0]?.id ?? null },
           };
         });
         const riskRow = r.risks.find((x: RiskRow) => x.id === listed.acceptedRisk?.id);
@@ -266,7 +278,7 @@ async function hydrateStages(tx: TenantTx, raw: ReadonlyMap<Stage, RawStage>, to
             id: riskRow.id, findingId: riskRow.findingId, acceptedBy, accepterRole: riskRow.accepterRole, reason: riskRow.reason,
             lookAgainNote: riskRow.lookAgainNote, lookAgainOn: riskRow.lookAgainOn === null ? null : day(riskRow.lookAgainOn),
             enteredBy: person(riskRow.id, riskRow.enteredById), enteredByRole: riskRow.enteredByRole as OrgRole, findingSeq: riskRow.findingSeq,
-            receivedAt: riskRow.receivedAt.toISOString(), erasedFields: e?.fields ?? [],
+            receivedAt: riskRow.receivedAt.toISOString(), erasedFields: [...(e?.keys() ?? [])].sort(),
           };
         }
         const state = stateOf.get(f.id) as FindingView['state'];
@@ -282,7 +294,9 @@ async function hydrateStages(tx: TenantTx, raw: ReadonlyMap<Stage, RawStage>, to
           id: x.id, findingId: x.findingId, kind: x.kind as FindingEventView['kind'], eventCode: x.eventCode, reason: x.reason,
           by: person(x.id, x.byId), at: x.at.toISOString(), findingSeq: x.findingSeq,
         }));
-        return { finding: view, mitigations, acceptedRisk, events };
+        const gone = erasedFindings.get(f.id);
+        const reported = f.reportedBy !== null || f.reportedHow !== null || f.reportedOn !== null || gone?.has('reportedBy') === true || gone?.has('reportedHow') === true;
+        return { finding: view, mitigations, acceptedRisk, events, ...(reported && { reported: { by: f.reportedBy, how: f.reportedHow, on: f.reportedOn === null ? null : day(f.reportedOn) } }) };
       });
 
     const enteredByPeople = new Set([...decisions.values()].map((d) => d.row.enteredById)).size;
@@ -292,7 +306,7 @@ async function hydrateStages(tx: TenantTx, raw: ReadonlyMap<Stage, RawStage>, to
       case 'sealed': {
         const row = r.origin.row;
         const review = row.stageReview;
-        const erasedNote = erasedReviews.get(review.id)?.fields.includes('preparedFor') === true;
+        const erasedNote = erasedReviews.get(review.id)?.has('preparedFor') === true;
         seal = {
           kind: 'sealed', sealId: row.id, sealNumber: row.sealNumber, reviewId: review.id, reviewName: stageReviewName(stage, review.numberInStage),
           fingerprint: row.fingerprint, sealedAt: row.sealedAt.toISOString(), sealedBy: person(row.id, row.sealedById),
@@ -310,29 +324,28 @@ async function hydrateStages(tx: TenantTx, raw: ReadonlyMap<Stage, RawStage>, to
         preparedFor = null;
         break;
     }
-    stages[stage] = { stage, seal, preparedFor, manifest: r.manifest, decisions, derived: r.derived, findings, lines: sealedLines(r, decisions, contents) };
+    const record = records.get(stage);
+    stages[stage] = { stage, seal, preparedFor, manifest: r.manifest, decisions, derived: r.derived, noUse: notAskedInSeal(r.manifest), findings, lines: sealedLines(r, decisions, contents), ...(record !== undefined && { record }) };
   }
 
   return {
     stages, contents,
     erasures: {
       evidence: erasedEvidence, findings: erasedFindings,
-      stage_reviews: await erasureDates(tx, 'stage_reviews', reviewIds),
-      mitigation_versions: await erasureDates(tx, 'mitigation_versions', all.flatMap((r) => r.mitigations.map((m) => m.id))),
-      accepted_risks: await erasureDates(tx, 'accepted_risks', all.flatMap((r) => r.risks.map((x) => x.id))),
+      stage_reviews: erasedReviews, mitigation_versions: erasedMitigations, accepted_risks: erasedRisks,
     },
   };
 }
 
 /**
- * Each line of a `/2` manifest as the seal holds it: its status at sealing and the content
+ * Each line of a manifest that carries them (`/2` and later) as the seal holds it: its status at sealing and the content
  * its raising version was saved under are the manifest's own, checked against the named rows by the seal check, so they are read here,
  * never derived again and never read from a row (a changed row is the seal check's to report, before anything renders).
  * The answer is the label of its question's current version at sealing, in the words of the content that version was saved under, when
  * that version is the question's sealed entry (a withdrawal or a version the gate left out has none). `/1` holds no line.
  */
 function sealedLines(r: RawStage, decisions: ReadonlyMap<string, SealedDecision>, contents: ReadonlyMap<string, LoadedContent>): SealedLine[] {
-  if (r.manifest.format !== FORMAT_V2) return [];
+  if (!('lines' in r.manifest)) return [];
   return r.manifest.lines.map((l): SealedLine => {
     const d = decisions.get(l.questionId);
     const entry = d !== undefined && d.row.id === l.current.id ? d : undefined;
@@ -341,7 +354,7 @@ function sealedLines(r: RawStage, decisions: ReadonlyMap<string, SealedDecision>
     return {
       id: l.id, areaFindingId: l.areaFindingId, questionId: l.questionId, raisingVersionId: l.decisionVersionId,
       raisingSemver: l.raisingContent.semver, status: l.status,
-      answer: own === undefined || status === undefined || status === null || status === 'withdrawn' ? null : answerLabel(own, status as AnswerKey),
+      answer: own === undefined || status === undefined || status === null || status === 'withdrawn' ? null : answerLabel(own, status as AnswerKey, entry?.row.answerCode === 'waived'),
     };
   });
 }
@@ -382,8 +395,8 @@ export async function readDocumentSnapshot(
     throw new ValidationFailed([{ field: 'sealId', message: DOCUMENTS_COPY.fieldMessages.sealNotOfReview }]);
   }
   const chosenManifest = trusted(chosenRow, true);
-  if (chosenManifest === null) throw new ValidationFailed([{ field: 'sealId', message: MSG_SEAL_CHECK_FAILED }]);
   const reviewStage = chosenRow.stageReview.stage as Stage;
+  if (chosenManifest === null) throw new SealUnreadableError({ id: chosenRow.id, stage: reviewStage, chosen: true });
 
   const sealed = new Map<Stage, { row: SealRow; manifest: SealManifest }>([[reviewStage, { row: chosenRow, manifest: chosenManifest }]]);
   for (const stage of STAGES) {
@@ -394,7 +407,7 @@ export async function readDocumentSnapshot(
     if (row === null) continue;
     const manifest = trusted(row, false);
     // Skipping it would print "Not recorded at the time of issue" for a stage that was sealed (D3): a false statement on a document that cannot be recalled.
-    if (manifest === null) throw new AppError(500, 'integrity_failure', MSG_OTHER_SEAL_CHECK_FAILED);
+    if (manifest === null) throw new SealUnreadableError({ id: row.id, stage, chosen: false });
     sealed.set(stage, { row, manifest });
   }
 
@@ -407,9 +420,13 @@ export async function readDocumentSnapshot(
   const { project, organisationName } = await readProjectHeader(tx, a.projectId);
   // Every raw stage above has a sealed origin, so every hydrated stage is a `SealedStage`.
   const sealedStages = stages as Record<Stage, SealedStage | null>;
+  // A document tells what is open in its own stage, so what changed since is asked of that stage's seal.
+  const own = ownStageOf(a.documentType, reviewStage);
+  const ownSeal = sealed.get(own);
+  const sinceSeal = ownSeal === undefined ? undefined : await readSinceSeal(tx, a.projectId, { id: ownSeal.row.id, stage: own, manifest: ownSeal.manifest });
   return {
     provenance: { kind: 'sealed' }, documentType: a.documentType, reviewStage, chosen: sealedStages[reviewStage] as SealedStage, stages: sealedStages, contents, project,
-    organisationName, today, erasures,
+    organisationName, today, erasures, ...(sinceSeal !== undefined && { sinceSeal }),
   };
 }
 
@@ -429,7 +446,7 @@ const intCol = (r: Row, k: string): number => {
 
 /**
  * The stage rows with every version of each question whose current version the running content does not hold in that stage
- * removed, and every line of that question: the planner refuses such a question (`stagePlan`), and a draft must not answer 500 for it. The
+ * removed, and every line and open item of that question (`withoutQuestions`): the planner refuses such a question (`stagePlan`), and a draft must not answer 500 for it. The
  * predicate is the planner's own: the highest `versionNumber` of each (stage, question), and the content's questions of that
  * stage, so a question moved to another stage is cut as well as one removed. `orphans` holds each cut current version's id, a
  * withdrawal included, for the caller to log; `omittedAnswers` counts those that are not withdrawals, the answers the report
@@ -462,11 +479,8 @@ export function liveDecisionRows(rows: SealSourceRows, content: LoadedContent): 
     if (r.status !== 'withdrawn') omittedAnswers += 1;
   }
   if (cut.size === 0) return { rows, orphans: [], omittedAnswers: 0 };
-  // A line of a cut question goes with its versions: its raising version is one of them.
   return {
-    rows: {
-      ...rows, decision_versions: rows.decision_versions.filter((r) => !cut.has(key(r))), finding_lines: rows.finding_lines.filter((r) => !cut.has(key(r))),
-    },
+    rows: withoutQuestions(rows, (stage, question) => cut.has(`${stage}\u0000${question}`)),
     orphans: orphans.sort(), omittedAnswers,
   };
 }
@@ -484,6 +498,8 @@ export interface DraftRecord {
   today: CalendarDate;
   erasures: DocumentSnapshot['erasures'];
   developmentStage: string | null;
+  /** The project form's answer, as of the read. Null or absent when it has none. */
+  dataCollectionStarted?: boolean | null;
   /** Current answers left out because the running content no longer holds their question; page 1 prints a line for them. */
   omittedAnswers: number;
   /** The same, per stage: a stage's plan and its end screen say how many of their own stage's answers are left out. */
@@ -520,7 +536,7 @@ async function recordedQuestionWordsOf(tx: TenantTx, stages: Iterable<SnapshotSt
     switch (f.source) {
       case 'shortfall': return f.title === null && f.questionId !== null && !content.questions.has(f.questionId);
       case 'team': return false;
-      case 'area': return false;
+      case 'area': case 'item': return false;
       default: return unknownFindingSource(f.source, 'recordedQuestionWordsOf');
     }
   });
@@ -548,6 +564,40 @@ async function recordedQuestionWordsOf(tx: TenantTx, stages: Iterable<SnapshotSt
   return out;
 }
 
+/** What a stage's manifest of this moment is made from, beside its rows. `at`: the time of the transaction. */
+export interface ManifestNow { projectId: string; orgId: string; viewer: Actor; at: Date; running: { contentVersionId: string; semver: ContentSemver }; tombstones: readonly TombstoneRow[] }
+
+/** Reads that once for all the stages of a project. The transaction must be a REPEATABLE READ `withOrg`. */
+export async function readManifestNow(tx: TenantTx, projectId: string, viewer: Actor): Promise<ManifestNow> {
+  const [{ at }] = await tx.$queryRaw<{ at: Date }[]>`SELECT date_trunc('milliseconds', transaction_timestamp()) AS at`;
+  // The control switch and the planned questions come from the running content only, never from a version an answer was recorded against.
+  const running = await resolveRunningContentVersion(tx);
+  const orgId = await currentOrg(tx);
+  await tx.$executeRawUnsafe(`SET LOCAL TIME ZONE 'UTC'`);
+  // Tombstones of the same snapshot: an erased field enters the manifest as its tombstone digest, as a seal taken now would hold it.
+  const tombstones = (await tx.$queryRawUnsafe<{ r: TombstoneRow }[]>(SEAL_SOURCE_SQL.tombstones, orgId)).map((x) => x.r);
+  return { projectId, orgId, viewer, at, running, tombstones };
+}
+
+/** The manifest that a seal of the stage taken now would hold, with an in-memory header, and the answers that it leaves out (`liveDecisionRows`). */
+export async function manifestOfNow(tx: TenantTx, n: ManifestNow, stage: Stage): Promise<{ manifest: SealManifest; header: DraftHeader; orphans: string[]; omittedAnswers: number }> {
+  const content = loadContent(n.running.semver);
+  const live = liveDecisionRows(await readStageRows(tx, n.projectId, stage), content);
+  const plan = stagePlan(live.rows, { stage, content });
+  const header: DraftHeader = {
+    sealRow: {
+      id: `draft:${stage}`, orgId: n.orgId, stageReviewId: `draft-review:${stage}`, sealNumber: 0, contentVersionId: n.running.contentVersionId,
+      sealedById: n.viewer.userId, sealedByRole: n.viewer.role, sealedAt: n.at.toISOString(),
+    },
+    reviewRow: { id: `draft-review:${stage}`, orgId: n.orgId, projectId: n.projectId, stage, numberInStage: 0, preparedFor: null, preparedForSalt: null },
+  };
+  const manifest = manifestFromRows(
+    { ...live.rows, seals: [header.sealRow], stage_reviews: [...live.rows.stage_reviews, header.reviewRow] },
+    { sealId: `draft:${stage}`, ...plan }, [...n.tombstones],
+  );
+  return { manifest, header, orphans: live.orphans, omittedAnswers: live.omittedAnswers };
+}
+
 /**
  * The draft record of a project, in the caller's transaction, which must be a REPEATABLE READ `withOrg` (NFR-INT-10):
  * for each stage, the rows a seal of it taken now would name (`readStageRows`, `stagePlan` on the running content,
@@ -558,14 +608,9 @@ async function recordedQuestionWordsOf(tx: TenantTx, stages: Iterable<SnapshotSt
  */
 export async function readDraftRecord(tx: TenantTx, projectId: string, viewer: Actor): Promise<DraftRecord> {
   const { project, organisationName } = await readProjectHeader(tx, projectId);
-  const [{ at }] = await tx.$queryRaw<{ at: Date }[]>`SELECT date_trunc('milliseconds', transaction_timestamp()) AS at`;
-  // The control switch and the planned questions come from the running content only, never from a version an answer was recorded against.
-  const running = await resolveRunningContentVersion(tx);
-  const content = loadContent(running.semver);
-  const orgId = await currentOrg(tx);
-  await tx.$executeRawUnsafe(`SET LOCAL TIME ZONE 'UTC'`);
-  // Tombstones of the same snapshot: an erased field enters the manifest as its tombstone digest, as a seal taken now would hold it.
-  const tombstones = (await tx.$queryRawUnsafe<{ r: TombstoneRow }[]>(SEAL_SOURCE_SQL.tombstones, orgId)).map((x) => x.r);
+  const now = await readManifestNow(tx, projectId, viewer);
+  const { at } = now;
+  const content = loadContent(now.running.semver);
 
   const reviewSelect = { id: true, stage: true, numberInStage: true } as const;
   const newestOf = (rows: Array<{ id: string; stage: string; numberInStage: number }>, stage: Stage): DraftReviewRef | null => {
@@ -579,29 +624,18 @@ export async function readDraftRecord(tx: TenantTx, projectId: string, viewer: A
   let omittedAnswers = 0;
   const omittedByStage = Object.fromEntries(STAGES.map((st) => [st, 0])) as Record<Stage, number>;
   for (const stage of STAGES) {
-    const live = liveDecisionRows(await readStageRows(tx, projectId, stage), content);
+    const live = await manifestOfNow(tx, now, stage);
     for (const decisionVersionId of live.orphans) warnOncePerProcess('DRAFT_ORPHAN_DECISION', decisionVersionId, { decisionVersionId, stage });
     omittedAnswers += live.omittedAnswers;
     omittedByStage[stage] = live.omittedAnswers;
-    const plan = stagePlan(live.rows, { stage, content });
-    const header: DraftHeader = {
-      sealRow: {
-        id: `draft:${stage}`, orgId, stageReviewId: `draft-review:${stage}`, sealNumber: 0, contentVersionId: running.contentVersionId,
-        sealedById: viewer.userId, sealedByRole: viewer.role, sealedAt: at.toISOString(),
-      },
-      reviewRow: { id: `draft-review:${stage}`, orgId, projectId, stage, numberInStage: 0, preparedFor: null, preparedForSalt: null },
-    };
-    const manifest = manifestFromRows(
-      { ...live.rows, seals: [header.sealRow], stage_reviews: [...live.rows.stage_reviews, header.reviewRow] },
-      { sealId: `draft:${stage}`, ...plan }, tombstones,
-    );
     raw.set(stage, await readRawStage(tx, stage, {
-      kind: 'draft', takenAt: at, header, openReview: newestOf(unsealed, stage), lastSealedReview: newestOf(sealedReviews, stage),
-    }, manifest));
+      kind: 'draft', takenAt: at, header: live.header, openReview: newestOf(unsealed, stage), lastSealedReview: newestOf(sealedReviews, stage),
+    }, live.manifest));
   }
 
   const today = eatDate(at);
   const { stages, contents, erasures } = await hydrateStages(tx, raw, today);
+  const facts = await tx.projectMetadata.findFirst({ where: { projectId }, select: { dataCollectionStarted: true } });
   const every = Object.fromEntries(STAGES.map((st) => {
     const s = stages[st];
     if (s === null) throw new Error(`documents: the draft record has no ${st} stage`);
@@ -610,7 +644,7 @@ export async function readDraftRecord(tx: TenantTx, projectId: string, viewer: A
   return {
     takenAt: at.toISOString(), stages: every,
     stagesWithAnswers: STAGES.filter((st) => every[st].manifest.decisions.some((d) => 'id' in d)),
-    contents, project, organisationName, today, erasures, developmentStage: project.metadata.developmentStage ?? null, omittedAnswers, omittedByStage,
+    contents, project, organisationName, today, erasures, developmentStage: project.metadata.developmentStage ?? null, dataCollectionStarted: facts?.dataCollectionStarted ?? null, omittedAnswers, omittedByStage,
     recordedQuestionWords: await recordedQuestionWordsOf(tx, Object.values(every), content),
   };
 }
@@ -723,6 +757,14 @@ export function parseDocumentRequest(body: unknown, keyed: boolean): PreviewDocu
 
 /** "A value over its length limit": each typed value is at most this many characters. */
 export const TYPED_VALUE_MAX = 2000;
+/** A date written in figures that is no day of the calendar: with the year first, or with the year last and in neither order of day and month. */
+function noDayInFigures(text: string): boolean {
+  const day = (year: string, month: string, d: string) => isCalendarDate(`${year.padStart(4, '20')}-${month.padStart(2, '0')}-${d.padStart(2, '0')}`);
+  const [, y, m, d] = /^(\d{4})[ ./-]+(\d{1,2})[ ./-]+(\d{1,2})\.?$/.exec(text) ?? [];
+  if (y !== undefined) return !day(y, m, d);
+  const [, a, b, year] = /^(\d{1,2})[ ./-]+(\d{1,2})[ ./-]+(\d{4}|\d{2})\.?$/.exec(text) ?? [];
+  return year !== undefined && !day(year, b, a) && !day(year, a, b);
+}
 const ETHICS_STATE_VALUES: readonly string[] = ETHICS_STATES.map(([value]) => value);
 
 const typedKeys = (map: FieldMap): ReadonlySet<string> => new Set(typedEntries(map).flatMap((e) => (e.structured === 'ethics_approval' ? ethicsFieldIds(e.fieldId) : [e.fieldId])));
@@ -758,6 +800,8 @@ function checkTyped(map: FieldMap, typedFields: unknown): Record<string, string>
       if (kept[id] === undefined || errors.some((x) => x.field === `typedFields.${id}`)) continue;
       if (state === '') errors.push({ field: `typedFields.${e.fieldId}:state`, message: DOCUMENTS_COPY.fieldMessages.chooseEthics });
       else if (!usedBy[state].includes(sub)) errors.push({ field: `typedFields.${id}`, message: DOCUMENTS_COPY.fieldMessages.notOfState });
+      // The date may be typed in words. One written in figures has to be a day, because the document prints it as one.
+      else if (sub === 'date' && noDayInFigures(kept[id].trim())) errors.push({ field: `typedFields.${id}`, message: DOCUMENTS_COPY.fieldMessages.noSuchDay });
     }
   }
   if (errors.length > 0) throw new ValidationFailed(errors);
@@ -775,7 +819,7 @@ type DocumentRequest = PreviewDocumentRequest & { projectId: string; reviewId: s
 
 /**
  * One REPEATABLE READ transaction for everything a document holds (NFR-INT-10): the project must be writable (it takes the row
- * FOR SHARE, as every writer does, so PRJ's delete and the archive wait for it), then the snapshot, then the database's current
+ * FOR SHARE, so PRJ's delete, the archive and a save of the personal data question wait for it), then the snapshot, then the database's current
  * second (the issue time). A 40001 means the project row changed after this snapshot; one more attempt reads a new one, as
  * `sealStageReview` does, and a second 40001 is thrown on.
  */
@@ -867,9 +911,8 @@ function assertSealedProvenance(provenance: SnapshotProvenance): void {
 }
 
 /** Resolves and renders outside every transaction (NFR-PERF-04: CPU in the one Node process). */
-async function build(type: DocumentType, renderer: Renderer, snap: SealedSnapshot, typed: Record<string, string>, issuedAt: Date) {
+async function build(renderer: Renderer, snap: SealedSnapshot, map: FieldMap, typed: Record<string, string>, issuedAt: Date) {
   assertSealedProvenance(snap.provenance);
-  const map = loadFieldMap(type);
   const resolved = resolveFields(map, snap, typed);
   const input: RenderInput = {
     map, fields: resolved.fields, stamp: { kind: 'issued', issuedAt: issuedAt.toISOString(), seals: sealsOf(snap, resolved.sealIds) },
@@ -877,6 +920,10 @@ async function build(type: DocumentType, renderer: Renderer, snap: SealedSnapsho
   };
   return { map, resolved, rendered: await renderer(input) };
 }
+
+/** The version of the questions whose map a document of this type follows, never the running one (`layoutSeal`). */
+const layoutVersion = (type: DocumentType, snap: SealedSnapshot): ContentSemver => layoutStage({ ...snap, documentType: type }).manifest.content.semver;
+const mapOfSeal = (type: DocumentType, snap: SealedSnapshot): FieldMap => loadFieldMapOf(type, layoutVersion(type, snap));
 
 /** The renderer of a type, loaded here and only here: the draft pages read documents without pulling React PDF in. */
 async function rendererFor(type: DocumentType): Promise<Renderer> {
@@ -891,9 +938,9 @@ export async function previewDocument(ctx: OrgContext, actor: Actor, a: Document
   assertCan(ctx, 'document:generate');
   const type = checkType(a.documentType);
   const renderer = await rendererFor(type);
-  const typed = checkTyped(loadFieldMap(type), a.typedFields);
   const { snap, issuedAt } = await readForDocument(ctx, { ...a, documentType: type });
-  const { resolved, rendered } = await build(type, renderer, snap, typed, issuedAt);
+  const map = mapOfSeal(type, snap);
+  const { resolved, rendered } = await build(renderer, snap, map, checkTyped(map, a.typedFields), issuedAt);
   return { documentType: type, sealId: a.sealId, text: rendered.plainText, notRecordedFields: resolved.notRecordedFields, typedFields: resolved.typedFieldIds };
 }
 
@@ -953,7 +1000,6 @@ export async function issueDocument(ctx: OrgContext, actor: Actor, a: DocumentRe
   if (!isRequestId(a.requestId)) throw new ValidationFailed([{ field: 'requestId', message: 'requestId must be a UUID (8-4-4-4-12 hexadecimal).' }]);
   const type = checkType(a.documentType);
   const renderer = await rendererFor(type);
-  const typed = checkTyped(loadFieldMap(type), a.typedFields);
 
   const replay = (tx: TenantTx, rowId: string) => documentViews(tx, [rowId]).then((m) => {
     const view = m.get(rowId);
@@ -975,7 +1021,9 @@ export async function issueDocument(ctx: OrgContext, actor: Actor, a: DocumentRe
   for (let retry = 0; ; retry += 1) {
     if (last !== null) await waitPast(ctx, last, () => issueBusy(ctx, a, type, retry + 1));
     const { snap, issuedAt, tombstoneIds } = await readForDocument(ctx, { ...a, documentType: type });
-    const { map, resolved, rendered } = await build(type, renderer, snap, typed, issuedAt);
+    const map = mapOfSeal(type, snap);
+    const typed = checkTyped(map, a.typedFields);
+    const { resolved, rendered } = await build(renderer, snap, map, typed, issuedAt);
     const sha256 = createHash('sha256').update(rendered.pdf).digest('hex');
     try {
       const out = await idempotentWrite<IssuedDocumentView>(ctx, {
@@ -1000,11 +1048,14 @@ export async function issueDocument(ctx: OrgContext, actor: Actor, a: DocumentRe
           if (resolved.sources.length > 0) {
             await tx.issuedDocumentSource.createMany({ data: resolved.sources.map((s) => ({ orgId: ctx.orgId, documentId: created.id, ...s })) });
           }
-          await tx.documentDraftFields.upsert({
-            where: { orgId_projectId_documentType: { orgId: ctx.orgId, projectId: a.projectId, documentType: type } },
-            create: { orgId: ctx.orgId, projectId: a.projectId, documentType: type, fieldValues: typed, updatedById: actor.userId },
-            update: { fieldValues: typed, updatedById: actor.userId },
-          });
+          // A field that this seal's map does not have keeps what was typed for it: the project has another seal whose map has it. One
+          // statement, on the row as it is once its lock is had: read first and written after, a text erased in between would come back.
+          await tx.$executeRaw`
+            INSERT INTO document_draft_fields ("id", "orgId", "projectId", "documentType", "fieldValues", "updatedById", "updatedAt")
+            VALUES (${randomUUID()}, ${ctx.orgId}, ${a.projectId}, ${type}, ${JSON.stringify(typed)}::jsonb, ${actor.userId}, now())
+            ON CONFLICT ("orgId", "projectId", "documentType") DO UPDATE
+            SET "fieldValues" = (document_draft_fields."fieldValues" - ${[...typedKeys(map)]}::text[]) || EXCLUDED."fieldValues",
+                "updatedById" = EXCLUDED."updatedById", "updatedAt" = EXCLUDED."updatedAt"`;
           return replay(tx, created.id);
         },
       });
@@ -1049,10 +1100,10 @@ export async function documentDraft(ctx: OrgContext, projectId: string, type: Do
   return row === null ? {} : { ...(row.fieldValues as Record<string, string>) };
 }
 
-/** The fields a person types into for a document type (FR-DOC-03), in map order: S-18 shows these inputs. */
-export function typedFieldsOf(type: DocumentType): Array<{ fieldId: string; label: string; structured?: 'ethics_approval' }> {
-  return typedEntries(loadFieldMap(type));
-}
+/** A field that a person types into for a document (FR-DOC-03), in the order of its map: S-18 shows these inputs. */
+export type TypedField = ReturnType<typeof typedBoxes>[number];
+/** `typedFields` and the figures follow the map that the document would take from this seal. */
+export type DocumentSummary = { fields: number; questions: number; notRecorded: number; neverSealedStages: Stage[]; typedFields: TypedField[] };
 
 /**
  * What S-18 says before generating (UX-20): for each document type whose renderer exists, how many fields come from how many
@@ -1061,22 +1112,23 @@ export function typedFieldsOf(type: DocumentType): Array<{ fieldId: string; labe
  */
 export async function documentSummaries(
   ctx: OrgContext, a: { projectId: string; reviewId: string; sealId: string }, drafts: Readonly<Record<DocumentType, Record<string, string>>>,
-): Promise<Record<DocumentType, { fields: number; questions: number; notRecorded: number; neverSealedStages: Stage[] } | null>> {
+): Promise<Record<DocumentType, DocumentSummary | null>> {
   assertCan(ctx, 'record:read');
   const { RENDERERS } = await import('@/lib/documents/render');
   const types = DOCUMENT_TYPES.filter((t) => RENDERERS[t] !== null);
   const snap = await withOrg(ctx, (tx) => readDocumentSnapshot(tx, { ...a, documentType: types[0] }), { isolationLevel: 'RepeatableRead', timeoutMs: READ_TIMEOUT_MS });
-  const out = { data_card: null, model_card: null, mitigation_plan: null } as Record<DocumentType, { fields: number; questions: number; notRecorded: number; neverSealedStages: Stage[] } | null>;
-  const running = runningContent();
+  const out = { data_card: null, model_card: null, mitigation_plan: null } as Record<DocumentType, DocumentSummary | null>;
   for (const type of types) {
-    const map = loadFieldMap(type);
+    const map = mapOfSeal(type, snap);
     const resolved = resolveFields(map, { ...snap, documentType: type }, drafts[type]);
-    const questions = new Set(map.fields.flatMap((e) => e.sources.flatMap((s) => (s.kind === 'record' || s.kind === 'record_option' ? [s.questionId] : []))));
-    const needed = new Set<Stage>([...questions].map((q) => (running.questions.get(q) as { stage: Stage }).stage));
+    const questions = new Set(map.fields.flatMap((e) => e.sources.flatMap((s) => ('questionId' in s ? [s.questionId] : []))));
+    // The map was checked against this content when it was loaded, so each question is in it.
+    const content = loadContent(layoutVersion(type, snap));
+    const needed = new Set<Stage>([...questions].map((q) => (content.questions.get(q) as { stage: Stage }).stage));
     for (const e of map.fields) for (const s of e.sources) if ('stage' in s && s.stage !== undefined) needed.add(s.stage === 'review' ? snap.reviewStage : s.stage);
     out[type] = {
       fields: map.fields.length, questions: questions.size, notRecorded: resolved.notRecordedFields.length,
-      neverSealedStages: STAGES.filter((st) => needed.has(st) && snap.stages[st] === null),
+      neverSealedStages: STAGES.filter((st) => needed.has(st) && snap.stages[st] === null), typedFields: typedBoxes(map, content),
     };
   }
   return out;
@@ -1176,26 +1228,28 @@ export async function withdrawDocument(
   return out;
 }
 
-/** FR-DOC-07's marking, the first line of every copy (the date as 7.5.8 prints it, in UTC). */
+/** FR-DOC-07's marking, the first line of every copy but that of a withdrawn document, which says so before it (the date as 7.5.8 prints it, in UTC). */
 const textCopyMarking = (type: DocumentType, issuedAt: Date): string =>
   `Copy of the ${DOCUMENT_TITLES[type].toLowerCase()} issued on ${formatUtcDay(issuedAt.toISOString())}; the PDF is the issued version`;
 
 /**
  * `GET /api/v1/orgs/[slug]/documents/[documentId]/text` (FR-DOC-07): the plain-text copy of an issued document, as the
  * marking, a blank line, and the text stored at issue (never
- * regenerated). A missing or foreign document is not found; a copy the operator erased with the document's bytes answers 410 with the date.
+ * regenerated). Above it stands that the document was withdrawn, where it was. A missing or foreign document is not found; a copy the operator erased with the document's bytes answers 410 with the date.
  */
 export async function readDocumentText(ctx: OrgContext, documentId: string): Promise<string> {
   const found = await withOrg(ctx, async (tx) => {
     const row = await tx.issuedDocument.findUnique({ where: { id: documentId }, select: { documentType: true, issuedAt: true, plainText: true } });
     if (row === null) return null;
     const erasedOn = row.plainText === null ? ((await documentViews(tx, [documentId])).get(documentId)?.erased?.erasedOn ?? null) : null;
-    return { row, erasedOn };
+    const withdrawn = await tx.documentEvent.findFirst({ where: { documentId, kind: 'withdrawn' }, orderBy: { at: 'asc' }, select: { at: true } });
+    return { row, erasedOn, withdrawn };
   });
   if (found === null) throw new NotFoundError();
   if (found.row.plainText === null) {
     if (found.erasedOn === null) throw new Error(`documents: document ${documentId} has no text and no tombstone`);
     throw new ErasedError(found.erasedOn);
   }
-  return `${textCopyMarking(found.row.documentType as DocumentType, found.row.issuedAt)}\n\n${found.row.plainText}`;
+  const first = found.withdrawn === null ? '' : `${textCopyWithdrawn(found.withdrawn.at.toISOString())}\n`;
+  return `${first}${textCopyMarking(found.row.documentType as DocumentType, found.row.issuedAt)}\n\n${found.row.plainText}`;
 }

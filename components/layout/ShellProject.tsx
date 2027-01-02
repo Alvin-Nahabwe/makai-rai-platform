@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { ShellProjectPlace } from '@/components/layout/ShellPlace';
-import { SHELL_PROJECT_COPY, stageStateLine } from '@/lib/shell/project/copy';
+import { SHELL_PROJECT_COPY, stageStarted, stageStateLine } from '@/lib/shell/project/copy';
 import { PROJECT_COPY } from '@/lib/project/copy';
 import type { ShellProject } from '@/lib/shell/types';
 import type { Stage } from '@/types/record';
@@ -57,9 +57,8 @@ export function RailProjectBlock({ project, orgSlug, currentStage, onReport = fa
       <ul className="shell-project__stages" aria-labelledby={NAME_ID}>
         {project.stages.map((s) => {
           const current = s.stage === currentStage;
-          const started = s.noDecision < s.questions;
           const className = ['shell-project__stage', current ? 'shell-project__stage--current' : null,
-            started ? 'shell-project__stage--started' : null].filter(Boolean).join(' ');
+            stageStarted(s) ? 'shell-project__stage--started' : null].filter(Boolean).join(' ');
           return (
             <li key={s.stage}>
               <Link href={stageHref(orgSlug, project.id, s.stage)} className={className} aria-current={current ? 'location' : undefined}>

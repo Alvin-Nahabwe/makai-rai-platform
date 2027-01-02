@@ -82,7 +82,7 @@ describe('route 12: open a stage review', () => {
       const res = await postReview(p.id, { requestId: uuid(), stage: 'pre-processing', preparedFor: note }, 'owner');
       const json = await res.json();
       expect([res.status, json.fields?.[0]?.field, json.fields?.[0]?.message])
-        .toEqual([422, 'preparedFor', 'This contains a character that cannot be stored. Remove it and save again.']);
+        .toEqual([422, 'preparedFor', 'This contains a character that cannot be stored. Remove it and try again.']);
     }
     expect(await testDb.stageReview.count()).toBe(0);
     expect((await postReview(p.id, { requestId: uuid(), stage: 'pre-processing', preparedFor: 'a\u{1F600}b' }, 'owner')).status).toBe(201);   // a surrogate pair is fine

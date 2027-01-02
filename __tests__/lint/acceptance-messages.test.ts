@@ -36,9 +36,9 @@ describe('S-04 and S-05 take their shared texts from one place', () => {
     // S-24 takes its create form's lost-reply sentence from the administrator forms' copy module (the Retry
     // replays the same request id); S-04 and S-05 take theirs from the acceptances copy module,
     // one text per kind of send.
-    expect(filesMatching('Not created yet. We did not get a reply, so the organisation may already be created.')).toEqual(['lib/admin/forms/copy.ts']);
+    expect(filesMatching('We did not get a clear reply, so the organisation may already be created.')).toEqual(['lib/admin/forms/copy.ts']);
     expect(filesMatching('Not created: connection lost. Nothing was created.')).toEqual([]);
     expect(filesMatching('We did not get a reply, so your account may already be created.')).toEqual(['lib/legal/acceptances/copy.ts']);
-    expect(filesMatching('Your choice was not saved because of a problem on our side. Try again.')).toEqual(['lib/legal/acceptances/copy.ts']);
+    expect(filesMatching('We could not confirm that your choice was saved. Try again.')).toEqual(['lib/legal/acceptances/copy.ts']);
   });
 });

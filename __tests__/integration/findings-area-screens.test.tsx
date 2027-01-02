@@ -209,7 +209,7 @@ describe('S-14 with area findings (design §7 sketch, §6.4, §6.5)', () => {
 
   it('fix round 1, task M1: the lead line stands under the heading when the content uses area findings', async () => {
     await decide('Q-PP-05', 'partly');
-    const html = await list();
+    const html = decode(await list());   // the line holds an apostrophe, which the markup escapes
     expect(html.indexOf(A.lead)).toBeGreaterThan(html.indexOf('<h1'));
   });
 
@@ -226,7 +226,7 @@ describe('S-14 with area findings (design §7 sketch, §6.4, §6.5)', () => {
     expect(pre).toContain(`/findings/${planned.id}`);
   });
 
-  it('round 2 N3: under area content a team row still says it is overdue, or has no mitigation yet', async () => {
+  it('round 2 N3: under area content a team row still says it is overdue, or has no open mitigation', async () => {
     await decide('Q-PP-05', 'partly');
     const none = await addFinding(fx, project.id, { stage, source: 'team', riskArea: 'PP-05' });
     const late = await addFinding(fx, project.id, { stage, source: 'team', riskArea: 'PP-05' });

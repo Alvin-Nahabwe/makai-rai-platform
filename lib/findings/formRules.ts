@@ -2,7 +2,10 @@ import { draftKey, type DraftKey, type DraftStore } from '@/lib/client/drafts';
 import type { RetryState, SendOutcome } from '@/lib/client/retrySafeWrite';
 import { formatTime } from '@/lib/format/dates';
 import { OUTSIDE_ROLE_LABELS } from '@/lib/decision/copy';
+import { ACTION_FIELDS_COPY, ACTION_REFUSALS } from '@/lib/findings/action/copy';
+import { REPORT_FIELDS_COPY } from '@/lib/findings/report/copy';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
+import { eatDate } from '@/lib/followup/overdue';
 import { STAGES, type CalendarDate, type Decider, type FieldError, type MitigationStatus } from '@/types/record';
 import type { EvidenceItemView, FindingClosedConflict, MitigationVersionView } from '@/types/api';
 
@@ -27,11 +30,13 @@ export const GENERIC_FIELD_TEXT = FINDINGS_COPY.genericField;
  * every text of `FINDINGS_COPY.fields`, the one group the server's messages and the forms' own checks read.
  */
 export const FIELD_TEXTS: ReadonlySet<string> = new Set(Object.values(FINDINGS_COPY.fields));
+/** A form's own group of sentences that the server says of its boxes; functions among them are passed over. */
+export type KnownTexts = Readonly<Record<string, unknown>>;
 const TOO_LONG = /^This is [\d,]+ characters\. The limit is [\d,]+\.$/;
 
-/** The text a field shows for the server's message on it: the message when it is one of ours, else the fixed sentence. */
-export function fieldText(message: string): string {
-  return FIELD_TEXTS.has(message) || TOO_LONG.test(message) ? message : GENERIC_FIELD_TEXT;
+/** The text a field shows for the server's message on it: the message when it is one of ours, or of the form's own `known` ones, else the fixed sentence. */
+export function fieldText(message: string, known: KnownTexts = {}): string {
+  return FIELD_TEXTS.has(message) || TOO_LONG.test(message) || Object.values(known).includes(message) ? message : GENERIC_FIELD_TEXT;
 }
 
 /** What to show after a write that did not save: a sentence for `role="alert"`, the field errors to place, and a conflict body to render. */
@@ -46,6 +51,8 @@ export interface WriteFailure {
   retry: boolean;
   /** True when `text` is only the count of `fields` (a plain 422): a form with no typed field shows the fields' own sentences. */
   fieldsOnly?: true;
+  /** True for a refusal because something changed meanwhile: a form that keeps its text loads the page again beneath itself. */
+  stale?: true;
 }
 
 /**
@@ -66,7 +73,7 @@ const isClosed = (v: unknown): v is FindingClosedConflict =>
   typeof v === 'object' && v !== null && typeof (v as FindingClosedConflict).state === 'string'
   && typeof (v as FindingClosedConflict).at === 'string' && typeof (v as FindingClosedConflict).by?.name === 'string';
 
-/** 7.4.4: "This finding was closed by <who> at <time>." The time is in the device's zone. */
+/** 7.4.4: "This finding is no longer open: <who> closed or withdrew it at <time>." The time is in the device's zone. */
 export function closedByText(c: FindingClosedConflict, timeZone?: string): string {
   return FINDINGS_COPY.failures.closedBy(c.by.name, formatTime(c.at, timeZone));
 }
@@ -77,7 +84,7 @@ export function closedByText(c: FindingClosedConflict, timeZone?: string): strin
  * 7.5.7), 7.4.4's closed-finding sentence, and, for the refusals the SRS words no text for, one plain sentence each.
  * `again` is the action's own button label for a form with no Retry button; omitted, the lines say "Select Retry.".
  */
-export function writeFailure(outcome: SendOutcome<unknown>, kept: string, timeZone?: string, again?: string): WriteFailure | null {
+export function writeFailure(outcome: SendOutcome<unknown>, kept: string, timeZone?: string, again?: string, known?: KnownTexts): WriteFailure | null {
   if (outcome.kind === 'saved') return null;
   const base = { fields: [] as FieldError[], conflict: null, retry: false };
   if (outcome.kind === 'not_saved') {
@@ -103,13 +110,21 @@ export function writeFailure(outcome: SendOutcome<unknown>, kept: string, timeZo
     if (body.code === 'earlier_finding_open') return { ...base, text: FINDINGS_COPY.failures.earlierFindingOpen };
     if (body.code === 'cannot_withdraw_area') return { ...base, text: FINDINGS_COPY.failures.cannotWithdrawArea };
     if (body.code === 'area_lines_stale') return { ...base, text: FINDINGS_COPY.failures.areaLinesStale };
+    if (body.code === 'finding_follows_items') return { ...base, text: FINDINGS_COPY.failures.followsItems };
+    if (body.code === 'finding_moved') return { ...base, text: FINDINGS_COPY.failures.moved, stale: true };
+    if (body.code === 'item_over' || body.code === 'answer_moved' || body.code === 'decision_not_standing') return { ...base, text: FINDINGS_COPY.failures.changedMeanwhile, stale: true };
+    if (body.code === 'accept_form_changed') return { ...base, text: FINDINGS_COPY.failures.acceptFormChanged };
+    if (body.code === 'not_offered') return { ...base, text: ACTION_REFUSALS.notOffered, stale: true };
+    if (body.code === 'own_action') return { ...base, text: ACTION_REFUSALS.own, stale: true };
+    if (body.code === 'already_confirmed') return { ...base, text: ACTION_REFUSALS.already, stale: true };
+    if (body.code === 'action_not_done') return { ...base, text: ACTION_REFUSALS.notDone, stale: true };
     if (body.code === 'area_already_open') return { ...base, text: FINDINGS_COPY.failures.areaAlreadyOpen };
   }
   if (status === 422 && body.code === 'area_needs_new_save') {
-    return { ...base, fields: (body.fields ?? []).map((f) => ({ field: f.field, message: fieldText(f.message) })), text: FINDINGS_COPY.failures.areaNeedsNewSave };
+    return { ...base, fields: (body.fields ?? []).map((f) => ({ field: f.field, message: fieldText(f.message, known) })), text: FINDINGS_COPY.failures.areaNeedsNewSave };
   }
   if (status === 422 && body.fields !== undefined && body.fields.length > 0) {
-    const fields = body.fields.map((f) => ({ field: f.field, message: fieldText(f.message) }));
+    const fields = body.fields.map((f) => ({ field: f.field, message: fieldText(f.message, known) }));
     return { ...base, fields, text: FINDINGS_COPY.failures.entry(fields.length), fieldsOnly: true };
   }
   if (status === 404) return { ...base, text: FINDINGS_COPY.failures.outOfDate };
@@ -132,10 +147,15 @@ export const tooLongText = (n: number, max: number): string => FINDINGS_COPY.too
 export const TITLE_MAX = 200;
 export const TEXT_MAX = 4000;
 
-export interface RaiseFormValue { title: string; description: string; stage: string; riskArea: string }
+export interface RaiseFormValue { title: string; description: string; stage: string; riskArea: string; report?: ReportValue }
+/** Who outside the team reported the finding, how and when; it counts while `on`. */
+export interface ReportValue { on: boolean; by: string; how: string; day: HeldValue['askedOn'] }
+export const NO_REPORT: ReportValue = Object.freeze({ on: false, by: '', how: '', day: Object.freeze({ day: '', month: '', year: '' }) });
+/** As the route has it. */
+export const REPORT_TEXT_MAX = 200;
 
 /** The client mirror of the 422s of the route that raises a finding, for the fields a person types (7.4.2 S-14 row: "Write a title." "Choose a stage."). */
-export function raiseFormErrors(v: RaiseFormValue): FieldError[] {
+export function raiseFormErrors(v: RaiseFormValue, today: CalendarDate = eatDate(new Date())): FieldError[] {
   const errors: FieldError[] = [];
   const title = charCount(v.title);
   if (title === 0) errors.push({ field: 'title', message: FINDINGS_COPY.fields.title });
@@ -144,6 +164,12 @@ export function raiseFormErrors(v: RaiseFormValue): FieldError[] {
   if (description === 0) errors.push({ field: 'description', message: FINDINGS_COPY.fields.description });
   else if (description > TEXT_MAX) errors.push({ field: 'description', message: tooLongText(description, TEXT_MAX) });
   if (!(STAGES as readonly string[]).includes(v.stage)) errors.push({ field: 'stage', message: FINDINGS_COPY.fields.stage });
+  if (v.report?.on !== true) return errors;
+  const { by, how, day } = v.report;
+  if (charCount(by) === 0) errors.push({ field: 'reportedBy', message: REPORT_FIELDS_COPY.reportedBy });
+  for (const [field, text] of [['reportedBy', by], ['reportedHow', how]]) if (charCount(text) > REPORT_TEXT_MAX) errors.push({ field, message: tooLongText(charCount(text), REPORT_TEXT_MAX) });
+  const on = dueDateOf(day);
+  if (on === null ? !isEmptyDay(day) : on > today) errors.push({ field: 'reportedOn', message: on === null ? REPORT_FIELDS_COPY.reportedOn : REPORT_FIELDS_COPY.reportedOnLater });
   return errors;
 }
 
@@ -164,7 +190,12 @@ export interface MitigationFormValue {
   what: string; ownerUserId: string; due: { day: string; month: string; year: string }; status: MitigationStatus;
   followsControl: string | null; evidence: EvidenceItemView[]; uploading: string[]; noArtefact: boolean;
   closureNote: string; cancelReason: string; changeNote: string;
+  /** Who outside the team has to act first. Absent in a draft from before the form asked it, which leaves what is stored as it is. */
+  held?: HeldValue;
+  /** Whether the person changed it. A newer version's party is kept where they did not (`conflictAction`). */
+  heldTouched?: boolean;
 }
+export interface HeldValue { on: boolean; by: string; askedOn: { day: string; month: string; year: string } }
 
 /** A new mitigation's form: planned, nothing chosen. */
 export function emptyMitigationValue(base: MitigationVersionView | null): MitigationFormValue {
@@ -174,11 +205,31 @@ export function emptyMitigationValue(base: MitigationVersionView | null): Mitiga
     : valueOf(base);
 }
 
+function boxesOf(d: CalendarDate | null | undefined): { day: string; month: string; year: string } {
+  if (d == null) return { day: '', month: '', year: '' };
+  const [year, month, day] = d.split('-');
+  return { day: String(Number(day)), month: String(Number(month)), year };
+}
+/** The stored party with its day. An erased name leaves an empty box that nobody has to fill. */
+const heldOf = (v: MitigationVersionView): HeldValue =>
+  ({ on: v.heldBy != null || v.askedOn != null || v.erasedFields?.includes('heldBy') === true, by: v.heldBy ?? '', askedOn: boxesOf(v.askedOn) });
+/** What the form says of the party, when that differs from `base`: null once it was taken off, undefined for no change. */
+function heldChange(v: MitigationFormValue, base: MitigationVersionView | null): HeldValue | null | undefined {
+  const [now, was] = [v.held ?? NOBODY, base === null || v.held === undefined ? NOBODY : heldOf(base)];
+  if (!now.on) return was.on ? null : undefined;
+  return JSON.stringify([was.on, was.by, was.askedOn]) === JSON.stringify([true, now.by, now.askedOn]) ? undefined : now;
+}
+/** What a change to the party does to the form: whether it is the person's own is said by how it differs from the version the form started from. */
+export const heldPatch = (v: MitigationFormValue, base: MitigationVersionView | null, held: HeldValue): Pick<MitigationFormValue, 'held' | 'heldTouched'> =>
+  ({ held, heldTouched: heldChange({ ...v, held }, base) !== undefined });
+export const NOBODY: HeldValue = { on: false, by: '', askedOn: { day: '', month: '', year: '' } };
+const isEmptyDay = (d: HeldValue['askedOn']): boolean => d.day === '' && d.month === '' && d.year === '';
+export const HELD_BY_MAX = 200;
+
 /** The form's value starting from a stored version (an update opens from the current one; W-5 note 3). */
 export function valueOf(v: MitigationVersionView): MitigationFormValue {
-  const [year, month, day] = v.dueDate.split('-');
   return {
-    what: v.what ?? '', ownerUserId: v.owner.userId, due: { day: String(Number(day)), month: String(Number(month)), year }, status: v.status,
+    what: v.what ?? '', ownerUserId: v.owner.userId, due: boxesOf(v.dueDate), held: heldOf(v), status: v.status,
     followsControl: v.followsControl, evidence: v.evidence, uploading: [], noArtefact: v.closureNote !== null && v.evidence.length === 0,
     closureNote: v.closureNote ?? '', cancelReason: v.cancelReason ?? '', changeNote: '',
   };
@@ -196,9 +247,9 @@ export function dueDateOf(due: { day: string; month: string; year: string }): Ca
 /**
  * The client mirror of the server's 422s for a mitigation (UX-16; texts of 7.4.2's S-15 row), in the order the server checks them.
  * `base` is the version being updated, or null for a new mitigation. A file still uploading is not an error here:
- * `saveGate` holds the save for it (UX-30).
+ * `saveGate` holds the save for it (UX-30). `asksHeld`: whether the form shows who outside the team has to act first.
  */
-export function mitigationFormErrors(v: MitigationFormValue, base: MitigationVersionView | null): FieldError[] {
+export function mitigationFormErrors(v: MitigationFormValue, base: MitigationVersionView | null, today: CalendarDate = eatDate(new Date()), asksHeld = true): FieldError[] {
   const errors: FieldError[] = [];
   const text = (field: string, value: string, missing: string, max: number) => {
     const n = charCount(value);
@@ -216,16 +267,20 @@ export function mitigationFormErrors(v: MitigationFormValue, base: MitigationVer
   }
   if (v.status === 'cancelled') text('cancelReason', v.cancelReason, FINDINGS_COPY.fields.cancelReason, TEXT_MAX);
   if (base !== null && due !== null && due > base.dueDate) text('changeNote', v.changeNote, FINDINGS_COPY.fields.changeNote, CHANGE_NOTE_MAX);
+  const held = asksHeld ? heldChange(v, base) : undefined;
+  if (held != null) {
+    text('heldBy', held.by, ACTION_FIELDS_COPY.heldBy, HELD_BY_MAX);
+    const asked = dueDateOf(held.askedOn);
+    if (asked === null ? !isEmptyDay(held.askedOn) : asked > today) errors.push({ field: 'askedOn', message: asked === null ? ACTION_FIELDS_COPY.askedOn : ACTION_FIELDS_COPY.askedOnLater });
+  }
   return errors;
 }
 
 export const CHANGE_NOTE_MAX = 1000;
 
 /** UX-30: a file still uploading, or one that failed, holds the save; the person may save without it or cancel. */
-export function saveGate(s: { uploading: readonly string[]; failed: readonly string[] }): { send: boolean; text: string | null; actions: string[] } {
-  const waiting = [...s.uploading, ...s.failed];
-  if (waiting.length === 0) return { send: true, text: null, actions: [] };
-  return { send: false, text: FINDINGS_COPY.mitigationForm.waiting(waiting), actions: [FINDINGS_COPY.mitigationForm.saveWithout, FINDINGS_COPY.mitigationForm.cancel] };
+export function saveGate(s: { uploading: readonly string[]; failed: readonly string[] }): { send: boolean } {
+  return { send: s.uploading.length + s.failed.length === 0 };
 }
 
 /** UX-26: where the mitigation form's draft lives: the account, organisation, project, finding and mitigation (or "new"). */
@@ -246,6 +301,9 @@ export function isNewerVersion(v: unknown): v is MitigationVersionView {
     && typeof o.owner === 'object' && o.owner !== null && typeof o.owner.name === 'string' && typeof o.receivedAt === 'string';
 }
 
+const isHeld = (h: Partial<HeldValue> | null): boolean => typeof h === 'object' && h !== null && typeof h.on === 'boolean' && typeof h.by === 'string'
+  && typeof h.askedOn === 'object' && h.askedOn !== null && typeof h.askedOn.day === 'string' && typeof h.askedOn.month === 'string' && typeof h.askedOn.year === 'string';
+
 /** The shape of a stored form value (a draft written by another build or by hand is not trusted). */
 export function isFormValue(v: unknown): v is MitigationFormValue {
   const o = v as Partial<MitigationFormValue> | null;
@@ -253,7 +311,7 @@ export function isFormValue(v: unknown): v is MitigationFormValue {
   return typeof o === 'object' && o !== null && typeof o.what === 'string' && typeof o.ownerUserId === 'string'
     && typeof o.due === 'object' && o.due !== null && typeof o.due.day === 'string' && typeof o.due.month === 'string' && typeof o.due.year === 'string'
     && statuses.includes(o.status) && Array.isArray(o.evidence) && Array.isArray(o.uploading)
-    && typeof o.noArtefact === 'boolean' && typeof o.closureNote === 'string' && typeof o.cancelReason === 'string' && typeof o.changeNote === 'string';
+    && (o.held === undefined || isHeld(o.held)) && (o.heldTouched === undefined || typeof o.heldTouched === 'boolean') && typeof o.noArtefact === 'boolean' && typeof o.closureNote === 'string' && typeof o.cancelReason === 'string' && typeof o.changeNote === 'string';
 }
 
 export type RestoredDraft =
@@ -285,32 +343,39 @@ export function shouldWriteDraft(s: { restored: boolean; dirty: boolean; hasStor
 
 export type ConflictChoice = 'save_mine' | 'edit_first' | 'discard';
 
+/** Whom the draft depends on once a newer version was saved: as the person left it, or else as the newer version has it. */
+export const partyAfter = (newer: MitigationVersionView, mine: MitigationFormValue): HeldValue => (mine.heldTouched === true && mine.held !== undefined ? mine.held : heldOf(newer));
+
 /**
  * 7.4.4: what each of the three actions does. All move the form's base to the newer version. "Save mine" sends the draft on that
  * base (a new request id, because the body changed); "Edit mine first" keeps the draft and returns to the form; "Discard mine"
- * removes the draft and opens the form on the newer version. Nothing is merged.
+ * removes the draft and opens the form on the newer version. Nothing is merged but one thing: who outside the team has to act first stays as the
+ * newer version has it, unless the person changed it.
  */
 export function conflictAction(choice: ConflictChoice, newer: MitigationVersionView, mine: MitigationFormValue):
   { base: MitigationVersionView; value: MitigationFormValue; keepDraft: boolean; send: boolean } {
   if (choice === 'discard') return { base: newer, value: valueOf(newer), keepDraft: false, send: false };
-  return { base: newer, value: mine, keepDraft: true, send: choice === 'save_mine' };
+  return { base: newer, value: { ...mine, held: partyAfter(newer, mine) }, keepDraft: true, send: choice === 'save_mine' };
 }
 
-/** 7.4.2 S-15 row: "Saved as version N of this mitigation at <time>." The time is the device's (`formatTime`). */
+/** 7.4.2 S-15 row: "Mitigation saved as version N at <time>." The time is the device's (`formatTime`). */
 export function mitigationSavedText(v: Pick<MitigationVersionView, 'versionNumber'>, timeText: string): string {
   return FINDINGS_COPY.mitigationForm.savedAs(v.versionNumber, timeText);
 }
 
 /**
  * The body of a request that creates or updates a mitigation (without `requestId`): the closure note only for Done with no artefact, the cancel reason only for Cancelled
- * (the server refuses either on another status), and, for an update, the version it starts from and its change note.
+ * (the server refuses either on another status), and, for an update, the version it starts from and its change note. A draft can hold who has to act
+ * first from a time when the form asked for it (`asksHeld`): it is then left out, because the server refuses it.
  */
-export function mitigationRequestBody(v: MitigationFormValue, base: MitigationVersionView | null): Record<string, unknown> {
+export function mitigationRequestBody(v: MitigationFormValue, base: MitigationVersionView | null, asksHeld = true): Record<string, unknown> {
+  const held = asksHeld ? heldChange(v, base) : undefined;
   const body: Record<string, unknown> = {
     what: v.what.trim(), ownerUserId: v.ownerUserId, dueDate: dueDateOf(v.due), status: v.status, followsControl: v.followsControl,
     closureNote: v.status === 'done' && v.noArtefact ? v.closureNote.trim() : null,
     cancelReason: v.status === 'cancelled' ? v.cancelReason.trim() : null,
     evidenceIds: v.evidence.map((e) => e.id),
+    ...(held !== undefined && { held: held === null ? null : { by: held.by.trim(), askedOn: dueDateOf(held.askedOn) } }),
   };
   if (base === null) return body;
   const dueDate = body.dueDate as CalendarDate | null;
@@ -338,21 +403,12 @@ export function acceptRiskFormErrors(v: {
 }
 
 /**
- * The accepter as the finding's label will name them: the person or the role alone, exactly as `acceptedByName`
- * (lib/findings/labels.ts) prints it on the page. The form's option keeps "<Role> (no platform account)" (`outsideWho`).
+ * The accepter's name as stored: the person's name or the outside role's label, as `acceptedByName` (lib/findings/labels.ts) gives it
+ * to the finding page's header. The label gives the same name with its direction controls stripped (`accepterLine`). A view wraps
+ * the name in <bdi> and puts `accepterClause` after it. The form's option keeps "<Role> (no platform account)" (`outsideWho`).
  */
-function whoText(choice: Decider, names: ReadonlyMap<string, string>): string {
+export function acceptedWho(choice: Decider, names: ReadonlyMap<string, string>): string {
   return choice.kind === 'member' ? names.get(choice.userId) ?? FINDINGS_COPY.acceptRisk.aMember : OUTSIDE_ROLE_LABELS[choice.role];
-}
-
-/** 7.4.2 S-15 row: "Closed by an accepted risk (<who>)." */
-export function acceptedSavedText(choice: Decider, names: ReadonlyMap<string, string>): string {
-  return FINDINGS_COPY.acceptRisk.saved(whoText(choice, names));
-}
-
-/** UX-17, W-6: the label the finding will show, said before the button; none while nothing is chosen. */
-export function acceptedLabelSentence(choice: Decider | null, names: ReadonlyMap<string, string>): string {
-  return choice === null ? '' : FINDINGS_COPY.acceptRisk.willShow(whoText(choice, names));
 }
 
 // ─── Small rules the forms share ───────────────────────────────────────────────────────────────
@@ -371,20 +427,17 @@ export function formSummary(what: 'mitigation' | 'finding' | 'acceptance', n: nu
  */
 export function raiseRequestBody(v: RaiseFormValue, link: { stage: string; questionId: string; versionId: string | null } | null): Record<string, unknown> {
   const linked = link !== null && link.stage === v.stage;
+  const clean = (s: string): string => s.trim().normalize('NFC');
   return {
-    stage: v.stage, title: v.title.trim().normalize('NFC'), description: v.description.trim().normalize('NFC'), riskArea: v.riskArea === '' ? null : v.riskArea,
+    stage: v.stage, title: clean(v.title), description: clean(v.description), riskArea: v.riskArea === '' ? null : v.riskArea,
     questionId: linked ? link.questionId : null, decisionVersionId: linked ? link.versionId : null,
+    ...(v.report?.on === true && { reported: { by: clean(v.report.by), how: clean(v.report.how) || null, on: dueDateOf(v.report.day) } }),
   };
 }
 
 /** The uploads that can hold a save: the evidence block exists only while the status is Done, and takes its uploads with it when it goes (UX-30). */
 export function activeUpload(status: MitigationStatus, upload: { uploading: string[]; failed: string[] }): { uploading: string[]; failed: string[] } {
   return status === 'done' ? upload : { uploading: [], failed: [] };
-}
-
-/** The accepter as the label names them: a member's name, or the role alone. A view wraps this in <bdi>. */
-export function acceptedWho(choice: Decider, names: ReadonlyMap<string, string>): string {
-  return whoText(choice, names);
 }
 
 /**

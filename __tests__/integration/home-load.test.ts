@@ -342,7 +342,7 @@ describe('loadHome', () => {
     ]);
   });
 
-  it('recorder: "since" starts at the person\'s last saved change and holds the changes of others after it, never their own', async () => {
+  it('recorder: "since" starts when the person last saved or withdrew a decision and holds the changes of others after it, never their own', async () => {
     const p = await addProject(fx);
     const old = await save(fx, p.id, { stage: PP, questionId: 'Q-PP-05', by: 'owner' });
     await receivedAt(old.id, daysAgo(3));
@@ -358,6 +358,8 @@ describe('loadHome', () => {
 
   it('an owner with no saved entry gets no next step and no "since"; the focus is the most recently updated active project', async () => {
     const older = await addProject(fx, { name: 'Older' });
+    // Two projects made in the same millisecond have no order.
+    await testDb.$executeRaw`update projects set "updatedAt" = "updatedAt" - interval '1 minute' where id = ${older.id}`;
     const newer = await addProject(fx, { name: 'Newer' });
     await save(fx, older.id, { stage: PP, questionId: 'Q-PP-01' });
     const data = await home('owner');
@@ -370,7 +372,9 @@ describe('loadHome', () => {
   });
 
   it('an assessor with no saved entry gets first-open of the most recently updated project, which is also the focus', async () => {
-    await addProject(fx, { name: 'Older' });
+    const older = await addProject(fx, { name: 'Older' });
+    // Two projects made in the same millisecond have no order.
+    await testDb.$executeRaw`update projects set "updatedAt" = "updatedAt" - interval '1 minute' where id = ${older.id}`;
     const newer = await addProject(fx, { name: 'Newer' });
     const data = await home('assessor');
     if (data.variant !== 'recorder') throw new Error(`expected recorder, got ${data.variant}`);
@@ -398,6 +402,7 @@ describe('loadHome', () => {
       if (data.variant !== 'recorder') throw new Error(`expected recorder, got ${data.variant}`);
       expect(data.lead?.overdue.map((m) => m.mitigationId), role).toEqual([lateMitigation.mitigationId]);
       expect(data.lead?.withoutMitigation.map((f) => f.id), role).toEqual([bare.id]);
+      expect(data.lead?.toCheck, role).toEqual([]);
       expect(data.lead?.multiProject, role).toBe(false);
     }
     const assessor = await home('assessor');
@@ -499,7 +504,7 @@ describe('loadHome', () => {
     if (data.variant !== 'recorder') throw new Error(`expected recorder, got ${data.variant}`);
     expect(data.next).toMatchObject({ projectId: pa.id, stage: PP });
     expect(await lastSavedBy(ctxFor(fx, 'assessor'), u.userId)).toMatchObject({ projectId: pa.id });
-    expect(data.since?.groups.map((g) => [g.projectId, g.who.userId])).toEqual([[pa.id, fx.members.owner.userId]]);
+    expect(data.since?.groups.map((g) => [g.projectId, g.who?.userId])).toEqual([[pa.id, fx.members.owner.userId]]);
     const text = JSON.stringify(data);
     for (const s of [pb.id, 'Beta project of B', b.org.id, b.org.name, b.members.owner.userId, b.members.owner.name]) expect(text).not.toContain(s);
   });

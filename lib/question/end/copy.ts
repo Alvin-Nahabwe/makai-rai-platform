@@ -8,14 +8,16 @@ import { QUESTION_COPY } from '@/lib/question/copy';
  * import this module.
  */
 export const STAGE_END_COPY = Object.freeze({
-  title: 'Where your project stands',
+  title: 'Where this stage stands',
   link: QUESTION_COPY.end.link,
-  heading: 'Here is where your project stands',
+  heading: 'Here is where this stage stands',
   openReport: 'Open the working report',
-  start: (stage: string): string => `Start ${stage}`,
+  start: (stage: string): string => `Go to ${stage}`,
   view: (stage: string): string => `View ${stage}`,
   openHeading: 'Next steps in this stage',
-  nothingOpen: 'Nothing is open in this stage.',
+  nothingOpen: 'This stage has no open finding.',
+  /** Over the stage's must-have questions that have no decision, on this screen and on the stage page: the tally's own words. */
+  mustHaves: 'Must-have questions with no decision',
   more: (n: number): string => (n === 1 ? '1 more is listed in the working report.' : `${n} more are listed in the working report.`),
   /** The accessible name of the (i) beside a term the screen defines at its first use: 'What does "risk area" mean?'. */
   whatMeans: (term: string): string => `What does "${term}" mean?`,

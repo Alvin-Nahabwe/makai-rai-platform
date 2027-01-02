@@ -19,7 +19,7 @@ export function decisionOf(content: LoadedContent, qid: string, status: Decision
       id: `dv-${qid}-1`, orgId: 'o', projectId: 'p', stage, questionId: qid, contentVersionId: 'cv1', versionNumber: 1, baseVersionNumber: null,
       status, scopeAnswer: over.scopeAnswer ?? null, optionsInPlace: [], reasonCode: status === 'not_applicable' ? na.code : null,
       reason: status === 'not_applicable' ? 'Whole register used.' : (over.reason ?? null),
-      reasonSalt: null, decidedByUserId: 'u-Amina N.', decidedByRole: null, declaredOn: new Date('2026-10-12T00:00:00Z'), declaredPrecision: 'day',
+      reasonSalt: null, partCodes: null, answerCode: null, partTexts: null, partTextsSalt: null, decidedByUserId: 'u-Amina N.', decidedByRole: null, declaredOn: new Date('2026-10-12T00:00:00Z'), declaredPrecision: 'day',
       withdrawalCode: null, enteredById: 'u-enterer', enteredByRole: 'assessor', receivedAt: new Date('2026-10-30T09:00:00Z'), requestId: 'r',
       requestDigest: 'd', evidenceIds: [],
     },

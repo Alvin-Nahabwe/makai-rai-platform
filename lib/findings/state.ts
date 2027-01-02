@@ -1,1 +1,1 @@
-export { deriveFindingState } from './state.mjs';
+export { deriveFindingState, movedTo, questionsMoved } from './state.mjs';

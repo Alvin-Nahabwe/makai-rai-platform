@@ -99,13 +99,104 @@ jobs:
             exit 1
           fi
 
+  # Every unit and integration test again, on the tagged commit, with RELEASE_CANDIDATE=1. The switch turns on the cases that
+  # say what a release may not lack: a legal text with an open field, content nobody signed, a page still to be built. CI
+  # leaves them off, because on an ordinary change they fail by design. When one fails, nothing is built or published.
+  #
+  # The setup is ci.yml's `unit` job, which gives the reason for each step; __tests__/lint/release-and-deploy.test.ts fails
+  # when the two differ.
+  candidate:
+    name: release cases (shard ${{ matrix.shard }}/${{ strategy.job-total }})
+    needs: gate
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    env:
+      CHECKPOINT_DISABLE: '1'
+      POSTGRES_USER: makrai
+      POSTGRES_PASSWORD: makrai_dev_password
+      POSTGRES_DB: makrai_test
+      DATABASE_URL: postgresql://makrai:makrai_dev_password@localhost:5432/makrai_test
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: ${{ env.POSTGRES_USER }}
+          POSTGRES_PASSWORD: ${{ env.POSTGRES_PASSWORD }}
+          POSTGRES_DB: ${{ env.POSTGRES_DB }}
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U makrai"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=5
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Prisma Client
+        run: npx prisma generate
+
+      - name: Apply migrations (as superuser)
+        run: npx prisma migrate deploy
+
+      - name: Provision the makrai_app and makrai_identity role passwords
+        run: |
+          scripts/provision-app-db-role.sh makrai_test makrai_app
+          scripts/provision-app-db-role.sh makrai_test makrai_identity
+        env:
+          PSQL_CMD: psql -h localhost -p 5432 -U ${{ env.POSTGRES_USER }}
+          PGPASSWORD: ${{ env.POSTGRES_PASSWORD }}
+          ALLOW_DEV_DB_PASSWORD: '1'
+
+      - name: Install poppler-utils
+        timeout-minutes: 17
+        run: |
+          for i in 1 2 3; do
+            timeout 150 sudo apt-get update && timeout 150 sudo apt-get install -y poppler-utils && break
+            echo "retry $i"
+            if [ -f /etc/apt/apt-mirrors.txt ]; then
+              printf 'https://mirrors.kernel.org/ubuntu/\tpriority:1\nhttps://archive.ubuntu.com/ubuntu/\tpriority:2\n' | sudo tee /etc/apt/apt-mirrors.txt
+            fi
+            sleep 10
+          done
+          command -v pdftotext
+
+      - name: Unit + integration tests
+        env:
+          RELEASE_CANDIDATE: '1'
+          E2E_DB_CONTAINER: ${{ job.services.postgres.id }}
+          SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
+        run: npx vitest run --shard="$SHARD"
+
   # Builds with the Docker CLI the runner already has, not with
   # docker/build-push-action: this job holds `packages: write` and
   # `contents: write`, and every third-party action it runs is code with both.
   # The only action here is first-party.
   release:
     name: build, push and publish the release
-    needs: gate
+    needs: [gate, candidate]
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:

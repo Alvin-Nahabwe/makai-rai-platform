@@ -4,23 +4,33 @@ import { STAGES, type Actor, type DecisionStatus, type DecisionVersionRow, type 
 import type { ChangedSinceSeal, OpenReviewRequest, StageReviewView } from '@/types/api';
 import type { ContentQuestion, LoadedContent } from '@/types/content';
 import { practiceChanged } from '@/lib/question/answerWords';
+import { askedOtherwise } from '@/lib/question/changedSince';
 import { AppError, ConflictError, ValidationFailed } from '@/lib/http/errors';
 import { idempotentWrite } from '@/lib/data/idempotency';
 import { assertProjectWritable } from '@/lib/data/projectGuard';
 import { uniqueViolationIndex } from '@/lib/data/pgErrors';
-import { erasedFields, evidenceViews, userRefs } from '@/lib/data/views';
+import { erasedMark, erasureDates, evidenceViews, userRefs } from '@/lib/data/views';
 import { currentDecisionRows } from '@/lib/data/decisions';
+import { notAskedIn, questionsNotAsked } from '@/lib/data/needsUse';
 import { listFindings } from '@/lib/data/findings';
 import { contentRefById, resolveRunningContentVersion } from '@/lib/data/framework';
 import { loadContent, questionApplies, questionsInStage } from '@/lib/content/loader';
+import { formatHasItems } from '@/lib/integrity/sealCheck.mjs';
 import { manifestIds, stageSnapshotIds } from '@/lib/seal/ids';
-import { stagePlan } from '@/lib/seal/manifest';
+import { sealFormatFor, stagePlan, withoutQuestions } from '@/lib/seal/manifest';
 import { readStagePlanRows } from '@/lib/seal/reads';
 import { latestSealRows, sealViews, type SealViewRow } from '@/lib/data/seals';
+import { canonicalJson } from '@/lib/integrity/canonical.mjs';
 import { trustedManifest } from '@/lib/integrity/sealCheck.mjs';
+import { loadRecords } from '@/lib/data/findingRecords';
+import { linesOfProjects } from '@/lib/data/oldFindings';
+import { parseFindingSource } from '@/lib/findings/source';
+import type { SealManifest } from '@/types/seal';
 import { stageReviewName } from '@/lib/seal/reviewName';
 // A NUL or a lone surrogate cannot be stored as sent; the one rule, shared with findings text.
 import { FINDING_MESSAGES, NOT_STORABLE } from '@/lib/findings/validate';
+import { questionsNeedingUse } from '@/lib/question/needsUse';
+import { notAskedInSeal } from '@/lib/seal/needsUse';
 import { REVIEW_COPY } from '@/lib/review/copy';
 
 /** Open a review, list reviews, changed since seal, seal preview (FR-REV-01, 02, 05). */
@@ -31,6 +41,10 @@ export type SealPreview = {
   sealer: { name: string; role: OrgRole }; rewordedSinceDecision: number;
   scopeAnswer: { questionId: string; versionNumber: number; answer: ScopeAnswer } | null;
   evidence: { files: number; links: number };
+  /** Of the "Yes" and "Partly" answers to questions that ask what was found: those that report a concern, and those with no result. Absent when no question of the stage asks. */
+  results?: { concern: number; missing: number };
+  /** The questions that nobody has to answer because nobody uses the system. Absent with none. */
+  notAsked?: string[];
 };
 
 /** FR-REV-01: the note holds at most 120 characters, counted as code points of its NFC form. */
@@ -66,13 +80,12 @@ type ReviewRow = { id: string; projectId: string; stage: string; numberInStage: 
 /** `StageReviewView` of review rows, in the order given. The seal fields are filled by the change comparison (FR-REV-05). */
 async function reviewViews(tx: TenantTx, rows: readonly ReviewRow[]): Promise<StageReviewView[]> {
   const ids = rows.map((r) => r.id);
-  const [refs, erased] = await Promise.all([userRefs(tx, rows.map((r) => r.openedById)), erasedFields(tx, 'stage_reviews', ids)]);
+  const [refs, erased] = await Promise.all([userRefs(tx, rows.map((r) => r.openedById)), erasureDates(tx, 'stage_reviews', ids)]);
   return rows.map((r) => {
     const openedBy = refs.get(r.openedById);
     // Accounts are scrubbed, never deleted (FR-EXP-03): an opener with no account row is a defect, not a blank name.
     if (openedBy === undefined) throw new Error(`reviews: no account for the opener of review ${r.id}`);
-    const e = erased.get(r.id);
-    const preparedForErased = e !== undefined && e.fields.includes('preparedFor') ? { erasedOn: e.erasedOn } : null;
+    const preparedForErased = erasedMark(erased.get(r.id), 'preparedFor');
     const stage = r.stage as Stage;
     return {
       id: r.id, projectId: r.projectId, stage, numberInStage: r.numberInStage, name: stageReviewName(stage, r.numberInStage),
@@ -237,14 +250,16 @@ export async function listStageReviews(ctx: OrgContext, projectId: string, stage
 }
 
 type IdSet = Awaited<ReturnType<typeof stageSnapshotIds>>;
-const ID_KEYS = ['decisionVersions', 'evidence', 'findings', 'findingEvents', 'mitigationVersions', 'acceptedRisks'] as const;
-type IdDiff = Record<(typeof ID_KEYS)[number], string[]>;
+const ID_KEYS = ['decisionVersions', 'evidence', 'findings', 'findingEvents', 'mitigationVersions', 'acceptedRisks', 'items', 'itemDecisions', 'confirmations'] as const;
+/** `newVersions`: the decision versions of the difference that the seal does not hold. */
+type IdDiff = Record<(typeof ID_KEYS)[number], string[]> & { newVersions: string[] };
 
 /**
  * What differs between two id sets (FR-REV-05: row ids, never times), key by key: the ids in one set and
  * not the other. Null when nothing differs. Evidence cannot differ alone: a seal names evidence only through the
  * decision and mitigation versions that link it, and those links are append-only, so a changed evidence set always
- * comes with a changed version.
+ * comes with a changed version. A seal of an earlier format names no items: any item is new to it. The project's facts and the earlier
+ * answers that a state rests on are not compared: what they changed shows in the states (`changedStates`).
  */
 function idSetDiff(sealed: IdSet, now: IdSet): IdDiff | null {
   const diff = (a: readonly string[], b: readonly string[]) => {
@@ -252,8 +267,9 @@ function idSetDiff(sealed: IdSet, now: IdSet): IdDiff | null {
     const inB = new Set(b);
     return [...a.filter((x) => !inB.has(x)), ...b.filter((x) => !inA.has(x))];
   };
-  const d = Object.fromEntries(ID_KEYS.map((k) => [k, diff(sealed[k], now[k])])) as IdDiff;
-  return ID_KEYS.every((k) => d[k].length === 0) ? null : d;
+  const d = Object.fromEntries(ID_KEYS.map((k) => [k, diff(sealed[k] ?? [], now[k] ?? [])])) as Record<(typeof ID_KEYS)[number], string[]>;
+  const sealedVersions = new Set(sealed.decisionVersions);
+  return ID_KEYS.every((k) => d[k].length === 0) ? null : { ...d, newVersions: d.decisionVersions.filter((id) => !sealedVersions.has(id)) };
 }
 
 type IdChange = { changedQuestions: string[]; changedFindings: string[] };
@@ -263,7 +279,7 @@ type IdChange = { changedQuestions: string[]; changedFindings: string[] };
  * ids whose own id, events, current mitigation versions or accepted risk differ, or that gained a line from one of those decision
  * versions (an area finding), each sorted (FR-REV-05). The rows are
  * append-only, so every id a seal or the stage names still has its row; the rows of all the differences are read
- * together, five statements in all (the versions' lines with the versions). The answer is keyed as the question is, so no review is paired with another's.
+ * together, eight statements in all (the versions' lines with the versions). An item counts for its finding, and so does a confirmation of an action; a decision for the finding of its item, the finding it is about, or the question. The answer is keyed as the question is, so no review is paired with another's.
  */
 async function idSetChanges(tx: TenantTx, diffs: ReadonlyMap<string, IdDiff>): Promise<Map<string, IdChange>> {
   if (diffs.size === 0) return new Map();
@@ -276,12 +292,18 @@ async function idSetChanges(tx: TenantTx, diffs: ReadonlyMap<string, IdDiff>): P
   const events = new Map((await tx.findingEvent.findMany({ where: { id: { in: all('findingEvents') } }, select: { id: true, findingId: true } })).map((r) => [r.id, r.findingId]));
   const mitigations = new Map((await tx.mitigationVersion.findMany({ where: { id: { in: all('mitigationVersions') } }, select: { id: true, findingId: true } })).map((r) => [r.id, r.findingId]));
   const risks = new Map((await tx.acceptedRisk.findMany({ where: { id: { in: all('acceptedRisks') } }, select: { id: true, findingId: true } })).map((r) => [r.id, r.findingId]));
+  const confirmed = new Map((await tx.actionConfirmation.findMany({ where: { id: { in: all('confirmations') } }, select: { id: true, version: { select: { findingId: true } } } })).map((r) => [r.id, r.version.findingId]));
+  const items = new Map((await tx.findingLine.findMany({ where: { id: { in: all('items') } }, select: { id: true, areaFindingId: true } })).map((r) => [r.id, r.areaFindingId]));
+  const decided = await tx.itemDecision.findMany({ where: { id: { in: all('itemDecisions') } }, select: { id: true, findingId: true, questionId: true, item: { select: { areaFindingId: true } } } });
+  const decidedFinding = new Map(decided.flatMap((r) => { const f = r.item?.areaFindingId ?? r.findingId; return f === null ? [] : [[r.id, f] as const]; }));
+  const decidedQuestion = new Map(decided.flatMap((r) => (r.item === null && r.findingId === null && r.questionId !== null ? [[r.id, r.questionId] as const] : [])));
   const sorted = (xs: Iterable<string>) => [...new Set(xs)].sort();
   const of = (ids: readonly string[], m: Map<string, string>) => ids.flatMap((id) => m.get(id) ?? []);
   return new Map([...diffs].map(([reviewId, d]) => [reviewId, {
-    changedQuestions: sorted(of(d.decisionVersions, questions)),
-    changedFindings: sorted([...d.findings, ...of(d.findingEvents, events), ...of(d.mitigationVersions, mitigations), ...of(d.acceptedRisks, risks),
-      ...d.decisionVersions.flatMap((id) => lineFindings.get(id) ?? [])]),
+    changedQuestions: sorted([...of(d.decisionVersions, questions), ...of(d.itemDecisions, decidedQuestion)]),
+    changedFindings: sorted([...d.findings, ...of(d.findingEvents, events), ...of(d.mitigationVersions, mitigations), ...of(d.acceptedRisks, risks), ...of(d.items, items), ...of(d.itemDecisions, decidedFinding), ...of(d.confirmations, confirmed),
+      // A version that the seal holds put its line there before the seal.
+      ...d.newVersions.flatMap((id) => lineFindings.get(id) ?? [])]),
   }]));
 }
 
@@ -300,10 +322,39 @@ async function stageIdsNow(tx: TenantTx, content: LoadedContent, projectId: stri
     const q = (r as { questionId?: unknown; stage?: unknown }).questionId;
     if ((r as { stage?: unknown }).stage === stage && typeof q === 'string' && !known.has(q)) cut.add(q);
   }
-  const outside = (r: object) => cut.has((r as { questionId: string }).questionId);
-  // A line of a set-aside question goes with its versions, as the draft record does (`liveDecisionRows`).
-  const kept = cut.size === 0 ? rows : { ...rows, decision_versions: rows.decision_versions.filter((r) => !outside(r)), finding_lines: rows.finding_lines.filter((r) => !outside(r)) };
+  const kept = cut.size === 0 ? rows : withoutQuestions(rows, (_stage, question) => cut.has(question));
   return { ids: stagePlan(kept, { stage, content }).ids, cut: [...cut].sort() };
+}
+
+/** What a finding or an item reads as: its state and, of an item, what is decided beside it. */
+const stateText = (s: string | { state: string; beside?: unknown }) => (typeof s === 'string' ? s : canonicalJson({ state: s.state, beside: s.beside ?? null }));
+
+/** The key of a question's line on an older finding, beside the ids of findings and items. */
+const lineKey = (finding: string, question: string) => `${finding} ${question}`;
+
+/**
+ * The findings of a seal of the third format that read differently now, by their own state, by one of their items' or by the status of a
+ * question on them: an acceptance ended, the system came into use, the project's form changed. Nobody has to have saved an answer for that,
+ * so no id tells it. `now` holds every finding, item and line of the stage.
+ */
+function changedStates(m: SealManifest, now: ReadonlyMap<string, string>): string[] {
+  if (!('items' in m)) return [];
+  const differs = (id: string, sealed: string) => now.has(id) && now.get(id) !== sealed;
+  return [
+    ...m.findings.filter((f) => differs(f.id, stateText(f.state))).map((f) => f.id), ...m.items.filter((i) => differs(i.id, stateText(i.state))).map((i) => i.finding),
+    ...m.lines.filter((l) => differs(lineKey(l.areaFindingId, l.questionId), l.status)).map((l) => l.areaFindingId),
+  ];
+}
+
+/** Every finding, open item and line of the stages, with what it reads as now. */
+async function statesNow(tx: TenantTx, stages: readonly { projectId: string; stage: string }[]): Promise<Map<string, string>> {
+  if (stages.length === 0) return new Map();
+  const records = await loadRecords(tx, { OR: stages.map(({ projectId, stage }) => ({ projectId, stage })) });
+  const lines = await linesOfProjects(tx, records.map(({ finding: f }) => ({ id: f.id, projectId: f.projectId, source: parseFindingSource(f.source), questionId: f.questionId, decisionVersionId: f.decisionVersionId })));
+  return new Map([
+    ...records.flatMap((r) => [[r.finding.id, stateText(r.state)] as const, ...(r.items ?? []).map((i) => [i.id, stateText(i.state)] as const)]),
+    ...[...lines].flatMap(([finding, ls]) => ls.map((l) => [lineKey(finding, l.questionId), l.status as string] as const)),
+  ]);
 }
 
 /** A review's latest seal as stored, and what changed since it: `unreadable` when its bytes are no readable manifest of it (it then compares nothing). */
@@ -319,7 +370,7 @@ async function reviewStates(tx: TenantTx, reviews: readonly { id: string; projec
   const latest = await latestSealRows(tx, reviews.map((r) => r.id));
   let content: LoadedContent | undefined;
   const nowOf = new Map<string, { ids: IdSet; cut: string[] }>();
-  const compared: { reviewId: string; seal: SealViewRow; diff: IdDiff | null; cut: string[] }[] = [];
+  const compared: { reviewId: string; seal: SealViewRow; diff: IdDiff | null; cut: string[]; manifest: SealManifest; at: { projectId: string; stage: string } }[] = [];
   for (const r of reviews) {
     const seal = latest.get(r.id) ?? null;
     if (seal === null) {
@@ -338,19 +389,27 @@ async function reviewStates(tx: TenantTx, reviews: readonly { id: string; projec
       now = await stageIdsNow(tx, content, r.projectId, r.stage as Stage);
       nowOf.set(key, now);
     }
-    compared.push({ reviewId: r.id, seal, diff: idSetDiff(manifestIds(gate.manifest), now.ids), cut: now.cut });
+    compared.push({ reviewId: r.id, seal, diff: idSetDiff(manifestIds(gate.manifest), now.ids), cut: now.cut, manifest: gate.manifest, at: { projectId: r.projectId, stage: r.stage } });
   }
   const changes = await idSetChanges(tx, new Map(compared.flatMap((c) => (c.diff === null ? [] : [[c.reviewId, c.diff] as const]))));
+  const states = await statesNow(tx, compared.filter((c) => 'items' in c.manifest).map((c) => c.at));
+  const needs = new Map(compared.map((c) => [c.reviewId, 'facts' in c.manifest ? questionsNeedingUse(loadContent(c.manifest.content.semver)).filter((id) => content?.questions.has(id) === true && c.manifest.decisions.some((d) => d.question === id)) : []]));
+  const notAskedNow = await questionsNotAsked(tx, [...new Set(compared.map((c) => c.at.projectId))], [...new Set([...needs.values()].flat())]);
   for (const c of compared) {
+    const other = changedStates(c.manifest, states);
+    // The project said something else on its use since, so a question is asked now or is not any more. Nobody has to have answered it.
+    const own = needs.get(c.reviewId) as string[];
+    const then = notAskedInSeal(c.manifest, own);
+    const asked = own.filter((id) => then.has(id) !== (notAskedNow.get(c.at.projectId)?.has(id) === true));
     const change = c.diff === null ? null : changes.get(c.reviewId);
     // idSetChanges answers every review it is asked about; a missing answer would read as "unchanged", so it throws.
     if (change === undefined) throw new Error(`reviews: no change list for review ${c.reviewId}`);
-    if (change === null && c.cut.length === 0) {
+    if (change === null && c.cut.length === 0 && other.length === 0 && asked.length === 0) {
       out.set(c.reviewId, { seal: c.seal, changed: null, unreadable: false });
       continue;
     }
-    const changedQuestions = [...new Set([...(change?.changedQuestions ?? []), ...c.cut])].sort();
-    out.set(c.reviewId, { seal: c.seal, changed: { sealNumber: c.seal.sealNumber, changedQuestions, changedFindings: change?.changedFindings ?? [] }, unreadable: false });
+    const changedQuestions = [...new Set([...(change?.changedQuestions ?? []), ...c.cut, ...asked])].sort();
+    out.set(c.reviewId, { seal: c.seal, changed: { sealNumber: c.seal.sealNumber, changedQuestions, changedFindings: [...new Set([...(change?.changedFindings ?? []), ...other])].sort() }, unreadable: false });
   }
   return out;
 }
@@ -358,7 +417,8 @@ async function reviewStates(tx: TenantTx, reviews: readonly { id: string; projec
 /**
  * "Changed since seal N" (FR-REV-05): in one REPEATABLE READ snapshot, the ids the review's highest seal names
  * (`manifestIds` of its stored manifest) against the ids a seal of the stage taken now would name, planned on the
- * running content. Null when the review was never sealed or the two sets are equal. A question with a
+ * running content, and, for a seal of the third format, the states it holds against the states now. Null when the review was never
+ * sealed or nothing differs. A question with a
  * current decision that the running content no longer holds is listed as changed (S-16 says it is no longer in the
  * question set). A latest seal whose bytes are no readable manifest of it (`trustedManifest`; its fingerprint may still
  * match, so `SealView.bytesMatch` can be true) compares nothing and reads null here; `listStageReviews` flags it as
@@ -380,14 +440,14 @@ const DECISION_STATUSES: readonly DecisionStatus[] = ['done', 'partly', 'not_yet
  * would seal). Inside one REPEATABLE READ snapshot: the
  * questions of the stage in the running content, the gate rule as the seal builder applies it (lib/seal/manifest.ts
  * stagePlan: a question whose gate's current scope answer makes `questionApplies` false is derived from the gate and is
- * no decision of its own), the current version of each other question (a withdrawal is current and means no decision),
+ * no decision of its own, but not where findings have types and the project's form says that personal data is used), the current version of each other question (a withdrawal is current and means no decision),
  * and the evidence `stageSnapshotIds` would seal. Findings and mitigations come from `listFindings`, which opens its
  * own transaction; the preview is advice before sealing, and the seal builder reads its own snapshot.
  *
  * `rewordedSinceDecision` counts current decisions whose question's expected practice differs between the content
  * version the decision was made on and the running one (FR-CNT-08), unless the running question lists
  * that version in `practiceSameAs` (the predicate `practiceChanged`, which the page marker and the stage filter also
- * use). A decision whose own content, or the running content, does not hold its question counts as reworded here,
+ * use), and those whose question asks something else since (`askedOtherwise`), each decision once. A decision whose own content, or the running content, does not hold its question counts as reworded here,
  * since the text it answered is not the current one; the stage filter (`rewordedQuestionIds`) skips such a decision
  * instead. Neither case occurs while every content version holds the same question ids (5.0.0 to 5.2.0 do).
  */
@@ -399,10 +459,15 @@ export async function sealPreview(ctx: OrgContext, actor: Actor, reviewId: strin
     const running = await resolveRunningContentVersion(tx);
     const content = loadContent(running.semver);
     const current = new Map((await currentDecisionRows(tx, review.projectId, stage)).map((v) => [v.questionId, v]));
+    // By the format that a seal taken now would have, as the seal's own plan decides it.
+    const hasItems = await tx.findingLine.findFirst({ where: { projectId: review.projectId, stage, type: { not: null } }, select: { id: true } }) !== null;
+    const form = formatHasItems(sealFormatFor(content, hasItems)) ? await tx.projectMetadata.findFirst({ where: { projectId: review.projectId }, select: { processesPersonalData: true } }) : null;
 
     const byStatus = Object.fromEntries(DECISION_STATUSES.map((st) => [st, 0])) as Record<DecisionStatus, number>;
     const byReasonCode: Record<string, number> = {};
     const noDecision: string[] = [];
+    const noUse = await notAskedIn(tx, review.projectId);
+    const notAsked: string[] = [];
     const enteredBy = new Set<string>();
     const decided: DecisionVersionRow[] = [];
     let doneWithoutEvidence = 0;
@@ -414,8 +479,9 @@ export async function sealPreview(ctx: OrgContext, actor: Actor, reviewId: strin
     for (const q of inStage) {
       const gate = q.condition === undefined ? undefined : current.get(q.condition.questionId);
       const gateAnswer = gate === undefined || gate.status === 'withdrawn' ? null : gate.scopeAnswer;
-      if (gate !== undefined && !questionApplies(content, q.id, gateAnswer)) continue;   // derived from the gate
+      if (gate !== undefined && form?.processesPersonalData !== true && !questionApplies(content, q.id, gateAnswer)) continue;   // derived from the gate
       const v = current.get(q.id);
+      if (v === undefined && noUse.has(q.id)) { notAsked.push(q.id); continue; }
       if (v === undefined || v.status === 'withdrawn') {
         noDecision.push(q.id);
         if (v !== undefined) enteredBy.add(v.enteredById);
@@ -437,6 +503,7 @@ export async function sealPreview(ctx: OrgContext, actor: Actor, reviewId: strin
     const runningQuestions = questionsById(content);
     const thenOf = new Map<string, { semver: string; questions: Map<string, ContentQuestion> }>();
     let rewordedSinceDecision = 0;
+    const results = inStage.some((q) => q.answerParts?.some((p) => p.id === 'result')) ? { concern: 0, missing: 0 } : null;
     for (const v of decided) {
       let then = thenOf.get(v.contentVersionId);
       if (then === undefined) {
@@ -445,7 +512,14 @@ export async function sealPreview(ctx: OrgContext, actor: Actor, reviewId: strin
         thenOf.set(v.contentVersionId, then);
       }
       const now = runningQuestions.get(v.questionId);
-      if (now === undefined || practiceChanged(then.questions.get(v.questionId), then.semver, now)) rewordedSinceDecision += 1;
+      if (now === undefined || practiceChanged(then.questions.get(v.questionId), then.semver, now)
+        || askedOtherwise(now, then.semver, v.status).length > 0) rewordedSinceDecision += 1;
+      const resultOf = (q: ContentQuestion | undefined) => q?.answerParts?.find((p) => p.id === 'result');
+      const result = v.partCodes?.result;
+      if (results === null || (v.status !== 'done' && v.status !== 'partly')) continue;
+      // What a result means is said by the version it was given under.
+      if (result !== undefined) results.concern += resultOf(then.questions.get(v.questionId))?.choices?.find((c) => c.code === result)?.meaning === 'concern' ? 1 : 0;
+      else if (resultOf(now) !== undefined) results.missing += 1;
     }
 
     const evidence = await evidenceViews(tx, (await stageSnapshotIds(tx, review.projectId, stage)).evidence);
@@ -457,7 +531,7 @@ export async function sealPreview(ctx: OrgContext, actor: Actor, reviewId: strin
       projectId: review.projectId, stage,
       preview: {
         byStatus, byReasonCode, noDecision, doneWithoutEvidence, enteredByPeople: enteredBy.size,
-        sealer: { name: sealer.name, role: actor.role }, rewordedSinceDecision, scopeAnswer,
+        sealer: { name: sealer.name, role: actor.role }, rewordedSinceDecision, scopeAnswer, ...(results !== null && { results }), ...(notAsked.length > 0 && { notAsked }),
         evidence: { files: kinds.filter((k) => k === 'file').length, links: kinds.filter((k) => k === 'link').length },
       },
     };

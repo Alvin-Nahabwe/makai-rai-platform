@@ -4,6 +4,7 @@ import { TierWord } from '@/components/findings/TierWord';
 import { lineWords } from '@/components/findings/AreaFindingParts';
 import { ListLink } from '@/components/ui/ListLink';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
+import { FINDING_ITEMS_COPY } from '@/lib/findings/items/copy';
 import type { AreaHeading, FindingListItem, FindingsPageData, LineItem } from '@/lib/findings/pageData';
 import '@/components/ui/buttonStyles';
 
@@ -40,11 +41,12 @@ export function blocksOf(items: readonly FindingListItem[], headings: readonly A
 
 const findingHref = (d: FindingsPageData, id: string) => `/orgs/${d.orgSlug}/projects/${d.projectId}/findings/${id}`;
 
-function Line({ l }: { l: LineItem }): ReactElement {
+function Line({ d, l }: { d: FindingsPageData; l: LineItem }): ReactElement {
   return (
     <li className="finding-line" data-line={l.questionId}>
       <span className="finding-line__gap">{lineWords(l)}</span>
-      {l.answerWord === null ? null : <span className="finding-line__answer">{l.answerWord}</span>}
+      {l.movedTo !== null ? <span className="finding-line__note">{FINDING_ITEMS_COPY.movedTo} <ListLink href={findingHref(d, l.movedTo.id)}><bdi>{l.movedTo.title}</bdi></ListLink></span>
+        : l.answerWord === null ? null : <span className="finding-line__answer">{l.answerWord}</span>}
       {l.noControlCovers ? <span className="finding-line__note">{A.noControlCovers}</span> : null}
     </li>
   );
@@ -66,7 +68,7 @@ function AreaFinding({ d, f, h, single, ways }: { d: FindingsPageData; f: Findin
           <bdi className="status-label">{f.stateLabel}</bdi>{S}<ListLink href={href} aria-label={A.namedAction(A.openFinding, `${f.title}, ${f.stateLabel}`)}>{A.openFinding}</ListLink>
         </p>
       )}
-      {f.lines.length === 0 ? null : <ul className="finding-lines">{f.lines.map((l) => <Line key={l.questionId} l={l} />)}</ul>}
+      {f.lines.length === 0 ? null : <ul className="finding-lines">{f.lines.map((l) => <Line key={l.questionId} d={d} l={l} />)}</ul>}
       {ways}
       {d.canClose && open && f.closeReason === 'area_in_place' && f.closeLines !== null ? (
         <CloseByDecisionButton orgSlug={d.orgSlug} projectId={d.projectId} findingId={f.id} lines={f.closeLines} findingTitle={f.title} />
@@ -94,18 +96,13 @@ function AreaBlock({ d, b, level, groupId, row }: { d: FindingsPageData; b: Bloc
   const folded = b.items.filter((i) => i.kind === 'earlier' && i.folded);
   const single = areaFindings.length === 1 ? areaFindings[0] : null;
   const name = <bdi>{h.retired ? FINDINGS_COPY.finding.areaRetired(h.name) : h.name}</bdi>;
-  // The controls line: a link to the open area finding's controls where there is one in this block and S-15 shows them, else the
-  // words alone. A finding shows them only while `controlCoverage` says so: an area finding while an open line is a practice some
-  // control covers, an earlier finding while its question is.
-  const shows = (i: FindingListItem) => i.coverage === 'covered';
-  // Else to the first open earlier finding in this block that shows them: its S-15 lists its placed area's controls, so the
-  // words always lead to the controls they count.
-  const waysFor = h.areaFindingId !== null && areaFindings.some((f) => f.id === h.areaFindingId && shows(f))
-    ? h.areaFindingId : earlier.find((i) => i.state === 'open' && shows(i))?.id ?? null;
-  // Closed history alone needs no controls line: it is shown only where something in the block is still open and shows them.
-  const ways = h.controls.length === 0 || !b.items.some((i) => i.state === 'open' && shows(i)) ? null : (
+  // The controls line: a link to the block's open area finding while S-15 shows its controls (`controlCoverage`), else to its first
+  // open earlier finding that shows them. It counts the controls of the finding it opens. Closed history alone needs no line.
+  const shows = (i: FindingListItem) => i.state === 'open' && i.coverage === 'covered';
+  const waysFor = areaFindings.find(shows) ?? earlier.find(shows);
+  const ways = waysFor === undefined || waysFor.controlCount === 0 ? null : (
     <p className="finding-area__ways">
-      {waysFor === null ? A.ways(h.controls.length) : <ListLink href={`${findingHref(d, waysFor)}#f-ways`} aria-label={A.namedAction(A.ways(h.controls.length), h.name)}>{A.ways(h.controls.length)}</ListLink>}
+      <ListLink href={`${findingHref(d, waysFor.id)}#f-ways`} aria-label={A.namedAction(A.ways(waysFor.controlCount), h.name)}>{A.ways(waysFor.controlCount)}</ListLink>
     </p>
   );
   return (

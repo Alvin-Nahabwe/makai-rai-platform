@@ -7,18 +7,19 @@ import { controlsForArea } from '@/lib/content/suggestions';
 import { SUGGESTIONS_COPY } from '@/lib/suggestions/copy';
 import { ControlCard } from './ControlCard';
 
-export type FindingSuggestionsProps = { contentSemver: string; riskArea: string | null };
+/** `offered`: the ids of the controls the finding offers (`controlChoice`), so the cards and the form's list are the same. */
+export type FindingSuggestionsProps = { contentSemver: string; riskArea: string | null; offered: readonly string[] };
 /** `names` false: the screen lists the controls itself (an area finding's "Use this control" list, S-15), so the names line is left out. */
 type ShownProps = FindingSuggestionsProps & { names?: boolean };
 
-function controlsOf({ contentSemver, riskArea }: FindingSuggestionsProps) {
+function controlsOf({ contentSemver, riskArea, offered }: FindingSuggestionsProps) {
   if (riskArea === null) return [];
-  return controlsForArea(loadContent(contentSemver), riskArea).flatMap((g) => g.controls);
+  return controlsForArea(loadContent(contentSemver), riskArea).flatMap((g) => g.controls).filter((x) => offered.includes(x.control.id));
 }
 
 /**
- * The number of controls the slot shows for a finding's risk area: 0 for no area or an area the content lacks. S-15 leaves
- * its "Ways teams address this" section out at 0, as S-12 does for the gate.
+ * The number of controls the slot shows for a finding: 0 for no area, an area the content lacks or none offered. S-15 leaves
+ * its "Suggested controls" section out at 0, as S-12 does for the gate.
  */
 export function findingSuggestionCount(p: FindingSuggestionsProps): number {
   return controlsOf(p).length;
@@ -26,7 +27,7 @@ export function findingSuggestionCount(p: FindingSuggestionsProps): number {
 
 /**
  * The controls suggested for a finding's risk area (FR-SUG-03). A slot of its screen: the
- * screen's owner renders it under its own heading, "Ways teams address this (for risk area <id>)", so the slot has no heading and
+ * screen's owner renders it under its own heading, "Suggested controls (for risk area <id>)", so the slot has no heading and
  * no count line (SRS W-5). SRS W-5 note 5: the controls are collapsed to their names on one line, with the full cards
  * in a closed "Show details".
  *

@@ -5,6 +5,7 @@ import { HOME_COPY } from '@/lib/home/copy';
 import { PROJECT_COPY } from '@/lib/project/copy';
 import { formatDay } from '@/lib/format/dates';
 import { ListLink } from '@/components/ui/ListLink';
+import { isOver, OverNote } from '@/components/followup/CountNotes';
 import { STATUS_WORD } from '@/components/followup/StageFollowUp';
 import type { FirstUses } from '@/components/home/firstUse';
 import { MetaLine, OverdueDue, StageName, TermList, projectNameIfMany } from '@/components/home/parts';
@@ -29,6 +30,7 @@ export function MitigationPlate({ base, item }: { base: HomeBase; item: FollowUp
         <StageName key="stage" stage={item.stage} />,
         project === null ? null : <bdi>{project}</bdi>,
       ]} />
+      {isOver(item) ? <p className="home-plate__meta"><OverNote item={item} base={`/orgs/${base.orgSlug}/projects/${item.projectId}`} /></p> : null}
     </li>
   );
 }

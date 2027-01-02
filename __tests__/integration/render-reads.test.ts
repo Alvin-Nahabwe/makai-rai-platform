@@ -246,7 +246,10 @@ describe('the narrowed reads stay in the organisation (FIX-12)', () => {
     const other = ctxFor(await buildOrg(), 'owner');
     for (const stage of STAGES) {
       const rows = await withOrg(other, (tx) => readStagePlanRows(tx, p.id, stage));
-      expect(Object.values(rows).every((t) => Array.isArray(t) && t.length === 0)).toBe(true);
+      const { framework_versions: versions, ...own } = rows;
+      expect(Object.entries(own).filter(([, t]) => !Array.isArray(t) || t.length > 0)).toEqual([]);
+      // The published content versions belong to no organisation: their ids and names, and nothing else.
+      expect(new Set(versions.flatMap((v) => Object.keys(v)))).toEqual(new Set(['id', 'semver']));
     }
     expect(await listStageReviews(other, p.id)).toEqual([]);
     await expect(changedSinceSeal(other, reviews.changedTwice.id)).rejects.toThrow(/not found/);

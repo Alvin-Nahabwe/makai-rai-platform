@@ -23,7 +23,7 @@ export function stageFixture(over: {
   for (const r of rows) marks[r.questionId] = over.marks?.[r.questionId] ?? 'no_decision';
   return {
     orgSlug: 'acme-health', orgId: 'o1', projectId: 'p1', projectName: over.projectName ?? 'Antenatal Risk Triage Model', projectArchived: false,
-    stage, viewerId: 'u1', rows, nothingRecorded: true, changed: null, review: null,
-    followUp: over.followUp ?? { openFindings: 0, overdueMitigations: 0 }, marks, scopeAnswer: null, sealStep: { kind: 'hidden' },
+    stage, viewerId: 'u1', contentSemver: runningContent().semver, rows, nothingRecorded: true, changed: null, review: null,
+    followUp: over.followUp ?? { openFindings: 0, overdueMitigations: 0 }, marks, scopeAnswer: null, sealStep: { kind: 'hidden' }, mustHaves: [],
   };
 }

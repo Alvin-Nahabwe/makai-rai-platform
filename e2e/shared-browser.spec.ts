@@ -66,6 +66,23 @@ test.describe('D16: unsaved text of another account on a shared browser', () => 
     await page.context().close();
   });
 
+  test('D16: a browser whose storage is full still asks, and still removes the first account\'s text', async ({ browser }) => {
+    const fx = await buildOrg({ label: 'd16full' });
+    const a = fx.members.assessor;
+    const page = await newPage(browser);
+    await page.goto('/login');
+    await page.evaluate(([k, v]) => localStorage.setItem(k, v), [keyOf(fx, a.userId), DRAFT()] as const);
+    await page.addInitScript(() => { Storage.prototype.setItem = () => { throw new DOMException('Full.', 'QuotaExceededError'); }; });
+    await page.reload();
+    await pressSignIn(page, fx.members.reviewer);
+    await expect(question(page)).toBeVisible();
+    expect(await draftKeys(page, a.userId)).toEqual([keyOf(fx, a.userId)]);
+    await page.getByRole('button', { name: AUTH_COPY.removeAndContinue }).click();
+    await page.waitForURL((u) => u.pathname !== '/login');
+    expect(await draftKeys(page, a.userId)).toEqual([]);
+    await page.context().close();
+  });
+
   test('D16: Sign out and leave it keeps A\'s key; A signs in and finds the reason text on the question', async ({ browser }) => {
     test.setTimeout(120_000);
     const fx = await buildOrg({ label: 'd16leave' });

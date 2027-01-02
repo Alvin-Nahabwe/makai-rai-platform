@@ -19,10 +19,16 @@
   scroll-margin-block-start: calc(var(--space-20) + var(--focus-width) + var(--focus-offset));
 }
 
-/* The heading takes focus when the view opens; a programmatic focus shows no :focus-visible ring. */
-.conflict-view > h3:focus {
+/* The heading takes focus when the view opens, and the loading line before it; a programmatic focus shows no :focus-visible ring. */
+.conflict-view > h3:focus,
+p.conflict-view:focus {
   outline: var(--focus-width) solid var(--color-focus);
   outline-offset: var(--focus-offset);
+}
+
+/* The caution about the person's own version, under the sentence that says what is saved. */
+.conflict-view .ui-callout {
+  margin-block-start: var(--space-4);
 }
 
 .conflict-view__columns {
@@ -44,6 +50,8 @@
 }
 
 .conflict-view__list {
+  display: grid;
+  gap: var(--space-2);
   margin: 0;
 }
 
@@ -52,8 +60,28 @@
   font-weight: var(--font-weight-semibold);
 }
 
+/* A row whose two sides are not the same: a rule at its edge, to find it by, and a word, so it does not rest on the rule. Every
+   row keeps the rule's room, so the texts of the two kinds stand under each other. */
+.conflict-view__list > div {
+  padding-inline-start: calc(var(--space-2) + 3px);
+}
+
+.conflict-view__list > div[data-differs] {
+  padding-inline-start: var(--space-2);
+  border-inline-start: 3px solid var(--color-border-control);
+}
+
+.conflict-view__differs {
+  padding-inline: var(--space-1);
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-control);
+  font-size: var(--font-size-small);
+}
+
 .conflict-view__list dd {
   display: inline;
+  /* A line break is part of a text: without it two texts could look the same and be marked as different. */
+  white-space: pre-line;
   margin: 0;
   overflow-wrap: anywhere;
 }

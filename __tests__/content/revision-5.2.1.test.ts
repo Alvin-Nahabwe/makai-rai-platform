@@ -187,11 +187,11 @@ describe('content 5.2.1, the draft for the owner', () => {
     for (const r of records) expect([r.approver, r.at], r.batch).toEqual(['Product owner, MAK-AI', '2026-11-28T09:53:00+03:00']);
   });
 
-  // The list begins with 5.0.0 to 5.2.1 in that order; a later version follows (5.3.0, which runs
-  // since 1 Dec 2026; revision-5.3.0.test.ts pins the whole list).
-  it('index.json begins with 5.0.0 to 5.2.1 in order, and 5.3.0 runs', () => {
+  // The list begins with 5.0.0 to 5.2.1 in that order; later versions follow
+  // (revision-5.3.0.test.ts pins the whole list up to its own).
+  it('index.json begins with 5.0.0 to 5.2.1 in order, and 5.4.0 runs', () => {
     const index = JSON.parse(readFileSync('data/content/index.json', 'utf8')) as { running: string; versions: string[] };
-    expect(index.running).toBe('5.3.0');
+    expect(index.running).toBe('5.4.0');
     expect(index.versions.slice(0, 4)).toEqual(['5.0.0', '5.1.0', '5.2.0', '5.2.1']);
   });
 

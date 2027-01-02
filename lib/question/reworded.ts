@@ -1,5 +1,7 @@
 import { loadContent } from '@/lib/content/loader';
 import { practiceChanged } from '@/lib/question/answerWords';
+import { askedOtherwise } from '@/lib/question/changedSince';
+import type { PanelQuestion } from '@/lib/question/panelQuestion';
 import type { LoadedContent, LoadedQuestion } from '@/types/content';
 import type { DecisionVersionView } from '@/types/api';
 
@@ -10,8 +12,29 @@ import type { DecisionVersionView } from '@/types/api';
  * decision was measured against. A running question that lists the answered version in `practiceSameAs` is
  * not reworded (see `practiceChanged`).
  */
-export function isReworded(answeredAgainst: LoadedQuestion, answeredSemver: string, running: LoadedQuestion): boolean {
+export function isReworded(answeredAgainst: PanelQuestion, answeredSemver: string, running: PanelQuestion): boolean {
   return practiceChanged(answeredAgainst, answeredSemver, running);
+}
+
+/**
+ * Each question of `current` answered under another content version than the running one, as that version words it; one it does
+ * not hold is left out. A withdrawal is no answer.
+ */
+export function answeredQuestions(
+  current: ReadonlyMap<string, DecisionVersionView>, running: LoadedContent,
+  load: (semver: string) => LoadedContent = loadContent,
+): Map<string, LoadedQuestion> {
+  // One read per content version, not per decision (loadContent re-reads the index each call).
+  const loaded = new Map<string, LoadedContent>();
+  const out = new Map<string, LoadedQuestion>();
+  for (const [questionId, v] of current) {
+    if (v.status === 'withdrawn' || v.content.semver === running.semver) continue;
+    const content = loaded.get(v.content.semver) ?? load(v.content.semver);
+    loaded.set(v.content.semver, content);
+    const then = content.questions.get(questionId);
+    if (then !== undefined) out.set(questionId, then);
+  }
+  return out;
 }
 
 /**
@@ -24,18 +47,17 @@ export function rewordedQuestionIds(
   load: (semver: string) => LoadedContent = loadContent,
 ): string[] {
   const ids: string[] = [];
-  // One read per content version, not per decision (loadContent re-reads the index each call).
-  const loaded = new Map<string, LoadedContent>();
-  const once = (semver: string): LoadedContent => {
-    let c = loaded.get(semver);
-    if (c === undefined) { c = load(semver); loaded.set(semver, c); }
-    return c;
-  };
-  for (const [questionId, v] of current) {
-    if (v.status === 'withdrawn' || v.content.semver === running.semver) continue;
+  for (const [questionId, then] of answeredQuestions(current, running, load)) {
     const now = running.questions.get(questionId);
-    const then = once(v.content.semver).questions.get(questionId);
-    if (now !== undefined && then !== undefined && isReworded(then, v.content.semver, now)) ids.push(questionId);
+    if (now !== undefined && isReworded(then, (current.get(questionId) as DecisionVersionView).content.semver, now)) ids.push(questionId);
   }
   return ids.sort();
+}
+
+/** The questions that ask something else since their current decision, by the running content's own list, in question id order. */
+export function questionsAskedOtherwise(current: ReadonlyMap<string, DecisionVersionView>, running: LoadedContent): string[] {
+  return [...current].filter(([questionId, v]) => {
+    const now = running.questions.get(questionId);
+    return now !== undefined && askedOtherwise(now, v.content.semver, v.status).length > 0;
+  }).map(([questionId]) => questionId).sort();
 }

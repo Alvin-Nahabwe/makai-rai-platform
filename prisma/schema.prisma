@@ -122,6 +122,9 @@ model Project {
   stageReviews      StageReview[]
   issuedDocuments   IssuedDocument[]
   draftFields       DocumentDraftFields[]
+  facts             ProjectFact[]
+  itemDecisions     ItemDecision[]
+  endNotices        EndNoticeLog[]
 
   @@unique([orgId, id])
   @@index([orgId, createdById])
@@ -153,6 +156,9 @@ model ProjectMetadata {
   regulatoryContext   String?
   projectStart        DateTime?
   projectEnd          DateTime?
+  dataCollectionStarted Boolean?
+  /// yes, nobody or undecided (a CHECK); NULL while the form says nothing.
+  useOfSystem         String?
 
   updatedAt           DateTime  @updatedAt
 
@@ -413,6 +419,8 @@ model Evidence {
   blob               EvidenceBlob?
   decisionLinks      DecisionEvidence[]
   mitigationLinks    MitigationEvidence[]
+  itemDecisions       ItemDecision[]
+  confirmations       ActionConfirmation[]
 
   @@unique([orgId, id])
   @@unique([orgId, requestId])
@@ -605,10 +613,17 @@ model DecisionVersion {
   status             String?
   /// ScopeAnswer.
   scopeAnswer        String?
+  /// 'waived': the fifth answer, that a body with the authority waived what the question asks. Only with status 'not_yet'.
+  answerCode         String?
   optionsInPlace     String[]         @default([])
   reasonCode         String?
   reason             String?
   reasonSalt         Bytes?   @default(dbgenerated("((SUBSTRING(uuid_send(gen_random_uuid()) FROM 1 FOR 6) || SUBSTRING(uuid_send(gen_random_uuid()) FROM 1 FOR 6)) || SUBSTRING(uuid_send(gen_random_uuid()) FROM 1 FOR 4))"))
+  /// The codes of the parts of an answer, by part; {} when none was given; NULL when the answer has no parts (lib/decision/parts.ts).
+  partCodes          Json?
+  /// The filled texts of the parts as one JSON text, exactly as sealed and erased; NULL when none was filled or they were erased.
+  partTexts          String?
+  partTextsSalt      Bytes?   @default(dbgenerated("((SUBSTRING(uuid_send(gen_random_uuid()) FROM 1 FOR 6) || SUBSTRING(uuid_send(gen_random_uuid()) FROM 1 FOR 6)) || SUBSTRING(uuid_send(gen_random_uuid()) FROM 1 FOR 4))"))
   decidedByUserId    String?
   /// OutsideRole; at most one of decidedByUserId and decidedByRole.
   decidedByRole      String?
@@ -627,6 +642,7 @@ model DecisionVersion {
   findings           Finding[]
   findingLines       FindingLine[]
   closingMitigations MitigationVersion[]
+  itemDecisions      ItemDecision[]
 
   @@unique([orgId, id])
   @@unique([orgId, projectId, questionId, versionNumber])
@@ -655,8 +671,11 @@ model Finding {
   project            Project          @relation(fields: [orgId, projectId], references: [orgId, id], onDelete: Restrict, onUpdate: Restrict)
   stage              String
   /// FindingSource; a shortfall names its question and decision version (findings_shortfall_check); an area finding
-  /// names its riskArea and no question, decision version, title or description (findings_area_check).
+  /// names its riskArea and no question, decision version, title or description (findings_area_check); a finding of items (source 'item')
+  /// has a type and a riskArea, and a question only when its type is 'concern' (findings_item_check).
   source             String
+  /// ItemType, only for source 'item'.
+  type               String?
   questionId         String?
   decisionVersionId  String?
   decisionVersion    DecisionVersion? @relation(fields: [orgId, decisionVersionId], references: [orgId, id], onDelete: Restrict, onUpdate: Restrict)
@@ -665,6 +684,12 @@ model Finding {
   titleSalt          Bytes?   @default(dbgenerated("((SUBSTRING(uuid_send(gen_random_uuid()) FROM 1 FOR 6) || SUBSTRING(uuid_send(gen_random_uuid()) FROM 1 FOR 6)) || SUBSTRING(uuid_send(gen_random_uuid()) FROM 1 FOR 4))"))
   description        String?
   descriptionSalt    Bytes?   @default(dbgenerated("((SUBSTRING(uuid_send(gen_random_uuid()) FROM 1 FOR 6) || SUBSTRING(uuid_send(gen_random_uuid()) FROM 1 FOR 6)) || SUBSTRING(uuid_send(gen_random_uuid()) FROM 1 FOR 4))"))
+  /// Who told the team, how and when; only for source 'team' (findings_reported_check).
+  reportedBy         String?
+  reportedBySalt     Bytes?   @default(dbgenerated("((SUBSTRING(uuid_send(gen_random_uuid()) FROM 1 FOR 6) || SUBSTRING(uuid_send(gen_random_uuid()) FROM 1 FOR 6)) || SUBSTRING(uuid_send(gen_random_uuid()) FROM 1 FOR 4))"))
+  reportedHow        String?
+  reportedHowSalt    Bytes?   @default(dbgenerated("((SUBSTRING(uuid_send(gen_random_uuid()) FROM 1 FOR 6) || SUBSTRING(uuid_send(gen_random_uuid()) FROM 1 FOR 6)) || SUBSTRING(uuid_send(gen_random_uuid()) FROM 1 FOR 4))"))
+  reportedOn         DateTime?        @db.Date
   raisedById         String
   raisedAt           DateTime         @default(now()) @db.Timestamptz(3)
   requestId          String           @db.Uuid
@@ -673,7 +698,8 @@ model Finding {
   events             FindingEvent[]
   mitigationVersions MitigationVersion[]
   acceptedRisks      AcceptedRisk[]
-  /// The questions on an area finding (source 'area'); empty for every other source.
+  itemDecisions      ItemDecision[]
+  /// The questions on an area finding (source 'area'), or the items of a finding of items (source 'item'); empty for every other source.
   lines              FindingLine[]
 
   @@unique([orgId, id])
@@ -683,7 +709,7 @@ model Finding {
   @@map("findings")
 }
 
-/// One question on an area finding. Append-only, tenant-scoped; the BEFORE INSERT
+/// One question on an area finding, or one item: a question on a finding of items, from the answer that raised it. Append-only, tenant-scoped; the BEFORE INSERT
 /// trigger finding_lines_check_refs() refuses a line whose area finding is not source 'area' of the same project and
 /// stage, or whose decision version is not of the same project, stage and question. linkedAt is the database clock.
 model FindingLine {
@@ -699,8 +725,19 @@ model FindingLine {
   decisionVersionId String
   decisionVersion   DecisionVersion @relation(fields: [orgId, decisionVersionId], references: [orgId, id], onDelete: Restrict, onUpdate: Restrict)
   linkedAt          DateTime        @default(now()) @db.Timestamptz(3)
+  /// ItemType, RuleKind, the rule behind it, DuePoint: as the content version of the raising answer gave them. All empty on an area finding.
+  type              String?
+  kind              String?
+  ruleBehind        String?
+  due               String?
+  /// 1, 2, 3 within the project, the question and the type.
+  number            Int?
 
-  @@unique([orgId, areaFindingId, questionId])
+  decisions         ItemDecision[]
+
+  /// A question stands once on an area finding, by the partial index finding_lines_area_question_key.
+  @@unique([orgId, id])
+  @@unique([orgId, areaFindingId, questionId, decisionVersionId], map: "finding_lines_orgId_areaFindingId_questionId_decisionVersio_key")
   @@index([orgId, projectId, stage])
   @@index([orgId, decisionVersionId])
   @@map("finding_lines")
@@ -765,7 +802,13 @@ model MitigationVersion {
   requestId                String           @db.Uuid
   requestDigest            String
 
+  /// The party outside the team that has to act, and the day it was asked.
+  heldBy                   String?
+  heldBySalt               Bytes?   @default(dbgenerated("((SUBSTRING(uuid_send(gen_random_uuid()) FROM 1 FOR 6) || SUBSTRING(uuid_send(gen_random_uuid()) FROM 1 FOR 6)) || SUBSTRING(uuid_send(gen_random_uuid()) FROM 1 FOR 4))"))
+  askedOn                  DateTime?        @db.Date
+
   evidence                 MitigationEvidence[]
+  confirmations            ActionConfirmation[]
 
   @@unique([orgId, id])
   @@unique([orgId, mitigationId, versionNumber])
@@ -844,7 +887,7 @@ model Seal {
   stageReviewId    String
   stageReview      StageReview      @relation(fields: [orgId, stageReviewId], references: [orgId, id], onDelete: Restrict, onUpdate: Restrict)
   sealNumber       Int
-  /// 'makrai.seal/1' (seals made before the findings release) or 'makrai.seal/2'.
+  /// The manifest's format, one of those lib/integrity/sealCheck.mjs reads.
   format           String
   contentVersionId String
   contentVersion   FrameworkVersion @relation(fields: [contentVersionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
@@ -967,6 +1010,126 @@ model DocumentDraftFields {
 
   @@unique([orgId, projectId, documentType])
   @@map("document_draft_fields")
+}
+
+/**
+ * What a person decided about an item, about an earlier or hand-raised finding, or about a question. Append-only. Which fields each kind
+ * has is in item_decisions_kind_check; the BEFORE INSERT trigger item_decisions_check_insert() gives number and stageFact.
+ */
+model ItemDecision {
+  id              String           @id @default(uuid())
+  orgId           String
+  projectId       String
+  project         Project          @relation(fields: [orgId, projectId], references: [orgId, id], onDelete: Restrict, onUpdate: Restrict)
+  stage           String
+  questionId      String?
+  itemId          String?
+  item            FindingLine?     @relation(fields: [orgId, itemId], references: [orgId, id], onDelete: Restrict, onUpdate: Restrict)
+  findingId       String?
+  finding         Finding?         @relation(fields: [orgId, findingId], references: [orgId, id], onDelete: Restrict, onUpdate: Restrict)
+  /// 1, 2, 3 within the item, the finding or the question.
+  number          Int
+  kind            String
+  code            String?
+  endsDecisionId  String?
+  ends            ItemDecision?    @relation("ItemDecisionEnds", fields: [orgId, endsDecisionId], references: [orgId, id], onDelete: Restrict, onUpdate: Restrict)
+  endedBy         ItemDecision?    @relation("ItemDecisionEnds")
+  /// The answer that the person saw.
+  answerVersionId String?
+  answerVersion   DecisionVersion? @relation(fields: [orgId, answerVersionId], references: [orgId, id], onDelete: Restrict, onUpdate: Restrict)
+  /// The number of the latest development_stage fact when it was recorded; 0 for none.
+  stageFact       Int              @default(0)
+  bearer          String?
+  covers          String?
+  goOn            String?
+  decidedByUserId String?
+  /// OutsideRole; at most one of decidedByUserId and decidedByRole.
+  decidedByRole   String?
+  deciderRole     OrgRole?
+  decidedOn       DateTime?        @db.Date
+  lastDay         DateTime?        @db.Date
+  /// The moment after lastDay.
+  endsAt          DateTime?        @db.Timestamptz(3)
+  lookAgainOn     DateTime?        @db.Date
+  /// The typed texts as one JSON text, exactly as sealed and erased; NULL when none was typed or they were erased.
+  texts           String?
+  textsSalt       Bytes?   @default(dbgenerated("((SUBSTRING(uuid_send(gen_random_uuid()) FROM 1 FOR 6) || SUBSTRING(uuid_send(gen_random_uuid()) FROM 1 FOR 6)) || SUBSTRING(uuid_send(gen_random_uuid()) FROM 1 FOR 4))"))
+  evidenceId      String?
+  evidence        Evidence?        @relation(fields: [orgId, evidenceId], references: [orgId, id], onDelete: Restrict, onUpdate: Restrict)
+  enteredById     String
+  enteredByRole   OrgRole
+  findingSeq      Int?
+  receivedAt      DateTime         @default(now()) @db.Timestamptz(3)
+  requestId       String           @db.Uuid
+  requestDigest   String
+
+  /// The numbers within a question are held by the partial index item_decisions_question_number_key.
+  @@unique([orgId, id])
+  @@unique([orgId, requestId])
+  @@unique([orgId, itemId, number])
+  @@unique([orgId, findingId, number])
+  @@unique([orgId, findingId, findingSeq])
+  @@unique([orgId, endsDecisionId])
+  @@index([orgId, projectId, stage])
+  @@index([orgId, answerVersionId])
+  @@index([orgId, evidenceId])
+  @@map("item_decisions")
+}
+
+/** What the project's form and its archive mark have said, one row for each change. Written by triggers on project_metadata and projects. */
+model ProjectFact {
+  id        String   @id
+  orgId     String
+  projectId String
+  project   Project  @relation(fields: [orgId, projectId], references: [orgId, id], onDelete: Cascade, onUpdate: Restrict)
+  /// development_stage, data_collection_started, uses_personal_data, use_of_system or archived.
+  fact      String
+  number    Int
+  value     String?
+  /// NULL when it is not known who stated it.
+  byId      String?
+  at        DateTime @default(now()) @db.Timestamptz(3)
+
+  @@unique([orgId, projectId, fact, number])
+  @@map("project_facts")
+}
+
+/** A second person says that an action was done. It changes no state. */
+model ActionConfirmation {
+  id              String            @id @default(uuid())
+  orgId           String
+  versionId       String
+  version         MitigationVersion @relation(fields: [orgId, versionId], references: [orgId, id], onDelete: Restrict, onUpdate: Restrict)
+  evidenceId      String?
+  evidence        Evidence?         @relation(fields: [orgId, evidenceId], references: [orgId, id], onDelete: Restrict, onUpdate: Restrict)
+  confirmedById   String
+  confirmedByRole OrgRole
+  receivedAt      DateTime          @default(now()) @db.Timestamptz(3)
+  requestId       String            @db.Uuid
+  requestDigest   String
+
+  @@unique([orgId, requestId])
+  @@unique([orgId, versionId])
+  @@index([orgId, evidenceId])
+  @@map("action_confirmations")
+}
+
+/** Reached only through systemContext (lib/data/tenant.ts); no other module names this model (NFR-SEC-09). */
+model EndNoticeLog {
+  id          String   @id @default(uuid())
+  orgId       String
+  projectId   String
+  project     Project  @relation(fields: [orgId, projectId], references: [orgId, id], onDelete: Restrict, onUpdate: Restrict)
+  lastDay     DateTime @db.Date
+  userId      String
+  attempt     Int
+  /// ReminderOutcome.
+  outcome     String
+  failureCode String?
+  at          DateTime @default(now()) @db.Timestamptz(3)
+
+  @@unique([orgId, projectId, lastDay, userId, attempt, outcome], map: "end_notice_log_orgId_projectId_lastDay_userId_attempt_outco_key")
+  @@map("end_notice_log")
 }
 
 /** Reached only through systemContext (lib/data/tenant.ts); no other module names this model (NFR-SEC-09). */

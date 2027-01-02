@@ -41,11 +41,11 @@ export function RouteColumn({ data, currentQuestionId, show, nextQuestionId }: {
       <p className="route-column__intro">{QUESTION_COPY.stage.routeIntro}</p>
       <div className="route-column__list">
         {/* Keyed on the stage's versions: the list reads this browser's drafts once, on mount, and a save removes its
-            draft and refreshes the page; a new key mounts the list again, so "Not saved in this browser" is read again. */}
+            draft and refreshes the page; a new key mounts the list again, so "Unsaved changes in this browser" is read again. */}
         <StageQuestionList
           key={data.rows.map((r) => `${r.questionId}:${r.versionNumber ?? 0}`).join(',')}
           variant="column" currentQuestionId={currentQuestionId} nextQuestionId={nextQuestionId === undefined ? nextApplyingId(data.rows, currentQuestionId) : nextQuestionId}
-          orgSlug={data.orgSlug} orgId={data.orgId} projectId={data.projectId} stage={data.stage} viewerId={data.viewerId}
+          orgSlug={data.orgSlug} orgId={data.orgId} projectId={data.projectId} stage={data.stage} viewerId={data.viewerId} contentSemver={data.contentSemver}
           rows={data.rows} show={show} counts={counts} filters={filters}
           total={data.rows.length} sealNumber={sealNumber} marks={data.marks} scopeAnswer={data.scopeAnswer}
         />

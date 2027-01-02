@@ -1,7 +1,7 @@
 {
   "documentType": "model_card",
   "homeStage": "in-processing",
-  "templateVersion": "5.0.0",
+  "templateVersion": "5.1.0",
   "fields": [
     {
       "fieldId": "MC-01",
@@ -81,16 +81,16 @@
       "label": "Primary use case",
       "section": "Intended use",
       "sources": [
-        {"kind": "record", "questionId": "Q-PP-02", "parts": ["reason"]}
+        {"kind": "record", "questionId": "Q-PP-02", "parts": ["status", "reason"]}
       ],
       "typedAddition": false
     },
     {
       "fieldId": "MC-10",
-      "label": "Primary intended users",
+      "label": "Intended users, others the system affects, and the sector",
       "section": "Intended use",
       "sources": [
-        {"kind": "record", "questionId": "Q-PP-03", "parts": ["reason"]},
+        {"kind": "record", "questionId": "Q-PP-03", "parts": ["status", "reason"]},
         {"kind": "project", "field": "deploymentSector"}
       ],
       "typedAddition": false
@@ -110,7 +110,7 @@
       "section": "Training and evaluation data",
       "sources": [
         {"kind": "typed"},
-        {"kind": "record", "questionId": "Q-PP-08", "parts": ["evidence"]}
+        {"kind": "record", "questionId": "Q-PP-08", "parts": ["status", "evidence"]}
       ],
       "typedAddition": false
     },
@@ -170,7 +170,7 @@
       "sources": [
         {"kind": "typed"},
         {"kind": "record", "questionId": "Q-IP-03", "parts": ["status", "evidence"]},
-        {"kind": "record_option", "questionId": "Q-IP-13", "option": "AUC-ROC curve analysis"}
+        {"kind": "record_option", "questionId": "Q-IP-13", "option": "AUC-ROC curve analysis", "status": true}
       ],
       "typedAddition": false
     },
@@ -180,7 +180,8 @@
       "section": "Performance",
       "sources": [
         {"kind": "typed"},
-        {"kind": "record", "questionId": "Q-IP-04", "parts": ["status", "evidence"]}
+        {"kind": "record", "questionId": "Q-IP-04", "parts": ["status", "evidence"]},
+        {"kind": "record", "questionId": "Q-IP-15", "parts": ["status", "reason"]}
       ],
       "typedAddition": false
     },
@@ -190,13 +191,13 @@
       "section": "Performance",
       "sources": [
         {"kind": "typed"},
-        {"kind": "record", "questionId": "Q-IP-06", "parts": ["reason", "options"]}
+        {"kind": "record", "questionId": "Q-IP-06", "parts": ["status", "reason", "options"]}
       ],
       "typedAddition": false
     },
     {
       "fieldId": "MC-21",
-      "label": "Does the model use or predict sensitive attributes?",
+      "label": "Sensitive attributes and personal data: what the team reported",
       "section": "Ethical considerations",
       "sources": [
         {"kind": "record", "questionId": "Q-PP-11", "parts": ["status", "reason"]},
@@ -215,26 +216,27 @@
     },
     {
       "fieldId": "MC-23",
-      "label": "Fairness concerns identified",
+      "label": "Fairness evaluations: what this record holds",
       "section": "Ethical considerations",
       "sources": [
-        {"kind": "findings", "stage": "in-processing", "filter": "open_and_closed", "areas": ["IP-01", "IP-02", "IP-04"]}
+        {"kind": "findings", "stage": "in-processing", "filter": "open_and_closed", "areas": ["IP-01", "IP-02", "IP-04"],
+         "preface": "This record shows whether the team reported doing fairness evaluations. Findings raised from the team's answers do not show what an evaluation found.",
+         "noneText": "No open or closed finding is listed here."}
       ],
       "typedAddition": false
     },
     {
       "fieldId": "MC-24",
-      "label": "Bias mitigations applied",
+      "label": "Mitigations marked done on findings of the in-processing stage",
       "section": "Ethical considerations",
       "sources": [
-        {"kind": "mitigations", "stage": "in-processing", "filter": "done"},
-        {"kind": "record", "questionId": "Q-IP-15", "parts": ["status", "reason"]}
+        {"kind": "mitigations", "stage": "in-processing", "filter": "done"}
       ],
       "typedAddition": false
     },
     {
       "fieldId": "MC-25",
-      "label": "Risks the team accepted",
+      "label": "Risks accepted on findings of the in-processing stage",
       "section": "Ethical considerations",
       "sources": [
         {"kind": "accepted_risks", "stage": "in-processing"}
@@ -283,7 +285,7 @@
     {
       "fieldId": "MC-29",
       "label": "Does the team keep its own model card? Where?",
-      "section": "Record and sign-off",
+      "section": "Stage record and seal",
       "sources": [
         {"kind": "record", "questionId": "Q-IP-12", "parts": ["status", "evidence"]}
       ],
@@ -292,7 +294,7 @@
     {
       "fieldId": "MC-30",
       "label": "Decisions above were made by",
-      "section": "Record and sign-off",
+      "section": "Stage record and seal",
       "sources": [
         {"kind": "meta", "item": "deciders"}
       ],
@@ -301,7 +303,7 @@
     {
       "fieldId": "MC-31",
       "label": "Sealed by, seal numbers and dates",
-      "section": "Record and sign-off",
+      "section": "Stage record and seal",
       "sources": [
         {"kind": "meta", "item": "seals"}
       ],
@@ -310,7 +312,7 @@
     {
       "fieldId": "MC-32",
       "label": "Next review date",
-      "section": "Record and sign-off",
+      "section": "Stage record and seal",
       "sources": [
         {"kind": "typed"}
       ],

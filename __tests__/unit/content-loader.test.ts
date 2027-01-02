@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CONTENT_BUNDLE_FILES, computeVersionBundleHash, hashBundleFiles } from '@/lib/content/bundleHash';
-import { buildLoadedContent, loadContent, questionApplies, questionsInStage, reasonCodesFor, runningContent } from '@/lib/content/loader';
+import { buildLoadedContent, loadContent, questionApplies, questionsInStage, reasonLabels, runningContent } from '@/lib/content/loader';
 import { AppError } from '@/lib/http/errors';
 import * as root from '@/lib/content/root';
 import { contentRoot } from '@/lib/content/root';
@@ -166,13 +166,20 @@ describe('loader', () => {
     expect([...c.questions.values()].filter((q) => !questionApplies(c, q.id, 'yes'))).toEqual([]);
   });
 
-  it('FR-DEC-01 (helper): reason codes by status, in file order', () => {
-    const c = runningContent();
-    expect(reasonCodesFor(c, 'not_applicable').map((r) => r.code)[0]).toBe('na_no_personal_data');
-    expect(reasonCodesFor(c, 'not_yet').every((r) => r.code.startsWith('ny_'))).toBe(true);
-    expect(reasonCodesFor(c, 'not_applicable').length + reasonCodesFor(c, 'not_yet').length).toBe(14);
-    expect(reasonCodesFor(c, 'not_applicable').every((r) => r.status === 'not_applicable')).toBe(true);
-    expect([...reasonCodesFor(c, 'not_applicable'), ...reasonCodesFor(c, 'not_yet')].map((r) => r.code).sort()).toEqual(c.reasonCodes.map((r) => r.code).sort());
+  it('FR-CNT-07: reasonLabels names a main reason the running version dropped, and words the others as the running version does', () => {
+    const real = root.readContentBytes;
+    vi.spyOn(root, 'readContentIndex').mockReturnValue({ running: '9.0.0', versions: ['0.0.1-fixture', '9.0.0'] });
+    vi.spyOn(root, 'runningSemver').mockReturnValue('9.0.0');
+    vi.spyOn(root, 'readContentBytes').mockImplementation((semver, file) => {
+      const bytes = real('0.0.1-fixture', file);
+      if (semver !== '9.0.0' || file !== 'reasonCodes.json') return bytes;
+      const { codes } = JSON.parse(bytes.toString('utf8')) as { codes: Array<{ code: string; label: string }> };
+      return Buffer.from(JSON.stringify({ codes: codes.filter((c) => c.code !== 'na_answered_elsewhere').map((c) => (c.code === 'na_other' ? { ...c, label: 'Something else' } : c)) }));
+    });
+    expect(runningContent().reasonCodes.some((c) => c.code === 'na_answered_elsewhere')).toBe(false);
+    const labels = reasonLabels();
+    expect(labels.na_answered_elsewhere).toBe('Answered under another question');
+    expect(labels.na_other).toBe('Something else');
   });
 
   it('FR-CNT-06: questionsInStage throws a plain error naming a stage the content does not have, not an empty list', () => {
@@ -185,18 +192,6 @@ describe('loader', () => {
       expect((caught as Error).message).toBe(`questionsInStage: unknown stage ${JSON.stringify(String(stage))}`);
     }
     expect(questionsInStage(c, 'post-processing').length).toBeGreaterThan(0);
-  });
-
-  it('FR-DEC-01: reasonCodesFor throws a plain error naming a status the content does not have, not an empty list', () => {
-    const c = runningContent();
-    for (const status of ['not-applicable', 'NOT_YET', 'withdrawn', '', undefined, null]) {
-      let caught: unknown;
-      try { reasonCodesFor(c, status as never); } catch (e) { caught = e; }
-      expect(caught, String(status)).toBeInstanceOf(Error);
-      expect(caught).not.toBeInstanceOf(AppError);
-      expect((caught as Error).message).toBe(`reasonCodesFor: unknown status ${JSON.stringify(String(status))}`);
-    }
-    expect(reasonCodesFor(c, 'not_yet').length).toBeGreaterThan(0);
   });
 
   it('FR-CNT-01: buildLoadedContent hashes and parses exactly the five bundle files it is given', () => {

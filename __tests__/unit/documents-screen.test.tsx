@@ -49,9 +49,9 @@ const decodeEntities = (s: string) => s.replace(/&#x27;/g, "'").replace(/&amp;/g
 
 describe('S-18 summary line', () => {
   it('UX-20: a document that takes questions says how many fields come from how many questions; one that takes none says only the fields (data card, model card, mitigation plan)', () => {
-    expect(fromRecordLine({ fields: 35, questions: 20, notRecorded: 12 })).toBe('35 fields from 20 questions\u00a0· 12 fields will read "Not recorded"');   // data card
-    expect(fromRecordLine({ fields: 31, questions: 18, notRecorded: 4 })).toBe('31 fields from 18 questions\u00a0· 4 fields will read "Not recorded"');     // model card
-    expect(fromRecordLine({ fields: 10, questions: 0, notRecorded: 1 })).toBe('10 fields\u00a0· 1 field will read "Not recorded"');                          // mitigation plan
+    expect(fromRecordLine({ fields: 35, questions: 20, notRecorded: 12 })).toBe('35 fields from 20 questions\u00a0· 12 fields with something not recorded, going by the newest seal that can be used and what was typed last time');   // data card
+    expect(fromRecordLine({ fields: 31, questions: 18, notRecorded: 4 })).toBe('31 fields from 18 questions\u00a0· 4 fields with something not recorded, going by the newest seal that can be used and what was typed last time');     // model card
+    expect(fromRecordLine({ fields: 10, questions: 0, notRecorded: 1 })).toBe('10 fields\u00a0· 1 field with something not recorded, going by the newest seal that can be used and what was typed last time');                          // mitigation plan
   });
 
   it('UX-20: the real maps agree: only the mitigation plan has no question source', () => {
@@ -73,11 +73,11 @@ describe('S-18 form', () => {
       for (const help of Object.values(HELP)) expect(html).toContain(help);
     });
 
-  it('UX-20 FR-DOC-03: typed fields carry the mark and the draft values, and the summary says how many fields read Not recorded', () => {
+  it('UX-20 FR-DOC-03: typed fields carry the mark and the draft values, and the summary says how many fields have something not recorded', () => {
     const html = renderToStaticMarkup(<GenerateDocumentForm {...props({ draft: { 'DC-25': 'CC BY 4.0' }, notRecorded: 3 })} />);
     expect(html).toContain('Type these for this document only. They are not part of the sealed record.');
     expect(html).toContain('value="CC BY 4.0"');
-    expect(html).toMatch(/3 fields will read &quot;Not recorded&quot;/);
+    expect(html).toMatch(/3 fields with something not recorded, going by/);
     expect(html).toMatch(/35 fields from 20 questions/);
   });
 
@@ -87,7 +87,7 @@ describe('S-18 form', () => {
     expect(html.match(/type="radio"/g)).toHaveLength(3);
     expect(html.match(/<input[^>]*type="radio"[^>]*aria-describedby="[^"]+"/g)).toHaveLength(3);
     expect(html).toMatch(/<select[^>]*>[\s\S]*Approval granted[\s\S]*<\/select>/);
-    expect(html).toContain('Leave a field empty to print &quot;Not recorded&quot;');
+    expect(html).toContain('If you leave a field empty, the document prints what the record or the project details hold for it, or &quot;Not recorded&quot;');
   });
 
   it('FR-DOC-05 UX-20: a document needing a stage never sealed says so before generating', () => {

@@ -14,7 +14,7 @@ import {
  * `data/vocabulary.json` whose class is `phrase` may not appear in:
  *   (1) `lib/**\/copy.ts` string and template literals, except inside `verbatim('legal-text' | 'giz-credit', …)`;
  *   (2) the running content bundle's rendered fields (`data/content/<running>/`), signed and unsigned;
- *   (3) `data/fieldmaps/*.json` `label` and `section`;
+ *   (3) `data/fieldmaps/*.json` and `data/content/<version>/fieldmaps/*.json` `label` and `section`;
  *   (4) `lib/email/templates.ts`, `lib/email/templates/*.ts` literals and `ops/host/break-glass-notice.txt`;
  *   (5) `public/templates/*.html` text nodes (report-only);
  *   (6) markdown cells of `public/notebooks/*.ipynb` and `notebooks/**\/*.ipynb` (report-only).
@@ -95,16 +95,16 @@ describe('the vocabulary lint, on fixtures', () => {
     expect(lintTs('a/copy.ts', src)).toHaveLength(1);
   });
 
-  it('"Google Model Card Toolkit" passes as a proper name', () => {
-    expect(PROPER_NAMES).toContain('Google Model Card Toolkit');
-    expect(lintText('t', 'Google Model Card Toolkit')).toEqual([]);
-    expect(lintText('t', 'the Google Model Card Toolkit')).toEqual([]);
+  it('"IBM AI Fairness 360 (AIF360): Bias Detection Toolkit" passes as a proper name', () => {
+    expect(PROPER_NAMES).toContain('IBM AI Fairness 360 (AIF360): Bias Detection Toolkit');
+    expect(lintText('t', 'IBM AI Fairness 360 (AIF360): Bias Detection Toolkit')).toEqual([]);
+    expect(lintText('t', 'the IBM AI Fairness 360 (AIF360): Bias Detection Toolkit')).toEqual([]);
   });
 
   it('a proper name inside a sentence that also holds a retired phrase still fails on the phrase', () => {
-    const hits = lintText('t', 'Use the Google Model Card Toolkit with the Toolkit.');
+    const hits = lintText('t', 'Use the IBM AI Fairness 360 (AIF360): Bias Detection Toolkit with the Toolkit.');
     expect(hits.map((h) => [h.match, h.rule.id])).toEqual([['the Toolkit', 'product']]);
-    expect(lintText('t', 'Google Model Card Toolkit, from the Dashboard').map((h) => h.rule.id)).toEqual(['dashboard']);
+    expect(lintText('t', 'IBM AI Fairness 360 (AIF360): Bias Detection Toolkit, from the Dashboard').map((h) => h.rule.id)).toEqual(['dashboard']);
   });
 
   it('masking: a proper name that itself holds a retired phrase passes, and only its exact span is masked', () => {
@@ -320,7 +320,20 @@ describe('the vocabulary lint, on fixtures', () => {
     expect(() => fieldMapTexts('f.json', '{}')).toThrow(/f\.json/);
     expect(() => fieldMapTexts('f.json', JSON.stringify({ fields: [{ label: 'A', section: 1 }] }))).toThrow(/fields\[0\]\.section/);
     expect(() => fieldMapTexts('f.json', JSON.stringify({ fields: [{ section: 'S' }] }))).toThrow(/fields\[0\]\.label/);
-    expect(fieldMapTexts('f.json', JSON.stringify({ fields: [{ label: 'A', section: 'S' }] })).map((t) => t.where)).toEqual(['f.json:fields[0].label', 'f.json:fields[0].section']);
+    expect(fieldMapTexts('f.json', JSON.stringify({ fields: [{ label: 'A', section: 'S', sources: [] }] })).map((t) => t.where)).toEqual(['f.json:fields[0].label', 'f.json:fields[0].section']);
+  });
+
+  it('field maps: the preface and the sentence for none of every source are read, naming the source; sources that are missing or not a list, a source that is not an object, or a sentence that is not text, throw', () => {
+    const map = (sources: unknown) => JSON.stringify({ fields: [{ label: 'A', section: 'S', sources }] });
+    const READ = [{ kind: 'record', questionId: 'Q-PP-09' }, { kind: 'findings', filter: 'all', preface: 'Before.', noneText: 'None here.' }, { kind: 'findings', filter: 'open', noneText: 'Nothing.' }];
+    expect(fieldMapTexts('f.json', map(READ)).slice(2)).toEqual([
+      { where: 'f.json:fields[0].sources[1].preface', text: 'Before.' }, { where: 'f.json:fields[0].sources[1].noneText', text: 'None here.' },
+      { where: 'f.json:fields[0].sources[2].noneText', text: 'Nothing.' },
+    ]);
+    expect(() => fieldMapTexts('f.json', map(undefined))).toThrow(/fields\[0\]\.sources is not a list/);
+    expect(() => fieldMapTexts('f.json', map('findings'))).toThrow(/fields\[0\]\.sources is not a list/);
+    for (const wrong of ['findings', null, []]) expect(() => fieldMapTexts('f.json', map([wrong])), JSON.stringify(wrong)).toThrow(/fields\[0\]\.sources\[0\] is not an object/);
+    expect(() => fieldMapTexts('f.json', map([{ kind: 'findings', noneText: 5 }]))).toThrow(/fields\[0\]\.sources\[0\]\.noneText is not text/);
   });
 });
 
@@ -336,6 +349,10 @@ const CONTENT_EXCLUSIONS: ContentExclusions = {
     area: 'risk-area ids in optionGapMap', role: 'the mapping role code (primary, supporting, supplementary)',
     primaryArea: 'the risk-area id of a question\'s area finding (5.3.0)', tier: 'the tier code (must-have, good-practice; 5.3.0)',
     noControlCovers: 'a flag, true or absent: no control covers the question (5.3.0)',
+    kind: 'the kind code of a question (5.4.0)', due: 'the code of the moment an open item can wait for (5.4.0)', ruleBehind: 'the code of the rule behind a question (5.4.0)',
+    needsUse: 'a flag, true or absent: not asked while nobody uses the system (5.4.0)', code: 'the code of a choice (5.4.0)', meaning: 'the code of what a choice means (5.4.0)',
+    part: 'the id of a part of an answer (5.4.0)', none: 'a flag, true or absent: a part does not fit the question (5.4.0)', besideForm: 'the key of a field of the project form (5.4.0)',
+    controlsNotSuggested: 'control ids (5.4.0)', controlsForProblem: 'control ids (5.4.0)', in: 'content versions', answers: 'the keys of answers', changed: 'the names of fields',
   },
   'reasonCodes.json': { code: 'the reason code id (na_…, ny_…)', status: 'the status code it belongs to (not_applicable, not_yet)' },
   'assessmentAreas.json': {
@@ -356,24 +373,30 @@ const CONTENT_EXCLUSIONS: ContentExclusions = {
  * The keys a sign-off covers (lib/content/signoffs.ts `signOffPayload`): question text, expectedPractice, whyAsked,
  * reasonPrompt, evidenceExamples, helpText, example; every documentHelp value; reason codes' label, useWhen and
  * reasonMustSay (code and status are signed too, and excluded above as codes). Only the message uses it.
+ * That a key's words are signed is shown for the parts of an answer by `content-answer-parts.test.ts`, which changes each one; the
+ * search of signoffs.ts below only finds the name.
  */
 const SIGNED_KEYS: SignedKeys = {
-  'questionBank.json': ['text', 'expectedPractice', 'whyAsked', 'reasonPrompt', 'evidenceExamples', 'helpText', 'example', 'answerLabels', 'answerPrompts', 'gapSentence'],
+  'questionBank.json': ['text', 'expectedPractice', 'whyAsked', 'reasonPrompt', 'evidenceExamples', 'helpText', 'example', 'answerLabels', 'answerPrompts', 'gapSentence',
+    'answerParts', 'heldParts', 'label', 'hint', 'readingLabel', 'choices', 'sentence', 'help'],
   'documentHelp.json': '*',
   'reasonCodes.json': ['code', 'status', 'label', 'useWhen', 'reasonMustSay'],
 };
 /** Signed keys that no 5.1.0 question carries: allowed to be absent, scanned and signed when they appear. */
-const SIGNED_KEYS_MAY_BE_ABSENT = ['helpText', 'example', 'reasonPrompt', 'answerLabels', 'answerPrompts', 'practiceSameAs', 'gapSentence'];
+const SIGNED_KEYS_MAY_BE_ABSENT = ['helpText', 'example', 'reasonPrompt', 'answerLabels', 'answerPrompts', 'practiceSameAs', 'gapSentence',
+  'answerParts', 'heldParts', 'label', 'hint', 'readingLabel', 'choices', 'sentence', 'help'];
 /**
  * The strings scope (2) reads, per running version. Tolerance 0: content changes only by a new, signed content
  * version, and that change is the moment to record its count here; a field that vanishes or a key newly excluded
  * then shows as a different number, never as a quiet pass.
  */
-const CONTENT_STRINGS: Record<string, number> = { 'data/content/5.3.0': 1770 };
+const CONTENT_STRINGS: Record<string, number> = { 'data/content/5.3.0': 1770, 'data/content/5.4.0': 3043 };
+/** The running version, and the newest one listed: a draft is read before it is signed, not on the day it runs. */
+const READ_VERSIONS = [...new Set([RUNNING, `data/content/${(JSON.parse(readFileSync('data/content/index.json', 'utf8')) as { versions: string[] }).versions.at(-1)!}`])];
 
 /** Today's counts (13 Nov 2026), as floors: a scope that reads fewer strings has lost a file or a field. */
 const COPY_STRINGS_FLOOR = 206;
-const FIELD_MAP_STRINGS_FLOOR = 156;
+const FIELD_MAP_STRINGS_FLOOR = 160; // 156 until step 0, R5: the four sentences of the findings fields are read too
 const EMAIL_STRINGS_FLOOR = 45;
 
 describe('the vocabulary lint, on the repository', () => {
@@ -384,18 +407,19 @@ describe('the vocabulary lint, on the repository', () => {
     expect(TERM_WORKING_REPORT.defineOnFirstUse).toBe(true);
   });
 
-  it('scope (2): every string of the running content bundle, signed and unsigned, holds no retired phrase', () => {
-    const bundle = readBundle(RUNNING);
-    const units = contentStrings(bundle, RUNNING, CONTENT_EXCLUSIONS, SIGNED_KEYS);
-    console.log(`vocabulary lint: ${RUNNING}: ${units.length} strings (${units.filter((u) => u.signed).length} signed)`);
+  it.each(READ_VERSIONS)('scope (2): every string of %s, signed and unsigned, holds no retired phrase', (version) => {
+    const bundle = readBundle(version);
+    const units = contentStrings(bundle, version, CONTENT_EXCLUSIONS, SIGNED_KEYS);
+    console.log(`vocabulary lint: ${version}: ${units.length} strings (${units.filter((u) => u.signed).length} signed)`);
     const hits = scopeContent(units);
     expect(hits.map((h) => `${h.signed ? 'signed' : 'unsigned'} ${formatHit(h)} in: ${h.text}`)).toEqual([]);
-    expect(units.length, `strings read in ${RUNNING}`).toBe(CONTENT_STRINGS[RUNNING]);
+    expect(units.length, `strings read in ${version}`).toBe(CONTENT_STRINGS[version]);
   });
 
   it('scope (2): every excluded key exists, and every signed key occurs in the bundle and in lib/content/signoffs.ts', () => {
-    const bundle = readBundle(RUNNING);
-    expect(Object.keys(bundle).sort()).toEqual([...CONTENT_FILES].sort());
+    // A key may have come with the newest version, so each is looked for in every version that is read.
+    const bundles = READ_VERSIONS.map(readBundle);
+    for (const b of bundles) expect(Object.keys(b).sort()).toEqual([...CONTENT_FILES].sort());
     const keysIn = (v: unknown, out = new Set<string>()): Set<string> => {
       if (Array.isArray(v)) v.forEach((x) => keysIn(x, out));
       else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) { out.add(k); keysIn(x, out); }
@@ -403,13 +427,13 @@ describe('the vocabulary lint, on the repository', () => {
     };
     const missing: string[] = [];
     for (const [file, keys] of Object.entries(CONTENT_EXCLUSIONS)) {
-      const present = keysIn(bundle[file]);
+      const present = keysIn(bundles.map((b) => b[file]));
       for (const k of Object.keys(keys)) if (!present.has(k)) missing.push(`excluded ${file}:${k}`);
     }
     const signoffs = readFileSync(join(__dirname, '../../lib/content/signoffs.ts'), 'utf8');
     for (const [file, keys] of Object.entries(SIGNED_KEYS)) {
       if (keys === '*') continue;
-      const present = keysIn(bundle[file]);
+      const present = keysIn(bundles.map((b) => b[file]));
       for (const k of keys) {
         if (!present.has(k) && !SIGNED_KEYS_MAY_BE_ABSENT.includes(k)) missing.push(`signed ${file}:${k}`);
         if (!new RegExp(`\\b${k}\\b`).test(signoffs)) missing.push(`signed ${k} not in lib/content/signoffs.ts`);
@@ -423,7 +447,8 @@ describe('the vocabulary lint, on the repository', () => {
     console.log(`vocabulary lint: copy modules ${copy.files.length} files / ${copy.strings} strings, field maps ${fieldMaps.files.length} / ${fieldMaps.strings}, email ${email.files.length} / ${email.strings}`);
     expect(copy.files).toEqual(expect.arrayContaining(['lib/decision/copy.ts', 'lib/documents/copy.ts', 'lib/evidence/copy.ts', 'lib/followup/copy.ts']));
     expect(copy.strings).toBeGreaterThanOrEqual(COPY_STRINGS_FLOOR);
-    expect(fieldMaps.files).toEqual(['data/fieldmaps/data_card.json', 'data/fieldmaps/mitigation_plan.json', 'data/fieldmaps/model_card.json']);
+    expect(fieldMaps.files).toEqual(['data/content/5.4.0/fieldmaps/data_card.json', 'data/content/5.4.0/fieldmaps/mitigation_plan.json', 'data/content/5.4.0/fieldmaps/model_card.json',
+      'data/fieldmaps/data_card.json', 'data/fieldmaps/mitigation_plan.json', 'data/fieldmaps/model_card.json']);
     expect(fieldMaps.strings).toBeGreaterThanOrEqual(FIELD_MAP_STRINGS_FLOOR);
     expect(email.files).toEqual(expect.arrayContaining(['lib/email/templates.ts', 'ops/host/break-glass-notice.txt']));
     expect(email.files.filter((f) => f.startsWith('lib/email/templates/')).length).toBeGreaterThanOrEqual(6);

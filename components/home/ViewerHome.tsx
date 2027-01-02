@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
 import type { HomeData } from '@/lib/home/types';
 import { HOME_COPY } from '@/lib/home/copy';
+import { CountingNote } from '@/components/followup/CountNotes';
 import { AssignedToYou } from '@/components/home/AssignedToYou';
 import { ChangesSince } from '@/components/home/ChangesSince';
 import { StagesOverview } from '@/components/home/StagesOverview';
@@ -30,6 +31,7 @@ export function ViewerHome({ data, uses }: { data: Extract<HomeData, { variant: 
               next={null} recording={false} heading="h3" uses={uses}
             />
           ))}
+          <CountingNote counts={data.open.flatMap((p) => p.stages)} />
         </section>
         <AllProjects orgSlug={base.orgSlug} others={null} />
       </div>

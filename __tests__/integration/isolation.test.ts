@@ -93,8 +93,9 @@ describe('T1 — every tenant table has RLS enabled AND forced', () => {
     // (migrations 20261030000200_v060_02_identity: organization_agreements;
     // 20261030000300_v060_03_tenant: 18 tables) add one org_isolation each: 28
     // (00-contract.md revocation table, round 12, R12-6). The findings release adds finding_lines
-    // (20261130100000_findings_area_lines; design §6.1): 29.
-    expect(policies).toHaveLength(29);
+    // (20261130100000_findings_area_lines; design §6.1): 29. Findings by type add four
+    // (20261230100000_findings_by_type): 33.
+    expect(policies).toHaveLength(33);
     const guc = `NULLIF(current_setting('app.current_org_id'::text, true), ''::text)`;
     for (const p of policies) {
       const column = p.tablename === 'organizations' ? 'id' : '"orgId"';
@@ -106,7 +107,7 @@ describe('T1 — every tenant table has RLS enabled AND forced', () => {
     }
   });
 
-  it('NFR-SEC-01: protects exactly the 28 orgId-bearing tables, so T1 cannot pass vacuously', async () => {
+  it('NFR-SEC-01: protects exactly the 32 orgId-bearing tables, so T1 cannot pass vacuously', async () => {
     const rows = await testDb.$queryRaw<{ relname: string }[]>`
       SELECT c.relname
       FROM pg_class c
@@ -122,14 +123,16 @@ describe('T1 — every tenant table has RLS enabled AND forced', () => {
     // not something to make dynamic: its whole job is to force whoever adds
     // the next orgId-bearing table to touch this line consciously. The v0.6.0
     // tables (steps 2 and 3, 00-contract.md revocation table, R12-6) make 27; the findings release's
-    // finding_lines (20261130100000_findings_area_lines) makes 28.
+    // finding_lines (20261130100000_findings_area_lines) makes 28; findings by type (20261230100000_findings_by_type) make 32.
     expect(rows.map((r) => r.relname)).toEqual([
       'accepted_risks',
+      'action_confirmations',
       'assessments',
       'decision_evidence',
       'decision_versions',
       'document_draft_fields',
       'document_events',
+      'end_notice_log',
       'evidence',
       'evidence_blobs',
       'finding_events',
@@ -139,11 +142,13 @@ describe('T1 — every tenant table has RLS enabled AND forced', () => {
       'issued_document_seals',
       'issued_document_sources',
       'issued_documents',
+      'item_decisions',
       'memberships',
       'mitigation_evidence',
       'mitigation_versions',
       'organisation_events',
       'organization_agreements',
+      'project_facts',
       'project_metadata',
       'projects',
       'remediation_items',
@@ -472,7 +477,7 @@ it("Home's changes and loader (plan 1B Task 9): changesSince and loadHome under 
   const inB = await changesSince(ctx(b.org.id, 'viewer'), { since, excludeUserId: null, limitGroups: 10 });
   expect(inB.groups.map((g) => g.kind).sort()).toEqual(['decisions', 'decisions', 'finding', 'seal']);
   const inA = await changesSince(ctx(a.org.id, 'viewer'), { since, excludeUserId: null, limitGroups: 10 });
-  expect(inA.groups.map((g) => [g.projectId, g.who.userId])).toEqual([[pa.id, a.members.owner.userId]]);
+  expect(inA.groups.map((g) => [g.projectId, g.who?.userId])).toEqual([[pa.id, a.members.owner.userId]]);
   expect(namesB(inA)).toBe(false);
   for (const role of ['owner', 'admin', 'assessor', 'reviewer', 'viewer'] as const) {
     const userId = role === 'assessor' ? u.userId : a.members[role].userId;

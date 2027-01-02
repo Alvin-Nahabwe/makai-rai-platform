@@ -246,6 +246,14 @@ test('B3 UX-30: Save while a file is uploading and a link is being added sends o
   const posts = decisionPosts(page);
   const ids: string[] = [];
   page.on('response', (r) => { if (isEvidencePost(r) && r.status() === 201) void r.json().then((b: { id: string }) => ids.push(b.id)); });
+  // The link's request waits until the card has been read: on the Poor profile alone it is answered in under half a second, and a
+  // busy machine looks later than that.
+  let letLinkGo = (): void => {};
+  const linkMayGo = new Promise<void>((resolve) => { letLinkGo = resolve; });
+  await page.route(/\/evidence$/, async (route) => {
+    if ((route.request().headers()['content-type'] ?? '').startsWith('application/json')) await linkMayGo;
+    await route.continue();
+  });
   await typeLink(page);
   await applyNetworkProfile(page, 'Poor');
   await page.locator('input[type="file"]').setInputFiles({ name: 'with-a-link.pdf', mimeType: 'application/pdf', buffer: Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc(450 * 1024, 0x20)]) });
@@ -254,6 +262,7 @@ test('B3 UX-30: Save while a file is uploading and a link is being added sends o
   await saveDecision(page).click();
   await expect(waitCard(page)).toContainText(`${DECISION_FORM_COPY.waiting.before}with-a-link.pdf${DECISION_FORM_COPY.waiting.after}`);
   await expect(waitCard(page)).toContainText(EVIDENCE_COPY.link.waiting);
+  letLinkGo();
   // The link is in first: the wait goes on for the file alone, and nothing has been sent.
   await expect(page.getByRole('button', { name: EVIDENCE_COPY.removeNamed(LINK) })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText(/^Uploading with-a-link\.pdf:/)).toBeVisible();
@@ -458,7 +467,7 @@ test('B3 neighbour: the retry on reconnect does not overtake a Save that waits f
   // A first save is lost: the form will send it once more, by itself, when the browser says it is online again.
   await page.route('**/decisions', (r) => r.abort('failed'), { times: 1 });
   await saveDecision(page).click();
-  await expect(page.locator('[data-region="answer-form"] .save-status').getByRole('alert')).toContainText('Not saved.');
+  await expect(page.locator('[data-region="answer-form"] .save-status').getByRole('alert')).toContainText(DECISION_OUTCOME_COPY.save.connection);
   expect(posts).toHaveLength(1);
   await page.route('**/evidence', async (route) => {
     if (route.request().method() === 'POST') await new Promise((r) => setTimeout(r, 1500));

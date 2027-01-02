@@ -4,8 +4,8 @@ import { canonicalJson } from '../integrity/canonical.mjs';
 import { AppError, ValidationFailed } from '../http/errors';
 import { HTTP_COPY } from '../http/copy';
 import type { WriteOutcome } from '../../types/record';
-import { isDatabaseUnavailable } from './pgErrors';
-import { withOrg, type OrgContext, type TenantTx } from './tenant';
+import { isConnectionLost, isDatabaseUnavailable } from './pgErrors';
+import { setActor, withOrg, type OrgContext, type TenantTx } from './tenant';
 
 /**
  * Retry-safe writes (SRS 5.3 item 4; 9.5 rule 5; NFR-INT-02; FR-DEC-07).
@@ -21,9 +21,10 @@ import { withOrg, type OrgContext, type TenantTx } from './tenant';
  * a row of one of these tables.
  */
 
-/** The eleven tables that carry the request columns. */
+/** The thirteen tables that carry the request columns. */
 export type IdempotentTable =
   | 'decision_versions' | 'evidence' | 'findings' | 'finding_events' | 'mitigation_versions' | 'accepted_risks'
+  | 'item_decisions' | 'action_confirmations'
   | 'stage_reviews' | 'seals' | 'issued_documents' | 'document_events' | 'request_receipts';
 
 /** The response fields a receipt may keep for a replay: booleans and numbers only, never a token, URL, address or free text. */
@@ -39,6 +40,8 @@ const ENTERED_BY: Readonly<Record<RecordTable, string>> = Object.freeze({
   finding_events: 'byId',
   mitigation_versions: 'enteredById',
   accepted_risks: 'enteredById',
+  item_decisions: 'enteredById',
+  action_confirmations: 'confirmedById',
   stage_reviews: 'openedById',
   seals: 'sealedById',
   issued_documents: 'issuedById',
@@ -115,7 +118,8 @@ export async function idempotentWrite<T>(ctx: OrgContext, a: NormalArgs<T> | Rec
  * a base version that moved). 5.3 item 4 names the unique violation, the usual way a concurrent
  * copy fails; the look-again also covers a copy whose own state check fails because the first
  * copy committed between this copy's lookup and its write (a base version that "moved" to this
- * same request's row), which must replay too. An unreachable database is rethrown at once.
+ * same request's row), which must replay too. An unreachable database is rethrown at once. A connection lost while the write
+ * was under way is looked up again: the commit may have landed before the connection went.
  */
 async function recordWrite<T>(ctx: OrgContext, a: NormalArgs<T>): Promise<WriteOutcome<T>> {
   if (!Object.hasOwn(ENTERED_BY, a.table)) throw new TypeError(`idempotentWrite: ${String(a.table)} is not a retry-keyed table`);
@@ -149,7 +153,7 @@ async function recordWrite<T>(ctx: OrgContext, a: NormalArgs<T>): Promise<WriteO
   try {
     return await withOrg(ctx, async (tx) => (await replayIfSeen(tx)) ?? writeOnce(tx), options);
   } catch (e) {
-    if (isDatabaseUnavailable(e)) throw e;
+    if (isDatabaseUnavailable(e) && !isConnectionLost(e)) throw e;
     const again = await withOrg(ctx, replayIfSeen, options);
     if (again === null) throw e;
     return again;
@@ -178,6 +182,7 @@ async function receiptWrite<T>(ctx: OrgContext, a: ReceiptArgs<T>): Promise<Writ
         if (found.actorUserId !== a.actorUserId || found.route !== a.route || found.requestDigest !== a.digest) throw reused();
         return { replayed: true, value: await a.replay(tx, { rowId: found.rowId, result: found.result as ReceiptResult | null }) };
       }
+      await setActor(tx, a.actorUserId);
       const value = await a.write(tx);
       const { rowId, result } = a.receipt(value);
       await tx.requestReceipt.create({

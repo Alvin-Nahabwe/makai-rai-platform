@@ -15,7 +15,8 @@ export const STATUS_MARK_COPY = {
   partly: 'Partly',
   not_yet: 'Not yet',
   not_applicable: 'Not applicable',
-  does_not_apply: 'Does not apply (from your answer to the personal data question)',
+  does_not_apply: 'Does not apply (your team answered No to the personal data question)',
+  no_use: 'Does not apply (the project form says that nobody uses the system)',
   scope_answered: (a: ScopeAnswer) => `Answer: ${SCOPE_ANSWER_WORDS[a]}`,
   no_decision: 'No decision',
   noEvidence: 'no evidence attached',
@@ -23,7 +24,7 @@ export const STATUS_MARK_COPY = {
 
 /**
  * Each kind as a tally writes it after its count: [one, more than one], in the order `tallyWords` writes them. The
- * personal data question is counted in a tally, as "1 answered", and tally labels agree in number ("1 does not
+ * personal data question is counted in a tally, as "1 personal data question answered", and tally labels agree in number ("1 does not
  * apply", "3 do not apply"; "no decision" and "not yet" do not change).
  */
 const TALLY_WORDS: ReadonlyArray<readonly [StatusMarkKind, string, string]> = [
@@ -32,7 +33,8 @@ const TALLY_WORDS: ReadonlyArray<readonly [StatusMarkKind, string, string]> = [
   ['not_yet', 'not yet', 'not yet'],
   ['not_applicable', 'not applicable', 'not applicable'],
   ['does_not_apply', 'does not apply', 'do not apply'],
-  ['scope_answered', 'answered', 'answered'],
+  ['no_use', 'does not apply without users', 'do not apply without users'],
+  ['scope_answered', 'personal data question answered', 'personal data question answered'],
   ['no_decision', 'no decision', 'no decision'],
 ];
 
@@ -45,7 +47,7 @@ export const UI_COPY = {
     answered: 'Answered',
   },
   tally: {
-    none: 'No decisions recorded yet',
+    none: 'No question has a decision',
     noEvidence: (n: number) => `(${n} with no evidence attached)`,
   },
   position: (n: number, of: number) => `Question ${n} of ${of}`,

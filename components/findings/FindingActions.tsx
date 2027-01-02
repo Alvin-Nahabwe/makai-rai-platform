@@ -14,7 +14,7 @@ import '@/components/ui/dateFieldStyles';
 import { UI_COPY } from '@/lib/ui/copy';
 import './Findings.css';
 import { requestIdFor, sendWrite, type RetryState } from '@/lib/client/retrySafeWrite';
-import { characterCount, KEPT_IN_FORM, reasonErrors, writeFailure, type WriteFailure } from '@/lib/findings/formRules';
+import { characterCount, KEPT_IN_FORM, reasonErrors, writeFailure, type WriteFailure, type KnownTexts } from '@/lib/findings/formRules';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import type { FieldError } from '@/types/record';
 
@@ -26,7 +26,7 @@ import type { FieldError } from '@/types/record';
  * is a new request and not a replay of the first.
  */
 /** `again` is the label of the button that sends this write: its failure lines say "Select <again> again.". */
-export function useFindingWrite(url: string, kept: string, again: string): {
+export function useFindingWrite(url: string, kept: string, again: string, known?: KnownTexts): {
   phase: 'idle' | 'saving' | 'slow'; failure: WriteFailure | null;
   send: <T>(body: Record<string, unknown>) => Promise<{ status: number; body: T } | null>;
   clearFailure: () => void;
@@ -44,7 +44,7 @@ export function useFindingWrite(url: string, kept: string, again: string): {
       const next = requestIdFor(retry.current, body);
       retry.current = next.state;
       const outcome = await sendWrite<T>(url, 'POST', { requestId: next.requestId, ...body }, { onSlow: () => setPhase('slow') });
-      const failed = writeFailure(outcome, kept, undefined, again);
+      const failed = writeFailure(outcome, kept, undefined, again, known);
       if (failed !== null || outcome.kind !== 'saved') {
         setFailure(failed);
         return null;
@@ -55,7 +55,7 @@ export function useFindingWrite(url: string, kept: string, again: string): {
       busy.current = false;
       setPhase('idle');
     }
-  }, [url, kept, again]);
+  }, [url, kept, again, known]);
   return { phase, failure, send, clearFailure: () => setFailure(null) };
 }
 
@@ -76,15 +76,15 @@ export function StatusLine({ children, ref }: { children?: ReactNode; ref?: Ref<
   return <div aria-live="polite" role={has ? 'status' : undefined} ref={ref} tabIndex={ref === undefined ? undefined : -1} className={ref === undefined ? undefined : 'finding-status-focusable'}>{has ? children : null}</div>;
 }
 
-/** The summary a failed Save shows and takes focus (WCAG 3.3.1): one link per field. */
-export function ErrorSummary({ summary, errors, focusKey, prefix = '' }: { summary: string; errors: readonly FieldError[]; focusKey: number; prefix?: string }): ReactElement | null {
+/** The summary a failed Save shows and takes focus (WCAG 3.3.1): one link per field, to `target` (`prefix` and the field's name unless the form says otherwise); a refusal that has no box on the form (`target` gives null) is a sentence without a link. */
+export function ErrorSummary({ summary, errors, focusKey, prefix = '', target = (field) => `${prefix}${field}` }: { summary: string; errors: readonly FieldError[]; focusKey: number; prefix?: string; target?: (field: string) => string | null }): ReactElement | null {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => { if (errors.length > 0) ref.current?.focus(); }, [focusKey]);   // eslint-disable-line react-hooks/exhaustive-deps -- only a new Save press moves focus
   if (errors.length === 0) return null;
   return (
     <div role="alert" tabIndex={-1} ref={ref} className="form-error">
       <p>{summary}</p>
-      <ul>{errors.map((e) => <li key={e.field}><a href={`#${prefix}${e.field}`}>{e.message}</a></li>)}</ul>
+      <ul>{errors.map((e) => <li key={e.field}>{target(e.field) === null ? e.message : <a href={`#${target(e.field)}`}>{e.message}</a>}</li>)}</ul>
     </div>
   );
 }
@@ -137,7 +137,7 @@ export function DateBoxes(p: {
   error: string | null; errorId: string;
 }): ReactElement {
   return (
-    <fieldset id={p.id} className="ui-date" aria-describedby={p.error ? p.errorId : undefined}>
+    <fieldset id={p.id} tabIndex={-1} className="ui-date" aria-describedby={p.error ? p.errorId : undefined}>
       <legend className="ui-date__legend">{p.legend}</legend>
       {p.error ? <KitFieldError id={p.errorId} message={p.error} /> : null}
       <div className="ui-date__parts">
@@ -158,17 +158,21 @@ export type FindingActionsProps = {
   orgSlug: string; projectId: string; findingId: string; findingTitle: string;
   /** The finding is closed by a mitigation or an accepted risk. */
   closed: boolean; withdrawn: boolean;
+  /** Its questions stand on newer findings: nothing is offered here, and a form that is open keeps its text. */
+  moved?: boolean;
   canReopen: boolean; canWithdraw: boolean;
   /** M-26: shown where an action is absent for the role (UX-17); null where the role holds it. */
   cannotAccept: string | null; cannotReopen: string | null;
-  /** The accepted-risk form (a client component), rendered here so it sits in "Accept the risk, withdraw or reopen". */
+  /** Why a closed finding cannot be accepted again. */
+  cannotAcceptAgain?: string | null;
+  /** The accepted-risk form (a client component), rendered here so it sits in "Other ways to change this finding". */
   acceptForm: ReactNode;
 };
 
 const C = FINDINGS_COPY.actions;
 
 /**
- * "Accept the risk, withdraw or reopen" (W-5 note 6): the accept form, Withdraw for a team finding's raiser, owners and
+ * "Other ways to change this finding" (W-5 note 6): the accept form, Withdraw for a team finding's raiser, owners and
  * admins, and, once the finding is closed, Reopen this finding. One client component keeps all three and the page's
  * status, so "Reopened." survives the refresh that turns the finding open again. Every control only asks: each write is
  * re-checked by its route.
@@ -253,9 +257,10 @@ export function FindingActions(p: FindingActionsProps): ReactElement {
 
   return (
     <div>
-      {p.withdrawn ? null : p.closed ? (
+      {p.withdrawn || p.moved ? <>{accept}</> : p.closed ? (
         <>
         {accept}
+        {p.cannotAcceptAgain ? <p className="finding-note">{p.cannotAcceptAgain}</p> : null}
         {p.canReopen ? (
           open === 'reopen' ? (
             <form method="post" className="finding-form" onSubmit={(e) => { e.preventDefault(); void submit('reopen'); }} noValidate>

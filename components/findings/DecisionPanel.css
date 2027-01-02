@@ -1,0 +1,37 @@
+/* What a decision about an open question holds, as a list of names and values: on the finding's page, on the question's
+   page and in the history of its answers. */
+.finding-decision {
+  display: grid;
+  gap: var(--space-2);
+  max-inline-size: var(--measure-reading);
+  margin: 0;
+  padding: var(--space-4);
+  background-color: var(--color-tint);
+  border-radius: var(--radius-surface);
+  color: var(--color-ink);
+}
+
+.finding-decision > div {
+  display: grid;
+  gap: 0 var(--space-4);
+}
+
+@media (min-width: 48rem) {
+  .finding-decision > div {
+    grid-template-columns: 12rem minmax(0, 1fr);
+  }
+}
+
+.finding-decision dt {
+  font-weight: var(--font-weight-semibold);
+}
+
+.finding-decision dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.finding-decision dd ul {
+  margin: 0;
+  padding-inline-start: var(--space-4);
+}

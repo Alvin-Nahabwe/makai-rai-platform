@@ -79,7 +79,7 @@ describe('S-12 shell', () => {
     const html = renderToStaticMarkup(await QuestionPanelRegions({ stage: stageFixture(), data: PANEL }));
     // The seal note sits above the decision card (lane 2's, through the slot), which is the one answer-form section holding
     // everything of the decision, the evidence block and the finding links among it: no current-decision region, no region
-    // of its own for the finding link or the way on for a writer. The list of ways teams address this is inside the guidance
+    // of its own for the finding link or the way on for a writer. The list of suggested controls is inside the guidance
     // aside (mocked here), not a section of its own.
     expect([...html.matchAll(/data-region="([a-z-]+)"/g)].map((m) => m[1]))
       .toEqual(['question', 'seal-note', 'answer-form', 'evidence-block']);
@@ -96,19 +96,19 @@ describe('S-12 shell', () => {
     expect(new Set(labelled).size).toBe(3);
     expect(html).not.toContain('s12-evidence');
     for (const id of labelled) expect(html, id).toMatch(new RegExp(`<h([1-3]) id="${id}"[^>]*>[^<]+</h\\1>`));
-    // The list of ways teams address this opens in place inside the aside (question-frame.test.tsx): no section of its own.
+    // The list of suggested controls opens in place inside the aside (question-frame.test.tsx): no section of its own.
     expect(html).not.toContain('data-region="suggestions"');
     expect(html).not.toContain('s12-suggestions');
   });
 
-  it('FR-SUG-02 UX-08: for the gate question (nothing to suggest) the page renders no Ways teams address this section and no link to it', async () => {
+  it('FR-SUG-02 UX-08: for the gate question (nothing to suggest) the page renders no Suggested controls section and no link to it', async () => {
     const gate = { ...QUESTION, id: 'Q-PP-GATE-SENSITIVE', type: 'gate' } as LoadedQuestion;
     const html = renderToStaticMarkup(await QuestionPanelRegions({ stage: stageFixture(), data: { ...PANEL, question: gate, runningQuestion: gate } }));
-    expect(html).not.toContain('Ways teams address this');
+    expect(html).not.toContain('Suggested controls');
     expect(html).not.toContain('s12-suggestions');
     expect(html).not.toContain('data-region="suggestions"');
     // The aside gets no count, no risk areas (the personal data question has none of its own) and no list.
-    expect(propsSeen.QuestionContent).toEqual({ question: gate, suggestionCount: 0, riskAreas: [], children: null });
+    expect(propsSeen.QuestionContent).toEqual({ question: gate, suggestionCount: 0, showNoControlSentence: false, riskAreas: [], children: null });
     expect(html.match(/<section[^>]*aria-labelledby=/g)).toHaveLength(3);
   });
 
@@ -124,7 +124,7 @@ describe('S-12 shell', () => {
     renderToStaticMarkup(await QuestionPanelRegions({ stage: stageFixture(), data: PANEL }));
     // The aside gets the count, the question's risk areas, and the list as its children, which it shows folded.
     const content = propsSeen.QuestionContent as { question: unknown; suggestionCount: number; riskAreas: unknown[]; children: { props: unknown } };
-    expect(content).toMatchObject({ question: QUESTION, suggestionCount: 3, riskAreas: [] });
+    expect(content).toMatchObject({ question: QUESTION, suggestionCount: 3, riskAreas: [{ id: 'PP-01', name: 'Techno-solutionist Bias', href: '/explore/framework#area-card-PP-01' }] });
     expect(content.children.props).toEqual({ contentSemver: '0.0.1-fixture', questionId: 'Q-PP-01', tickedOptions: ['Alternatives analysis'] });
     // The current decision is the card's own, from the panel data: the saved version, the count of versions and the history
     // address (the CurrentDecision slot is no longer rendered for a writer).

@@ -91,7 +91,9 @@ installed again, and `sha256sum /usr/local/bin/makrai-*.sh` against the same
 command run in `ops/host/` says whether the host has drifted.
 
 Each guard in `makrai-backup.sh` carries a comment naming the failure it closes.
-Do not remove one without reproducing that failure first.
+Do not remove one without reproducing that failure first. One guard discards a dump under half the size
+of the largest backup in the folder. After a start on an empty database, the file
+`/srv/makrai/backups/.new-database` makes it compare only with backups taken since (deployment.md 9.12a, step 9).
 
 **Keep the passphrase somewhere other than this server.** The backups are
 encrypted with `BACKUP_PASSPHRASE`, which lives in `/srv/makrai/app/.env` on the
@@ -320,8 +322,10 @@ double quotes round a value that holds a comma. No empty lines.
 The backup also holds every account, membership and role as it was when it was taken. Restoring it gives a
 deleted account its name, address and password back, lets in the people who were deactivated or removed since,
 gives a member whose role was lowered the higher one, and makes an invitation link that was used or cancelled
-work again. 4.4c takes all of that away again, from a list that only the old database has. The list holds
-account, organisation and invitation ids and roles, and no name, address or password:
+work again. Somebody who changed their password because another person knew it is open to that person again.
+4.4c takes all of that away again, from a list that only the old database has. The list holds account,
+organisation and invitation ids, roles, and a fingerprint of each stored password, from which no password can be
+worked out. It holds no name, address or password:
 
 ```bash
 cd /srv/makrai/app
@@ -336,6 +340,7 @@ copy (
   union all select 'member_role', m."orgId", m."userId", m."role"::text from memberships m
   union all select 'invitation_closed', i."orgId", i."id", '' from invitations i where i."status" <> 'pending'
   union all select 'administrator', '', u."id", '' from users u where u."role" = 'admin' and u."isActive"
+  union all select 'password', '', u."id", encode(sha256(convert_to(u."passwordHash", 'UTF8')), 'hex') from users u
   order by 1, 2, 3
 ) to stdout with (format csv, header);
 SQL
@@ -387,6 +392,8 @@ for line in sys.stdin:
         rows["member_gone", d["orgId"], e["userId"]] = ""
     elif did == ("ORG_MEMBER_ACTION", "role_change"):
         rows["member_role", d["orgId"], d["targetUserId"]] = d["role"]
+    elif (e["event"], d.get("result")) == ("AUTH_PASSWORD_CHANGED", "success") or (e["event"], d.get("sessionsRevoked")) == ("PASSWORD_RESET_COMPLETED", True):
+        rows["password", "", e["userId"]] = ""
 if not read:
     sys.exit("no line of the application in the log")
 rows["from_log", "", ""] = ""
@@ -415,7 +422,8 @@ The log says less than the database did, and four things follow:
 - Somebody who tried to delete their account and was refused, because an organisation would have been left with
   no owner, may already have left their other organisations. No log line says so.
 - It does not say who the platform administrator is. If the role was handed over since the backup, tell the
-  platform owner before 4.5.
+  platform owner, have the handover repeated before 4.5, and then run 4.4c again. These runbooks have no steps
+  for a handover: the platform owner says who does it and how.
 
 After 4.6, ask the owners of each organisation to check their list of members.
 
@@ -687,18 +695,21 @@ rm /srv/makrai/erasures-before-restore.csv
 ### 4.4c Take away the access that was taken away before
 
 If there is no list, because the server was lost and you restored the newest backup or because the log gave
-none, run only this before 4.5 and go on to 4.5a. It ends every session, so everybody has to sign in again.
-Without it, a session that was ended since the backup, by a new password for example, could work again for up to
-7 days:
+none, run only this before 4.5 and go on to 4.5a. It ends every session, so everybody has to sign in again,
+and it closes every open password reset link. Without it, a session that was ended since the backup, by a new
+password for example, could work again for up to 7 days, and a reset link that was asked for in the last 30
+minutes could still set a password:
 
 ```bash
 cd /srv/makrai/app
 set -a; . ./.env; set +a
-docker exec docker-postgres-1 psql -v ON_ERROR_STOP=1 -U "${POSTGRES_USER}" -d "${POSTGRES_DB}" -c 'update users set "sessionEpoch" = "sessionEpoch" + 1000'
+docker exec docker-postgres-1 psql -v ON_ERROR_STOP=1 -U "${POSTGRES_USER}" -d "${POSTGRES_DB}" -c 'update users set "sessionEpoch" = "sessionEpoch" + 1000' \
+  -c 'update password_reset_tokens set "voidedAt" = now() where "usedAt" is null and "voidedAt" is null'
 ```
 
-It prints `UPDATE` and the number of accounts. Passwords are now those of the backup: see the last point of the
-list below.
+It prints `UPDATE` twice: with the number of accounts, then with the number of open password reset links that it
+closed. Passwords are now those of the backup, and nothing says whose had changed: after 4.6, ask everybody who
+changed or reset theirs since the backup to change it again.
 
 After any restore for which 4.1b made a list, and before 4.5: until this has run, people who deleted their
 account, were deactivated or removed, or left, can sign in or open records again. It uses the list of 4.1b, in one
@@ -709,7 +720,7 @@ cd /srv/makrai/app
 set -a; . ./.env; set +a
 test -s /srv/makrai/access-before-restore.csv && {
 cat <<'SQL'
-create temp table listed (kind text check (kind in ('administrator', 'account_deleted', 'account_inactive', 'member_gone', 'member_role', 'invitation_closed', 'from_log')), org text, id text, value text);
+create temp table listed (kind text check (kind in ('administrator', 'account_deleted', 'account_inactive', 'member_gone', 'member_role', 'invitation_closed', 'password', 'from_log')), org text, id text, value text);
 copy listed from stdin with (format csv, header match);
 SQL
 sed -e '$a\' /srv/makrai/access-before-restore.csv
@@ -727,6 +738,8 @@ create temp table idle as select u."id" as id from users u where u."role" <> 'ad
   and exists (select 1 from listed l where l.kind = 'account_inactive' and l.id = u."id");
 create temp table shut as select i."id" as id, i."orgId" as org from invitations i where i."status" = 'pending'
   and exists (select 1 from listed l where l.kind = 'from_log' or (l.kind = 'invitation_closed' and l.id = i."id"));
+create temp table stale as select u."id" as id, u."role"::text as role from users u where u."passwordHash" <> '!' and exists (select 1 from listed l
+  where l.kind = 'password' and l.id = u."id" and l.value is distinct from encode(sha256(convert_to(u."passwordHash", 'UTF8')), 'hex'));
 
 update invitations i set "status" = 'revoked' from shut s where i."id" = s.id;
 delete from memberships m using gone g where m."orgId" = g.org and m."userId" = g.id;
@@ -735,7 +748,9 @@ insert into organisation_events ("id", "orgId", "actorId", "actorRole", "action"
 select admin_set_account_active(w.admin, o.id, false, w.reason, array(select m."orgId" from memberships m where m."userId" = o.id)) from idle o, why w \g /dev/null
 update users u set "email" = 'deleted-' || u."id" || '@invalid', "name" = 'Deleted user', "passwordHash" = '!', "isActive" = false,
   "updatedAt" = now() at time zone 'UTC' from scrub s where u."id" = s.id;
+update users u set "passwordHash" = '!', "updatedAt" = now() at time zone 'UTC' from stale s where u."id" = s.id and s.role <> 'admin';
 update users set "sessionEpoch" = "sessionEpoch" + 1000;
+update password_reset_tokens set "voidedAt" = now() where "usedAt" is null and "voidedAt" is null;
 
 create temp table lowered as select m."id" as id, m."orgId" as org, m."userId" as member, m."role"::text as was, l.value as role from memberships m
   join listed l on l.kind = 'member_role' and l.org = m."orgId" and l.id = m."userId"
@@ -758,11 +773,14 @@ select 'memberships ended again', count(*) from gone;
 select 'roles lowered again', count(*) from lowered;
 select 'owners put back', count(*) from heir;
 select 'invitations closed again', count(*) from shut;
+select 'passwords blocked', count(*) from stale where role <> 'admin' and id not in (select id from scrub);
 select 'invitations to send again', s.org, count(*) from shut s where exists (select 1 from listed where kind = 'from_log') group by 2 order by 2;
 select 'no active owner', o.org from ownerless o where not exists (select 1 from heir h where h.org = o.org) order by 2;
 select 'not repeated', l.kind, l.id from listed l join users u on u."id" = l.id
   where (l.kind = 'account_deleted' and u."email" <> 'deleted-' || u."id" || '@invalid') or (l.kind = 'account_inactive' and u."isActive") order by 2, 3;
 select 'other administrator', w.admin, l.id from listed l, why w where l.kind = 'administrator' and l.id <> w.admin;
+select 'administrator password', u."id" from users u where u."role" = 'admin' and u."isActive" and (u."passwordHash" = '!' or u."id" in (select id from stale));
+select 'passwords not checked' where not exists (select 1 from listed where kind in ('password', 'from_log'));
 SQL
 } | docker exec -i docker-postgres-1 psql -q -At -1 -v ON_ERROR_STOP=1 -U "${POSTGRES_USER}" -d "${POSTGRES_DB}" -f -
 ```
@@ -783,7 +801,8 @@ that the list is missing or empty: go back to 4.1b.
 - `other administrator` gives two account ids: the platform administrator in this backup, then the one in the old
   database. The role was handed over since. Do not start the application until the platform owner has had the
   handover repeated. `not repeated` means the same for an administrator who was deleted or deactivated after
-  the handover: once it has been repeated, run 4.4c again.
+  the handover. In both cases run 4.4c again once the handover has been repeated: only then does it say whether
+  the new platform administrator needs a password.
 - `invitations to send again` appears when the list came from the log. It names an organisation and how many of
   its invitations were closed. After 4.6, ask its owners to send again those that are still wanted. If
   `no active owner` names it too, there is nobody to ask: do what that line says.
@@ -791,8 +810,36 @@ that the list is missing or empty: go back to 4.1b.
   today's date, as made by the MAK-AI administrator, with the reason "Repeated after a backup was restored".
 - What was given since the backup is lost with everything else that was done since: a role that was raised, a
   person who joined, an account that was made active again. It has to be given again.
-- Passwords go back too (D-584). Somebody who changed their password since the backup has to sign in with the old
-  one, or use "Forgot your password?". The platform administrator cannot use that link and needs the old password.
+- `passwords blocked` counts the accounts whose password was changed or reset since the backup. Neither the old
+  password nor the new one works there: each of these people uses "Forgot your password?" on the sign-in page.
+  Nothing tells them so. After 4.6, ask the owners of each organisation to tell their members.
+- `administrator password` means that the platform administrator's password was changed since the backup. Either the
+  old one works again, or, after a handover, none does. "Forgot your password?" does not help this account: run the
+  command below before 4.5.
+- `passwords not checked` means that the list was made by an older copy of 4.1b. Passwords are those of the
+  backup, and nothing says whose had changed: after 4.6, ask everybody who changed or reset theirs since the
+  backup to change it again, the platform administrator too.
+
+Do not run this step again after 4.5: it would block the passwords that people have just set. If you run it again
+before 4.5, the line `administrator password` appears again with the same account id, although that account has
+its new password. The command below need not be repeated for it. With another id, run the command.
+
+**If the step printed `administrator password`,** give that account a new password now. The command makes one,
+stores it, and prints it once, for the platform administrator alone:
+
+```bash
+cd /srv/makrai/app
+( set -euo pipefail; set -a; . ./.env; set +a
+pw=$(openssl rand -hex 12)
+hash=$(printf %s "$pw" | docker run --rm -i --network none --entrypoint node "$WEB_IMAGE" -e 'process.stdout.write(require("bcryptjs").hashSync(require("fs").readFileSync(0, "utf8"), 12))')
+[ "${#hash}" = 60 ]
+printf 'update users set "passwordHash" = \047%s\047, "mustChangePassword" = true where "role" = \047admin\047 and "isActive";\n' "$hash" |
+  docker exec -i docker-postgres-1 psql -v ON_ERROR_STOP=1 -U "${POSTGRES_USER}" -d "${POSTGRES_DB}" -f -
+echo "New password: $pw" )
+```
+
+It must print `UPDATE 1` and the password. If either is missing, find the cause and run the command again before
+4.5: each run makes a new password, and only the last one works. After 4.5 the platform administrator signs in with it, and the application asks for another at once.
 
 Then clear away the old rows, which still hold the names and addresses:
 

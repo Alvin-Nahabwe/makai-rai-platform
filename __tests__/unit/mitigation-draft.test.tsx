@@ -122,8 +122,8 @@ describe('names in sentences (SFH-3, I-2, M-4)', () => {
   it('NFR-SEC-11 (I-2): the conflict view\'s closed-by alert puts the closer\'s name inside <bdi>', () => {
     const name = 'Ev\u202Eil';
     const html = renderToStaticMarkup(<MitigationConflictView newer={V(3)} mine={MINE} userId="u1" busy={false} status={null}
-      alert={{ text: `This finding was closed by ${name} at 10:42 EAT.`, name }} onSaveMine={() => {}} onEditFirst={() => {}} onDiscard={() => {}} />);
-    expect(html).toContain(`This finding was closed by <bdi>${name}</bdi> at 10:42 EAT.`);
+      alert={{ text: `This finding is no longer open: ${name} closed or withdrew it at 10:42 EAT.`, name }} onSaveMine={() => {}} onEditFirst={() => {}} onDiscard={() => {}} />);
+    expect(html).toContain(`This finding is no longer open: <bdi>${name}</bdi> closed or withdrew it at 10:42 EAT.`);
   });
 
   it('NFR-SEC-11 (M-4): the accepter in the two acceptance sentences sits inside <bdi>', () => {
@@ -137,9 +137,9 @@ describe('names in sentences (SFH-3, I-2, M-4)', () => {
 
   it('NFR-SEC-11 (SFH-3): the member\'s name in the closed-by sentence is inside <bdi>, so U+202E cannot reorder the time after it', () => {
     const name = 'Ev\u202Eil';
-    expect(renderToStaticMarkup(<FailureText text={`This finding was closed by ${name} at 10:42 EAT.`} name={name} />))
-      .toBe(`This finding was closed by <bdi>${name}</bdi> at 10:42 EAT.`);
-    expect(renderToStaticMarkup(<FailureText text="This finding is closed." />)).toBe('This finding is closed.');
+    expect(renderToStaticMarkup(<FailureText text={`This finding is no longer open: ${name} closed or withdrew it at 10:42 EAT.`} name={name} />))
+      .toBe(`This finding is no longer open: <bdi>${name}</bdi> closed or withdrew it at 10:42 EAT.`);
+    expect(renderToStaticMarkup(<FailureText text="This finding is no longer open." />)).toBe('This finding is no longer open.');
   });
 });
 
@@ -161,5 +161,12 @@ describe('B6 and the status line (UX-26, NFR-PRIV-06, UX-30)', () => {
     expect(renderToStaticMarkup(<MitigationStatusWord status="in_progress" />)).toBe('<span class="status-label">In progress</span>');
     for (const status of ['planned', 'done', 'cancelled'] as const) expect(renderToStaticMarkup(<MitigationStatusWord status={status} />)).not.toContain('data-claims-allowed');
     expect(renderToStaticMarkup(<MitigationStatusWord status="done" noArtefactNote="Deployment stopped" />)).toContain('Done, nothing attached: <bdi>Deployment stopped</bdi>');
+  });
+
+  it('the line under an unsaved form says the text is kept in this browser only when the browser can keep drafts', () => {
+    expect(FINDINGS_COPY.mitigationForm.unsaved(true)).toBe('Not saved yet.');
+    expect(FINDINGS_COPY.mitigationForm.unsaved(false)).toBe('Not saved yet. Your text is kept in this browser for up to 7 days. Signing out here, or another person signing in on this browser, removes it.');
+    // The form's state is set by effects, which a static render does not run, so the wiring is read in the source.
+    expect(readFileSync('components/findings/MitigationForm.tsx', 'utf8')).toContain('{MF.unsaved(cannotKeep)}');
   });
 });

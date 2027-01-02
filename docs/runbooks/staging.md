@@ -338,7 +338,8 @@ Section 6.6 curls `https://makrai.org`. On staging use the check in step 9 inste
 ### Step 9. The bring-up check
 
 Run this from your workstation, not the host. It goes through Cloudflare and Access with the service token,
-reads the sign-in page and looks for the staging banner's exact text. Every route renders per request (the
+reads the sign-in page and looks for the staging banner's first two sentences (the page's HTML writes the apostrophe
+of the third as a code, so a search for the whole text would miss). Every route renders per request (the
 build marks all of them as dynamic), so the banner is on every page except the global error page, and the
 sign-in page serves the check.
 
@@ -348,7 +349,7 @@ read -rs -p 'Access client secret: ' CF_SECRET; echo
 OUT=$(mktemp)
 printf 'header = "CF-Access-Client-Id: %s"\nheader = "CF-Access-Client-Secret: %s"\n' "$CF_ID" "$CF_SECRET" \
   | curl -sS -K - -o "$OUT" -w '%{http_code}\n' https://staging.makrai.org/login
-grep -qF 'Staging. This copy holds test data only, and nothing here reaches real users.' "$OUT" && echo banner-ok || echo banner-missing
+grep -qF 'Staging. This copy is for test data only.' "$OUT" && echo banner-ok || echo banner-missing
 rm -f "$OUT"; unset CF_ID CF_SECRET
 ```
 
@@ -478,37 +479,39 @@ item 8. Two-factor SSH (item 4) comes before every other change to sshd, for the
    crontab, which already carries the synthetic and error-watch lines. Until items 9 and 10 install those two
    scripts, cron's runs of them fail into the logs from item 6, and their two checks may go red. A new host
    has no crontab, which is what part C's pre-check expects.
-8. What the crontabs run that part C does not install: the seal check's four files, which the restore test
+8. What the crontabs run that part C does not install: the seal check's five files, which the restore test
    mounts and refuses to run without. Do this before 01:00 UTC, when the restore test first runs. The hashes
    come from the workstation, as the README's "Installing from the checkout" requires. In the checkout on the
    workstation, with the release commit checked out:
 
    ```bash
-   for p in ops/host/seal-check.mjs lib/integrity/canonical.mjs lib/integrity/sealCheck.mjs lib/findings/state.mjs; do
+   for p in ops/host/seal-check.mjs lib/integrity/canonical.mjs lib/integrity/sealCheck.mjs lib/findings/state.mjs lib/findings/itemState.mjs; do
      git show "HEAD:$p" | sha256sum | cut -d' ' -f1
    done | paste -sd' '
    ```
 
-   Not run. It prints four hashes on one line. On the staging host, as root, paste that line at the prompt:
+   Not run. It prints five hashes on one line. On the staging host, as root, paste that line at the prompt:
 
    ```bash
-   read -r -p 'four sha256 values from the workstation, in order: ' -a H
+   read -r -p 'five sha256 values from the workstation, in order: ' -a H
    cd /srv/makrai/app
-   [ "${#H[@]}" = 4 ] \
+   [ "${#H[@]}" = 5 ] \
      && install -d -m 0700 /root/makrai-stage \
      && install -m 0600 ops/host/seal-check.mjs /root/makrai-stage/seal-check.mjs \
      && install -m 0600 lib/integrity/canonical.mjs /root/makrai-stage/canonical.mjs \
      && install -m 0600 lib/integrity/sealCheck.mjs /root/makrai-stage/sealCheck.mjs \
      && install -m 0600 lib/findings/state.mjs /root/makrai-stage/state.mjs \
-     && printf '%s  /root/makrai-stage/%s\n' "${H[0]}" seal-check.mjs "${H[1]}" canonical.mjs "${H[2]}" sealCheck.mjs "${H[3]}" state.mjs | sha256sum -c --strict \
+     && install -m 0600 lib/findings/itemState.mjs /root/makrai-stage/itemState.mjs \
+     && printf '%s  /root/makrai-stage/%s\n' "${H[0]}" seal-check.mjs "${H[1]}" canonical.mjs "${H[2]}" sealCheck.mjs "${H[3]}" state.mjs "${H[4]}" itemState.mjs | sha256sum -c --strict \
      && install -d -m 0755 /usr/local/lib/makrai/integrity /usr/local/lib/makrai/findings \
      && install -m 0644 /root/makrai-stage/seal-check.mjs /usr/local/lib/makrai/seal-check.mjs \
      && install -m 0644 /root/makrai-stage/canonical.mjs /usr/local/lib/makrai/integrity/canonical.mjs \
      && install -m 0644 /root/makrai-stage/sealCheck.mjs /usr/local/lib/makrai/integrity/sealCheck.mjs \
-     && install -m 0644 /root/makrai-stage/state.mjs /usr/local/lib/makrai/findings/state.mjs
+     && install -m 0644 /root/makrai-stage/state.mjs /usr/local/lib/makrai/findings/state.mjs \
+     && install -m 0644 /root/makrai-stage/itemState.mjs /usr/local/lib/makrai/findings/itemState.mjs
    ```
 
-   Not run. The hash check prints four lines ending `OK`, and if any ends `FAILED` nothing is installed. The seal
+   Not run. The hash check prints five lines ending `OK`, and if any ends `FAILED` nothing is installed. The seal
    files are proved by the restore test's first run, the morning after:
 
    ```bash
@@ -592,6 +595,7 @@ in each the release notes say that staging was skipped and why:
 
 On the staging host:
 
+- v0.15.0 starts on an empty database: deployment.md 9.12a gives the order of that day, on staging too.
 - Run 8.2 to 8.4 as written, except the first `curl` line of 8.2 and the first of 8.4. Both name
   `https://makrai.org`, which from the staging host is production. Run on staging, each prints production's `200`,
   a green line about the wrong host that says nothing about staging, so never run the literal. Use staging's name:

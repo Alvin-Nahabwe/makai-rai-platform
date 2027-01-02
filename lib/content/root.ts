@@ -1,6 +1,7 @@
 import { readFileSync, realpathSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import type { ContentIndexFile, ContentSemver } from '@/types/content';
+import type { DocumentType } from '@/types/record';
 
 /**
  * Where the framework content is read from (ADR-C9, FR-CNT-01). This is the only module under `app/` or
@@ -75,6 +76,14 @@ export function readContentBytes(semver: ContentSemver, file: string): Buffer {
   const root = seamRoot();
   if (root !== null) return readFileSync(/*turbopackIgnore: true*/ join(/*turbopackIgnore: true*/ root, semver, file));
   return readFileSync(join(process.cwd(), 'data', 'content', semver, file));
+}
+
+/** The bytes of one document field map of a content version that has its own. */
+export function readFieldMapBytes(semver: ContentSemver, type: DocumentType): Buffer {
+  if (PATH_LIKE.test(semver) || PATH_LIKE.test(type)) throw new Error(`content path refused: ${semver}/fieldmaps/${type}.json`);
+  const root = seamRoot();
+  if (root !== null) return readFileSync(/*turbopackIgnore: true*/ join(/*turbopackIgnore: true*/ root, semver, 'fieldmaps', `${type}.json`));
+  return readFileSync(join(process.cwd(), 'data', 'content', semver, 'fieldmaps', `${type}.json`));
 }
 
 /** The parsed `index.json`: which version is running and which versions the root holds. */

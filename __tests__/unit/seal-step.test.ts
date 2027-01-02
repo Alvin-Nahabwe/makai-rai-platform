@@ -141,22 +141,24 @@ describe('the seal step (design G2, FR-DOC-09 clause 10)', () => {
     expect(sealStep('assessor', [damagedUnreadable(1), review(2)], false)).toEqual({ kind: 'waiting', reviewId: 'r2' });
   });
 
-  it('fix round 1: "seal" is the only term the step\'s words use that the vocabulary defines at first use (roles aside), so listing them in routeTermTips suppresses no row\'s (i) the step does not itself define', () => {
+  it('fix round 1: "seal" and "stage review" are the only terms the step\'s words use that the vocabulary defines at first use (roles aside), so listing them in routeTermTips suppresses no row\'s (i) the step does not itself define', () => {
     const checked = (Object.values(TERMS) as VocabularyEntry[]).filter((t) => t.defineOnFirstUse && !(ROLE_IDS as readonly string[]).includes(t.id));
     const states: SealStepState[] = [{ kind: 'hidden' }, { kind: 'ask' }, { kind: 'waiting', reviewId: 'r1' }, { kind: 'open_and_seal' }, { kind: 'seal', reviewId: 'r1' }, { kind: 'sealed' },
       { kind: 'damaged', action: 'seal', reviewId: 'r1' }, { kind: 'damaged', action: 'ask', reviewId: 'r1' }, { kind: 'damaged', action: 'none', reviewId: 'r1' }];
     for (const state of states) {
       const used = checked.filter((t) => sealStepTexts(state).some((text) => termPattern(t.term).test(text))).map((t) => t.id);
-      expect({ state, used }).toEqual({ state, used: ['hidden', 'sealed'].includes(state.kind) ? [] : ['seal'] });
+      const terms = state.kind === 'hidden' || state.kind === 'sealed' ? [] : state.kind === 'ask' ? ['stage-review']
+        : state.kind === 'waiting' || (state.kind === 'damaged' && state.action === 'ask') ? ['seal', 'stage-review'] : ['seal'];
+      expect({ state, used: used.sort() }).toEqual({ state, used: terms });
     }
   });
 
-  it('G2: each state reads the design\'s words, verbatim; hidden reads nothing', () => {
+  it('G2: each state reads its words, verbatim; hidden reads nothing', () => {
     const C = REVIEW_COPY.sealStep;
-    expect(C.ask).toBe('Ask a reviewer to seal this stage');
-    expect(C.waiting).toBe('Review opened · waiting for an Owner, Admin or Reviewer to seal');
+    expect(C.ask).toBe('Open a stage review');
+    expect(C.waiting).toBe('This stage has a stage review to seal. The platform does not tell anyone, so ask an Owner, an Admin or a Reviewer to seal it.');
     expect(C.seal).toBe('Seal this stage');
-    expect(C.openAndSeal).toBe('Open and seal this stage');
+    expect(C.openAndSeal).toBe('Open a review to seal this stage');
     expect(sealStepTexts({ kind: 'hidden' })).toEqual([]);
     expect(sealStepTexts({ kind: 'ask' })).toEqual([C.ask]);
     expect(sealStepTexts({ kind: 'waiting', reviewId: 'r1' })).toEqual([C.waiting]);

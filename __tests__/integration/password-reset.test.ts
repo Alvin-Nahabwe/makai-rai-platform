@@ -23,8 +23,8 @@ const { resolveIdentity, SessionError } = await import('../../lib/auth/identity'
 const { VALIDATION_COPY } = await import('../../lib/http/copy');
 const { RESET_PER_ACCOUNT_PER_HOUR, RESET_PER_PLATFORM_PER_HOUR, RESET_TTL_MS } = await import('../../lib/data/passwordReset');
 
-const M21 = 'If an account exists for this email, we have sent a link. It works once and expires in 30 minutes.';
-const M22 = 'This link has expired or has already been used. Ask for a new one.';
+const M21 = 'If we can reset an account with this email, we will send a link. It works once and expires in 30 minutes.';
+const M22 = 'The link may have expired, been used already, or been replaced by a newer one. Ask for a new one.';
 const E03 = 'Reset your MAK-AI RAI Platform password';
 const E02 = 'Your MAK-AI RAI Platform password was changed';
 
@@ -134,6 +134,7 @@ describe('password reset (FR-ACC-06)', () => {
     expect((await testDb.user.findUniqueOrThrow({ where: { id: a.userId } })).mustChangePassword).toBe(false);
     expect(await testDb.knownDevice.findMany({ where: { userId: a.userId }, select: { failedCount: true, lockedUntil: true } })).toEqual([{ failedCount: 0, lockedUntil: null }]);
     expect(await compare('n'.repeat(12), await hashOf(a))).toBe(true);
+    expect((await hashOf(a)).slice(0, 7), 'NFR-SEC-18: bcrypt at cost 12').toBe('$2b$12$');
     await expect(resolveIdentity(tokenFor(a, epoch))).rejects.toThrow(SessionError);
     await expect(resolveIdentity(tokenFor(a, epoch))).rejects.toThrow(/revoked/);
   }, 60_000);

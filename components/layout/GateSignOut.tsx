@@ -44,14 +44,14 @@ export function DraftsWarning({ count, accountReachable, busy, onDelete, onCance
 /**
  * The frame's Sign out. A form, so a press before hydration still signs out: it goes to next-auth's own
  * sign-out page (`GET /api/auth/signout`), which asks once more and posts with next-auth's CSRF token; no token is handled
- * here, and no script of this app runs there, so that path removes no draft (an idle sign-out does not either; the next
- * account's sign-in on this browser does, `purgeOtherAccounts`).
+ * here, and no script of this app runs there, so that path removes no draft (an idle sign-out does not either; another
+ * account's sign-in on this browser does).
  *
  * Once hydrated, a press is caught. When this device holds drafts of this account, M-41 shows first, as the rail's Sign out
  * shows it, and only **Delete them and sign out** goes on; with none, the sign-out runs at once. The
  * sign-out itself is S-05's press (lib/client/signOutPress.ts: signOutClearingDrafts to S-01, and on a failure the alert
- * region under the button says the person is still signed in, and nothing navigates). The drafts are counted by their keys
- * alone (lib/client/draftKeys.ts), so the draft store is not in this page's first visit. The button wears the rail's Sign out
+ * region under the button says the person is still signed in, and nothing navigates). The drafts are counted by
+ * lib/client/draftKeys.ts, so the draft store is not in this page's first visit. The button wears the rail's Sign out
  * class (app/globals.css) and says aria-busy while a press is carried out.
  */
 export function GateSignOut({ userId, accountReachable }: { userId: string; accountReachable: boolean }): ReactElement {

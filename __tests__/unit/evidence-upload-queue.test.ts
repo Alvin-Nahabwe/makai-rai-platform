@@ -17,17 +17,17 @@ describe('upload states', () => {
     expect(statusLine(item({ state: 'uploading', loaded: 800_000, size: 2_400_000 })).text).toBe('Uploading costing.xlsx: 0.8 of 2.4 MB.');
     expect(statusLine(item({ state: 'uploaded', size: 412_000 })).text).toBe('Uploaded costing.xlsx (412 KB).');
     expect(statusLine(item({ state: 'failed', failure: 'too_large' })).text).toBe('Not uploaded. costing.xlsx is larger than 10 MB. Add a link to where it is kept instead.');
-    expect(statusLine(item({ state: 'failed', failure: 'wrong_type' })).text).toBe('Not uploaded. costing.xlsx is not a PDF, PNG, JPEG, Word (.docx), Excel (.xlsx), PowerPoint (.pptx) or ZIP file.');
-    expect(statusLine(item({ state: 'failed', failure: 'cut_off' }))).toMatchObject({ text: 'Not uploaded. The connection was lost. Select Retry upload.', retry: true });
-    expect(statusLine(item({ state: 'failed', failure: 'rate_limited' }))).toMatchObject({ text: 'Not uploaded. You can upload 10 files a minute. Wait a minute, then retry.', retry: true });
-    expect(statusLine(item({ state: 'failed', failure: 'storage_full' })).text).toBe("Your organisation's storage is full. Add a link instead.");
+    expect(statusLine(item({ state: 'failed', failure: 'wrong_type' })).text).toBe('Not uploaded. costing.xlsx was not recognised as a PDF, PNG, JPEG, Word (.docx), Excel (.xlsx), PowerPoint (.pptx) or ZIP file. A Word, Excel or PowerPoint file locked with a password is not recognised.');
+    expect(statusLine(item({ state: 'failed', failure: 'cut_off' }))).toMatchObject({ text: 'We could not confirm that this file was uploaded. Select Retry upload. It will not be added twice.', retry: true });
+    expect(statusLine(item({ state: 'failed', failure: 'rate_limited' }))).toMatchObject({ text: 'Not uploaded. You can add 10 files or links a minute. Wait a minute, then retry.', retry: true });
+    expect(statusLine(item({ state: 'failed', failure: 'storage_full' })).text).toBe("Not uploaded. This file would go over your organisation's storage limit, or over your own limit for 24 hours. Add a link instead.");
     expect(statusLine(item({ state: 'failed', failure: 'archived' })).text).toBe('Not uploaded. This project is archived. An Owner or Admin can unarchive it.');
   });
   it('NFR-SEC-11 E14: a status line returns the name apart from the words around it, so the view can put it in bdi', () => {
     expect(statusLine(item({ state: 'uploading', loaded: 800_000 }))).toEqual({
       before: 'Uploading ', name: 'costing.xlsx', after: ': 0.8 of 2.4 MB.', text: 'Uploading costing.xlsx: 0.8 of 2.4 MB.', retry: false,
     });
-    expect(statusLine(item({ state: 'failed', failure: 'cut_off' }))).toMatchObject({ before: 'Not uploaded. The connection was lost. Select Retry upload.', name: '', after: '' });
+    expect(statusLine(item({ state: 'failed', failure: 'cut_off' }))).toMatchObject({ before: 'We could not confirm that this file was uploaded. Select Retry upload. It will not be added twice.', name: '', after: '' });
     expect(notUploadedLine('invoice\u202Efdp.pdf')).toEqual({
       before: '', name: 'invoicefdp.pdf', after: ' was not uploaded before the page closed. Choose the file again.',
       text: 'invoicefdp.pdf was not uploaded before the page closed. Choose the file again.',
@@ -35,7 +35,7 @@ describe('upload states', () => {
   });
   it('M-08 M-09 (contract: use the messages verbatim): a refusal for a signed-out session or a changed role shows its message', () => {
     expect(statusLine(item({ state: 'failed', failure: 'signed_out' })).text).toBe('Not uploaded. You have been signed out. Sign in again, then add the file again.');
-    expect(statusLine(item({ state: 'failed', failure: 'role_changed' })).text).toBe('Not uploaded. Your role no longer allows this. Ask an Owner or Admin.');
+    expect(statusLine(item({ state: 'failed', failure: 'role_changed' })).text).toBe('Not uploaded. Your account cannot do this now. Your role may have changed, or you may have a new password to set, or terms or privacy texts to read and accept. Copy anything you typed, then reload the page to see. If none of these applies, ask an Owner or Admin.');
   });
   it('RE-3 NFR-SEC-11: uploadState reports names without bidi controls', () => {
     expect(uploadState([item({ fileName: 'a\u202Eb.pdf', state: 'uploading' }), item({ fileName: 'c\u2066d.pdf', state: 'failed', failure: 'cut_off' })]))

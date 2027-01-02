@@ -4,27 +4,33 @@ import { createContext, useCallback, useContext, useEffect, useLayoutEffect, use
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { EvidenceBlock } from '@/components/evidence/EvidenceBlock';
-import { ConflictView } from '@/components/decision/ConflictView';
-import { DecisionFields, FIELD_LABEL, FIELD_TARGET, isWhoWhenError, whoWhenUnreadable } from '@/components/decision/DecisionFields';
+import { ConflictOnDemand } from '@/components/decision/ConflictOnDemand';
+import { DecisionFields, FIELD_LABEL, FIELD_TARGET, fieldTarget, isWhoWhenError, whoWhenUnreadable } from '@/components/decision/DecisionFields';
 import { SaveStatus, unsavedShown } from '@/components/decision/SaveStatus';
 import { HELD_ON_SAVE, SaveHeldContext } from '@/components/decision/SaveHeld';
 import { cardScroller, SCROLLER_ATTRIBUTE, scrollerView } from '@/components/decision/scroller';
 import { Button } from '@/components/ui/Button';
+import { ChangedSince } from '@/components/decision/ChangedSince';
 import { Callout } from '@/components/ui/Callout';
 import { Definition, Term } from '@/components/ui/Definition';
 import { TermTip } from '@/components/ui/TermTip';
 import { decisionFormNote } from '@/lib/authz/permissionNotes';
 import { signInAgainHref } from '@/lib/auth/idle';
 import { openDraftStore, type DraftStore, type StoredDraft } from '@/lib/client/drafts';
-import { announceDraftRemoved } from '@/lib/client/draftEvents';
+import { announceDraftRemoved, onDraftsChanged } from '@/lib/client/draftEvents';
+import { heldStorage } from '@/lib/client/heldStorage';
 import { requestIdFor, sendWrite, type RetryState } from '@/lib/client/retrySafeWrite';
-import { findingNote, formerMemberName, OUTSIDE_ROLE_LABELS, deciderLabel, problemSummary, savedMessage } from '@/lib/decision/copy';
-import { answerLabel } from '@/lib/question/answerWords';
-import { DECISION_FORM_COPY, discardedLine } from '@/lib/decision/form/copy';
+import { findingNote, formerMemberName, OUTSIDE_ROLE_LABELS, deciderLabel, problemCount, problemSummary, savedMessage } from '@/lib/decision/copy';
+import { answerLabel, questionOfVersion } from '@/lib/question/answerWords';
+import { answerKey, type QuestionItems } from '@/lib/question/items';
+import { boxErrors } from '@/components/decision/AnswerPartsOnDemand';
+import { isBoxField } from '@/lib/decision/form/partTarget';
+import { reasonWords } from '@/lib/question/reasonWords';
+import { FORM_COPY, discardedLine } from '@/lib/decision/form/page/copy';
 import { departedDeciders, departedLabel, hear, memberDecider, panelWithLatestNames, withLatestNames, type Heard } from '@/lib/decision/form/departedDecider';
 import { panelWithNewest } from '@/lib/decision/form/newestVersion';
 import { EVIDENCE_COPY } from '@/lib/evidence/copy';
-import { QUESTION_COPY } from '@/lib/question/copy';
+import { QUESTION_CARD_COPY } from '@/lib/question/card/copy';
 import { stageEndHref } from '@/lib/question/stageEndHref';
 import { TERM_ACCEPTED_RISK, TERM_FINDING, TERM_NOT_YET, TERM_PARTLY, TERM_VERSION_OF_A_DECISION } from '@/lib/vocabulary/terms';
 import { termPattern } from '@/lib/vocabulary/firstUse';
@@ -32,9 +38,10 @@ import type { DefinedEntry } from '@/lib/vocabulary/types';
 import { formatTime } from '@/lib/format/dates';
 import { declaredDateFromParts, type DateParts } from '@/lib/decision/rules';
 import { todayParts } from '@/lib/ui/dateParts';
-import { draftErrors, draftFromCurrent, draftHeldForGate, draftKeyFor, fillToday, isDecision, isStamped, keptEvidenceLine, restoreDraft, stampDraft, toSaveBody, type DecisionDraft } from '@/lib/question/draft';
+import { askedOf, takesException, adoptDraft, answerSaved, draftErrors, draftFromCurrent, draftHeldForGate, draftKeyFor, fillToday, isDecision, isLinkOnly, isStamped, keptEvidenceLine, linkIsTyped, recordWithLink, restoreDraft, stampDraft, toSaveBody, type DecisionDraft } from '@/lib/question/draft';
 import type { QuestionPanelData } from '@/lib/question/panel';
-import { conflictCurrent, conflictText, gateStatus, navigationForOutcome, savingStatus, statusForOutcome, type SaveStatus as SaveStatusValue } from '@/lib/question/saveOutcome';
+import { missingAfter, partsFor, partsToSend } from '@/lib/decision/parts';
+import { conflictCurrent, conflictText, gateStatus, isOutOfDate, navigationForOutcome, refusalLines, savingStatus, statusForOutcome, type SaveStatus as SaveStatusValue, withStands } from '@/lib/question/saveOutcome';
 import '@/components/question/workspaceStyles';
 import type { DecisionVersionView, EvidenceItemView } from '@/types/api';
 import type { FieldError, UtcInstant } from '@/types/record';
@@ -54,7 +61,8 @@ export type NextQuestion = { questionId: string; text: string; href: string; num
 export type DecisionFormProps = { data: QuestionPanelData; nextQuestion?: NextQuestion | null; stageHref?: string; foot?: ReactNode; lead?: ReactNode; ownOrigin?: string | null };
 
 const NO_RETRY: RetryState = { requestId: null, sentBody: null };
-const F = DECISION_FORM_COPY;
+const NO_LINK = { url: '', label: '' };
+const F = FORM_COPY;
 const sameIds = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((x, i) => x === b[i]);
 
 /** The summary's two lines about the link form: a link that was not added while Save waited, an address typed and never added. */
@@ -75,7 +83,7 @@ const CardVersion = createContext<DecisionVersionView | null>(null);
 export function CardEntryNames(): ReactElement | null {
   const v = useContext(CardVersion);
   if (v === null) return null;
-  const C = QUESTION_COPY.current;
+  const C = QUESTION_CARD_COPY;
   const decider = v.decidedBy === null ? null : C.decidedBy(deciderLabel(v.decidedBy, '', 'record'), null);
   return <>{decider === null ? null : `${decider} `}{F.card.enteredBy(v.enteredBy.formerMember ? C.formerMember(v.enteredBy.name) : v.enteredBy.name)}</>;
 }
@@ -121,7 +129,7 @@ export function neutralSavedLine(current: DecisionVersionView, viewerId: string)
 }
 
 /**
- * What this save will do, as one sentence, then the version it becomes. The words are DECISION_FORM_COPY.consequence's,
+ * What this save will do, as one sentence, then the version it becomes. The words are FORM_COPY.consequence's,
  * each true of lib/data/findings.ts (that file's comment says how); "open" is the finding a save acts on
  * (`data.openFinding`: the area finding holding the question's line, else its open earlier finding;
  * lib/question/panel.ts), never a team finding. The area's name comes from `data.consequence`: `area` and `none` with an
@@ -138,15 +146,16 @@ export function consequenceOf(d: DecisionDraft, data: QuestionPanelData, base: n
   const version = answerDiffers(d, data) ? C.version(Math.max(base ?? 0, data.current?.versionNumber ?? 0) + 1) : '';
   const join = (sentence: string) => (version === '' ? sentence : sentence === '' ? version : `${sentence} ${version}`);
   if (data.question.type === 'gate') {
-    return { text: join(d.scopeAnswer === null ? '' : C.scope[d.scopeAnswer]), finding: false, tips: [] };
+    return { text: join(d.scopeAnswer === null ? '' : data.scopeWords?.[d.scopeAnswer] ?? ''), finding: false, tips: [] };
   }
   // The first-use rule: with no status chosen no card's definition shows, so the line gives Partly, Not
-  // yet and "version" each its (i); "finding" has its definition after the line. "accepted risk" in the sentence too.
+  // yet, "accepted risk" and "version" each its (i); "finding" has its definition after the line.
+  if (data.items !== undefined) return onList(d, data, data.items, behind, version, join);
   if (d.status === null) {
     // A question with its own labels names the two that count as Partly and Not yet.
     const rq = data.runningQuestion;
     const note = findingNote(rq.answerLabels === undefined ? null : { partly: answerLabel(rq, 'partly'), notYet: answerLabel(rq, 'not_yet') });
-    return { text: join(note), finding: true, tips: version === '' ? [TERM_PARTLY, TERM_NOT_YET] : [TERM_PARTLY, TERM_NOT_YET, TERM_VERSION_OF_A_DECISION] };
+    return { text: join(note), finding: true, tips: version === '' ? [TERM_PARTLY, TERM_NOT_YET, TERM_ACCEPTED_RISK] : [TERM_PARTLY, TERM_NOT_YET, TERM_ACCEPTED_RISK, TERM_VERSION_OF_A_DECISION] };
   }
   if (behind) return { text: version, finding: false, tips: [] };
   const label = answerLabel(data.runningQuestion, d.status);
@@ -156,6 +165,17 @@ export function consequenceOf(d: DecisionDraft, data: QuestionPanelData, base: n
     return open ? { text: join(C.keepsOpen(label, area)), finding: true, tips: [] } : { text: join(C.raises(label, area)), finding: true, tips: [TERM_ACCEPTED_RISK] };
   }
   return { text: join(open ? C.closesNot(label, area) : C.raisesNone(label)), finding: open, tips: [] };
+}
+
+/**
+ * The same under content whose findings have types: the server has said what each answer would do (`QuestionItems.says`). Nothing is said
+ * under an exception that is being typed, whose own boxes say it, nor under an answer that is asked about a decision that stands.
+ */
+function onList(d: DecisionDraft, data: QuestionPanelData, items: QuestionItems, behind: boolean, version: string, join: (s: string) => string): ReturnType<typeof consequenceOf> {
+  const typed = d.waived === true || (d.exception !== undefined && takesException(d, data));
+  const sentence = behind || typed ? '' : items.says[d.status === null ? '' : answerKey(d.status, d.parts?.codes.result)] ?? '';
+  const tips: DefinedEntry[] = d.status === null && version !== '' ? [TERM_ACCEPTED_RISK, TERM_VERSION_OF_A_DECISION] : [TERM_ACCEPTED_RISK];
+  return { text: join(sentence), finding: termPattern(TERM_FINDING.term, 'iu').test(sentence), tips: sentence === '' ? [] : tips };
 }
 
 /**
@@ -185,6 +205,13 @@ export function ConsequenceWords({ text, finding, tips }: { text: string; findin
   return <>{parts}</>;
 }
 
+/** The parts a save would send, as one text in one order, so two answers' parts compare. */
+const partsText = (d: DecisionDraft, data: QuestionPanelData): string => {
+  const p = partsToSend(d.parts, d.status, missingAfter(data.runningQuestion));
+  const list = (x: Readonly<Record<string, string>>) => Object.entries(x).map(([id, v]) => [id, v.trim()]).sort(([a], [b]) => (a! < b! ? -1 : 1));
+  return p === undefined ? '' : JSON.stringify([list(p.codes), list(p.texts)]);
+};
+
 /**
  * Whether the form's answer differs from the saved version: any answer differs when there is no saved decision (none yet,
  * or a withdrawal); otherwise any field the save sends, the evidence in any order, and the date when the form holds one;
@@ -206,6 +233,10 @@ export function answerDiffers(d: DecisionDraft, data: QuestionPanelData): boolea
   const sorted = (a: readonly string[]) => [...a].sort().join('\n');
   if (d.status !== o.status || d.scopeAnswer !== o.scopeAnswer || d.reasonCode !== o.reasonCode || d.reason !== o.reason) return true;
   if (sorted(d.optionsInPlace) !== sorted(o.optionsInPlace) || sorted(d.evidenceIds) !== sorted(o.evidenceIds)) return true;
+  if (partsText(d, data) !== partsText(o, data)) return true;
+  // The server keeps an exception and a reply with a version of their own, so a save that carries one always makes a new version.
+  const sent = toSaveBody(d, data, null);
+  if (d.waived !== o.waived || sent.exception !== undefined || sent.standing !== undefined) return true;
   if (JSON.stringify(d.decidedBy) !== JSON.stringify(o.decidedBy)) return true;
   if (d.date.day === '' && d.date.month === '' && d.date.year === '') return false;
   const typed = declaredDateFromParts(d.date);
@@ -230,8 +261,8 @@ export function saveControlIsRetry(s: {
 
 /**
  * The wait card's lines (UX-30): "Waiting for {files} to finish uploading." for the files still uploading, and
- * "{name} did not upload. Retry it, remove it, or save without it." for each
- * failed or refused file, which will not finish by itself.
+ * "{name} did not upload. Remove it, or save without it. If its line has Retry upload, you can try it again."
+ * for each failed or refused file, which will not finish by itself.
  */
 export function WaitLines({ uploading, failed }: { uploading: readonly string[]; failed: readonly string[] }): ReactElement | null {
   if (uploading.length === 0 && failed.length === 0) return null;
@@ -264,14 +295,14 @@ export function NextWay({ next, stageHref, held }: { next: NextQuestion | null; 
   // On the stage's last question, All questions is held as Next is, and so is the way to the stage's end screen.
   return (
     <p className="decision-next decision-next--last">
-      {QUESTION_COPY.foot.last}{' '}
+      {QUESTION_CARD_COPY.last}{' '}
       {held
-        ? <span className="decision-next--held" data-next-held>{QUESTION_COPY.nav.allQuestions}</span>
-        : <Link href={stageHref} {...{ [HELD_ON_SAVE]: '' }}>{QUESTION_COPY.nav.allQuestions}</Link>}
+        ? <span className="decision-next--held" data-next-held>{QUESTION_CARD_COPY.allQuestions}</span>
+        : <Link href={stageHref} {...{ [HELD_ON_SAVE]: '' }}>{QUESTION_CARD_COPY.allQuestions}</Link>}
       {' '}
       {held
-        ? <span className="decision-next--held" data-next-held>{QUESTION_COPY.end.link}</span>
-        : <Link href={stageEndHref(stageHref)} prefetch={false} {...{ [HELD_ON_SAVE]: '' }}>{QUESTION_COPY.end.link}</Link>}
+        ? <span className="decision-next--held" data-next-held>{QUESTION_CARD_COPY.endLink}</span>
+        : <Link href={stageEndHref(stageHref)} prefetch={false} {...{ [HELD_ON_SAVE]: '' }}>{QUESTION_CARD_COPY.endLink}</Link>}
     </p>
   );
 }
@@ -279,9 +310,10 @@ export function NextWay({ next, stageHref, held }: { next: NextQuestion | null; 
 /**
  * What a saved outcome carries that the person must see: its status line, the files the save left out, text typed while it was out, and
  * whether a link was being added or a file uploading when the reply arrived (`workInFlight`: moving on would unmount the block that
- * sends it, and the link or file would be lost, so the person stays and the page refreshes).
+ * sends it, and the link or file would be lost, so the person stays and the page refreshes). `stands`: the line names an earlier decision
+ * that still holds under the answer, which the next question would take off the screen unread.
  */
-export type SavedCarries = { statusId: string; leftOut: readonly string[]; typedDuringSave: boolean; workInFlight?: boolean };
+export type SavedCarries = { statusId: string; leftOut: readonly string[]; typedDuringSave: boolean; workInFlight?: boolean; stands?: boolean };
 
 /**
  * Where a save leaves the person. After a clean "Saved" they go to the stage's `next` page, which chooses on the server,
@@ -294,7 +326,7 @@ export type SavedCarries = { statusId: string; leftOut: readonly string[]; typed
  */
 export function hrefAfterSave(stageHref: string | undefined, questionId: string, saved: SavedCarries): string | null {
   if (stageHref === undefined) return null;
-  return saved.statusId === 'M-03' && saved.leftOut.length === 0 && !saved.typedDuringSave && saved.workInFlight !== true ? `${stageHref}/next?after=${encodeURIComponent(questionId)}` : null;
+  return saved.statusId === 'M-03' && saved.leftOut.length === 0 && !saved.typedDuringSave && saved.workInFlight !== true && saved.stands !== true ? `${stageHref}/next?after=${encodeURIComponent(questionId)}` : null;
 }
 
 /**
@@ -332,9 +364,8 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
   // The one name source: the latest name the server sent for each account the form can name, by arrival, from each page data (its
   // viewer, its listed members, its former deciders, its current version) and each version a save's reply named (`hear`,
   // departedDecider.ts). A name for an account id only, so a version replaced by a newer one still names its decider. The last name
-  // to arrive wins, not the newest the server holds: page data read before an account was deleted but arriving after a reply that
-  // named it "Deleted user" brings the earlier name back until the next save or reload (FR-EXP-03 asks for "Deleted
-  // user"). Save sends account ids only, so no name is stored from it. Recorded during render, as
+  // to arrive wins, except over "Deleted user", which is final: page data read before an account was deleted but arriving after a
+  // reply that named it so does not bring the earlier name back (FR-EXP-03). Save sends account ids only, so no name is stored from it. Recorded during render, as
   // `seenCurrentId` is, when the page's data or the newest version is a new object. Kept in memory only; nothing about a name is
   // stored on the device.
   const [heard, setHeard] = useState<Heard>({ page: null, newest: null, names: [] });
@@ -376,11 +407,14 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
   const linkTyped = useRef(false);
   const [linkRefusals, setLinkRefusals] = useState(0);
   // The link boxes as last typed: when a new version replaces the evidence block, an address typed and not added goes
-  // into the new block's boxes, not away.
-  const [typedLink, setTypedLink] = useState({ url: '', label: '' });
+  // into the new block's boxes, not away; and the draft holds it, so a reload brings it back.
+  const [typedLink, setTypedLink] = useState(NO_LINK);
   const [leftOut, setLeftOut] = useState<string[]>([]);
   const [draftSavedAt, setDraftSavedAt] = useState<UtcInstant | null>(null);
-  const [storageUnavailable, setStorageUnavailable] = useState(false);
+  // Why this browser holds no copy of what is typed, when it does not: it refused to keep it, or the copy it kept was deleted
+  // (in another tab, or by a sign-out that was then refused).
+  const [notKept, setNotKept] = useState<'refused' | 'deleted' | null>(null);
+  const storageUnavailable = notKept !== null;
   const [evidenceItems, setEvidenceItems] = useState<EvidenceItemView[]>(data.current?.evidence ?? []);
   const [evidenceInitial, setEvidenceInitial] = useState<EvidenceItemView[]>(data.current?.evidence ?? []);
   // The member who decided the version the answer was last opened from, kept as the evidence it opened with is: after a conflict the
@@ -428,11 +462,18 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
   // The one submit control: after a Retry's answer that leaves it reading "Save decision", focus moves to the bar.
   const submit = useRef<HTMLButtonElement | null>(null);
   const retryLabel = useRef(false);
-  // Set when a Retry's request is answered, or a send removed a focused control of the bar: if nothing else took focus,
-  // the bar takes it.
+  // Set when a Retry's request is answered, when a send removed a focused control of the bar, when a Save that waits or is out turned a
+  // focused way off the page into text (`leaveHeldLink`), or by "Save my version" and "Discard my version" in the conflict view: if
+  // nothing else took focus, the bar takes it.
   const afterRetry = useRef(false);
 
   const store = useRef<DraftStore | null>(null);
+  // The draft this form last wrote or restored, while it is there, and whether it holds only a typed link. It keeps the press
+  // of Save, which the stored record leaves out while the link boxes hold something.
+  const own = useRef<(StoredDraft<DecisionDraft> & { alone: boolean }) | null>(null);
+  // That draft was deleted. Only the person's next edit of the answer or a link box, or a press, writes or sends it again,
+  // not a reply, an upload that ends or the connection coming back.
+  const deleted = useRef(false);
   const summary = useRef<HTMLParagraphElement | null>(null);
   const focusSummary = useRef(false);
   // The draft as last sent when its reply said nothing was saved for sure; the `online` event sends it once.
@@ -440,8 +481,8 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
   const sending = useRef(false);
   // Read by the evidence block's callbacks, which its own effects call: a layout effect, so it is current before
   // any child's passive effect of the same commit runs.
-  const latest = useRef({ value, base, retry });
-  useLayoutEffect(() => { latest.current = { value, base, retry }; });
+  const latest = useRef({ value, base, retry, link: typedLink, typed: typedSinceCurrent });
+  useLayoutEffect(() => { latest.current = { value, base, retry, link: typedLink, typed: typedSinceCurrent }; });
 
   // An error on Decided by or Decided on, or a who or when the line cannot state (a restored draft's half-typed date), opens
   // them for good: the M-11 summary's links need their controls, and the fields must not close under the person's typing.
@@ -467,6 +508,10 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
     setReasonOpen(false);
   };
 
+  // The running content changed under the open form (a refresh after a release): what it holds becomes an answer to the question now
+  // on screen, in place, so typed text and a file still uploading stay. Before the block below, whose fresh draft wins.
+  if (value.contentSemver !== data.contentSemver) setValue(adoptDraft(value, data, typedSinceCurrent));
+
   // The page's current version changed (a save's router.refresh, the conflict's, or "Discard my version"'s): open from the current
   // version, as on a new page.
   if ((page.current?.id ?? null) !== seenCurrentId) {
@@ -481,7 +526,9 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
 
   // On open: the store (or none: a private window), the purge of drafts past seven days, and this question's draft.
   useEffect(() => {
-    const s = openDraftStore();
+    // A full browser takes no new draft but still holds the earlier ones, so it is read all the same.
+    const free = openDraftStore();
+    const s = free ?? openDraftStore(heldStorage());
     store.current = s;
     // The device's date exists only in the browser, after hydration: filled here while the date is still the default
     // (whoWhenChanged false), never on the server, and not on a change of a
@@ -492,40 +539,65 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
     setValue((v) => fillToday(v, data, t));
     // localStorage exists only in the browser, after hydration: a one-shot read on mount, as ThemeToggle's.
     setReady(true);
-    if (s === null) { setStorageUnavailable(true); return; }
+    if (free === null) setNotKept('refused');
+    if (s === null) return;
     const now = new Date();
     s.purgeExpired(now);
     const found = s.read<DecisionDraft>(key, now);
     if (found === null) return;
     const restored = restoreDraft(found.value, data, t, isStamped(found));
     if (restored === null) return;
-    setValue(restored);
+    const { typedLink: link, ...kept } = restored;
+    const alone = isLinkOnly(found);
+    own.current = { ...found, alone };
+    setNotKept(null);
+    setDraftSavedAt(found.savedAt);
+    if (link !== undefined) setTypedLink({ url: link.url, label: link.label });
+    // Only a link was typed: the answer stays the saved one, and there is no older version to compare.
+    if (alone) { setEvidenceKey(`${data.current?.id ?? 'none'}:restored`); return; }
+    // As it was typed: the next render adopts it to the questions on screen (above).
+    setValue(kept);
     setTypedSinceCurrent(true);
     setBase(found.baseVersionNumber);
     setRetry(found.retry);
-    setDraftSavedAt(found.savedAt);
-    setRestoredNotUploaded(restored.notUploaded);
+    setRestoredNotUploaded(kept.notUploaded);
     setRestoredPressed(found.savePressedAt !== null);
     // The evidence block shows the restored ids it can name: those of the current version still in the answer.
-    const carried = (data.current?.evidence ?? []).filter((e) => restored.evidenceIds.includes(e.id));
+    const carried = (data.current?.evidence ?? []).filter((e) => kept.evidenceIds.includes(e.id));
     setEvidenceInitial(carried);
     setEvidenceItems(carried);
-    setExtraEvidenceIds(restored.evidenceIds.filter((id) => !carried.some((e) => e.id === id)));
+    setExtraEvidenceIds(kept.evidenceIds.filter((id) => !carried.some((e) => e.id === id)));
     setEvidenceKey(`${data.current?.id ?? 'none'}:restored`);
     if (found.baseVersionNumber !== currentNumber && data.current !== null) { setNewest(data.current); setConflictOpen(true); setHeldOwnVersion(true); }
     // Read once on open, for this question's key: the page gives the form a key per question.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // The copy this form speaks of can be deleted, or replaced, while the form is open: in another tab, or on this page by "Delete them
+  // and sign out" when the sign-out is refused. The form then stops saying that it is kept. The deletion stands until the next edit or
+  // press (`deleted`), so a Save that waited for a file or a link no longer waits, and nothing is left to send by itself.
+  useEffect(() => onDraftsChanged(() => {
+    if (own.current === null || store.current?.read(key, new Date())?.savedAt === own.current.savedAt) return;
+    own.current = null;
+    deleted.current = true;
+    hold(false);
+    pendingAuto.current = null;
+    setDraftSavedAt(null);
+    setNotKept('deleted');
+    // For this question's key only: the page gives the form a key per question.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }), []);
+
   useEffect(() => {
     if (focusSummary.current) { focusSummary.current = false; summary.current?.focus(); }
   });
 
-  // After the answer to a Retry: a Retry still offered keeps its focus; the summary and the conflict view take focus
-  // themselves (their effects run before this one); otherwise focus would fall to the page, so the save bar, which holds
-  // the status line, takes it.
+  // After the answer to a Retry: a Retry still offered keeps its focus; the summary, and the line that says that
+  // the conflict view is loading, take focus themselves (their effects run before this one); otherwise focus would fall to the page, so the save bar, which holds
+  // the status line, takes it. While the conflict view is open nothing is decided: its Save and Discard set the flag before the
+  // render that closes it, and the effects of an earlier render (the page's reload) can run in between, with the focus still on the pressed button.
   useEffect(() => {
-    if (!afterRetry.current) return;
+    if (!afterRetry.current || conflict !== null) return;
     afterRetry.current = false;
     // The Retry is the one submit control relabelled, not removed; when the answer leaves it reading "Save decision",
     // the Retry the person had is gone as before, and the bar takes focus as it did then.
@@ -635,29 +707,76 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
     };
   }, [applyBarHeight]);
 
-  /** Keeps the draft on this device; false when there is no store or the browser refused it. */
-  const keep = useCallback((d: StoredDraft<DecisionDraft>): boolean => {
+  /** What this browser holds now, as the form says it: `d` if it was `held`, else nothing, because it was refused. */
+  const nowKept = useCallback((held: boolean, d: StoredDraft<DecisionDraft>, alone: boolean): void => {
+    own.current = held ? { ...d, alone } : null;
+    if (held) setDraftSavedAt(d.savedAt);
+    setNotKept(held ? null : 'refused');
+  }, []);
+
+  /** Keeps the draft on this device, with what the link boxes hold: `pressed` when Save was pressed on this answer, `alone` when the link is all that is unsaved. */
+  const keep = useCallback((from: number | null, answer: DecisionDraft, state: RetryState, pressed: UtcInstant | null = null, alone = false): void => {
     const s = store.current;
-    if (s === null) return false;
-    if (s.write(key, stampDraft(d))) { setDraftSavedAt(d.savedAt); setStorageUnavailable(false); return true; }
-    setStorageUnavailable(true);
-    return false;
+    if (s === null || deleted.current) return;
+    const d = { baseVersionNumber: from, value: answer, savedAt: new Date().toISOString(), savePressedAt: pressed, retry: state };
+    nowKept(s.write(key, stampDraft(recordWithLink(d, latest.current.link), alone)), d, alone);
+  }, [key, nowKept]);
+
+  /** Removes this form's draft: what the form holds is saved, or given up. A draft that is not this form's stays (`own`). */
+  const forget = useCallback((): void => {
+    if (own.current !== null) store.current?.remove(key);
+    own.current = null;
+    deleted.current = false;
+    setDraftSavedAt(null);
+    setNotKept((k) => (k === 'deleted' ? null : k));
   }, [key]);
 
-  /** An edit: kept on this device, never sent (UX-24). An edit after a press is no longer the answer that was pressed. */
-  const edit = useCallback((next: DecisionDraft): void => {
+  /** Whether this browser holds the draft, written now with what the link boxes hold, and read back (`draftHeldForGate`). */
+  const holdNow = useCallback((d: StoredDraft<DecisionDraft>): boolean => {
+    if (deleted.current) return false;
+    const ok = draftHeldForGate(store.current, key, recordWithLink(d, latest.current.link), new Date());
+    nowKept(ok, d, false);
+    return ok;
+  }, [key, nowKept]);
+
+  /**
+   * A change in the link boxes: kept with the answer when that is unsaved too, else alone, and gone again when the boxes are empty.
+   * No edit of the answer, so nothing else on the form changes. The block's first report repeats what it was given.
+   */
+  const linkInput = useCallback((l: { url: string; label: string }): void => {
+    const { link, typed, value: answer, base: from, retry: state } = latest.current;
+    if (link.url === l.url && link.label === l.label) return;
+    latest.current = { ...latest.current, link: l };
+    setTypedLink(l);
+    if (linkIsTyped(l)) deleted.current = false;
+    const alone = !typed && (own.current === null || own.current.alone);
+    if (alone && !linkIsTyped(l)) { forget(); return; }
+    // Another tab keeps an answer typed since this form opened: a link alone does not take its place.
+    if (alone && own.current === null && store.current?.read(key, new Date())) { setNotKept('deleted'); return; }
+    // Emptied, the boxes leave the answer as pressed as it was, unless the questions changed since.
+    keep(from, answer, alone ? NO_RETRY : state, own.current?.value.contentSemver === answer.contentSemver ? own.current?.savePressedAt : null, alone);
+  }, [forget, keep, key]);
+
+  /**
+   * An edit: kept on this device, never sent (UX-24). An edit after a press is no longer the answer that was pressed.
+   * `byBlock`: the evidence block's report, which can come by itself (an upload that ends), so a deleted draft stays deleted.
+   */
+  const edit = useCallback((next: DecisionDraft, byBlock?: true): void => {
+    if (!byBlock) deleted.current = false;
     // The ref is made current here, not only by the layout effect after the next render: the evidence block reports a
     // finished upload with two edits in one effect flush, and the second must build on the first, not on the old value.
     // A box that held text (typed now, or restored from a draft) stays when it is cleared.
     if (next.reason !== '' || latest.current.value.reason !== '') setReasonOpen(true);
-    latest.current = { ...latest.current, value: next };
+    // What a refused save said of the boxes of an exception goes with them.
+    if (next.exception === undefined) setErrors((e) => e.filter((x) => !x.field.startsWith('exception.')));
+    latest.current = { ...latest.current, value: next, typed: true };
     setValue(next);
     // The discard line is about the version just deleted; the next edit starts a new one, so the line goes and the unsaved
     // line can show again.
     setStatus((s) => (s?.id === 'DISCARDED' ? null : s));
     setRestoredPressed(false);
     setTypedSinceCurrent(true);
-    keep({ baseVersionNumber: latest.current.base, value: next, savedAt: new Date().toISOString(), savePressedAt: null, retry: latest.current.retry });
+    keep(latest.current.base, next, latest.current.retry);
   }, [keep]);
 
   /**
@@ -678,7 +797,8 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
     const id = requestIdFor(state, body);
     const now = new Date().toISOString();
     setRetry(id.state);
-    keep({ baseVersionNumber: saveBase, value: d, savedAt: now, savePressedAt: now, retry: id.state });
+    deleted.current = false;
+    keep(saveBase, d, id.state, now);
     // A focused control in the bar that this send removes or disables (a Retry the person did not press, as on the
     // automatic retry or after waiting for uploads; Save itself) would leave focus on the page body: the bar takes it,
     // after the render that removed it and again after the answer (the effect below moves focus only from the body).
@@ -703,14 +823,13 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
       // A clean "Saved" moves on to the next question with no answer (or the stage's end screen), chosen by the server after
       // this save. A message the person must read keeps them here, so the form is refreshed with the new answer instead.
       const typedDuringSave = JSON.stringify(latest.current.value) !== JSON.stringify(d);
-      const on = hrefAfterSave(stageHref, data.question.id, { statusId: next.id, leftOut: omitted, typedDuringSave, workInFlight: linkAdding.current || uploadingNow.current > 0 });
+      const on = hrefAfterSave(stageHref, data.question.id, { statusId: next.id, stands: outcome.body.stands !== undefined, leftOut: omitted, typedDuringSave, workInFlight: linkAdding.current || uploadingNow.current > 0 || linkIsTyped(latest.current.link) });
       if (on !== null) {
         // While the page moves on, the card stays as it was drawn before the reply, so nothing in it disappears or opens while
         // the next page loads; only the save bar's status line says the answer is saved. Nothing was typed during the save (else
         // the form stays), so the device's draft is the saved answer: it is removed, and with it the line saying the text is kept
         // in this browser.
-        store.current?.remove(key);
-        setDraftSavedAt(null);
+        forget();
         setRetry(NO_RETRY);
         setStatus(next);
         setMoving(true);
@@ -723,7 +842,8 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
       named(outcome.body);
       setHeldOwnVersion(false);
       setRetry(NO_RETRY);
-      latest.current = { ...latest.current, base: saved, retry: NO_RETRY };
+      latest.current = { ...latest.current, value: answerSaved(latest.current.value, d), base: saved, retry: NO_RETRY };
+      setValue(latest.current.value);
       setLeftOut(omitted);
       setConflictOpen(false);
       // Saved: a departed decider picked before is no longer held (one the saved or typed answer still names is held again).
@@ -732,10 +852,10 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
       if (typedDuringSave) {
         // Typed while the save was out (7.4.1: typing still works): that answer is kept on the device on the new base, and
         // the form keeps it when the new version arrives.
-        keep({ baseVersionNumber: saved, value: latest.current.value, savedAt: new Date().toISOString(), savePressedAt: null, retry: NO_RETRY });
+        keep(saved, latest.current.value, NO_RETRY);
       } else {
-        store.current?.remove(key);
-        setDraftSavedAt(null);
+        // A name typed for a link, with no address, was not in this save: it takes the draft's place.
+        if (linkIsTyped(latest.current.link)) keep(saved, latest.current.value, NO_RETRY, null, true); else forget();
         setExtraEvidenceIds([]);
         setTypedSinceCurrent(false);
       }
@@ -752,10 +872,7 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
       const v = latest.current.value;
       const pressed = JSON.stringify(v) === JSON.stringify(d);
       const draft = { baseVersionNumber: saveBase, value: v, savedAt: new Date().toISOString(), savePressedAt: pressed ? now : null, retry: id.state };
-      if (draftHeldForGate(store.current, key, draft, new Date())) {
-        setDraftSavedAt(draft.savedAt); setStorageUnavailable(false);
-      } else {
-        setStorageUnavailable(true);
+      if (!holdNow(draft)) {
         setStatus(gateStatus(nav));
         return;
       }
@@ -765,18 +882,29 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
       if (nav.kind === 'go') router.push(nav.href); else router.refresh();
       return;
     }
-    // One automatic retry, armed only by a reply that says nothing was saved for sure, and never by a retry itself.
-    if (outcome.kind === 'not_saved' && !auto) pendingAuto.current = { state: id.state, omitted };
+    // One automatic retry, armed only by a reply that says nothing was saved for sure, and never by a retry itself or once
+    // the draft was deleted.
+    if (outcome.kind === 'not_saved' && !auto && !deleted.current) pendingAuto.current = { state: id.state, omitted };
     if (outcome.kind === 'rejected' && outcome.status !== 401) {
       // A refusal reached the server and was answered: the answer was not pressed into a pending save, so S-11 and a
       // reload do not offer it as one. After request_id_reused the next press must not send the same id (UX-27).
       const reused = outcome.body.code === 'request_id_reused';
       if (reused) setRetry(NO_RETRY);
-      keep({ baseVersionNumber: saveBase, value: latest.current.value, savedAt: now, savePressedAt: null, retry: reused ? NO_RETRY : id.state });
+      keep(saveBase, latest.current.value, reused ? NO_RETRY : id.state);
     }
     if (next.next === 'fix') {
       const fields = outcome.kind === 'rejected' ? outcome.body.fields ?? [] : [];
       const line = outcome.kind === 'rejected' && outcome.body.error !== '' ? outcome.body.error : next.text;
+      // The server asks about another decision than this page does: it was made, or replaced, after the page opened. The page is loaded
+      // again with the question about it, when this browser holds what was typed; else the person reloads, and copies the text first.
+      if (fields.some((x) => x.field === 'standing') && (body.standing !== undefined || askedOf(d, data) === null)) {
+        const held = holdNow({ baseVersionNumber: saveBase, value: latest.current.value, savedAt: now, savePressedAt: null, retry: id.state });
+        setErrors([{ field: 'form', message: held ? F.standingNew : F.standingNewCopyFirst }]);
+        setStatus(null);
+        focusSummary.current = true;
+        if (held) router.refresh();
+        return;
+      }
       setErrors(fields.length > 0 ? fields : [{ field: 'form', message: line }]);
       setStatus(null);
       focusSummary.current = true;
@@ -799,18 +927,19 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
         // one, nothing reloads and the hidden parts stay hidden until a save or "Discard my version".
         // e2e/decision-conflict-saved-claims.spec.ts covers both.
         const draft = { baseVersionNumber: saveBase, value: latest.current.value, savedAt: now, savePressedAt: null, retry: id.state };
-        if (draftHeldForGate(store.current, key, draft, new Date())) router.refresh();
+        if (holdNow(draft)) router.refresh();
       }
     }
     setStatus(next);
-  }, [data, key, keep, router, leaveHeldLink, stageHref, named]);
+  }, [data, forget, holdNow, keep, router, leaveHeldLink, stageHref, named]);
 
   // NFR-REL-05: one automatic retry when the browser says it is online again, of the unchanged draft, same id.
   useEffect(() => {
     const onOnline = () => {
       const pending = pendingAuto.current;
       // Not while a pressed Save waits for a file or a link: that Save is the newer answer, and it disarms this one when it is sent.
-      if (pending === null || sending.current || waitingNow.current) return;
+      // Nor while the link boxes hold something never added, which the answer would go without. A link on its way joins the form when it is in.
+      if (pending === null || sending.current || waitingNow.current || (linkIsTyped(latest.current.link) && !linkAdding.current)) return;
       pendingAuto.current = null;
       const { value: v, base: b } = latest.current;
       const body = toSaveBody(v, data, b) as unknown as Record<string, unknown>;
@@ -833,7 +962,7 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
     if (saving) return;
     // The wait path runs inside the evidence block's effect flush, before this form re-renders, so the render's `value` can be one edit behind.
     const answer = latest.current.value;
-    const fieldErrs = draftErrors(answer, data, new Date());
+    const fieldErrs = [...draftErrors(answer, data, new Date()), ...boxErrors(answer, data, new Date())];
     // An address typed in the link box and never added is not in the answer, and the save would discard it without a word:
     // the save does not go, and the link is not added for the person. Not while the link's request is out: the box then
     // holds the address that is being added, and the save waits for it below.
@@ -908,9 +1037,11 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
   const shownStatus = status === null || newestShown === null ? status
     : status.id === 'M-10' && conflictShown !== null ? { ...status, text: conflictText(conflictShown, data.viewer.userId, formatTime) }
     // While the page moves on, `newest` is held at what it was before the reply, so the reply's own line stands.
-    : status.id === 'M-03' && !moving ? { ...status, text: savedMessage(newestShown, formatTime(newestShown.receivedAt), data.viewer.userId) }
+    : status.id === 'M-03' && !moving ? { ...status, text: withStands(savedMessage(newestShown, formatTime(newestShown.receivedAt), data.viewer.userId), newestShown) }
     : status;
 
+  // Only a control that shows is a target. A part's message names its part, so the line needs no label before it.
+  const targetOf = (e: FieldError) => isBoxField(e.field) && !(e.field === 'standing' ? askedOf(value, data) !== null : takesException(value, data)) ? undefined : fieldTarget(e.field, { answerParts: partsFor(data.runningQuestion, value.status, value.parts?.codes ?? {}) }, value.parts?.texts.groups);
   const signInHref = signInAgainHref(value.href, '');
   const waitingFiles = [...uploads.uploading, ...uploads.failed];
   const consequence = consequenceOf(value, data, base, behind);
@@ -939,6 +1070,10 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
   // current version the form knows. After a conflict the block can hold the older version's items, which the newer one may not have.
   const ofCurrent = new Set(data.current?.evidence.map((e) => e.id));
   const evidenceFromCurrent = isDecision(data.current) && evidenceInitial.every((i) => ofCurrent.has(i.id) || !evidenceItems.some((x) => x.id === i.id));
+  // Above the fields, and in the conflict view, whose "Save my version" sends the same answer.
+  const sinceTyped = (outdated: string) => <ChangedSince value={value} outdated={outdated} />;
+  // Said only when a reload would bring everything back: the draft is stored, with what waits in the link boxes.
+  const textKept = !storageUnavailable && draftSavedAt !== null;
   return (
     <SaveHeldContext.Provider value={held}>
     {/* The phone's saved block is not drawn while the conflict view is shown: a "saved" claim beside its "Not saved" reads as a
@@ -955,16 +1090,21 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
         A control already wholly in view is left where it is (reveal). */}
     <form method="post" noValidate onSubmit={onSubmit} onFocus={(e) => { const t: Element = e.target; reveal(t === summary.current ? t.parentElement ?? t : t); }} data-region-form="answer-form" data-ready={ready ? 'true' : undefined} data-conflict={conflict !== null ? 'true' : undefined} data-card-behind={cardBehind ? 'true' : undefined} data-not-mine={notMine !== null ? 'true' : undefined} aria-labelledby="s12-answer-form">
       {conflict !== null ? (
-        <ConflictView
-          current={conflictShown ?? conflict} mine={value} question={data.runningQuestion} viewerId={data.viewer.userId}
-          mineDecidedBy={deciderName} mineEvidence={evidenceItems.map((i) => i.fileName ?? i.label ?? i.url ?? F.evidenceFallback)}
+        <ConflictOnDemand
+          historyHref={`/orgs/${data.orgSlug}/projects/${data.projectId}/stages/${data.stage}/questions/${data.question.id}/history`}
+          reasonWords={reasonWords(data)}
+          current={conflictShown ?? conflict} mine={value} question={data.runningQuestion} items={data.items} currentQuestion={questionOfVersion(conflictShown ?? conflict, page)} viewerId={data.viewer.userId}
+          sinceTyped={sinceTyped(F.outdatedVersion)} mineDecidedBy={deciderName} mineEvidence={evidenceItems.map((i) => i.fileName ?? i.label ?? i.url ?? F.evidenceFallback)}
           mineKeptEvidence={extraEvidenceIds.length} storageUnavailable={storageUnavailable} uploading={uploads.uploading.length}
           // The view goes with its focused button: the save bar, which holds the status line, takes focus rather than the page.
           onSaveMine={() => { const b = conflict.versionNumber; afterRetry.current = true; setConflictOpen(false); setBase(b); save(false, uploads, b); }}
           onEditMine={() => {
             const b = conflict.versionNumber;
             setConflictOpen(false); setBase(b); setStatus(null);
-            keep({ baseVersionNumber: b, value, savedAt: new Date().toISOString(), savePressedAt: null, retry });
+            deleted.current = false;
+            // The focus goes to the field below, not to the bar.
+            afterRetry.current = false;
+            keep(b, value, retry);
             requestAnimationFrame(() => document.getElementById(data.question.type === 'gate' ? FIELD_TARGET.scopeAnswer : 'decision-reason')?.focus());
           }}
           onDiscard={() => {
@@ -973,7 +1113,7 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
             // answer on that version, never the discarded one.
             // The view goes with the confirm's focused button: the save bar takes focus, as after "Save my version".
             afterRetry.current = true;
-            store.current?.remove(key); announceDraftRemoved(); openFromCurrent(); setConflictOpen(false); setDraftSavedAt(null);
+            forget(); announceDraftRemoved(); openFromCurrent(); setTypedLink(NO_LINK); setConflictOpen(false);
             // The status line says what happened, in the confirm's words.
             // The line is set in the frame after the form (and its status region) is shown again, never in the same commit that
             // shows the region, so a screen reader hears the change of an already present, empty region.
@@ -996,12 +1136,13 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
         <fieldset disabled={!ready || moving} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
         {errors.length > 0 ? (
           <div role="alert" className="card" data-error-summary>
-            <p tabIndex={-1} ref={summary} style={{ fontWeight: 700 }}>{problemSummary(errors.length)}</p>
+            <p tabIndex={-1} ref={summary} style={{ fontWeight: 700 }}>{textKept ? problemSummary(errors.length) : problemCount(errors.length)}</p>
             <ul>
-              {errors.map((e) => (
+              {/* Worded by what this browser can keep now, which can change after the refusal. */}
+              {refusalLines(errors, storageUnavailable).map((e) => (
                 <li key={`${e.field}:${e.message}`}>
-                  {FIELD_TARGET[e.field] !== undefined
-                    ? <a href={`#${FIELD_TARGET[e.field]}`} onClick={(ev) => { if (land(FIELD_TARGET[e.field])) ev.preventDefault(); }}>{`${FIELD_LABEL[e.field]}: ${e.message}`}</a>
+                  {targetOf(e) !== undefined
+                    ? <a href={`#${targetOf(e)}`} onClick={(ev) => { if (land(targetOf(e)!)) ev.preventDefault(); }}>{FIELD_LABEL[e.field] === undefined ? e.message : `${FIELD_LABEL[e.field]}: ${e.message}`}</a>
                     : e.message}
                 </li>
               ))}
@@ -1009,10 +1150,13 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
           </div>
         ) : null}
 
+        {/* There from the start, so a caution that arrives while the form is open is announced. */}
+        <div role="status" data-caution-status>{conflict === null ? sinceTyped(F.outdated) : null}</div>
+
         <DecisionFields
           data={data} value={value} errors={errors} disabled={false} onChange={edit} whoWhenOpen={whoWhenOpen}
           onOpenWhoWhen={() => { focusWhoWhen.current = true; setWhoWhenOpen(true); }} ownVersion={heldOwnVersion || behind}
-          openedDecider={openedDecider} heardNames={heard.names} heldDeciders={heldDeciders} reasonOpen={reasonOpen}
+          openedDecider={openedDecider} heardNames={heard.names} heldDeciders={heldDeciders} reasonOpen={reasonOpen} records={evidenceItems}
         />
 
         {/* Named once, by the block's own fieldset legend "Evidence". */}
@@ -1027,13 +1171,13 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
               const now = latest.current.value;
               const all = [...ids, ...extraEvidenceIds.filter((x) => !ids.includes(x))];
               if (sameIds(all, now.evidenceIds)) return;   // the block's first report repeats what the form opened with
-              edit({ ...now, evidenceIds: all });
+              edit({ ...now, evidenceIds: all }, true);
             }}
             onUploadState={(s) => {
               setUploads({ uploading: s.uploading, failed: s.failed, linkAdding: s.linkAdding });
               const now = latest.current.value;
               // The draft names the files moving now, so a reload can say which did not finish (M-18).
-              if (!sameIds(s.uploading, now.notUploaded)) edit({ ...now, notUploaded: [...s.uploading] });
+              if (!sameIds(s.uploading, now.notUploaded)) edit({ ...now, notUploaded: [...s.uploading] }, true);
               // Last, so a Save that waited sends the answer with that edit already in it; otherwise `send` sees the answer change under it.
               afterUploads.current(s);
             }}
@@ -1043,7 +1187,7 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
             saveOut={saving || moving}
             unaddedLinkRefusals={linkRefusals}
             initialLink={typedLink}
-            onLinkInput={(l) => setTypedLink((o) => (o.url === l.url && o.label === l.label ? o : l))}
+            onLinkInput={linkInput}
             examples={data.runningQuestion.evidenceExamples} decisionCard keptCount={extraEvidenceIds.length}
             saveWithout={waiting || waitingFiles.length === 0 ? null : { label: F.saveWithout(waitingFiles.length), onPress: () => save(true) }}
             ownOrigin={ownOrigin}
@@ -1100,7 +1244,7 @@ function WritableDecisionForm({ data: page, nextQuestion = null, stageHref, foot
           {/* The way on beside Save, a quiet link, never a second orange control; text while a Save waits or is out. */}
           <NextWay next={nextQuestion} stageHref={stageHref} held={held} />
           </div>
-          <SaveStatus status={shownStatus} draftSavedAt={draftSavedAt} storageUnavailable={storageUnavailable} />
+          <SaveStatus status={shownStatus} draftSavedAt={draftSavedAt} storageUnavailable={storageUnavailable} draftGone={notKept === 'deleted'} outOfDate={isOutOfDate(errors)} />
           {leftOut.length > 0 && status !== null && (status.id === 'M-03' || status.id === 'M-04')
             ? <p>{F.savedWithout.before}<bdi>{fileList(leftOut)}</bdi>{leftOut.length === 1 ? F.savedWithout.after : F.savedWithout.afterMany}</p>
             : null}

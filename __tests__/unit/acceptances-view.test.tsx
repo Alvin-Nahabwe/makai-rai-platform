@@ -91,16 +91,42 @@ describe('AcceptancesView', () => {
   });
 
   it('SFH F1: a version with no summary still names the text and links its words, and says so on the server', () => {
-    history.override = { kind: 'terms', versions: ['1', '2', '3'] };
+    history.override = { kind: 'terms', versions: ['1', '2', '3', '4'] };
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const out = html([{ kind: 'terms', current: text('terms', '4'), lastAccepted: '3', state: 'missing' }]);
+      expect(textOf(out)).toContain(LEGAL_COPY.changes.title(LEGAL_KIND_NAMES.terms, '3', '4'));
+      expect(out).toContain('href="/legal/terms/4"');
+      expect(out).not.toContain(LEGAL_COPY.changes.whatChanged);
+      expect(error.mock.calls).toEqual([['legal_change_summary_missing', 'terms', '4']]);
+    } finally {
+      history.override = null;
+      error.mockRestore();
+    }
+  });
+
+  it('FR-ACC-04: a version published while the platform had no users names the text and links its words, with no summary and no server line', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     try {
       const out = html([{ kind: 'terms', current: text('terms', '3'), lastAccepted: '2', state: 'missing' }]);
       expect(textOf(out)).toContain(LEGAL_COPY.changes.title(LEGAL_KIND_NAMES.terms, '2', '3'));
       expect(out).toContain('href="/legal/terms/3"');
       expect(out).not.toContain(LEGAL_COPY.changes.whatChanged);
-      expect(error.mock.calls).toEqual([['legal_change_summary_missing', 'terms', '3']]);
+      expect(error).not.toHaveBeenCalled();
     } finally {
-      history.override = null;
+      error.mockRestore();
+    }
+  });
+
+  it('FR-ACC-04: where one version on the way has no summary, none is shown: what changed would read as the whole change', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const out = html([{ kind: 'privacy', current: text('privacy', '4'), lastAccepted: '2', state: 'missing' }]);
+      expect(textOf(out)).toContain(LEGAL_COPY.changes.title(LEGAL_KIND_NAMES.privacy, '2', '4'));
+      expect(out).not.toContain(LEGAL_COPY.changes.whatChanged);
+      expect(textOf(out)).not.toContain(LEGAL_CHANGE_SUMMARIES.privacy['3']);
+      expect(error).not.toHaveBeenCalled();
+    } finally {
       error.mockRestore();
     }
   });

@@ -4,10 +4,10 @@ import { useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { signOutClearingDrafts } from '@/lib/client/signOutClearingDrafts';
+import { announceDraftRemoved } from '@/lib/client/draftEvents';
 import { Icon } from '@/components/ui/Icon';
 import { StatusRegion } from '@/components/ui/StatusRegion';
-import { signOutMessage, type SignOutPhase } from '@/lib/client/signOutPress';
+import { loadSignOutClearingDrafts, signOutMessage, type LoadSignOut, type SignOutPhase } from '@/lib/client/signOutPress';
 import OrgSwitcher from '@/components/layout/OrgSwitcher';
 import { ReportTrigger } from '@/components/layout/ReportTrigger';
 import ThemeToggle from '@/components/layout/ThemeToggle';
@@ -24,21 +24,24 @@ import './shell.css';
 
 /**
  * The rail's Sign out press. `show` hears `working` first (it empties the line, so a second identical refusal is announced
- * again), then `stillSignedIn` when signOutClearingDrafts REJECTS (SignOutNotEnded, SignOutTimedOut or the request's own
- * error: the session did not end and nothing navigated). Success leaves the phase at `working`, as the browser is leaving.
+ * again), then `stillSignedIn` when the sign-out's code cannot be loaded (it is not in the page: `load`) or
+ * signOutClearingDrafts REJECTS (SignOutNotEnded, SignOutTimedOut or the request's own error): the session did not end and
+ * nothing navigated. Success leaves the phase at `working`, as the browser is leaving.
  * `pending` is the press's latch: a second press while one is unsettled is ignored; a refusal opens it again.
  * The kind of error is logged, never its message: the callbackUrl can hold a token.
  */
-export async function signOutFromRail(userId: string, show: (phase: SignOutPhase) => void, pending: { current: boolean }): Promise<void> {
+export async function signOutFromRail(userId: string, show: (phase: SignOutPhase) => void, pending: { current: boolean }, load: LoadSignOut = loadSignOutClearingDrafts): Promise<void> {
   if (pending.current) return;
   pending.current = true;
   show('working');
   clearLastProjects(userId);
   try {
-    await signOutClearingDrafts(userId, '/login');
+    await (await load()).signOutClearingDrafts(userId, '/login');
   } catch (err: unknown) {
     console.warn('rail: a sign-out press was rejected', err instanceof Error ? err.name : typeof err);
     pending.current = false;
+    // The page stays. Text typed before the drafts were removed went with them, so the page's forms look again.
+    announceDraftRemoved();
     show('stillSignedIn');
   }
 }
@@ -83,20 +86,26 @@ function Item({ item }: { item: RailItem }) {
  * else the server's homeSlug. It is remembered in state, updated during render when the address names one of the person's
  * own organisations (React's "storing information from previous renders"), so the first render already has it.
  */
-export default function Rail({ shell, project, reportEmail, onReportProblem }: {
+export default function Rail({ shell, project, reportEmail, onReportProblem, onStillSignedIn }: {
   shell: ShellData;
   project?: ReactNode;
   /** The help address: with one the foot holds the "Report a problem" trigger; null or absent, no trigger. */
   reportEmail?: string | null;
   /** The trigger's press. The dialog it opens is the top bar's, outside the Menu panel this rail sits in below 1024 px. */
   onReportProblem?: () => void;
+  /** Called before the line under Sign out says that the person may still be signed in, so that whoever closed the rail shows it again. */
+  onStillSignedIn?: () => void;
 }) {
   const pathname = usePathname();
   const addressSlug = currentOrgSlug(pathname);
   const signOutPending = useRef(false);
   const [signOutPhase, setSignOutPhase] = useState<SignOutPhase>('idle');
   // `working` is committed at once, so the line is empty in the page before a later refusal fills it again.
-  const showSignOut = (next: SignOutPhase) => { if (next === 'working') flushSync(() => setSignOutPhase(next)); else setSignOutPhase(next); };
+  const showSignOut = (next: SignOutPhase) => {
+    if (next === 'working') { flushSync(() => setSignOutPhase(next)); return; }
+    if (next === 'stillSignedIn') onStillSignedIn?.();
+    setSignOutPhase(next);
+  };
   const [lastSeen, setLastSeen] = useState<string | null>(null);
   const seen = rememberOrgSlug(lastSeen, pathname, shell.orgs);
   if (seen !== lastSeen) setLastSeen(seen);

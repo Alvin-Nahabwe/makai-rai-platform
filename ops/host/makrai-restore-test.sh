@@ -201,8 +201,8 @@ live_logins=$(docker exec docker-postgres-1 psql -U "$POSTGRES_USER" -d "$POSTGR
 
 # --- 6. Every seal, checked on the restored copy (NFR-INT-07) ---
 # The check is the application's own code: lib/integrity/sealCheck.mjs and canonical.mjs, installed
-# beside seal-check.mjs in /usr/local/lib/makrai from the stage (with lib/findings/state.mjs, the one
-# module sealCheck.mjs imports from outside lib/integrity/) and run by node in the image the live
+# beside seal-check.mjs in /usr/local/lib/makrai from the stage (with state.mjs and itemState.mjs of
+# lib/findings/, which sealCheck.mjs imports from outside lib/integrity/) and run by node in the image the live
 # web container runs, in a container with no network and a read-only root, from root's installed
 # copies and never the operator's checkout (T22-3). The SQL of the sealed tables is the module's own
 # (SEAL_SOURCE_SQL), written out by `seal-check.mjs plan`: no SQL of a sealed table lives here.

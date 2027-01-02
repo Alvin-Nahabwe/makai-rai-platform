@@ -16,23 +16,25 @@ import type { Stage } from '@/types/record';
 import type { StageReviewView } from '@/types/api';
 import './SealStep.css';
 
-export type SealStepProps = { orgSlug: string; projectId: string; stage: Stage; state: SealStepState };
+type TipEntry = Parameters<typeof TermTip>[0]['of'];
+/** `reviewTerm` is the vocabulary's "stage review", handed in by the server component that renders the step, so the browser file imports no more. */
+export type SealStepProps = { orgSlug: string; projectId: string; stage: Stage; state: SealStepState; reviewTerm: TipEntry };
 
 const C = REVIEW_COPY.sealStep;
 const NO_ID: RetryState = { requestId: null, sentBody: null };
 
 /**
  * The seal step under a stage page's heading (SRS FR-DOC-09 clause 10). `state` is the server's answer
- * (lib/review/sealStep.ts), so a role never sees a control it cannot use. "Ask a reviewer to
- * seal this stage" posts the seal request and then shows the waiting line in place of the button, with focus moved to it
- * so a keyboard or screen reader user is not left on a control that is gone. "Open and seal this stage" posts the same
+ * (lib/review/sealStep.ts), so a role never sees a control it cannot use. "Open a stage
+ * review" posts the seal request and then shows the waiting line in place of the button, with focus moved to it
+ * so a keyboard or screen reader user is not left on a control that is gone. "Open a review to seal this stage" posts the same
  * request and goes to the review's seal page; "Seal this stage" is a link to that page, the existing seal flow. A damaged
  * latest seal says so first, then offers the role's control, if it has one.
  *
  * The request id is kept in memory until the request is answered, so pressing again after a lost reply sends the same
  * id; the request is idempotent per stage, so even a new id returns the review the first one opened.
  */
-export function SealStep({ orgSlug, projectId, stage, state }: SealStepProps): ReactElement | null {
+export function SealStep({ orgSlug, projectId, stage, state, reviewTerm }: SealStepProps): ReactElement | null {
   const router = useRouter();
   const [asked, setAsked] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -85,11 +87,14 @@ export function SealStep({ orgSlug, projectId, stage, state }: SealStepProps): R
     </Button>
   );
   const sealLink = (reviewId: string) => <ButtonLink variant="secondary" href={`${base}/reviews/${encodeURIComponent(reviewId)}/seal`}>{C.seal}</ButtonLink>;
-  // Each state's first use of "seal" (the vocabulary defines it at first use) is marked as the term, with its (i) right
-  // after it in the same line, never inside the control: the stage page's own pattern (its tally, StageLine's damage line).
+  // Each state's first use of "seal" and of "stage review" (the vocabulary defines both at first use) is marked as the term, with
+  // its (i) right after it in the same line, never inside the control: the stage page's own pattern (its tally, StageLine's damage line).
+  const tip = (of: TipEntry) => <TermTip of={of} label={C.whatMeans(of.term)} />;
   const firstUse = (words: ReactElement | string) => (
-    <p className="seal-step__line"><Term of={TERM_SEAL}>{words}</Term><TermTip of={TERM_SEAL} label={C.whatMeans(TERM_SEAL.term)} /></p>
+    <p className="seal-step__line"><Term of={TERM_SEAL}>{words}</Term>{tip(TERM_SEAL)}</p>
   );
+  // "Open a stage review" names the review and not the seal.
+  const askLine = <p className="seal-step__line"><Term of={reviewTerm}>{askButton}</Term>{tip(reviewTerm)}</p>;
   let step: ReactElement;
   switch (shown.kind) {
     case 'hidden':
@@ -100,14 +105,19 @@ export function SealStep({ orgSlug, projectId, stage, state }: SealStepProps): R
       break;
     case 'waiting':
       // A focus target after the request, as the project's other status lines are (role status, tabIndex -1); the (i)
-      // sits after it, outside the status.
-      step = firstUse(<span className="seal-step__status" role="status" ref={waitingRef} tabIndex={-1}>{C.waiting}</span>);
+      // of each of its two terms sits after it, outside the status.
+      step = (
+        <p className="seal-step__line">
+          <Term of={reviewTerm}><Term of={TERM_SEAL}><span className="seal-step__status" role="status" ref={waitingRef} tabIndex={-1}>{C.waiting}</span></Term></Term>
+          {tip(reviewTerm)}{tip(TERM_SEAL)}
+        </p>
+      );
       break;
     case 'seal':
       step = firstUse(sealLink(shown.reviewId));
       break;
     case 'ask':
-      step = firstUse(askButton);
+      step = askLine;
       break;
     case 'open_and_seal':
       step = firstUse(
@@ -119,12 +129,12 @@ export function SealStep({ orgSlug, projectId, stage, state }: SealStepProps): R
       break;
     case 'damaged':
       // The damage is said first, in the words the review and project pages use (reviewStateLine); it is the step's first
-      // use of "seal", so the control after it carries no second (i).
+      // use of "seal", so the control after it carries no second (i) for that word.
       step = (
         <>
           {firstUse(REVIEW_COPY.state.damaged)}
           {shown.action === 'seal' ? <p className="seal-step__line">{sealLink(shown.reviewId)}</p> : null}
-          {shown.action === 'ask' ? <p className="seal-step__line">{askButton}</p> : null}
+          {shown.action === 'ask' ? askLine : null}
         </>
       );
       break;

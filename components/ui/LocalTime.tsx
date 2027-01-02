@@ -1,12 +1,9 @@
 'use client';
 
-import { useSyncExternalStore, type ReactElement } from 'react';
+import type { ReactElement } from 'react';
+import { useReaderZone } from '@/lib/client/readerZone';
 import { formatDay, formatDayTime } from '@/lib/format/dates';
 import type { UtcInstant } from '@/types/record';
-
-const subscribe = () => () => {};
-const deviceZone = (): string | null => Intl.DateTimeFormat().resolvedOptions().timeZone;
-const serverZone = (): string | null => null;
 
 export type LocalTimeProps = { at: UtcInstant; dateOnly?: boolean };
 
@@ -18,7 +15,7 @@ export type LocalTimeProps = { at: UtcInstant; dateOnly?: boolean };
  * dateTime>` carries the instant itself for anything that reads it.
  */
 export function LocalTime({ at, dateOnly = false }: LocalTimeProps): ReactElement {
-  const zone = useSyncExternalStore(subscribe, deviceZone, serverZone);
+  const zone = useReaderZone();
   const written = dateOnly ? formatDay(at, zone ?? 'UTC') : zone === null ? `${formatDayTime(at, 'UTC')} UTC` : formatDayTime(at, zone);
   return <time dateTime={at}>{written}</time>;
 }

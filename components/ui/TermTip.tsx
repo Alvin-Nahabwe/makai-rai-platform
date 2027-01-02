@@ -5,7 +5,6 @@ import { Definition } from '@/components/ui/Definition';
 import { Icon } from '@/components/ui/Icon';
 import type { DefinedEntry } from '@/lib/vocabulary/types';
 import { termTipIds } from '@/components/ui/termTipIds';
-import './TermTip.css';
 
 export type TermTipProps = {
   /** The vocabulary entry whose definition the tip shows, verbatim (lib/vocabulary/terms.ts; `Definition` refuses an undefined one). */
@@ -62,7 +61,7 @@ export function closeOnBlur(
  *
  * The popover is placed under its button where the browser supports anchor positioning and `anchor-scope` (which keeps
  * each tip's anchor its own), and centred by the browser elsewhere. Without script every press still works
- * (`popovertarget`); only closing on blur needs the script. Styles: components/ui/TermTip.css (colour roles and spaces
+ * (`popovertarget`); only closing on blur needs the script. Styles: components/layout/shell.css (colour roles and spaces
  * only, both themes; hidden in print).
  */
 export function TermTip({ of, label, id }: TermTipProps): ReactElement {

@@ -3,8 +3,12 @@ Subject: MAK-AI RAI Platform: emergency access to the server was used
 Someone signed in to the server that runs the MAK-AI RAI Platform. They used the
 emergency access, which is only for when the normal way in has failed.
 
+This access can reach everything stored on the server, including your
+organisation's records.
+
 Time (UTC): {TIME_UTC}
 Reference: {ENTRY_ID}
 
-We send this email to the Owners and Admins of every organisation on the
+The server is set to email the Owners and Admins of organisations on the
 platform each time emergency access is used. You do not need to do anything.
+If you have a question, write to help@makrai.org.

@@ -1,3 +1,4 @@
+import { SCOPE_COPY } from '@/lib/question/scope/copy';
 import { describe, it, expect, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { QuestionPanelData } from '@/lib/question/panel';
@@ -6,6 +7,8 @@ import type { DecisionVersionView } from '@/types/api';
 import { DECISION_FORM_COPY } from '@/lib/decision/form/copy';
 import { FINDING_NOTE } from '@/lib/decision/copy';
 import { decode, textOf } from '@/__tests__/helpers/markup';
+
+const AFTER = 'After an accepted risk, the platform may add nothing.';
 
 /**
  * A save's reply can name a version the page does not hold yet (a conflict's current version, the version the save made);
@@ -39,7 +42,7 @@ const ME = { userId: 'u-me', name: 'Amina N.', role: 'assessor' as const };
 const V1: DecisionVersionView = {
   id: 'dv1', projectId: 'p1', stage: 'pre-processing', questionId: 'Q-PP-01', versionNumber: 1, baseVersionNumber: null,
   content: { contentVersionId: 'c0', semver: '0.0.0-earlier', contentHash: 'h0' }, status: 'done', scopeAnswer: null,
-  optionsInPlace: [], reasonCode: null, reason: 'Mine, version 1', reasonErased: null,
+  optionsInPlace: [], reasonCode: null, reason: 'Mine, version 1', reasonErased: null, parts: null, partTextsErased: null,
   decidedBy: { kind: 'member', user: { userId: ME.userId, name: ME.name, formerMember: false } }, declaredDate: '2026-10-12', declaredPrecision: 'day',
   withdrawalCode: null, enteredBy: { userId: ME.userId, name: ME.name, formerMember: false }, enteredByRole: 'assessor',
   receivedAt: '2026-10-12T07:42:00.000Z', evidence: [],
@@ -157,22 +160,22 @@ describe('what the form states from that panel', () => {
   it('the sentences that read no finding state stay while the page is behind: no status chosen yet, and the personal data answer', () => {
     const afterWithdrawal = panelWithNewest(PAGE, WITHDRAWN);
     const empty = consequenceOf(draftFromCurrent(afterWithdrawal, null), afterWithdrawal, 2, true);
-    expect(empty.text).toBe(`${FINDING_NOTE} ${C.version(3)}`);
+    expect(empty.text).toBe(`${FINDING_NOTE} ${AFTER} ${C.version(3)}`);
     expect(empty.finding).toBe(true);
-    const gate = { ...PAGE, question: { ...RUNNING, type: 'gate' } as LoadedQuestion, current: null };
-    expect(consequenceOf({ ...draftFromCurrent(gate, null), scopeAnswer: 'no' }, gate, null, true).text).toBe(`${C.scope.no} ${C.version(1)}`);
+    const gate = { ...PAGE, question: { ...RUNNING, type: 'gate' } as LoadedQuestion, current: null, scopeWords: SCOPE_COPY.saving };
+    expect(consequenceOf({ ...draftFromCurrent(gate, null), scopeAnswer: 'no' }, gate, null, true).text).toBe(`${SCOPE_COPY.saving.no} ${C.version(1)}`);
   });
 
   it('M-2 (owner, 27 Nov 2026): with no answer chosen, the note names the running question\'s own Partly and Not yet labels; the tips stay on the shared words', () => {
     const labels = { done: 'Yes, we compared them', partly: 'Some of the measures our setting needs', not_yet: 'None yet', not_applicable: 'Not for this project' };
     const page = { ...PAGE, current: null, runningQuestion: { ...RUNNING, answerLabels: labels } as LoadedQuestion };
     const note = consequenceOf(draftFromCurrent(page, null), page, null);
-    expect(note.text.startsWith(`${FINDING_NOTE} This question names them ‘Some of the measures our setting needs’ and ‘None yet’.`)).toBe(true);
+    expect(note.text.startsWith(`${FINDING_NOTE} This question names them ‘Some of the measures our setting needs’ and ‘None yet’. ${AFTER}`)).toBe(true);
     // The (i) of Partly and Not yet anchor on their first use: the shared words of the first sentence.
     const html = renderToStaticMarkup(<ConsequenceWords {...note} />);
     expect(html.indexOf('Partly')).toBeLessThan(html.indexOf('‘'));
     // Unlabelled: today's sentence alone.
     const plain = { ...PAGE, current: null };
-    expect(consequenceOf(draftFromCurrent(plain, null), plain, null).text).toBe(`${FINDING_NOTE} ${C.version(1)}`);
+    expect(consequenceOf(draftFromCurrent(plain, null), plain, null).text).toBe(`${FINDING_NOTE} ${AFTER} ${C.version(1)}`);
   });
 });

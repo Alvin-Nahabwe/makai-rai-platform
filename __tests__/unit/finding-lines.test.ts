@@ -115,7 +115,7 @@ describe('placeEarlierFinding (design §6.6)', () => {
 });
 
 /** An area finding's live lines: one open line some control covers (the area's controls stay offered). */
-const covered = [{ status: 'short' as const, noControlCovers: false, removed: false }];
+const covered = [{ status: 'short' as const, noControlCovers: false, removed: false, notSuggested: [] }];
 
 describe('controlChoice: the controls a mitigation may follow (design §7 "Mitigation form", ruling T4-R2)', () => {
   const all = [...v3.controls.keys()];
@@ -142,15 +142,15 @@ describe('controlChoice: the controls a mitigation may follow (design §7 "Mitig
   });
 
   it('T9-R3 (owner, 1 Dec 2026, "Hide them in the form too"): an area finding offers none of its area\'s controls while no open line is a practice some control covers', () => {
-    const flagged = { status: 'short' as const, noControlCovers: true, removed: false };
+    const flagged = { status: 'short' as const, noControlCovers: true, removed: false, notSuggested: [] };
     expect(controlChoice({ source: 'area', riskArea: 'PP-03', questionId: null }, v3, [flagged])).toEqual([]);
-    expect(controlChoice({ source: 'area', riskArea: 'PP-03', questionId: null }, v3, [flagged, { status: 'in_place', noControlCovers: false, removed: false }])).toEqual([]);
+    expect(controlChoice({ source: 'area', riskArea: 'PP-03', questionId: null }, v3, [flagged, { status: 'in_place', noControlCovers: false, removed: false, notSuggested: [] }])).toEqual([]);
     expect(controlChoice({ source: 'area', riskArea: 'PP-03', questionId: null }, v3, [])).toEqual([]);
     expect(ids(controlChoice({ source: 'area', riskArea: 'PP-03', questionId: null }, v3, [flagged, ...covered]))).toEqual(['C-03', 'C-04', 'C-06']);
   });
 
   it('T9-R3 reads an area finding\'s lines only: an earlier or team finding offers its area\'s controls whatever lines are passed', () => {
-    const flagged = [{ status: 'short' as const, noControlCovers: true, removed: false }];
+    const flagged = [{ status: 'short' as const, noControlCovers: true, removed: false, notSuggested: [] }];
     expect(ids(controlChoice({ source: 'shortfall', riskArea: null, questionId: 'Q-PP-04' }, v3, flagged))).toEqual(['C-03', 'C-04', 'C-06']);
     expect(ids(controlChoice({ source: 'team', riskArea: 'PP-01', questionId: null }, v3, flagged))).toEqual(['C-01', 'C-02', 'C-20']);
   });

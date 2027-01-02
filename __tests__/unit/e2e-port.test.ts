@@ -194,6 +194,22 @@ describe('playwright.config.ts as it loads', () => {
     expect(readFileSync('e2e/findings-areas.spec.ts', 'utf8')).toContain("test.skip(!AREAS, 'needs E2E_CONTENT=areas");
   });
 
+  it('CI runs the answer parts spec in a command of its own with E2E_CONTENT=parts, and each value of it has its content', async () => {
+    const { load } = await import('js-yaml');
+    interface Step { name?: string; run?: string; if?: unknown; 'continue-on-error'?: unknown }
+    const steps = (load(readFileSync('.github/workflows/ci.yml', 'utf8')) as { jobs: Record<string, { steps: Step[] }> }).jobs['test-e2e'].steps;
+    const step = steps.find((s) => s.name === 'Run the answer parts spec (E2E_CONTENT=parts)')!;
+    expect(steps.indexOf(step)).toBeGreaterThan(steps.findIndex((s) => s.name === 'Run the area findings spec (E2E_CONTENT=areas)'));
+    expect(step.run?.trim()).toBe('E2E_CONTENT=parts npx playwright test --project=chromium --no-deps --fail-on-flaky-tests --workers=1 e2e/answer-parts.spec.ts');
+    expect(step.if).toBe('matrix.shard == 4');
+    expect(step).not.toHaveProperty('continue-on-error');
+    expect(readFileSync('e2e/answer-parts.spec.ts', 'utf8')).toContain("test.skip(process.env.E2E_CONTENT !== 'parts', 'needs E2E_CONTENT=parts");
+    const { contentRootOf } = await import('../../e2e/helpers/contentRoot');
+    const running = (value?: string) => (JSON.parse(readFileSync(join(contentRootOf(value, '__tests__/fixtures/content'), 'index.json'), 'utf8')) as { running: string }).running;
+    expect([running(), running('areas'), running('parts')]).toEqual(['0.0.1-fixture', '0.0.3-fixture', '0.0.5-fixture']);
+    expect(() => running('part')).toThrow('E2E_CONTENT=part is not one of areas, parts');
+  });
+
   it('FR-CNT-01 G-17: the live server serves the fixture bundle, and a content project publishes its registry rows before the sign-ins', async () => {
     const config = await loadConfig({ E2E_PORT: '3104' });
     const env = (config.webServer as { env: Record<string, string> }).env;

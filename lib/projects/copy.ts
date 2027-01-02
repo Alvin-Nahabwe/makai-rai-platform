@@ -6,7 +6,9 @@ export const PROJECT_FIELD_MESSAGES = Object.freeze({
   developmentStage: 'Choose a development status from the list.',
   datasetSize: 'Choose a dataset size from the list.',
   processesPersonalData: 'Choose Yes or No.',
-  teamSize: 'Enter a whole number, 0 or more.',
+  dataCollectionStarted: 'Choose Yes or No.',
+  useOfSystem: 'Choose an answer from the list.',
+  teamSize: 'Enter a whole number from 0 to 2,147,483,647.',
   date: 'Enter a date.',
   textMax: (max: number) => `Use ${max} characters or fewer.`,
 });

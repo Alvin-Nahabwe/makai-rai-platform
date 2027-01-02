@@ -10,7 +10,7 @@
  * how the tests run it on a copy. It refuses to run while the content test seam is open (`MAKRAI_TEST_SEAMS=1`,
  * lib/content/root.ts): the seam moves where content is read but not where the record is written, so a record could
  * be hashed from fixture content and land in a real `signoffs.json`.
- * The record's `sha256` and `items` are `signOffHash` and `signOffItems` of `signOffPayload(loadContent(version), batch)`
+ * The record's `sha256` and `items` are `signOffHash` and `signOffItems` of `signOffPayload(contentWithFieldMaps(version), batch)`
  * (lib/content/signoffs.ts), the same bytes the content check recomputes. With `--from-proposal`, the stage's
  * payload is first built from the proposal's approved stems in the bank's content order; any id or stem that differs
  * from the bank stops the command, and so does a hash that differs from the content check's. A record already present for the same
@@ -27,13 +27,14 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { loadContent, questionsInStage } from '@/lib/content/loader';
+import { questionsInStage } from '@/lib/content/loader';
 import { readContentIndex } from '@/lib/content/root';
 import {
   CONDITIONAL_SIGN_OFF_BATCHES, SIGN_OFF_BATCHES, signOffHash, signOffItems, signOffPayload,
   type QuestionSetBatch, type QuestionSetPayload, type SignOffBatch,
 } from '@/lib/content/signoffs';
 import { calendarTime, samePracticeSameAs } from '@/lib/content/validate';
+import { contentWithFieldMaps } from '@/lib/documents/fieldMaps';
 import type { LoadedContent, SignOffRecord, SignOffsFile } from '@/types/content';
 import { STAGES, type Stage } from '@/types/record';
 
@@ -64,7 +65,7 @@ function recordOf(c: LoadedContent, batch: SignOffBatch, s: Signer): SignOffReco
 }
 
 /**
- * A record for a stage's texts, the help and reason codes, or `risk-mapping`, from the loaded content. A `question-set:<stage>`
+ * A record for a stage's texts, the help and reason codes, `risk-mapping` or `other-content`, from the loaded content. A `question-set:<stage>`
  * batch is refused: it is signed only from the approved proposal (`buildQuestionSetRecord`, `--from-proposal`), so its
  * ids, stems and `practiceSameAs` are checked against what the owner approved.
  */
@@ -152,10 +153,10 @@ function main(argv: string[]): void {
     throw new Error('usage: sign-off.ts --version <semver> --batch <batch> --at <ISO> --approver <text> [--from-proposal <file>]');
   }
   if (approver === undefined) throw new Error('sign-off: --approver is required: name the person whose approval this record holds');
-  // Named here, before loadContent, whose refusal is the bare code `unknown_content_version`; the path below is built
+  // Named here, before the loader, whose refusal is the bare code `unknown_content_version`; the path below is built
   // only from a version the index lists and the loader has accepted as a semver.
   if (!readContentIndex().versions.includes(version)) throw new Error(`sign-off: ${version} is not listed in data/content/index.json versions`);
-  const c = loadContent(version);
+  const c = contentWithFieldMaps(version);
   const signoffsFile = join('data', 'content', version, 'signoffs.json');
   const proposalFile = opts.get('--from-proposal');
   let record: SignOffRecord;

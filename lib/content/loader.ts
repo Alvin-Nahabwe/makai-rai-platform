@@ -4,7 +4,7 @@ import { readContentBytes, readContentIndex } from '@/lib/content/root';
 import { SEMVER_RE } from '@/lib/content/semver';
 import { AppError } from '@/lib/http/errors';
 import type {
-  ContentArea, ContentControl, ContentIndexFile, ContentModule, ContentQuestion, ContentSemver, DocumentHelpFile, LoadedContent,
+  ContentArea, ContentControl, ContentDescriptions, ContentIndexFile, ContentModule, ContentQuestion, ContentSemver, DocumentHelpFile, LoadedContent,
   LoadedQuestion, QuestionType, ReasonCodeEntry,
 } from '@/types/content';
 import { DOCUMENT_TYPES, type ScopeAnswer, type Stage } from '@/types/record';
@@ -108,6 +108,8 @@ export function buildLoadedContent(semver: ContentSemver, read: Read): LoadedCon
   for (const key of Object.keys(stages)) if (!STAGES.includes(key as Stage)) fail(`questionBank.json has an unknown stage ${key}`);
   const questions: LoadedQuestion[] = [];
   const moduleIds = new Set<string>();
+  const textOf = (v: unknown): string | null => (typeof v === 'string' ? v : null);
+  const modules: Array<ContentDescriptions['modules'][number]> = [];
   for (const stage of STAGES) {
     if (!Object.hasOwn(stages, stage)) fail(`questionBank.json has no stage ${stage}`);
     let order = 0;
@@ -117,6 +119,7 @@ export function buildLoadedContent(semver: ContentSemver, read: Read): LoadedCon
       if (moduleIds.has(moduleId)) fail(`module id ${moduleId} appears twice`);
       moduleIds.add(moduleId);
       if (typeof mod.title !== 'string') fail(`module ${moduleId} has no title`);
+      modules.push({ id: moduleId, title: mod.title, description: textOf(mod.description), momentsOfBias: mod.momentsOfBias ?? null });
       for (const q of list(mod.questions, `module ${moduleId} questions`)) {
         const qid = idOf(record(q, `module ${moduleId} question`), `module ${moduleId} question`);
         const { text, type } = q as Json;
@@ -189,6 +192,14 @@ export function buildLoadedContent(semver: ContentSemver, read: Read): LoadedCon
     controls,
     reasonCodes: codes as ReasonCodeEntry[],
     documentHelp: documentHelp as DocumentHelpFile,
+    descriptions: {
+      platform: textOf(config.description),
+      stages: STAGES.map((stage) => {
+        const s = isRecord(areaFile.stages) && isRecord(areaFile.stages[stage]) ? areaFile.stages[stage] : {};
+        return { stage, label: textOf(s.label), description: textOf(s.description) };
+      }),
+      modules,
+    },
     stageApplicability,
     controlSuggestionsApproved: config.controlSuggestionsApproved === true,
   });
@@ -215,6 +226,13 @@ function checkedIndex(raw: unknown): ContentIndexFile {
   if (!Array.isArray(raw.versions) || raw.versions.some((v) => typeof v !== 'string')) {
     throw new Error('content index.json: versions is not a list of strings');
   }
+  if (raw.fieldMaps !== undefined) {
+    if (!isRecord(raw.fieldMaps)) throw new Error('content index.json: fieldMaps is not an object');
+    for (const [semver, hash] of Object.entries(raw.fieldMaps)) {
+      if (!raw.versions.includes(semver)) throw new Error(`content index.json: fieldMaps names ${semver}, which versions does not list`);
+      if (hash !== null && !(typeof hash === 'string' && /^[0-9a-f]{64}$/.test(hash))) throw new Error(`content index.json: fieldMaps ${semver} is neither a hash nor null`);
+    }
+  }
   return raw as unknown as ContentIndexFile;
 }
 
@@ -232,6 +250,18 @@ function readIndex(): ContentIndexFile {
     throw e;
   }
   return checkedIndex(raw);
+}
+
+/**
+ * Whether a version has document field maps of its own, and the hash they must have: absent where it keeps the frozen maps, null
+ * while the version is not released. The running version is released, so its maps without a hash are a defect of the deployment.
+ */
+export function ownFieldMaps(semver: ContentSemver): { hash: string | null } | null {
+  const { fieldMaps, running } = readIndex();
+  if (fieldMaps === undefined || !Object.hasOwn(fieldMaps, semver)) return null;
+  const hash = fieldMaps[semver];
+  if (hash === null && semver === running) throw new Error(`content index.json: the running version ${semver} has field maps without a hash`);
+  return { hash };
 }
 
 /** A version that is a semver and is listed in the (already checked) index, built once per process. */
@@ -286,10 +316,14 @@ export function questionsInStage(c: LoadedContent, stage: Stage): LoadedQuestion
   return [...c.questions.values()].filter((q) => q.stage === stage);
 }
 
-/** The reason codes of one status, in file order (SRS 10.1.5). Throws for a status the content cannot have. */
-export function reasonCodesFor(c: LoadedContent, status: 'not_applicable' | 'not_yet'): ReasonCodeEntry[] {
-  if (!REASON_STATUSES.includes(status)) throw new Error(`reasonCodesFor: unknown status ${JSON.stringify(String(status))}`);
-  return c.reasonCodes.filter((r) => r.status === status);
+/**
+ * The words of every main reason a listed version holds, by code: the running version's, else the newest's that has it. An answer
+ * keeps the code it was saved with, so a page that names one reads this: the running version may offer it no more.
+ */
+export function reasonLabels(): Record<string, string> {
+  const labels: Record<string, string> = {};
+  for (const c of [runningContent(), ...listedContents()]) for (const r of c.reasonCodes) labels[r.code] ??= r.label;
+  return labels;
 }
 
 /**

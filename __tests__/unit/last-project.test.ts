@@ -183,19 +183,19 @@ describe('L2-66 S4: every person-started sign-out clears this person\'s last-pro
 
   it('L2-66 (3): the drafts guard\'s "Delete them and sign out" clears them beside purgeAccount, before signOut', () => {
     expect(read('components/decision/SignOutWithDraftsGuard.tsx')).toMatch(
-      /openDraftStore\(\)\?\.purgeAccount\(userId\);\s*clearLastProjects\(userId\);\s*try \{\s*await signOutClearingDrafts\(userId, '\/login'\);/,
+      /sweepAccountDrafts\(userId\);[^{}]*announceDraftRemoved\(\);\s*clearLastProjects\(userId\);\s*try \{\s*await \(await load\(\)\)\.signOutClearingDrafts\(userId, '\/login'\);/,
     );
   });
 
   it('L2-66 (4): Sign out everywhere clears them in the same callback that purges the drafts', () => {
     expect(read('components/account/SignOutEverywhere.tsx')).toMatch(
-      /\(\) => \{\s*openDraftStore\(\)\?\.purgeAccount\(userId\);\s*clearLastProjects\(userId\);\s*\}/,
+      /\(\) => \{\s*openDraftStore\(heldStorage\(\)\)\?\.purgeAccount\(userId\);\s*clearLastProjects\(userId\);\s*announceDraftRemoved\(\);\s*\}/,
     );
   });
 
   it('L2-66 (5): account deletion clears them beside purgeAccount, before signOut', () => {
     expect(read('components/account/PersonalExportAndDeletionForm.tsx')).toMatch(
-      /openDraftStore\(\)\?\.purgeAccount\(userId\);\s*clearLastProjects\(userId\);\s*try \{\s*await signOut\(/,
+      /openDraftStore\(heldStorage\(\)\)\?\.purgeAccount\(userId\);\s*clearLastProjects\(userId\);\s*announceDraftRemoved\(\);\s*try \{\s*await signOut\(/,
     );
   });
 

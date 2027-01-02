@@ -19,6 +19,13 @@ describe('the export\'s answer label', () => {
     expect(exportAnswerLabel('partly', {})).toBe('Partly');
   });
 
+  it('answerLabel of an answer that a body waived is the fifth label, and "not yet" where the version has none', () => {
+    const waived = { label: 'No, a body with the authority waived it', prompt: 'Say why.' };
+    expect(exportAnswerLabel('not_yet', { answerLabels: LABELS, waived }, true)).toBe('No, a body with the authority waived it');
+    expect(exportAnswerLabel('not_yet', { answerLabels: LABELS, waived })).toBe('Not compared yet');
+    expect(exportAnswerLabel('not_yet', { answerLabels: LABELS }, true)).toBe('Not compared yet');
+  });
+
   it('answerLabel is empty for a version with no answer: a withdrawal, or the gate, which stores a scope answer', () => {
     expect(exportAnswerLabel('withdrawn', { answerLabels: LABELS })).toBeNull();
     expect(exportAnswerLabel(null, {})).toBeNull();

@@ -502,9 +502,9 @@ const EXEMPT_CLAIMS: Record<string, { sha256: string; strings: string[] }> = {
       "Completed by",
     ],
   },
-  // owner-passed, 6 Nov
+  // owner-passed, 2 Jan 2027
   'C-28_codebook-deployment.html': {
-    sha256: '277ebffe57fb39305e1f05abdf89baae8bb93ce9bf5b454adf8de3b11cb437f3',
+    sha256: '34aea3c9c5c1366b3a17f24fc663806b8cdc3c203cacb996cd49bb8d4f472515',
     strings: [
       "Known failure modes",
       "Completed by",
@@ -880,7 +880,7 @@ describe('review findings, SRS 10.4.2', () => {
     const map = JSON.parse(readFileSync(path.join(ROOT, 'data', 'fieldmaps', `${type}.json`), 'utf8')) as FieldMap;
     const seen: string[] = [];
     for (const f of map.fields) if (!seen.includes(f.section)) seen.push(f.section);
-    return norm(seen).map((n) => (n === 'record and sign-off' ? 'team sign-off' : n));
+    return norm(seen).map((n) => (n === 'stage record and seal' ? 'team sign-off' : n));
   };
 
   it('TC-4: C-19 and C-17 sections follow the data card and model card maps', () => {

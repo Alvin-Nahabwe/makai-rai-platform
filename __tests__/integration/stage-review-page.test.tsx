@@ -4,9 +4,10 @@ import { randomUUID } from 'node:crypto';
 import { clearSession, sessionFor } from '../helpers/authSession';
 import { resetDb } from '../helpers/db';
 import { useFixtureContent } from '../helpers/content';
-import { addIssuedDocument, addProject, addStageReview, buildOrg, type OrgFixture } from '../helpers/recordFixture';
+import { addDecision, addIssuedDocument, addProject, addStageReview, buildOrg, type OrgFixture } from '../helpers/recordFixture';
 import { sealFixture } from '../helpers/sealFixture';
 import * as documents from '../../lib/data/documents';
+import * as loader from '../../lib/content/loader';
 import { can } from '../../lib/authz/policy';
 import { REVIEW_COPY } from '../../lib/review/copy';
 
@@ -80,7 +81,7 @@ describe('S-16, S-17 and the open form (workshop walk S5): a way back, no empty 
     for (const role of ['owner', 'admin', 'reviewer', 'assessor', 'viewer'] as const) {
       sessionFor(fxA.members[role].userId);
       const html = await s16(unsealed);
-      expect([role, html.replace(/<!-- -->/g, '')]).toEqual([role, expect.stringContaining('<p>Not sealed yet. An Owner, an Admin or a Reviewer seals this review.</p>')]);
+      expect([role, html.replace(/<!-- -->/g, '')]).toEqual([role, expect.stringContaining('<p>Not sealed yet. Only Owners, Admins and Reviewers can seal a stage review.</p>')]);
       expect([role, html.includes('id="review-seals"'), html.includes('id="review-documents"')]).toEqual([role, false, false]);
     }
   });
@@ -118,5 +119,20 @@ describe('S-16 separators (workshop walk S12-a)', () => {
     expect(html).toMatch(new RegExp(`<dl class="review-facts"><dt>${F.stage}</dt><dd>Pre-processing</dd>(<dt>${F.preparedFor}</dt><dd>.*?</dd>)?<dt>${F.openedBy}</dt><dd><bdi>[^<]+</bdi> ${F.on} <time `));
     expect(html).toMatch(/Seal 1\u00a0· <time[^>]*>[^<]*<\/time>\u00a0· sealed by /);
     expect(html).not.toMatch(/ \. /);
+  });
+});
+
+describe('S-17 what the seal will hold', () => {
+  it('names a main reason the running version no longer offers by its words, not its code', async () => {
+    const project = (await addProject(fxA, { name: 'Dropped reason project' })).id;
+    const review = (await addStageReview(fxA, project, { stage: 'pre-processing' })).id;
+    await addDecision(fxA, project, { stage: 'pre-processing', questionId: 'Q-PP-04', contentVersionId: 'fv_fixture_0_0_1', status: 'not_applicable', reasonCode: 'na_answered_elsewhere', reason: 'See Q-PP-03' });
+    const now = loader.runningContent();
+    vi.spyOn(loader, 'runningContent').mockReturnValue({ ...now, reasonCodes: now.reasonCodes.filter((c) => c.code !== 'na_answered_elsewhere') });
+    sessionFor(fxA.members.owner.userId);
+    const sealModule = await import('../../app/(authenticated)/orgs/[slug]/projects/[id]/reviews/[reviewId]/seal/page');
+    const html = renderToStaticMarkup(await sealModule.default({ params: Promise.resolve({ slug: fxA.org.slug, id: project, reviewId: review }) }));
+    expect(html).toContain('Answered under another question');
+    expect(html).not.toContain('na_answered_elsewhere');
   });
 });

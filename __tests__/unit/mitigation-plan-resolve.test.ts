@@ -39,7 +39,7 @@ function mitigation(findingId: string, m: MitigationSpec): MitigationVersionView
     id: m.id ?? `mv-${seq}`, findingId, mitigationId: `m-${seq}`, versionNumber: 1, baseVersionNumber: null, what: m.what === undefined ? 'Second coder' : m.what,
     changeNote: null, owner: user(m.owner ?? 'Amina N.'), dueDate: m.due ?? '2026-11-10', status: m.status ?? 'planned', kind: 'action',
     followsControl: m.control ?? null, closureNote: m.closureNote ?? null, closureDecisionVersionId: null, cancelReason: null,
-    enteredBy: user('Amina N.'), enteredByRole: 'assessor', findingSeq: 1, receivedAt: '2026-10-30T09:00:00.000Z', evidence: m.evidence ?? [], erasedFields: [],
+    enteredBy: user('Amina N.'), enteredByRole: 'assessor', findingSeq: 1, receivedAt: '2026-10-30T09:00:00.000Z', evidence: m.evidence ?? [], erasedFields: [], heldBy: null, askedOn: null, confirmation: null,
   };
 }
 function sealedFinding(f: FindingSpec): SealedFinding {
@@ -64,13 +64,13 @@ interface SnapSpec {
   contentSemver?: string;
   preparedFor?: string | null; findings?: FindingSpec[]; none?: string[]; notApplicable?: Record<string, [code: string, reason: string | null]>;
   gate?: { derived: string[]; answer: 'no' | 'yes'; gateQuestion?: string }; reasonErased?: Record<string, string>;
-  erasures?: Partial<DocumentSnapshot['erasures']>; today?: string;
+  erasures?: Partial<DocumentSnapshot['erasures']>; today?: string; sealedAt?: string;
 }
 function decisionOf(qid: string, status: SealedDecision['row']['status'], code: string | null, reason: string | null, erasedOn?: string): SealedDecision {
   return {
     row: {
       id: `dv-${qid}-1`, orgId: 'o', projectId: 'p', stage: 'pre-processing', questionId: qid, contentVersionId: 'cv1', versionNumber: 1, baseVersionNumber: null,
-      status, scopeAnswer: null, optionsInPlace: [], reasonCode: code, reason, reasonSalt: null, decidedByUserId: 'u-Amina N.', decidedByRole: null,
+      status, scopeAnswer: null, optionsInPlace: [], reasonCode: code, reason, reasonSalt: null, partCodes: null, answerCode: null, partTexts: null, partTextsSalt: null, decidedByUserId: 'u-Amina N.', decidedByRole: null,
       declaredOn: new Date('2026-10-12T00:00:00Z'), declaredPrecision: 'day', withdrawalCode: null, enteredById: 'u-enterer', enteredByRole: 'assessor',
       receivedAt: new Date('2026-10-30T09:00:00Z'), requestId: 'r', requestDigest: 'd', evidenceIds: [],
     },
@@ -99,7 +99,7 @@ function snapshot(s: SnapSpec = {}): DocumentSnapshot {
     stage: 'pre-processing',
     seal: {
       kind: 'sealed', sealId: 'seal-pp', sealNumber: 1, reviewId: 'review-pp', reviewName: 'Pre-processing review 1', fingerprint: 'c0ffee00'.repeat(8),
-      sealedAt: '2026-11-01T09:30:15.000Z', sealedBy: user('Sealer S.'), sealedByRole: 'owner', enteredByPeople: 2,
+      sealedAt: s.sealedAt ?? '2026-11-01T09:30:15.000Z', sealedBy: user('Sealer S.'), sealedByRole: 'owner', enteredByPeople: 2,
     },
     preparedFor: s.preparedFor === undefined ? null : s.preparedFor, manifest, decisions, derived, findings: (s.findings ?? []).map(sealedFinding), lines: [],
   };
@@ -122,10 +122,10 @@ describe('the mitigation plan resolvers', () => {
   });
 
   it('FR-DOC-01 FR-RM-04 (MP-02): whole-number counts of findings and mitigations, overdue by East Africa Time', () => {
-    // 3 open findings, 1 closed by mitigation, 1 closed by accepted risk, 1 withdrawn (not counted); mitigations 2 planned (1 overdue on 2026-11-03), 1 in progress, 1 done, 0 cancelled
+    // 3 open findings, 1 closed by mitigation, 1 closed by accepted risk, 1 withdrawn (not counted); mitigations 2 planned (1 overdue on 2026-11-01, the day of the seal), 1 in progress, 1 done, 0 cancelled
     const r = resolve({
       findings: [
-        { mitigations: [{ status: 'planned', due: '2026-11-02' }, { status: 'planned', due: '2026-11-20' }] },
+        { mitigations: [{ status: 'planned', due: '2026-10-31' }, { status: 'planned', due: '2026-11-20' }] },
         { mitigations: [{ status: 'in_progress', due: '2026-11-20' }] },
         {},
         { state: 'closed_mitigation', mitigations: [{ status: 'done' }] },
@@ -139,10 +139,19 @@ describe('the mitigation plan resolvers', () => {
     ].join('\n'));
   });
 
-  it('FR-DOC-01 (MP-02): a mitigation due today is not overdue; the day after it is', () => {
-    const due = (today: string) => text(resolve({ today, findings: [{ mitigations: [{ status: 'planned', due: '2026-11-03' }] }] }), 'MP-02');
-    expect(due('2026-11-03')).toContain('overdue: 0.');
-    expect(due('2026-11-04')).toContain('overdue: 1.');
+  /** The fixture's stage was sealed on 1 November 2026. */
+  it('FR-DOC-01 (MP-02, MP-03): overdue is by the day of the seal; a due date that has passed since is said apart', () => {
+    const said = (due: string, today: string, status: MitigationStatus = 'planned') => { const r = resolve({ today, findings: [{ mitigations: [{ status, due }] }] }); return [text(r, 'MP-02')?.split(', ').at(-1), text(r, 'MP-03')?.split('\n').at(-1)]; };
+    const since = 'The due date has passed since the stage was sealed.';
+    expect(said('2026-10-31', '2026-11-20')).toEqual(['overdue: 1.', 'Status: Planned (overdue)']);
+    // Due on the day of the seal, or later, and still to come when the plan is made.
+    expect(said('2026-11-01', '2026-11-01')).toEqual(['overdue: 0.', 'Status: Planned']);
+    expect(said('2026-11-20', '2026-11-20')).toEqual(['overdue: 0.', 'Status: Planned']);
+    expect(said('2026-11-01', '2026-11-02')).toEqual(['overdue: 0. Due date passed since the stage was sealed: 1.', `Status: Planned. ${since}`]);
+    expect(said('2026-11-19', '2026-11-20', 'in_progress')).toEqual(['overdue: 0. Due date passed since the stage was sealed: 1.', `Status: In progress. ${since}`]);
+    expect(said('2026-10-31', '2026-11-20', 'done')[0]).toBe('overdue: 0.');
+    // Sealed at one in the morning of 2 November in East Africa, while it was still 1 November in UTC.
+    expect(text(resolve({ sealedAt: '2026-11-01T22:00:00.000Z', today: '2026-11-02', findings: [{ mitigations: [{ status: 'planned', due: '2026-11-01' }] }] }), 'MP-02')).toContain('overdue: 1.');
   });
 
   it('FR-DOC-01 (MP-03, MP-04): each open finding with source, risk area, title, description, date raised, its mitigations, and the controls for its area', () => {
@@ -157,7 +166,7 @@ describe('the mitigation plan resolvers', () => {
   });
 
   it('FR-DOC-01 FR-FUP-02 (MP-03): an overdue mitigation of an open finding says so', () => {
-    const t = text(resolve({ findings: [{ mitigations: [{ status: 'planned', due: '2026-11-01' }] }] }), 'MP-03') as string;
+    const t = text(resolve({ findings: [{ mitigations: [{ status: 'planned', due: '2026-10-31' }] }] }), 'MP-03') as string;
     expect(t).toContain('Status: Planned (overdue)');
     expect(text(resolve({ findings: [{ mitigations: [{ status: 'planned', due: '2026-11-20' }] }] }), 'MP-03')).not.toContain('(overdue)');
   });
@@ -227,7 +236,7 @@ describe('the mitigation plan resolvers', () => {
   it('FR-DOC-01 (MP-07, MP-04): the stem of an undecided question is read from the content the seal was made on, so a seal on content that is not installed fails loudly', () => {
     expect(text(resolve({ none: ['Q-PP-03'] }), 'MP-07')).toBe(`Q-PP-03: ${(content.questions.get('Q-PP-03') as { text: string }).text}`);
     // The MP-07 resolver alone (MP-04 also loads the seal's content, so the field-level call would throw for it).
-    const meta = (snap: DocumentSnapshot) => SOURCE_RESOLVERS.meta({ kind: 'meta', item: 'no_decision' }, snap, {}, mpMap.fields[0], new Map());
+    const meta = (snap: DocumentSnapshot) => SOURCE_RESOLVERS.meta({ kind: 'meta', item: 'no_decision' }, snap, {}, mpMap.fields[0], new Map(), { fields: [] });
     expect(meta(snapshot({ none: ['Q-PP-03'] })).text).toContain('Q-PP-03');
     expect(() => meta(snapshot({ none: ['Q-PP-03'], contentSemver: '9.9.9-not-installed' }))).toThrow();
   });
@@ -294,7 +303,7 @@ describe('the mitigation plan records what it prints, so an erasure reaches it (
 
 describe('the ruled words a new document prints (plan 1A Task 18c)', () => {
   it('FR-DOC-02 (AL-1, AL-2): the statement and the sealed note on every document, word for word', () => {
-    expect(STATEMENT).toBe("Made from this team's own records in the MAK-AI RAI Platform. It is not an ethics approval, audit, certification or compliance statement.");
+    expect(STATEMENT).toBe("Made from this team's own unverified records in the MAK-AI RAI Platform. MAK-AI has not checked these statements, and this document is not legal advice, an ethics approval, an audit, a certification or a compliance statement.");
     expect(SEALED_NOTE).toBe('The platform keeps this seal. No outside body has time-stamped it.');
   });
 
@@ -313,7 +322,7 @@ describe('the ruled words a new document prints (plan 1A Task 18c)', () => {
     const mp3 = text(r, 'MP-03') as string;
     expect(mp3).toContain('Assigned to: Joan K.');
     expect(mp3).not.toContain('Owner:');
-    expect(mp3).toContain('Control followed: C-03');   // kept as it was
+    expect(mp3).toContain('Control this mitigation follows: C-03');
     expect(text(r, 'MP-05')).toContain('Evidence that it is done: file audit.pdf');
     expect(text(r, 'MP-05')).not.toContain('Closure evidence');
     expect(GATE_DERIVED_NA).toBe('Does not apply: the team answered No to the personal data question');
@@ -331,7 +340,7 @@ describe('the ruled words a new document prints (plan 1A Task 18c)', () => {
   it('FR-DOC-02 FR-DOC-05 (C#273, C#274, C#328, C#331, C#347, C#359, C#360, C#362): the other settled lines of a new document', () => {
     expect(NOT_RECORDED_AT_ISSUE).toBe('Not recorded: this stage had no seal when the document was issued');
     expect(PROJECT_MARK).toBe('From the project details on the day of issue. Not part of the sealed record.');
-    expect(outsideRoleLine('Amina N.', 'Ethics committee')).toBe('Recorded by Amina N. as a decision of the ethics committee. The ethics committee did not enter it in the platform.');
+    expect(outsideRoleLine('Amina N.', 'Ethics committee')).toBe('Entered by Amina N. as a decision of the ethics committee. The platform does not record whether the ethics committee saw this entry.');
     const r = resolve({
       findings: [
         { title: 'Open one' },
@@ -349,9 +358,9 @@ describe('the ruled words a new document prints (plan 1A Task 18c)', () => {
     expect(text(r, 'MP-03')).toContain('\nStatus: Open');
     expect(text(r, 'MP-03')).not.toContain('State:');
     const mp6 = text(r, 'MP-06') as string;
-    expect(mp6).toContain('To be checked again on: 15 Jan 2027');
+    expect(mp6).toContain('Date set to check this risk again: 15 Jan 2027');
     expect(mp6).toContain('Notes from the last check: Check the new register.');
-    expect(mp6).toContain('Recorded by Owen O. as a decision of the data-access committee. The data-access committee did not enter it in the platform.');
+    expect(mp6).toContain('Entered by Owen O. as a decision of the data-access committee. The platform does not record whether the data-access committee saw this entry.');
     expect(mp6).not.toMatch(/Look again on|\nNote:/);
     expect(text(r, 'MP-05')).toContain('Evidence that it is done: file audit.pdf (fingerprint abab abab ... abab)');
   });
@@ -371,8 +380,8 @@ describe('the two lines the coordinator ruled after the review of part (b) (14 N
 
   it('FR-DOC-02 D7: an outside role of "other" is "another body"; every other role keeps its name', () => {
     const risk = (role: 'other' | 'supervisor') => text(resolve({ findings: [{ state: 'closed_accepted_risk', risk: { acceptedBy: { kind: 'outside_role', role } } }] }), 'MP-06') as string;
-    expect(risk('other')).toContain('Recorded by Owen O. as a decision of another body. That body did not enter it in the platform.');
-    expect(risk('supervisor')).toContain('Recorded by Owen O. as a decision of the supervisor. The supervisor did not enter it in the platform.');
+    expect(risk('other')).toContain('Entered by Owen O. as a decision of another person or body. The platform does not record whether they saw this entry.');
+    expect(risk('supervisor')).toContain('Entered by Owen O. as a decision of the supervisor. The platform does not record whether the supervisor saw this entry.');
   });
 });
 

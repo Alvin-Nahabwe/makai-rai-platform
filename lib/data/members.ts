@@ -13,6 +13,7 @@ import { GONE_NAME_COPY, HTTP_COPY } from '../http/copy';
 import { invitationAcceptUrl } from '../publicOrigin';
 import { invitationEmail } from '../email/templates';
 import { sendEmail } from '../email/send';
+import { sendFailure, type EmailSendFailure } from '../email/failure';
 import { identityDb } from './identity';
 import { logSecurityEvent } from '../security-logger';
 import type { Actor, InvitationKind, InvitationState, WriteOutcome } from '../../types/record';
@@ -206,7 +207,7 @@ export async function deliverInvitation(a: {
   const acceptUrl = invitationAcceptUrl(rawToken);
   let emailSent = false;
   // Ids and a fixed reason only (NFR-OBS-01): the provider's own text can carry an address, so it is never logged.
-  let failure: 'sender_unset' | 'api_key_unset' | 'send_failed' | null = null;
+  let failure: 'sender_unset' | 'api_key_unset' | EmailSendFailure | null = null;
   const from = process.env.EMAIL_FROM_ADDRESS;
   if (typeof from !== 'string' || from.length === 0) failure = 'sender_unset';
   else if (!process.env.RESEND_API_KEY) failure = 'api_key_unset';
@@ -218,8 +219,8 @@ export async function deliverInvitation(a: {
       logSecurityEvent('ORG_MEMBER_ACTION', 'info', {
         userId: a.actorUserId, details: { action: 'invite_email_sent', orgId: a.orgId, invitationId: invitation.id, resendMessageId: sent.id },
       });
-    } catch {
-      failure = 'send_failed';
+    } catch (e) {
+      failure = sendFailure(e);
     }
   }
   if (failure !== null) {

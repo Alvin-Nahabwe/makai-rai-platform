@@ -1,0 +1,1300 @@
+{
+  "meta": {
+    "version": "5.4.0",
+    "framework": "MAK-AI RAI Platform",
+    "lastUpdated": "2026-08-18"
+  },
+  "stages": {
+    "pre-processing": {
+      "id": "pre",
+      "label": "Pre-processing",
+      "description": "Problem formulation, effects on people, data collection and quality, bias in the data, consent, and privacy.",
+      "color": "#C06014",
+      "icon": "database"
+    },
+    "in-processing": {
+      "id": "in",
+      "label": "In-processing",
+      "description": "Model selection, training, evaluation, fairness, explanations, documentation, reproducibility, and resistance to manipulation.",
+      "color": "#8B4513",
+      "icon": "cpu"
+    },
+    "post-processing": {
+      "id": "post",
+      "label": "Post-processing",
+      "description": "Approvals, deployment, human oversight, monitoring, accountability, documentation, work with users and affected communities, barriers to access, and retirement.",
+      "color": "#A0522D",
+      "icon": "activity"
+    }
+  },
+  "areas": [
+    {
+      "id": "PP-01",
+      "name": "The Case for Using AI",
+      "stage": "pre-processing",
+      "principle": "Proportionality & Do Not Harm",
+      "description": "Whether AI is the right way to meet the need. It covers the problem to solve, the simpler options, the views the team needs, and the likely costs and effects on people.",
+      "context": "Deep learning on a small dataset where a basic statistical model may do as well. A machine learning system where a fixed rule or a simple dashboard may meet the need.",
+      "introduced": "When the problem is defined, if the team settles on AI before comparing it with simpler options.",
+      "exposed": "Comparing the system with a simpler method on the same data can show little or no gain. Adding up its costs can show that they outweigh the benefit.",
+      "mitigated": "A written problem statement, a comparison with simpler options, a weighing of costs and likely effects, and consultation with the people concerned, all before building.",
+      "controls": [
+        "C-01",
+        "C-02",
+        "C-20"
+      ],
+      "references": [
+        {
+          "citation": "Selbst, A. D., boyd, d., Friedler, S. A., Venkatasubramanian, S., & Vertesi, J. (2019). Fairness and Abstraction in Sociotechnical Systems. FAT* '19.",
+          "doi": "10.1145/3287560.3287598",
+          "url": "https://doi.org/10.1145/3287560.3287598",
+          "relevance": "Identifies the Solutionism Trap — the assumption that technology is the appropriate tool to solve a social problem. Directly names and explains the mechanism of techno-solutionism in AI."
+        },
+        {
+          "citation": "Schwartz, R., Vassilev, A., Greene, K., Perine, L., Burt, A., & Hall, P. (2022). Towards a Standard for Identifying and Managing Bias in Artificial Intelligence. NIST Special Publication 1270.",
+          "doi": "10.6028/NIST.SP.1270",
+          "url": "https://doi.org/10.6028/NIST.SP.1270",
+          "relevance": "Section 2.3 describes the belief that technology alone can solve a problem, asks whether it is a solution at all, and advises writing down the real-world value expected of an AI system."
+        },
+        {
+          "citation": "Christodoulou, E., Ma, J., Collins, G. S., Steyerberg, E. W., Verbakel, J. Y., & Van Calster, B. (2019). A systematic review shows no performance benefit of machine learning over logistic regression for clinical prediction models. Journal of Clinical Epidemiology, 110, 12-22.",
+          "doi": "10.1016/j.jclinepi.2019.02.004",
+          "url": "https://doi.org/10.1016/j.jclinepi.2019.02.004",
+          "relevance": "Reviewed 71 studies of clinical prediction. Where comparisons were at low risk of bias, machine learning did no better on average than logistic regression."
+        }
+      ]
+    },
+    {
+      "id": "PP-02",
+      "name": "Data Quality and Rare Cases",
+      "stage": "pre-processing",
+      "principle": "Fairness & Non-discrimination",
+      "description": "Whether the data suits the task. This area covers checks for problems such as missing, duplicate or unusual values, how relevant and recent the data is, and whether it has enough examples of the rare cases the system will meet.",
+      "context": "Records missing for some clinics or months. Data collected before a change in equipment or practice. A rare disease with only a handful of images.",
+      "introduced": "When data is collected, when it is reused for a purpose it was not gathered for, or when old records are taken as current.",
+      "exposed": "Testing the model on rare cases, or on recent data, can show more errors there than on the rest.",
+      "mitigated": "Checks for missing, duplicate and unusual values, a check of the period the data covers, a count of rare cases, and more collection where there are too few.",
+      "controls": [
+        "C-03",
+        "C-05"
+      ],
+      "references": [
+        {
+          "citation": "Sambasivan, N., et al. (2021). 'Everyone wants to do the model work, not the data work': Data Cascades in High-Stakes AI. CHI '21.",
+          "doi": "10.1145/3411764.3445518",
+          "url": "https://doi.org/10.1145/3411764.3445518",
+          "relevance": "Interviews with 53 AI practitioners in India, East and West Africa and the United States. Describes how neglected data work causes problems that surface late, and why that work is undervalued."
+        },
+        {
+          "citation": "Nestor, B., McDermott, M. B. A., Boag, W., Berner, G., Naumann, T., Hughes, M. C., Goldenberg, A., & Ghassemi, M. (2019). Feature Robustness in Non-stationary Health Records: Caveats to Deployable Model Performance in Common Clinical Machine Learning Tasks. arXiv:1908.00690.",
+          "doi": "10.48550/arXiv.1908.00690",
+          "url": "https://arxiv.org/abs/1908.00690",
+          "relevance": "Models trained on older hospital records did worse on later years, most of all after the hospital changed its record-keeping system in 2008."
+        }
+      ]
+    },
+    {
+      "id": "PP-03",
+      "name": "Fair Treatment and Past Decisions",
+      "stage": "pre-processing",
+      "principle": "Fairness & Non-discrimination",
+      "description": "Whether the data or the system could carry past unfair treatment forward. It covers the groups who could be harmed, past decisions recorded in the data, and inputs that can stand in for a sensitive attribute.",
+      "context": "Clinic records that show who reached care, not who needed it. Past lending or hiring decisions that turned some groups away. A village name or a phone type that hints at ethnicity or income.",
+      "introduced": "When records of past decisions are used as training data, because they describe how people were treated and not only what they needed.",
+      "exposed": "Comparing the outputs with a separate measure of need, group by group, can show that the system repeats an earlier pattern.",
+      "mitigated": "Naming the groups who could be harmed, studying how past decisions were made, testing inputs that can stand in for a sensitive attribute, and changing labels, inputs or use because of what is found.",
+      "controls": [
+        "C-04",
+        "C-06"
+      ],
+      "references": [
+        {
+          "citation": "Obermeyer, Z., Powers, B., Vogeli, C., & Mullainathan, S. (2019). Dissecting racial bias in an algorithm used to manage the health of populations. Science, 366(6464), 447-453.",
+          "url": "https://doi.org/10.1126/science.aax2342",
+          "relevance": "A health algorithm predicted cost in place of illness. Less money was spent on caring for Black patients than for White patients, so among patients given the same prediction, Black patients were sicker.",
+          "doi": "10.1126/science.aax2342"
+        },
+        {
+          "citation": "Suresh, H., & Guttag, J. (2021). A Framework for Understanding Sources of Harm throughout the Machine Learning Life Cycle. EAAMO '21.",
+          "doi": "10.1145/3465416.3483305",
+          "url": "https://doi.org/10.1145/3465416.3483305",
+          "relevance": "Section 3.1 explains that data can be measured and sampled correctly and still carry past unfairness into a system."
+        }
+      ]
+    },
+    {
+      "id": "PP-04",
+      "name": "People the System Affects",
+      "stage": "pre-processing",
+      "principle": "Fairness & Non-discrimination",
+      "description": "Who the system affects and how, and whether its data describes people like those it will serve.",
+      "context": "A model trained on patients at city hospitals and used in rural clinics. Speech recognition trained mostly on one accent and used by speakers of another.",
+      "introduced": "At design, when the people the team has in mind differ from the people who will use the system or be affected by it.",
+      "exposed": "Testing with people or records from the place of use can show more errors there than in the original tests.",
+      "mitigated": "Listing the groups affected and the effect on each, comparing the data with the people to be served, and testing in the place of use.",
+      "controls": [
+        "C-03",
+        "C-05",
+        "C-07"
+      ],
+      "references": [
+        {
+          "citation": "Buolamwini, J., & Gebru, T. (2018). Gender Shades: Intersectional Accuracy Disparities in Commercial Gender Classification. Proceedings of Machine Learning Research, 81, 77-91.",
+          "url": "https://proceedings.mlr.press/v81/buolamwini18a.html",
+          "relevance": "Two face image benchmarks were mostly of lighter-skinned people (79.6% and 86.2%). Three commercial systems made most errors on darker-skinned women, up to 34.7%, against at most 0.8% for lighter-skinned men."
+        },
+        {
+          "citation": "Koenecke, A., Nam, A., Lake, E., Nudell, J., Quartey, M., Mengesha, Z., Toups, C., Rickford, J. R., Jurafsky, D., & Goel, S. (2020). Racial disparities in automated speech recognition. Proceedings of the National Academy of Sciences, 117(14), 7684-7689.",
+          "doi": "10.1073/pnas.1915768117",
+          "url": "https://doi.org/10.1073/pnas.1915768117",
+          "relevance": "Five commercial speech recognition systems made nearly twice as many word errors for Black speakers as for White speakers in the United States (average word error rate 0.35 against 0.19)."
+        }
+      ]
+    },
+    {
+      "id": "PP-05",
+      "name": "Data Collection and Sampling",
+      "stage": "pre-processing",
+      "principle": "Proportionality & Do Not Harm",
+      "description": "How the data was gathered and chosen, who or what that leaves out, and how the data was split for testing.",
+      "context": "Recordings from smartphone owners only. Records from the clinics that are easiest to reach. Test records from the same patients as the training records.",
+      "introduced": "When the team decides where the data comes from, how people or records are selected, and how the data is split.",
+      "exposed": "Testing on groups or places that were sampled little can show more errors there.",
+      "mitigated": "A written record of sources and selection, a sampling plan that includes people who are hard to reach, a check of who is missing, and test data kept apart from training data.",
+      "controls": [
+        "C-03",
+        "C-05",
+        "C-08",
+        "C-19"
+      ],
+      "references": [
+        {
+          "citation": "Suresh, H., & Guttag, J. (2021). A Framework for Understanding Sources of Harm throughout the Machine Learning Life Cycle. EAAMO '21.",
+          "doi": "10.1145/3465416.3483305",
+          "url": "https://doi.org/10.1145/3465416.3483305",
+          "relevance": "Separates the people a dataset aims to describe, the people actually sampled and the people the system is used on, and shows how limited or uneven sampling can leave some of them poorly covered."
+        },
+        {
+          "citation": "Gebru, T., Morgenstern, J., Vecchione, B., et al. (2021). Datasheets for Datasets. Communications of the ACM, December 2021.",
+          "doi": "10.48550/arXiv.1803.09010",
+          "url": "https://arxiv.org/abs/1803.09010",
+          "relevance": "Lists the questions a record of a dataset should answer, including how the data was collected, who collected it and how the sample was chosen."
+        }
+      ]
+    },
+    {
+      "id": "PP-06",
+      "name": "Privacy, Consent and Data Rules",
+      "stage": "pre-processing",
+      "principle": "Safety & Security",
+      "description": "Whether there is informed consent or another lawful ground for the planned uses of personal data, whether people can be identified from it, and who may use, share and keep the data.",
+      "context": "Consent given for one study and then relied on to train a model for a different use, without checking that the consent or the ethics approval covers it. A shared file with names removed but village, age and diagnosis left in. Data kept on a foreign cloud service or on personal laptops without safeguards.",
+      "introduced": "When data is collected, stored or shared before the team has settled who may use it, for what and for how long.",
+      "exposed": "Checking a shared file can show that a person could be singled out from a few details. Checking the consent record can show a use that people did not agree to.",
+      "mitigated": "Consent or another lawful ground covering the planned uses, identifying details removed or replaced and checked, access open only to named roles, safeguards for storage and sharing, and a written record of the applicable rules, approvals and registrations.",
+      "controls": [
+        "C-09",
+        "C-10",
+        "C-11"
+      ],
+      "references": [
+        {
+          "citation": "Rocher, L., Hendrickx, J. M., & de Montjoye, Y.-A. (2019). Estimating the success of re-identifications in incomplete datasets using generative models. Nature Communications, 10, 3069.",
+          "doi": "10.1038/s41467-019-10933-3",
+          "url": "https://doi.org/10.1038/s41467-019-10933-3",
+          "relevance": "Estimates with a statistical model that 99.98% of Americans could be correctly re-identified in any dataset using 15 demographic attributes, even when the dataset is incomplete."
+        },
+        {
+          "citation": "Council for International Organizations of Medical Sciences (CIOMS). (2016). International Ethical Guidelines for Health-related Research Involving Humans, fourth edition.",
+          "doi": "10.56759/rgxl7405",
+          "url": "https://cioms.ch/publications/product/international-ethical-guidelines-for-health-related-research-involving-humans/",
+          "relevance": "Guideline 12 covers how health research data is collected, stored and used, including consent for later use and the rules an institution needs."
+        }
+      ]
+    },
+    {
+      "id": "PP-07",
+      "name": "Labels and Expert Review",
+      "stage": "pre-processing",
+      "principle": "Fairness & Non-discrimination",
+      "description": "Whether the labels are right and given in the same way throughout, and whether people who know the field have reviewed the data and its labels.",
+      "context": "Two annotators who label the same sentence differently. A diagnosis code used one way at one clinic and another way elsewhere. Transcribers who write the same spoken word in different ways.",
+      "introduced": "When data is labelled, if the guidelines are unclear, annotators disagree, or nobody involved knows the field well enough.",
+      "exposed": "Checking a sample of the labels again can show errors, and correcting them can change which model looks best.",
+      "mitigated": "Clear labelling guidelines, a share of items labelled twice, a measure of agreement, and a review of the data and labels by people who know the field.",
+      "controls": [
+        "C-03",
+        "C-04",
+        "C-12"
+      ],
+      "references": [
+        {
+          "citation": "Northcutt, C. G., Athalye, A., & Mueller, J. (2021). Pervasive Label Errors in Test Sets Destabilize Machine Learning Benchmarks. NeurIPS 2021, Track on Datasets and Benchmarks.",
+          "doi": "10.48550/arXiv.2103.14749",
+          "url": "https://arxiv.org/abs/2103.14749",
+          "relevance": "Estimates label errors at 3.3% or more on average across the test sets of 10 widely used datasets, and shows that correcting them can change which model looks best."
+        },
+        {
+          "citation": "Artstein, R., & Poesio, M. (2008). Inter-Coder Agreement for Computational Linguistics. Computational Linguistics, 34(4), 555-596.",
+          "doi": "10.1162/coli.07-034-R2",
+          "url": "https://aclanthology.org/J08-4004/",
+          "relevance": "Surveys ways to measure agreement between annotators, and explains that good agreement is needed for trustworthy labels but does not show that they are right."
+        }
+      ]
+    },
+    {
+      "id": "IP-01",
+      "name": "Model Results Across Groups of People",
+      "stage": "in-processing",
+      "principle": "Fairness & Non-discrimination",
+      "description": "Whether the model works as well for each group of people it affects, and whether its errors fall more heavily on some groups. A difference between groups is a reason to look closer. It does not by itself show unfair treatment.",
+      "context": "A speech recogniser that makes more errors for speakers of one dialect. A screening tool that misses more cases in one age group or district. A model that wrongly flags people from one area more often than others.",
+      "introduced": "A difference can arise in training, when the model learns most from the groups with most data or is tuned for an average that hides the rest. It can also come from the data, the labels or the decision threshold.",
+      "exposed": "Comparing results by group, with enough cases in each, can show that the model works less well, or makes a more harmful kind of error, for some groups.",
+      "mitigated": "Measure results by group and choose fairness measures that fit the use. If a gap is found, improve the data, adjust the model or its threshold, limit where it is used, or do not deploy it.",
+      "controls": [
+        "C-13",
+        "C-14",
+        "C-15"
+      ],
+      "references": [
+        {
+          "citation": "Hardt, M., Price, E., & Srebro, N. (2016). Equality of Opportunity in Supervised Learning. NeurIPS 2016.",
+          "doi": "10.48550/arXiv.1610.02413",
+          "url": "https://arxiv.org/abs/1610.02413",
+          "relevance": "Introduced equalized odds and equality of opportunity as formal fairness constraints with practical post-processing methods."
+        },
+        {
+          "citation": "Barocas, S., Guo, A., Kamar, E., Krones, J., Morris, M. R., Wortman Vaughan, J., Wadsworth, W. D., & Wallach, H. (2021). Designing Disaggregated Evaluations of AI Systems: Choices, Considerations, and Tradeoffs. AIES '21.",
+          "doi": "10.1145/3461702.3462610",
+          "url": "https://doi.org/10.1145/3461702.3462610",
+          "relevance": "Sets out the choices behind comparing performance by group, including which groups, what data, and how to allow for chance."
+        },
+        {
+          "citation": "Asiedu, M., Dieng, A., Haykel, I., Rostamzadeh, N., Pfohl, S., Nagpal, C., Nagawa, M., Oppong, A., Koyejo, S., & Heller, K. (2024). The Case for Globalizing Fairness: A Mixed Methods Study on Colonialism, AI, and Health in Africa. In EAAMO '24.",
+          "doi": "10.1145/3689904.3694708",
+          "url": "https://arxiv.org/abs/2403.03357",
+          "relevance": "Proposes which differences between people matter for fairness in African health applications, such as ethnicity, language, and rural or urban location."
+        }
+      ]
+    },
+    {
+      "id": "IP-02",
+      "name": "Pooling and Splitting Data",
+      "stage": "in-processing",
+      "principle": "Fairness & Non-discrimination",
+      "description": "How data from different groups, places or languages is pooled, and how it is split for training and testing. This area covers whether pooling hides differences, whether one model suits everyone, whether the training and test data overlap, and how the test data differs from the data met in use.",
+      "context": "Speech from several accents or languages pooled to train one model. Records from city and rural clinics combined without looking at each. The same patient in both the training data and the test data.",
+      "introduced": "When data from different sources is combined, when it is split, and when one model is chosen for everyone.",
+      "exposed": "Comparing patterns inside each group with the overall pattern can show differences that pooling hid. Looking for the same people or records on both sides of a split can show overlap.",
+      "mitigated": "Results and patterns checked within each group, one shared model compared with separate ones, and splits that keep all records of one person on the same side.",
+      "controls": [
+        "C-13",
+        "C-14",
+        "C-16"
+      ],
+      "references": [
+        {
+          "citation": "Suresh, H., & Guttag, J. (2021). A Framework for Understanding Sources of Harm throughout the Machine Learning Life Cycle. EAAMO '21.",
+          "doi": "10.1145/3465416.3483305",
+          "url": "https://doi.org/10.1145/3465416.3483305",
+          "relevance": "Describes aggregation bias, where one model is used for groups that differ and may fit none of them well."
+        },
+        {
+          "citation": "Mehrabi, N., Morstatter, F., Saxena, N., Lerman, K., & Galstyan, A. (2019). A Survey on Bias and Fairness in Machine Learning. arXiv:1908.09635.",
+          "doi": "10.48550/arXiv.1908.09635",
+          "url": "https://arxiv.org/abs/1908.09635",
+          "relevance": "Section 3.1.1 explains how one model for different groups may not suit all of them, and how a pattern in pooled data can disappear or reverse inside each group."
+        }
+      ]
+    },
+    {
+      "id": "IP-03",
+      "name": "Model Choice, Explanation and Limits",
+      "stage": "in-processing",
+      "principle": "Transparency & Explainability",
+      "description": "Why this type of model was chosen, and what its predictions rest on. This area covers comparison with simpler models, what drives the predictions, whether the model relies on shortcuts in the data, and what users are told about its limits.",
+      "context": "A large neural network used where no simpler model was tried. A chest X-ray model that could tell which hospital an image came from. A screening tool whose users are not told which patients it was never tested on.",
+      "introduced": "When a type of model is chosen without comparing simpler ones, and when nobody records what the model relies on.",
+      "exposed": "Going through explanations of single predictions with people who know the field can show that the model relies on something unrelated to the task. Comparison with a simpler model can show how much the extra complexity adds.",
+      "mitigated": "Comparison with simple models, a model people can follow directly where it does well enough, checks of what drives predictions, and a model card that states limits.",
+      "controls": [
+        "C-17",
+        "C-18"
+      ],
+      "references": [
+        {
+          "citation": "Rudin, C. (2019). Stop explaining black box machine learning models for high stakes decisions and use interpretable models instead. Nature Machine Intelligence, 1(5).",
+          "doi": "10.1038/s42256-019-0048-x",
+          "url": "https://doi.org/10.1038/s42256-019-0048-x",
+          "relevance": "Argues for interpretable models in place of explained black boxes when decisions are high-stakes, and against the idea that this must cost accuracy."
+        }
+      ]
+    },
+    {
+      "id": "IP-04",
+      "name": "Evaluation Methods and Measures",
+      "stage": "in-processing",
+      "principle": "Reproducibility & Accountability",
+      "description": "How the model is evaluated, and whether the measures suit its use. This area covers the kinds of errors the model makes, which of them cost people most, how far the results can be trusted, and whether the model's confidence is right.",
+      "context": "A disease that 1 person in 100 has, where a model that never finds it is still right 99 times in 100. A speech measure that counts a wrong dose the same as a wrong filler word. Two close models compared on a single test split.",
+      "introduced": "When measures are chosen by habit, before anyone asks which errors matter most in use.",
+      "exposed": "Counting each kind of error apart, and comparing the model's confidence with how often it is right, can show problems that one overall figure hides.",
+      "mitigated": "Measures chosen by what each error costs, more than one measure, results given with their uncertainty, and a check of the model's confidence.",
+      "controls": [
+        "C-13",
+        "C-14",
+        "C-17"
+      ],
+      "references": [
+        {
+          "citation": "Kleinberg, J., Mullainathan, S., & Raghavan, M. (2017). Inherent Trade-Offs in the Fair Determination of Risk Scores. ITCS '17.",
+          "doi": "10.4230/LIPIcs.ITCS.2017.43",
+          "url": "https://doi.org/10.4230/LIPIcs.ITCS.2017.43",
+          "relevance": "Proves that three fairness conditions for risk predictions cannot all hold at once, unless the groups have equal base rates or prediction is perfect. Teams may therefore have to choose which condition matters most."
+        },
+        {
+          "citation": "Maier-Hein, L., Reinke, A., Godau, P., et al. (2022). Metrics reloaded: Recommendations for image analysis validation. arXiv:2206.01653.",
+          "doi": "10.48550/arXiv.2206.01653",
+          "url": "https://arxiv.org/abs/2206.01653",
+          "relevance": "Finds that measures used for biomedical image analysis often do not reflect what matters in the field, and gives a guide to choosing measures from the problem."
+        }
+      ]
+    },
+    {
+      "id": "IP-05",
+      "name": "Tests Under Change and Attack",
+      "stage": "in-processing",
+      "principle": "Safety & Security",
+      "description": "How the model behaves when inputs or conditions differ from its training data. This area covers tests on noisy, incomplete or unusual inputs, tests on data from a later time, and attempts to trick the model.",
+      "context": "A speech model trained on clear recordings and used in a noisy clinic. A model built on hospital records from before the record system changed. An image altered so slightly that people see no difference, which the model then labels wrongly.",
+      "introduced": "When the training and test data come from the same source and period, and nobody tests beyond them.",
+      "exposed": "Tests on changed inputs, on data from another place and on later data can show results that fall below those on the original test set.",
+      "mitigated": "Tests with realistic noise and missing values, tests on data from other places and later times, attempts to trick the model, and written limits on where it may be used.",
+      "controls": [
+        "C-18",
+        "C-16",
+        "C-21"
+      ],
+      "references": [
+        {
+          "citation": "Koh, P. W., Sagawa, S., et al. (2021). WILDS: A Benchmark of in-the-Wild Distribution Shifts. ICML 2021.",
+          "doi": "10.48550/arXiv.2012.07421",
+          "url": "https://arxiv.org/abs/2012.07421",
+          "relevance": "A benchmark of 10 datasets with shifts met in practice, such as between hospitals, between camera traps, and across time and place in satellite images. Standard training did clearly worse on the shifted data."
+        },
+        {
+          "citation": "Nestor, B., McDermott, M. B. A., Boag, W., Berner, G., Naumann, T., Hughes, M. C., Goldenberg, A., & Ghassemi, M. (2019). Feature Robustness in Non-stationary Health Records: Caveats to Deployable Model Performance in Common Clinical Machine Learning Tasks. arXiv:1908.00690.",
+          "doi": "10.48550/arXiv.1908.00690",
+          "url": "https://arxiv.org/abs/1908.00690",
+          "relevance": "Models trained on older hospital records did worse on later ones, most of all after the hospital changed its record system."
+        }
+      ]
+    },
+    {
+      "id": "IP-06",
+      "name": "Model Records and Versions",
+      "stage": "in-processing",
+      "principle": "Reproducibility & Accountability",
+      "description": "What is kept so that others can repeat the work and see what changed. This area covers the code, data, settings and software behind each trained model, a model card that matches the current model, and a history of versions.",
+      "context": "Settings found by trial and never written down. A data file replaced by a newer one under the same name. A model card that describes an earlier version of the model.",
+      "introduced": "When code, data or settings change during development and the change is not recorded.",
+      "exposed": "Asking someone who was not involved to repeat the training from the records alone can show what is missing from them.",
+      "mitigated": "Version control for code and data, a saved record of each training run with its settings and random seeds, and a model card updated with each new model.",
+      "controls": [
+        "C-17",
+        "C-19",
+        "C-28"
+      ],
+      "references": [
+        {
+          "citation": "Kapoor, S., & Narayanan, A. (2023). Leakage and the Reproducibility Crisis in Machine-Learning-Based Science. Patterns, 4(9).",
+          "doi": "10.1016/j.patter.2023.100804",
+          "url": "https://doi.org/10.1016/j.patter.2023.100804",
+          "relevance": "Surveys published work and finds data leakage in 17 scientific fields, affecting 294 papers, and links it to a reproducibility crisis in science that uses machine learning."
+        },
+        {
+          "citation": "Pineau, J., Vincent-Lamarre, P., Sinha, K., et al. (2020). Improving Reproducibility in Machine Learning Research: A Report from the NeurIPS 2019 Reproducibility Program. arXiv:2003.12206.",
+          "doi": "10.48550/arXiv.2003.12206",
+          "url": "https://arxiv.org/abs/2003.12206",
+          "relevance": "Explains reproducibility as getting similar results from the same code and data, and presents a checklist that authors fill in when they submit a paper."
+        }
+      ]
+    },
+    {
+      "id": "IP-07",
+      "name": "Data Checks During Processing",
+      "stage": "in-processing",
+      "principle": "Safety & Security",
+      "description": "Whether data is checked each time it is moved, merged or changed. This area covers checks for records that are lost, duplicated or altered on the way, and a written account of what the checks found.",
+      "context": "Patient records merged from two hospitals that code the same field differently. Names in local languages garbled by the wrong text encoding. A broken step that writes -1 for a missing value, which training then accepts as a number.",
+      "introduced": "When data is exported, joined, cleaned or converted without a check after each step.",
+      "exposed": "Comparing counts and sample records before and after each step can show what was lost or altered. The model's results alone may drop only a little, so the damage can go unnoticed.",
+      "mitigated": "Rules for what valid data looks like, counts compared before and after each step, limits on who can change the data, and a log of changes.",
+      "controls": [
+        "C-03",
+        "C-09"
+      ],
+      "references": [
+        {
+          "citation": "Sculley, D., et al. (2015). Hidden Technical Debt in Machine Learning Systems. NeurIPS 2015.",
+          "url": "https://papers.nips.cc/paper/2015/hash/86df7dcfd896fcaf2674f757a2463eba-Abstract.html",
+          "relevance": "Describes how data preparation can grow into a tangle of steps that is hard to test, and says that some testing of input data is critical to a working system."
+        },
+        {
+          "citation": "Breck, E., Polyzotis, N., Roy, S., Whang, S. E., & Zinkevich, M. (2019). Data Validation for Machine Learning. Proceedings of the 2nd SysML Conference.",
+          "url": "https://mlsys.org/Conferences/2019/doc/2019/167.pdf",
+          "relevance": "Shows how a small data error can slip into training and lower results without anyone noticing, and describes checking data against written expectations at each stage."
+        }
+      ]
+    },
+    {
+      "id": "PO-01",
+      "name": "Performance in Real Use",
+      "stage": "post-processing",
+      "principle": "Reproducibility & Accountability",
+      "description": "How well the system works once people use it, and whether it goes on working. It covers a staged start, results for different groups and places, regular checks, and plans for retraining or stopping the system.",
+      "context": "A language model trained on older text, which meets new words and events. A health model used after the hospital changes how it keeps records. A chest X-ray model used at a hospital whose images were not in its training data.",
+      "introduced": "When the system is released, if nobody has settled who will check its results, how often, and what to do when they get worse.",
+      "exposed": "Comparing recent results with those from before release can show more errors than before, overall or for one group.",
+      "mitigated": "Regular checks of performance and input data, results split by group, a staged start, and a written plan for retraining or stopping the system.",
+      "controls": [
+        "C-21",
+        "C-22",
+        "C-23",
+        "C-14"
+      ],
+      "references": [
+        {
+          "citation": "Lu, J., et al. (2019). Learning under Concept Drift: A Review. IEEE TKDE, 31(12).",
+          "doi": "10.1109/TKDE.2018.2876857",
+          "url": "https://doi.org/10.1109/TKDE.2018.2876857",
+          "relevance": "A review of research on learning when patterns in the data change over time."
+        },
+        {
+          "citation": "Lazaridou, A., Kuncoro, A., Gribovskaya, E., et al. (2021). Mind the Gap: Assessing Temporal Generalization in Neural Language Models. Advances in Neural Information Processing Systems 34 (NeurIPS 2021). arXiv:2102.01951.",
+          "doi": "10.48550/arXiv.2102.01951",
+          "url": "https://arxiv.org/abs/2102.01951",
+          "relevance": "Language models did worse on text written after their training period, and worse still as time went on. A larger model did not solve this by itself."
+        }
+      ]
+    },
+    {
+      "id": "PO-02",
+      "name": "Human Oversight of the System",
+      "stage": "post-processing",
+      "principle": "Awareness & Literacy",
+      "description": "How people review what the system produces and overrule it when it is wrong, and what the system does with inputs unlike those it was built on.",
+      "context": "A nurse who disagrees with a suggested diagnosis and has no way to record it. A reviewer with too many flagged images to look at each one properly. A machine translation that is published before a speaker of the language has read it.",
+      "introduced": "When the use of the system is planned, if nobody decides who reviews its outputs, when, and with what power to change them.",
+      "exposed": "Looking back at past cases can show wrong outputs that people acted on without questioning them.",
+      "mitigated": "A person in a set role with the time and authority to overrule outputs, a record of each override, and safe, tested handling of unusual inputs.",
+      "controls": [
+        "C-24"
+      ],
+      "references": [
+        {
+          "citation": "Parasuraman, R., & Manzey, D. H. (2010). Complacency and Bias in Human Use of Automation: An Attentional Integration. Human Factors, 52(3), 381-410.",
+          "doi": "10.1177/0018720810376055",
+          "url": "https://doi.org/10.1177/0018720810376055",
+          "relevance": "Reviews studies of people working with automated systems and decision aids. Beginners and experts alike made errors when an aid was wrong, and training or instructions did not prevent it."
+        },
+        {
+          "citation": "Green, B. (2022). The Flaws of Policies Requiring Human Oversight of Government Algorithms. Computer Law & Security Review, 45, 105681.",
+          "doi": "10.1016/j.clsr.2022.105681",
+          "url": "https://arxiv.org/abs/2109.05067",
+          "relevance": "Surveys policies that ask people to oversee government algorithms. Argues that people often cannot do what the policies expect, so oversight should be shown to work before it is relied on."
+        }
+      ]
+    },
+    {
+      "id": "PO-03",
+      "name": "Responsibility and Governance",
+      "stage": "post-processing",
+      "principle": "Reproducibility & Accountability",
+      "description": "Who answers for the system and how decisions about it are made. It covers named responsibilities, governance measures, internal sign-offs and outside approvals, regular reviews, and written plans for harm and for retiring the system.",
+      "context": "A model built by a university and run by a hospital, with no agreement on who acts when an output is wrong. A project whose funding ends while people still use its system. A research assistant who leaves, and nobody else knows who may stop the system.",
+      "introduced": "When several people or organisations build and run a system without agreeing who decides and who answers for what.",
+      "exposed": "When something goes wrong, each person or organisation may expect another one to act.",
+      "mitigated": "A table of who is responsible for each part, a written plan for when things go wrong, a schedule of reviews, and agreed conditions for retiring the system.",
+      "controls": [
+        "C-26",
+        "C-28",
+        "C-25"
+      ],
+      "references": [
+        {
+          "citation": "Raji, I. D., et al. (2020). Closing the AI Accountability Gap: Defining an End-to-End Framework for Internal Algorithmic Auditing. FAT* '20.",
+          "doi": "10.1145/3351095.3372873",
+          "url": "https://doi.org/10.1145/3351095.3372873",
+          "relevance": "Sets out a framework for an organisation to check its own AI systems from start to end."
+        },
+        {
+          "citation": "National Institute of Standards and Technology (2023). Artificial Intelligence Risk Management Framework (AI RMF 1.0). NIST AI 100-1.",
+          "doi": "10.6028/NIST.AI.100-1",
+          "url": "https://doi.org/10.6028/NIST.AI.100-1",
+          "relevance": "Its GOVERN and MANAGE parts ask for documented roles, safe ways to retire a system, monitoring after release, and a way to track and respond to incidents."
+        }
+      ]
+    },
+    {
+      "id": "PO-04",
+      "name": "User Understanding and Access",
+      "stage": "post-processing",
+      "principle": "Awareness & Literacy",
+      "description": "Whether the people who use the system can reach it, understand its outputs and limits, and fit it into their work. It covers training, how outputs are shown, who might be left out, and what the people who decide on or run the system are told.",
+      "context": "A nurse shown a probability without being told what it means. A chatbot that needs a smartphone and a steady connection. A transcription tool whose errors take staff longer to correct than typing the notes would have taken.",
+      "introduced": "When the release is planned without asking who will use the system, what they already know, and what they need in order to use it.",
+      "exposed": "Watching people use the system, or asking them what an output means, can show that they rely on it too much or too little.",
+      "mitigated": "Training suited to each kind of user, outputs explained in plain words, a written briefing on use and limits, and another way to get the service for people who cannot use the system.",
+      "controls": [
+        "C-24",
+        "C-27"
+      ],
+      "references": [
+        {
+          "citation": "Long, D., & Magerko, B. (2020). What is AI Literacy? Competencies and Design Considerations. CHI '20.",
+          "doi": "10.1145/3313831.3376727",
+          "url": "https://doi.org/10.1145/3313831.3376727",
+          "relevance": "Sets out competencies and design considerations for AI literacy."
+        },
+        {
+          "citation": "Lee, M. H., Choo, S. X. Y., & Thilarajah, S. D/O (2024). Improving Health Professionals' Onboarding with AI and XAI for Trustworthy Human-AI Collaborative Decision Making. arXiv:2405.16424.",
+          "doi": "10.48550/arXiv.2405.16424",
+          "url": "https://arxiv.org/abs/2405.16424",
+          "relevance": "Interviews with health professionals and students about being introduced to an AI system. They wanted to know its practical benefits and to try it out, not only to see its performance figures."
+        }
+      ]
+    },
+    {
+      "id": "PO-05",
+      "name": "Environmental Impact",
+      "stage": "post-processing",
+      "principle": "Sustainability",
+      "description": "The energy used to train and run the system, and its effect on the environment.",
+      "context": "Many training runs to tune one model, where a smaller model might do. A speech service that runs on servers all day. The same training run in a place where electricity comes mostly from coal or diesel, and in one where it comes from water or sun.",
+      "introduced": "When the model and the computers it runs on are chosen without an estimate of the energy they will use.",
+      "exposed": "Measuring energy use in training and in use can show that it is higher than planned, or high for what the system adds.",
+      "mitigated": "An estimate before building, measured energy use in training and in use, a comparison with smaller models, and a choice of where to train.",
+      "controls": [
+        "C-02",
+        "C-01"
+      ],
+      "references": [
+        {
+          "citation": "Strubell, E., Ganesh, A., & McCallum, A. (2019). Energy and Policy Considerations for Deep Learning in NLP. ACL 2019.",
+          "doi": "10.18653/v1/P19-1355",
+          "url": "https://doi.org/10.18653/v1/P19-1355",
+          "relevance": "Estimates the energy, cost and emissions of training language models, and asks authors to report training time. Patterson et al. (2021) found its largest estimate, for one model search, far too high."
+        },
+        {
+          "citation": "Patterson, D., Gonzalez, J., Le, Q., Liang, C., Munguia, L.-M., Rothchild, D., So, D., Texier, M., & Dean, J. (2021). Carbon Emissions and Large Neural Network Training. arXiv:2104.10350.",
+          "doi": "10.48550/arXiv.2104.10350",
+          "url": "https://arxiv.org/abs/2104.10350",
+          "relevance": "Shows how the model, the data centre and the machines change the emissions of training. Puts the emissions of one published model search 88 times lower than Strubell et al. had estimated."
+        }
+      ]
+    },
+    {
+      "id": "PO-06",
+      "name": "Community Feedback and Human Review",
+      "stage": "post-processing",
+      "principle": "Multi-stakeholder Collaboration",
+      "description": "Ways for users and the people affected to report problems, ask for a decision to be reviewed and take part in design, and what the team does with what they say.",
+      "context": "A patient turned away after an automated check, with nobody named to ask. An error report form that exists only in English. Community members asked for their views when the design can no longer change.",
+      "introduced": "When the system is designed without asking how people will report problems, who will answer them, and how their views can change the design.",
+      "exposed": "Talking to users and the people affected can bring up problems that never reached the team.",
+      "mitigated": "Ways to report that suit the people concerned, a person in a set role who replies, a simple way to ask for a review, and communities involved from the design stage.",
+      "controls": [
+        "C-24",
+        "C-25",
+        "C-20"
+      ],
+      "references": [
+        {
+          "citation": "Alfrink, K., et al. (2023; online 2022). Contestable AI by Design: Towards a Framework. Minds and Machines, 33(4), 613-639.",
+          "doi": "10.1007/s11023-022-09611-z",
+          "url": "https://doi.org/10.1007/s11023-022-09611-z",
+          "relevance": "Works towards a framework for designing AI systems that people can contest."
+        },
+        {
+          "citation": "Lyons, H., Velloso, E., & Miller, T. (2021). Conceptualising Contestability: Perspectives on Contesting Algorithmic Decisions. arXiv:2103.01774.",
+          "doi": "10.48550/arXiv.2103.01774",
+          "url": "https://arxiv.org/abs/2103.01774",
+          "relevance": "Studies public submissions on a proposed AI ethics framework in Australia. The submissions disagreed on what contesting a decision should involve, but saw it as a way to protect individuals."
+        }
+      ]
+    },
+    {
+      "id": "PO-07",
+      "name": "System Documentation",
+      "stage": "post-processing",
+      "principle": "Transparency & Explainability",
+      "description": "Whether what is written about the system is enough for someone else to understand it and run it. Examples are a model card, a datasheet that describes the data, and notes on how to install and repair the system.",
+      "context": "A model file shared without a model card. A dataset whose collector has left and whose codes nobody can explain. A system that only one person knows how to restart.",
+      "introduced": "When writing things down is left to the end, or until the people who know the system have moved on.",
+      "exposed": "Asking someone outside the team to run the system from its documents alone can show what is missing from them.",
+      "mitigated": "A model card, a datasheet for each dataset, notes on how to install, run and repair the system, and a person in a set role who keeps them up to date.",
+      "controls": [
+        "C-17",
+        "C-19",
+        "C-28"
+      ],
+      "references": [
+        {
+          "citation": "Mitchell, M., et al. (2019). Model Cards for Model Reporting. FAT* '19.",
+          "doi": "10.1145/3287560.3287596",
+          "url": "https://doi.org/10.1145/3287560.3287596",
+          "relevance": "Proposes model cards: short documents that say what a model is for and how well it works in different conditions and for different groups."
+        },
+        {
+          "citation": "Gebru, T., Morgenstern, J., Vecchione, B., et al. (2021). Datasheets for Datasets. Communications of the ACM, December 2021.",
+          "doi": "10.48550/arXiv.1803.09010",
+          "url": "https://arxiv.org/abs/1803.09010",
+          "relevance": "Proposes that every dataset come with a document on why it was made, what it contains, how it was collected and what it should be used for."
+        }
+      ]
+    }
+  ],
+  "controls": [
+    {
+      "id": "C-01",
+      "name": "Alternatives Analysis",
+      "type": "procedural",
+      "description": "Before building an AI system, ask whether a simpler approach (rules, heuristics, manual process) would work just as well.",
+      "resources": [
+        {
+          "title": "NIST AI RMF Playbook: MAP function",
+          "url": "https://airc.nist.gov/airmf-resources/playbook/map/",
+          "type": "framework"
+        },
+        {
+          "title": "Canada Algorithmic Impact Assessment (AIA) Tool: asks why you are automating and what it does to people's rights",
+          "url": "https://www.canada.ca/en/government/system/digital-government/digital-government-innovations/responsible-use-ai/algorithmic-impact-assessment.html",
+          "type": "framework"
+        }
+      ]
+    },
+    {
+      "id": "C-02",
+      "name": "Cost-Benefit & Impact Assessment",
+      "type": "procedural",
+      "description": "Weigh the expected benefits of deploying AI against its costs and potential harms to affected people.",
+      "resources": [
+        {
+          "title": "EU AI Act Art. 27: Fundamental Rights Impact Assessment",
+          "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=OJ:L_202401689",
+          "type": "framework"
+        },
+        {
+          "title": "WHO: Ethics and governance of artificial intelligence for health (2021)",
+          "url": "https://www.who.int/publications/i/item/9789240029200",
+          "type": "framework"
+        },
+        {
+          "title": "NIST AI RMF Playbook: MAP function",
+          "url": "https://airc.nist.gov/airmf-resources/playbook/map/",
+          "type": "framework"
+        },
+        {
+          "title": "CodeCarbon: track the energy use and carbon emissions of computing",
+          "url": "https://docs.codecarbon.io/latest/",
+          "type": "tool"
+        }
+      ]
+    },
+    {
+      "id": "C-03",
+      "name": "Data Quality & Representativeness Audit",
+      "type": "technical",
+      "description": "Check the quality of your data, including missing values, duplicate records and values that cannot be right, and compare who is in it with the people your system will serve.",
+      "resources": [
+        {
+          "title": "pandas: working with missing data",
+          "url": "https://pandas.pydata.org/docs/user_guide/missing_data.html",
+          "type": "tool"
+        },
+        {
+          "title": "SciPy: chi-square test against expected counts (stats.chisquare)",
+          "url": "https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.chisquare.html",
+          "type": "tool"
+        }
+      ]
+    },
+    {
+      "id": "C-04",
+      "name": "Bias Detection in Data",
+      "type": "technical",
+      "description": "Look for signs of bias in the data: outcomes that differ between groups, inputs that can stand in for a sensitive attribute, and labellers who disagree. Ask too how the data was collected, labelled and measured, and whether past unfair treatment shaped it.",
+      "resources": [
+        {
+          "title": "scikit-learn: mutual_info_classif",
+          "url": "https://scikit-learn.org/stable/modules/generated/sklearn.feature_selection.mutual_info_classif.html",
+          "type": "tool"
+        },
+        {
+          "title": "scikit-learn: cohen_kappa_score",
+          "url": "https://scikit-learn.org/stable/modules/generated/sklearn.metrics.cohen_kappa_score.html",
+          "type": "tool"
+        },
+        {
+          "title": "statsmodels: fleiss_kappa",
+          "url": "https://www.statsmodels.org/stable/generated/statsmodels.stats.inter_rater.fleiss_kappa.html",
+          "type": "tool"
+        }
+      ]
+    },
+    {
+      "id": "C-05",
+      "name": "Data Distribution Analysis",
+      "type": "technical",
+      "description": "Compare how different groups are represented in your data. Who is overrepresented? Who is missing?",
+      "resources": [
+        {
+          "title": "pandas: crosstab",
+          "url": "https://pandas.pydata.org/docs/reference/api/pandas.crosstab.html",
+          "type": "tool"
+        },
+        {
+          "title": "SciPy: chi-square test against expected counts (stats.chisquare)",
+          "url": "https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.chisquare.html",
+          "type": "tool"
+        }
+      ]
+    },
+    {
+      "id": "C-06",
+      "name": "Identifying Groups Who Could Be Harmed",
+      "type": "procedural",
+      "description": "Who could be harmed by this system? List the groups of people it could harm in the place where it will be used.",
+      "resources": [
+        {
+          "title": "NIST SP 1270: Towards a Standard for Identifying and Managing Bias in AI",
+          "url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.1270.pdf",
+          "type": "framework"
+        },
+        {
+          "title": "IBM AI Fairness 360 (AIF360): Bias Detection Toolkit",
+          "url": "https://aif360.readthedocs.io/en/stable/",
+          "type": "tool"
+        },
+        {
+          "title": "Fairlearn: performing a fairness assessment, with a section on finding the groups that might be harmed",
+          "url": "https://fairlearn.org/main/user_guide/assessment/perform_fairness_assessment.html",
+          "type": "tool"
+        },
+        {
+          "title": "Uganda: National Equal Opportunities Policy 2022, with a table of vulnerable groups (PDF)",
+          "url": "https://eoc.go.ug/wp-content/uploads/2023/10/NATIONAL-EQUAL-OPPORTUNTIES-POLICY.pdf",
+          "type": "guidance"
+        }
+      ]
+    },
+    {
+      "id": "C-07",
+      "name": "Stakeholder Impact Mapping",
+      "type": "procedural",
+      "description": "Identify everyone affected by the AI system (direct users, subjects of decisions, and communities) then map how each group could be helped or harmed.",
+      "resources": [
+        {
+          "title": "NIST AI RMF Playbook, MAP 5.1: impacts, beneficial and harmful",
+          "url": "https://airc.nist.gov/airmf-resources/playbook/map/",
+          "type": "framework"
+        },
+        {
+          "title": "OECD AI Principle 1.1: inclusive growth, sustainable development and well-being",
+          "url": "https://oecd.ai/en/dashboards/ai-principles/P5",
+          "type": "framework"
+        }
+      ]
+    },
+    {
+      "id": "C-08",
+      "name": "Sampling Strategy Design",
+      "type": "procedural",
+      "description": "Plan how people or records will be chosen for your data: who could be left out, and how many you need from each group you want results for. Write the plan down.",
+      "resources": [
+        {
+          "title": "scikit-learn: cross-validation, with splits that keep class shares and keep each person in one set",
+          "url": "https://scikit-learn.org/stable/modules/cross_validation.html",
+          "type": "tool"
+        },
+        {
+          "title": "NIST AI RMF Playbook, MAP 2.3: data collection and selection",
+          "url": "https://airc.nist.gov/airmf-resources/playbook/map/",
+          "type": "framework"
+        },
+        {
+          "title": "United Nations: Designing Household Survey Samples, Practical Guidelines (PDF)",
+          "url": "https://unstats.un.org/unsd/demographic/sources/surveys/Series_F98en.pdf",
+          "type": "guidance"
+        }
+      ]
+    },
+    {
+      "id": "C-09",
+      "name": "Data Governance Framework",
+      "type": "informational",
+      "description": "Set clear rules for how data is collected, stored, accessed, and eventually retired.",
+      "resources": [
+        {
+          "title": "NIST AI RMF Playbook: GOVERN function",
+          "url": "https://airc.nist.gov/airmf-resources/playbook/govern/",
+          "type": "framework"
+        },
+        {
+          "title": "OECD AI Principles: overview, including privacy and accountability",
+          "url": "https://oecd.ai/en/ai-principles",
+          "type": "framework"
+        },
+        {
+          "title": "DAMA International: overview of the Data Management Body of Knowledge (the book is ordered separately)",
+          "url": "https://www.dama.org/cpages/body-of-knowledge",
+          "type": "framework"
+        },
+        {
+          "title": "Digital Curation Centre: Checklist for a Data Management Plan",
+          "url": "https://www.dcc.ac.uk/resources/data-management-plans/checklist",
+          "type": "guidance"
+        }
+      ]
+    },
+    {
+      "id": "C-10",
+      "name": "Privacy & Anonymisation Protocols",
+      "type": "technical",
+      "description": "Remove, replace or coarsen details that identify people, then check who could still be singled out. This makes identifying someone harder, not impossible.",
+      "resources": [
+        {
+          "title": "pycanon: k-anonymity and l-diversity checks in Python",
+          "url": "https://pypi.org/project/pycanon/",
+          "type": "tool"
+        },
+        {
+          "title": "Python: hmac, keyed-hash message authentication",
+          "url": "https://docs.python.org/3/library/hmac.html",
+          "type": "tool"
+        },
+        {
+          "title": "UK Data Service: anonymising text, audio, images and tables",
+          "url": "https://ukdataservice.ac.uk/learning-hub/research-data-management/anonymisation/",
+          "type": "guidance"
+        }
+      ]
+    },
+    {
+      "id": "C-11",
+      "name": "Informed Consent Framework",
+      "type": "procedural",
+      "description": "People whose data you use should know what they are consenting to, in language they can understand.",
+      "resources": [
+        {
+          "title": "WHO: Ethics and governance of artificial intelligence for health (2021)",
+          "url": "https://www.who.int/publications/i/item/9789240029200",
+          "type": "framework"
+        },
+        {
+          "title": "UNESCO Recommendation on the Ethics of Artificial Intelligence",
+          "url": "https://www.unesco.org/en/artificial-intelligence/recommendation-ethics",
+          "type": "framework"
+        },
+        {
+          "title": "EU GDPR Article 13: information to be provided where personal data are collected from the data subject",
+          "url": "https://gdpr-info.eu/art-13-gdpr/",
+          "type": "framework"
+        },
+        {
+          "title": "EU GDPR Article 14: information to be provided where personal data have not been obtained from the data subject",
+          "url": "https://gdpr-info.eu/art-14-gdpr/",
+          "type": "framework"
+        },
+        {
+          "title": "Regulation (EU) 2016/679 (GDPR), official text",
+          "url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj",
+          "type": "framework"
+        }
+      ]
+    },
+    {
+      "id": "C-12",
+      "name": "Labelling Quality Assurance",
+      "type": "procedural",
+      "description": "Write clear labelling guidelines, have some items labelled by at least two people, and measure how often labellers agree. Agreement does not show that the labels are right.",
+      "resources": [
+        {
+          "title": "scikit-learn: cohen_kappa_score",
+          "url": "https://scikit-learn.org/stable/modules/generated/sklearn.metrics.cohen_kappa_score.html",
+          "type": "tool"
+        },
+        {
+          "title": "statsmodels: fleiss_kappa",
+          "url": "https://www.statsmodels.org/stable/generated/statsmodels.stats.inter_rater.fleiss_kappa.html",
+          "type": "tool"
+        },
+        {
+          "title": "Label Studio: open-source labelling tool for text, audio and images (its free edition does not measure agreement)",
+          "url": "https://labelstud.io/",
+          "type": "tool"
+        }
+      ]
+    },
+    {
+      "id": "C-13",
+      "name": "Subgroup Fairness Metrics",
+      "type": "technical",
+      "description": "Measure fairness (statistical parity, predictive parity, etc.) for each subgroup. Numbers that look fine overall can hide disparities.",
+      "resources": [
+        {
+          "title": "Fairlearn: assessing fairness with MetricFrame",
+          "url": "https://fairlearn.org/main/user_guide/assessment/index.html",
+          "type": "tool"
+        }
+      ]
+    },
+    {
+      "id": "C-14",
+      "name": "Disaggregated Performance Analysis",
+      "type": "technical",
+      "description": "Break down model performance by subgroup. A model that works well on average can fail specific populations.",
+      "resources": [
+        {
+          "title": "Fairlearn: MetricFrame",
+          "url": "https://fairlearn.org/main/api_reference/generated/fairlearn.metrics.MetricFrame.html",
+          "type": "tool"
+        },
+        {
+          "title": "scikit-learn: resample",
+          "url": "https://scikit-learn.org/stable/modules/generated/sklearn.utils.resample.html",
+          "type": "tool"
+        }
+      ]
+    },
+    {
+      "id": "C-15",
+      "name": "Bias Mitigation Techniques",
+      "type": "technical",
+      "description": "If you have measured a gap between groups, try to reduce it: adjust the data before training, add fairness constraints during training, or set decision thresholds afterwards. Then measure every group again. A smaller gap does not by itself make the system fair.",
+      "resources": [
+        {
+          "title": "Fairlearn: mitigation techniques (CorrelationRemover, ExponentiatedGradient, ThresholdOptimizer)",
+          "url": "https://fairlearn.org/main/user_guide/mitigation/index.html",
+          "type": "tool"
+        }
+      ]
+    },
+    {
+      "id": "C-16",
+      "name": "Stratified Model Evaluation",
+      "type": "technical",
+      "description": "One model may not serve every group equally well. Compare one model for everyone with separate models or stratified approaches, and check the results for each group before you choose.",
+      "resources": [
+        {
+          "title": "scikit-learn: StratifiedKFold",
+          "url": "https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.StratifiedKFold.html",
+          "type": "tool"
+        },
+        {
+          "title": "scikit-learn: GroupKFold",
+          "url": "https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.GroupKFold.html",
+          "type": "tool"
+        },
+        {
+          "title": "scikit-learn: StratifiedGroupKFold",
+          "url": "https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.StratifiedGroupKFold.html",
+          "type": "tool"
+        }
+      ]
+    },
+    {
+      "id": "C-17",
+      "name": "Model Documentation (Model Card)",
+      "type": "procedural",
+      "description": "Write a model card: what the model does, how well it performs, where it fails, and who might be affected.",
+      "resources": [
+        {
+          "title": "Mitchell et al. (2019): Model Cards for Model Reporting",
+          "url": "https://doi.org/10.1145/3287560.3287596",
+          "type": "paper"
+        },
+        {
+          "title": "Hugging Face: Annotated Model Card Template",
+          "url": "https://huggingface.co/docs/hub/model-card-annotated",
+          "type": "guidance"
+        },
+        {
+          "title": "Hugging Face: Model Card Guide",
+          "url": "https://huggingface.co/docs/hub/model-cards",
+          "type": "tool"
+        },
+        {
+          "title": "DVC: data and model versioning",
+          "url": "https://doc.dvc.org/",
+          "type": "tool"
+        },
+        {
+          "title": "MLflow: experiment and model tracking",
+          "url": "https://mlflow.org/docs/latest/ml/",
+          "type": "tool"
+        },
+        {
+          "title": "Git: reference documentation",
+          "url": "https://git-scm.com/docs",
+          "type": "tool"
+        },
+        {
+          "title": "EQUATOR Network: reporting guidelines library for health research",
+          "url": "https://www.equator-network.org/reporting-guidelines/",
+          "type": "guidance"
+        },
+        {
+          "title": "TRIPOD+AI reporting guideline",
+          "url": "https://www.equator-network.org/reporting-guidelines/tripod-statement/",
+          "type": "guidance"
+        }
+      ]
+    },
+    {
+      "id": "C-18",
+      "name": "Explainability Analysis",
+      "type": "technical",
+      "description": "Use SHAP or feature importance to understand which inputs the model relies on, and ask people who know the field whether they make sense. This explains the model. It does not show what causes the outcome.",
+      "resources": [
+        {
+          "title": "SHAP documentation",
+          "url": "https://shap.readthedocs.io/en/latest/",
+          "type": "tool"
+        },
+        {
+          "title": "scikit-learn: permutation feature importance",
+          "url": "https://scikit-learn.org/stable/modules/permutation_importance.html",
+          "type": "tool"
+        },
+        {
+          "title": "Adversarial Robustness Toolbox (GitHub)",
+          "url": "https://github.com/Trusted-AI/adversarial-robustness-toolbox",
+          "type": "tool"
+        }
+      ]
+    },
+    {
+      "id": "C-19",
+      "name": "Dataset Documentation (Datasheet)",
+      "type": "procedural",
+      "description": "Write a datasheet: how the data was collected, what it contains, how it was processed, and what it should (and should not) be used for.",
+      "resources": [
+        {
+          "title": "Gebru et al. (2021): Datasheets for Datasets",
+          "url": "https://arxiv.org/abs/1803.09010",
+          "type": "paper"
+        },
+        {
+          "title": "Hugging Face: Dataset Card Guide",
+          "url": "https://huggingface.co/docs/hub/datasets-cards",
+          "type": "tool"
+        },
+        {
+          "title": "EQUATOR Network: reporting guidelines library for health research",
+          "url": "https://www.equator-network.org/reporting-guidelines/",
+          "type": "guidance"
+        }
+      ]
+    },
+    {
+      "id": "C-20",
+      "name": "Multi-stakeholder Consultation",
+      "type": "procedural",
+      "description": "Bring affected communities and diverse voices into the design and evaluation process, not just at the end.",
+      "resources": [
+        {
+          "title": "UNESCO Recommendation on Ethics of AI: Multi-stakeholder Governance",
+          "url": "https://www.unesco.org/en/artificial-intelligence/recommendation-ethics",
+          "type": "framework"
+        },
+        {
+          "title": "OECD AI Principles: Inclusive Growth & Sustainable Development",
+          "url": "https://oecd.ai/en/ai-principles",
+          "type": "framework"
+        },
+        {
+          "title": "African Union: Continental Artificial Intelligence Strategy",
+          "url": "https://au.int/en/documents/20240809/continental-artificial-intelligence-strategy",
+          "type": "framework"
+        },
+        {
+          "title": "Partnership on AI: Guidance for Inclusive AI, for teams new to public engagement",
+          "url": "https://partnershiponai.org/guidance-for-inclusive-ai-new-practitioners/",
+          "type": "guidance"
+        }
+      ]
+    },
+    {
+      "id": "C-21",
+      "name": "Monitoring & Drift Detection",
+      "type": "technical",
+      "description": "Set up monitoring to catch performance drops and data drift, and compare performance for each group as well as overall. Decide in advance who looks at the results, how often, and what they do when the results get worse.",
+      "resources": [
+        {
+          "title": "SciPy: two-sample Kolmogorov-Smirnov test (stats.ks_2samp)",
+          "url": "https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.ks_2samp.html",
+          "type": "tool"
+        },
+        {
+          "title": "Evidently documentation",
+          "url": "https://docs.evidentlyai.com/introduction",
+          "type": "tool"
+        }
+      ]
+    },
+    {
+      "id": "C-22",
+      "name": "Scheduled Retraining Protocols",
+      "type": "procedural",
+      "description": "Define when to retrain: what triggers it (such as performance thresholds, a change in the people served, or a set date), who approves it, and how you validate the new version.",
+      "resources": [
+        {
+          "title": "NIST AI RMF Playbook: MANAGE function",
+          "url": "https://airc.nist.gov/airmf-resources/playbook/manage/",
+          "type": "framework"
+        },
+        {
+          "title": "Google Cloud: MLOps, continuous delivery and automation pipelines in machine learning",
+          "url": "https://docs.cloud.google.com/architecture/mlops-continuous-delivery-and-automation-pipelines-in-machine-learning",
+          "type": "guidance"
+        }
+      ]
+    },
+    {
+      "id": "C-23",
+      "name": "A/B Testing & Canary Deployment",
+      "type": "procedural",
+      "description": "Roll out gradually. Start with one site or a small group of users (a canary deployment), compare the results with what is used today (as an A/B test does), and decide in advance what result lets you go further.",
+      "resources": [
+        {
+          "title": "NIST AI RMF Playbook, MANAGE 1.1: whether deployment should proceed",
+          "url": "https://airc.nist.gov/airmf-resources/playbook/manage/",
+          "type": "framework"
+        },
+        {
+          "title": "CONSORT-AI reporting guideline",
+          "url": "https://www.equator-network.org/reporting-guidelines/consort-artificial-intelligence/",
+          "type": "guidance"
+        },
+        {
+          "title": "SPIRIT-AI reporting guideline",
+          "url": "https://www.equator-network.org/reporting-guidelines/spirit-artificial-intelligence/",
+          "type": "guidance"
+        },
+        {
+          "title": "Google SRE Workbook: canarying releases",
+          "url": "https://sre.google/workbook/canarying-releases/",
+          "type": "guidance"
+        }
+      ]
+    },
+    {
+      "id": "C-24",
+      "name": "Human-in-the-Loop Design",
+      "type": "procedural",
+      "description": "Make sure a human can review, override, or shut down the AI when it gets things wrong.",
+      "resources": [
+        {
+          "title": "NIST AI RMF Playbook, MANAGE 2.4: supersede, disengage or deactivate a system",
+          "url": "https://airc.nist.gov/airmf-resources/playbook/manage/",
+          "type": "framework"
+        },
+        {
+          "title": "EU AI Act: Human Oversight Requirements for High-Risk AI",
+          "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=OJ:L_202401689",
+          "type": "framework"
+        }
+      ]
+    },
+    {
+      "id": "C-25",
+      "name": "Feedback & Redress Mechanisms",
+      "type": "procedural",
+      "description": "Give people a way to report problems and to challenge AI decisions that affect them, and make the process accessible, including to people without a phone or an internet connection.",
+      "resources": [
+        {
+          "title": "EU AI Act Art. 86: Right to Explanation of AI Decisions",
+          "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=OJ:L_202401689",
+          "type": "framework"
+        },
+        {
+          "title": "UNESCO Recommendation: Contestability & Redress Mechanisms",
+          "url": "https://www.unesco.org/en/artificial-intelligence/recommendation-ethics",
+          "type": "framework"
+        },
+        {
+          "title": "OECD AI Principles: Accountability & Transparency",
+          "url": "https://oecd.ai/en/ai-principles",
+          "type": "framework"
+        },
+        {
+          "title": "NIST AI RMF Playbook, GOVERN 5.1: collecting and using feedback from people outside the team",
+          "url": "https://airc.nist.gov/airmf-resources/playbook/govern/",
+          "type": "framework"
+        }
+      ]
+    },
+    {
+      "id": "C-26",
+      "name": "Governance & Accountability Matrix",
+      "type": "procedural",
+      "description": "Who is responsible when something goes wrong? Assign roles, responsibilities, and accountability up front.",
+      "resources": [
+        {
+          "title": "NIST AI RMF Playbook, GOVERN 2.1: roles and responsibilities",
+          "url": "https://airc.nist.gov/airmf-resources/playbook/govern/",
+          "type": "framework"
+        },
+        {
+          "title": "ISO/IEC 42001: AI Management System Standard",
+          "url": "https://www.iso.org/standard/81230.html",
+          "type": "framework"
+        }
+      ]
+    },
+    {
+      "id": "C-27",
+      "name": "User Training & Literacy Programmes",
+      "type": "informational",
+      "description": "End-users need to understand what the AI does and does not do. Build training that covers both capabilities and limitations.",
+      "resources": [
+        {
+          "title": "OECD AI Principles: overview, including building human capacity",
+          "url": "https://oecd.ai/en/ai-principles",
+          "type": "framework"
+        },
+        {
+          "title": "UNESCO Recommendation: AI Education & Public Awareness",
+          "url": "https://www.unesco.org/en/artificial-intelligence/recommendation-ethics",
+          "type": "framework"
+        },
+        {
+          "title": "Elements of AI: a free online introduction to artificial intelligence",
+          "url": "https://www.elementsofai.com/",
+          "type": "guidance"
+        },
+        {
+          "title": "NIST AI RMF Playbook, MAP 3.4: operator and practitioner proficiency",
+          "url": "https://airc.nist.gov/airmf-resources/playbook/map/",
+          "type": "framework"
+        }
+      ]
+    },
+    {
+      "id": "C-28",
+      "name": "Deployment Documentation",
+      "type": "procedural",
+      "description": "Document the deployment: architecture, dependencies, configuration, and what to do when things break.",
+      "resources": [
+        {
+          "title": "NIST AI RMF Playbook, MANAGE 4.1: incident response, recovery and change management",
+          "url": "https://airc.nist.gov/airmf-resources/playbook/manage/",
+          "type": "framework"
+        }
+      ]
+    }
+  ]
+}

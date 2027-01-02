@@ -1,6 +1,6 @@
 {
   "name": "toolkit-platform",
-  "version": "0.14.0",
+  "version": "0.15.0",
   "description": "Multi-tenant Responsible AI platform: a team records its decisions, findings and mitigations for an AI system across three stages, attaches evidence, seals a stage review, and issues documents built from that record.",
   "license": "Apache-2.0",
   "repository": {
@@ -8,7 +8,7 @@
     "url": "git+https://github.com/Alvin-Nahabwe/makai-rai-platform.git"
   },
   "engines": {
-    "node": ">=22"
+    "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
   },
   "private": true,
   "prisma": {
@@ -51,6 +51,9 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.66.0",
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/user-event": "14.6.15",
     "@types/node": "^20",
     "@types/pg": "^8.23.1",
     "@types/react": "^19",
@@ -60,6 +63,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.5.2",
     "js-yaml": "4.3.3",
+    "jsdom": "31.3.0",
     "prisma": "^7.10.1",
     "tsx": "^4.23.16",
     "typescript": "^5",

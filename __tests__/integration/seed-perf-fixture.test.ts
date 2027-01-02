@@ -6,6 +6,7 @@ import { dirname, join } from 'node:path';
 import { compare } from 'bcryptjs';
 import { STAGES, type Stage } from '@/types/record';
 import { runningContent, questionsInStage } from '@/lib/content/loader';
+import { partsFor } from '@/lib/decision/parts';
 import { resetDb, testDb } from '../helpers/db';
 import { useFixtureContent } from '../helpers/content';
 import { colourlessEnv, stripAnsi } from '../helpers/spawnText';
@@ -222,6 +223,27 @@ describe('NFR-PERF-04 (findings release AC 14): the fixture builds on 0.0.3-fixt
     // PP-03 (3), PP-02 (2), PP-04 and PP-05.
     await checkFixture(r, out, PERF_REDUCED, { source: 'area', findingsPerProject: 5, linesPerProject: 10 });
     expect(r.totals).toMatchObject({ findings: 5, lines: 10 });
+  }, 120_000);
+});
+
+describe('NFR-PERF-04 FR-DEC-01: the fixture on questions with boxes and findings by type', () => {
+  it('every answer stores every box that its question shows for it, and the counts match', async () => {
+    await resetDb(); await useFixtureContent('0.0.8-fixture');
+    const out = outFile();
+    const r = await seedPerfFixture({ out, scale: PERF_REDUCED });
+    const content = runningContent();
+    const rows = await testDb.decisionVersion.findMany({ where: { projectId: r.projectIds[0] }, select: { questionId: true, status: true, partCodes: true, partTexts: true } });
+    const seen = new Set<string>();
+    for (const row of rows) {
+      const q = content.questions.get(row.questionId)!;
+      const codes = (row.partCodes ?? {}) as Record<string, string>;
+      const held = [...Object.keys(codes), ...Object.keys(JSON.parse(row.partTexts ?? '{}'))].sort();
+      expect(held, `${row.questionId} ${row.status}`).toEqual(partsFor(q, row.status as 'done' | 'partly' | null, codes).map((p) => p.id).sort());
+      for (const id of held) seen.add(id);
+    }
+    // Every box that the content has anywhere, "what was missing" included, stands in some answer.
+    expect([...seen].sort()).toEqual([...new Set([...content.questions.values()].flatMap((q) => (q.answerParts ?? []).map((p) => p.id)))].sort());
+    expect(r.totals.lines).toBeGreaterThan(0);
   }, 120_000);
 });
 

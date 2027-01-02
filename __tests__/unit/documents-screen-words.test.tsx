@@ -2,9 +2,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { IssuedDocumentView } from '@/types/api';
 import type { SendOutcome } from '@/lib/client/retrySafeWrite';
-import { DOCUMENTS_COPY, MSG_ISSUE_NO_REPLY, MSG_PREVIEW_SERVER, MSG_ROLE_CHANGED, MSG_SEAL_CHECK_FAILED, SEAL_CHECK_FAILED } from '@/lib/documents/copy';
-import { generateReducer, type GenerateState } from '@/lib/documents/generate';
-import { GenerateDocumentForm, NeverSealed, fromRecordLine, issuedMessage } from '@/components/documents/GenerateDocumentForm';
+import { DOCUMENTS_COPY, MSG_ISSUE_NO_REPLY, MSG_PREVIEW_SERVER, MSG_SEAL_CHECK_FAILED, SEAL_CHECK_FAILED } from '@/lib/documents/copy';
+import { generateReducer, isKnownFieldMessage, type GenerateState } from '@/lib/documents/generate';
+import { GenerateDocumentForm, NeverSealed, TypedGroup, fromRecordLine, issuedMessage } from '@/components/documents/GenerateDocumentForm';
 import { IssuedDocumentsList } from '@/components/documents/IssuedDocumentsList';
 import { ReviewDocumentsList } from '@/components/documents/ReviewDocumentsList';
 
@@ -39,15 +39,15 @@ const after = (s: GenerateState, o: SendOutcome<unknown>) => generateReducer(s, 
 
 describe('S-18 words (plan 1A Task 18c (c))', () => {
   it('the page, the form and the preview', () => {
-    expect(DOCUMENTS_COPY.page.heading).toBe('Create a document');
+    expect(DOCUMENTS_COPY.page.heading).toBe('Documents');
     expect(DOCUMENTS_COPY.page.chooseHeading).toBe('Choose a document');
     expect(DOCUMENTS_COPY.page.issuedHeading).toBe('Issued documents');
-    expect(MSG_SEAL_CHECK_FAILED).toBe('This seal cannot be used because it no longer matches the record. Contact MAK-AI through Help and contact.');
-    expect(renderToStaticMarkup(<NeverSealed orgSlug="o" projectId="p" reviewId="r" />)).toContain('Seal this review first. Documents are made from a sealed review.');
+    expect(MSG_SEAL_CHECK_FAILED).toBe('A seal needed here failed its check against the record, so it cannot be used. Contact MAK-AI through Help and contact.');
+    expect(renderToStaticMarkup(<NeverSealed orgSlug="o" projectId="p" reviewId="r" />)).toContain('This review has not been sealed. Documents are made from a sealed review.');
     const html = renderToStaticMarkup(<GenerateDocumentForm {...form()} />);
     expect(html).toMatch(/<legend[^>]*>Choose a document<\/legend>/);
     expect(html).toContain('Data card: fields to type in');
-    expect(html).toContain('Type these for this document only. They are not part of the sealed record. The platform keeps what you type for next time. Leave a field empty to print &quot;Not recorded&quot;.');
+    expect(html).toContain('Type these for this document only. They are not part of the sealed record. When you issue the document, the platform keeps what you typed and fills it in next time. If you leave a field empty, the document prints what the record or the project details hold for it, or &quot;Not recorded&quot;.');
     expect(html).toContain('>Make it from seal<');
     expect(html).toMatch(/>Preview document</);
     expect(html).not.toMatch(/Generat/);
@@ -55,6 +55,32 @@ describe('S-18 words (plan 1A Task 18c (c))', () => {
     expect(DOCUMENTS_COPY.issued.another).toBe('Create another document');
     expect(DOCUMENTS_COPY.preview.heading('Data card')).toBe('Preview: Data card');
     expect(DOCUMENTS_COPY.preview.nothingSaved).toBe('Nothing is saved until you select Issue this document.');
+  });
+
+  it('a box in whose field an answer prints with its groups says what to type, and no other box does', () => {
+    const base = form();
+    const html = renderToStaticMarkup(<GenerateDocumentForm {...base} documents={[{ ...base.documents[0], typedFields: [{ fieldId: 'MC-19', label: 'Performance for each group', groupsPrint: true }, { fieldId: 'MC-08', label: 'Licence' }] }]} />);
+    expect(html).toContain('<p id="typed-hint-MC-19" class="ui-field__hint">If the sealed record holds an answer on this, it also prints here, with any groups it listed. Preview the document to read it, and type only what it leaves out. Do not type a figure for a group unless the group has 10 cases or more.</p><input');
+    expect(html).toMatch(/<input[^>]*id="typed-MC-19"[^>]*aria-describedby="typed-mark-data_card typed-hint-MC-19"/);
+    expect(html).toMatch(/<input[^>]*id="typed-MC-08"[^>]*aria-describedby="typed-mark-data_card"/);
+    expect(html.split('typed-hint-').length - 1).toBe(2);
+    // A refusal is heard before the hint.
+    const refused = renderToStaticMarkup(<TypedGroup doc={{ type: 'model_card', title: 'Model card', typedFields: [{ fieldId: 'MC-19', label: 'Performance for each group', groupsPrint: true }] }} values={{}} set={() => {}} hidden={false} refused={new Map([['MC-19', 'Too long.']])} />);
+    expect(refused).toContain('aria-describedby="typed-mark-model_card typed-error-MC-19 typed-hint-MC-19"');
+  });
+
+  it('a seal that cannot be used is explained beside the list of seals, and the list points to the words', () => {
+    const said = (bytesMatch: boolean) => renderToStaticMarkup(<GenerateDocumentForm {...form({ seals: [seal(2, { latest: true }), seal(1, { bytesMatch })] })} />);
+    expect(said(false)).toContain('Seal 1 failed its check against the record, so it cannot be used. Contact MAK-AI through Help and contact.');
+    expect(DOCUMENTS_COPY.form.sealsUnusable([1, 2, 4])).toMatch(/^Seals 1, 2 and 4 failed their check against the record, so they cannot be used\./);
+    const three = renderToStaticMarkup(<GenerateDocumentForm {...form({ seals: [seal(3, { bytesMatch: false }), seal(2, { latest: true }), seal(1, { bytesMatch: false })] })} />);
+    expect(three).toContain('Seals 1 and 3 failed');
+    // Not the sentence for a document that needs the bad seal: another one is chosen here.
+    expect(said(false)).not.toContain(MSG_SEAL_CHECK_FAILED);
+    expect(said(false)).toMatch(/<select[^>]*aria-describedby="document-seal-damaged"/);
+    // Not in the muted style of a hint: it asks for something to be done.
+    expect(said(false)).toMatch(/<p class="ui-field__error" id="document-seal-damaged"><svg/);
+    expect(said(true)).not.toContain('document-seal-damaged');
   });
 
   it('the seal options, the unsealed stages by name, and the plural at one', () => {
@@ -66,8 +92,8 @@ describe('S-18 words (plan 1A Task 18c (c))', () => {
       .toContain('Part of this document comes from the In-processing stage, which has not been sealed. Those fields will read &quot;Not recorded: this stage had no seal when the document was issued&quot;.');
     expect(renderToStaticMarkup(<GenerateDocumentForm {...form({ neverSealed: ['in-processing', 'post-processing'] })} />))
       .toContain('Part of this document comes from the In-processing and Post-processing stages, which have not been sealed. Those fields will read &quot;Not recorded: this stage had no seal when the document was issued&quot;.');
-    expect(fromRecordLine({ fields: 1, questions: 1, notRecorded: 1 })).toBe('1 field from 1 question\u00a0· 1 field will read "Not recorded"');
-    expect(fromRecordLine({ fields: 10, questions: 0, notRecorded: 2 })).toBe('10 fields\u00a0· 2 fields will read "Not recorded"');
+    expect(fromRecordLine({ fields: 1, questions: 1, notRecorded: 1 })).toBe('1 field from 1 question\u00a0· 1 field with something not recorded, going by the newest seal that can be used and what was typed last time');
+    expect(fromRecordLine({ fields: 10, questions: 0, notRecorded: 2 })).toBe('10 fields\u00a0· 2 fields with something not recorded, going by the newest seal that can be used and what was typed last time');
   });
 
   it('the status lines and the refusals of the two phases', () => {
@@ -75,15 +101,14 @@ describe('S-18 words (plan 1A Task 18c (c))', () => {
     expect(issuing.message).toBe('Issuing the document...');
     expect(generateReducer(previewing, { kind: 'slow' }).message).toBe('Still making the preview.');
     expect(generateReducer(issuing, { kind: 'slow' }).message).toBe('Still issuing the document.');
-    expect(after(previewing, { kind: 'not_saved', reason: 'network' }).message).toBe('Preview not shown. Connection lost. Nothing was issued.');
+    expect(after(previewing, { kind: 'not_saved', reason: 'network' }).message).toBe('Preview not shown. We did not get a usable reply. Making a preview does not issue anything.');
     expect(after(previewing, rejected(500, 'internal_error')).message).toBe('Preview not shown. The server had a problem. Try again.');
     expect(MSG_PREVIEW_SERVER).toBe('Preview not shown. The server had a problem. Try again.');
     expect(after(previewing, rejected(409, 'project_archived')).message).toBe('Preview not shown. This project is archived. Owners and Admins can unarchive it.');
     expect(after(issuing, rejected(409, 'project_archived')).message).toBe('Not issued. This project is archived. Owners and Admins can unarchive it.');
-    expect(after(issuing, rejected(403, 'forbidden')).message).toBe('Not issued. Your role in this organisation no longer allows this. Ask an Owner or Admin.');
-    expect(MSG_ROLE_CHANGED).toBe('Preview not shown. Your role in this organisation no longer allows this. Ask an Owner or Admin.');
-    expect(after(previewing, rejected(401, 'unauthenticated')).message).toBe('Preview not shown. You are signed out. Sign in again, then come back. Nothing was issued.');
-    expect(after(issuing, rejected(409, 'x')).message).toBe('Not issued. Something went wrong. Nothing was issued. Please try again.');
+    expect(after(issuing, rejected(403, 'forbidden')).message).toBe('This request to issue was refused. Your role in this organisation no longer allows this. Ask an Owner or Admin. If you selected Issue this document before that, the document may already be issued: open this page in a new tab and look under Issued documents.');
+    expect(after(previewing, rejected(401, 'unauthenticated')).message).toBe('Preview not shown. You are signed out. Sign in again in a new tab. If you selected Issue this document before that, open this page in the new tab and look under Issued documents: the document may already be issued. Unless you find it there, come back here and try again.');
+    expect(after(issuing, rejected(409, 'x')).message).toBe('This request to issue was refused. If you selected Issue this document before that, the document may already be issued: open this page in a new tab and look under Issued documents. Unless you find it there, try again.');
     expect(after(previewing, { kind: 'rejected', status: 429, body: { error: 'x', code: 'rate_limited', retryAfterSeconds: 60 } }).message).toBe('Preview not shown. Too many attempts. Try again in 1 minute.');
     expect(after(previewing, { kind: 'rejected', status: 429, body: { error: 'x', code: 'rate_limited', retryAfterSeconds: 120 } }).message).toBe('Preview not shown. Too many attempts. Try again in 2 minutes.');
     expect(after(issuing, { kind: 'not_saved', reason: 'network' }).message).toBe(MSG_ISSUE_NO_REPLY);
@@ -116,16 +141,23 @@ describe('S-18 words (plan 1A Task 18c (c))', () => {
   });
 
   it('copy and withdraw', () => {
-    expect(A.withdrawText('data_card', '2026-11-04')).toBe('Withdraw this data card? It will be marked Withdrawn in the list, with your reason. The PDF is kept and can still be downloaded.');
+    expect(A.withdrawText('data_card', '2026-11-04')).toBe('Withdraw this data card? It will be marked Withdrawn in the list, with your reason. Withdrawing does not delete the PDF: anyone who can download it now still can.');
     expect([A.COPY_LOST, A.COPY_SIGNED_OUT, A.COPY_ERASED, A.COPY_TOO_MANY, A.COPY_OTHER]).toEqual([
       'Not copied. Connection lost.', 'Not copied. You are signed out. Sign in again, then come back.', "Not copied. This document's text was erased.",
       'Not copied. Too many requests. Wait a minute, then try again.', 'Not copied. Reload the page and try again.',
     ]);
     expect([A.WITHDRAW_TAKEN, A.WITHDRAW_SIGNED_OUT, A.WITHDRAW_EARLIER, A.WITHDRAW_UNCONFIRMED, A.WITHDRAW_FORBIDDEN, A.WITHDRAW_ARCHIVED]).toEqual([
-      'Not withdrawn by you. Someone else withdrew it first. Their reason is shown.', 'Not withdrawn. You are signed out. Sign in again, then come back.',
-      'Withdrawn. Your earlier request may have done it. The reason shown is the one recorded.', 'Not confirmed. It may already have been withdrawn. Reload the page to see.',
+      'This document was already withdrawn. The reason shown is the one recorded.', 'Not withdrawn. You are signed out. Sign in again, then come back.',
+      'Withdrawn. Your earlier request may have done it. The reason shown is the one recorded.', 'Not confirmed. It may already have been withdrawn. Reload the page to see. You may have to sign in again first.',
       'Not withdrawn. Your role in this organisation no longer allows this. Ask an Owner or Admin.', 'Not withdrawn. This project is archived. Owners and Admins can unarchive it.',
     ]);
     expect(A.WITHDRAW_LOST).toBe(DOCUMENTS_COPY.actions.withdrawLost);
   });
+});
+
+it('every message with which the server refuses a box is shown at that box', () => {
+  // `unreadable` is about the request as a whole, and names no box.
+  const messages = Object.entries(DOCUMENTS_COPY.fieldMessages).filter(([name]) => name !== 'unreadable').map(([name, m]) => [name, typeof m === 'function' ? m(200) : m] as const);
+  expect(messages.length).toBeGreaterThan(5);
+  expect(messages.filter(([, m]) => !isKnownFieldMessage(m))).toEqual([]);
 });

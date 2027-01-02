@@ -116,7 +116,10 @@ describe('document renderers', () => {
       expect(t).toContain(STATEMENT);
       expect(t).toContain(SEALED_NOTE);
     }
-    expect(pages.flat().join(' ')).not.toMatch(/verif/i);                       // no verification code or address (ruling 5)
+    // No verification code or address (ruling 5). The statement's "unverified" is the one use of the word.
+    const outside = (t: string): string => squash(t).replaceAll(STATEMENT, '');
+    expect(outside(pages.map((p) => p.join(' ')).join(' '))).not.toMatch(/verif/i);
+    expect(outside(`${STATEMENT} Verification code: 1234`)).toMatch(/verif/i);   // the check is live
   });
 
   it('FR-DOC-05: the seals list prints each full fingerprint in groups of four', async () => {
@@ -155,6 +158,7 @@ describe('document renderers', () => {
     const { pdf, plainText } = await renderDataCard(inputWithText('data_card', 'Nankya ŋ and Okɔ'));
     const runs = squash(pdfTextRuns(pdf).join(' '));
     expect(runs).toContain('Nankya ŋ and Ok?');
+    expect(UNPRINTABLE_NOTE).toBe('Some characters could not be printed in this PDF. Each is shown as "?". The plain-text copy of an issued document has the exact text.');
     expect(runs).toContain(UNPRINTABLE_NOTE);
     expect(plainText).toContain('Nankya ŋ and Okɔ');
     expect(plainText).not.toContain(UNPRINTABLE_NOTE);

@@ -18,8 +18,8 @@ const CONTRACT_APPEND_ONLY = [
   'mitigation_evidence', 'findings', 'finding_events', 'mitigation_versions', 'accepted_risks', 'stage_reviews', 'seals',
   'issued_documents', 'issued_document_seals', 'issued_document_sources', 'document_events', 'reminder_log', 'tombstones',
   'request_receipts', 'evidence', 'evidence_blobs', 'consent_records', 'integrity_log',
-  // A new tenant table.
-  'finding_lines',
+  // Tenant tables of later releases.
+  'finding_lines', 'item_decisions', 'action_confirmations', 'project_facts', 'end_notice_log',
 ];
 
 let su: Client;
@@ -52,6 +52,13 @@ const SEED = `
   INSERT INTO mitigation_versions (id, "orgId", "findingId", "mitigationId", "versionNumber", "ownerUserId", "dueDate", status, kind, "enteredById", "enteredByRole", "requestId", "requestDigest")
     VALUES ('ao_m', 'ao_o', 'ao_f', 'ao_mid', 1, 'ao_u', '2026-11-10', 'planned', 'action', 'ao_u', 'owner', gen_random_uuid(), 'd');
   INSERT INTO mitigation_evidence ("orgId", "versionId", "evidenceId") VALUES ('ao_o', 'ao_m', 'ao_e');
+  INSERT INTO item_decisions (id, "orgId", "projectId", stage, "findingId", kind, bearer, "lastDay", "endsAt", "enteredById", "enteredByRole", "requestId", "requestDigest")
+    VALUES ('ao_id', 'ao_o', 'ao_p', 'pre-processing', 'ao_f', 'accepted', 'project', '2027-06-30', '2027-06-30T21:00:00Z', 'ao_u', 'owner', gen_random_uuid(), 'd');
+  INSERT INTO mitigation_versions (id, "orgId", "findingId", "mitigationId", "versionNumber", "ownerUserId", "dueDate", status, kind, "enteredById", "enteredByRole", "requestId", "requestDigest")
+    VALUES ('ao_m2', 'ao_o', 'ao_f', 'ao_mid2', 1, 'ao_u', '2026-11-10', 'done', 'action', 'ao_u', 'owner', gen_random_uuid(), 'd');
+  INSERT INTO action_confirmations (id, "orgId", "versionId", "confirmedById", "confirmedByRole", "requestId", "requestDigest") VALUES ('ao_ac', 'ao_o', 'ao_m2', 'ao_other', 'owner', gen_random_uuid(), 'd');
+  INSERT INTO project_facts (id, "orgId", "projectId", fact, number, value) VALUES ('ao_pf', 'ao_o', 'ao_p', 'development_stage', 1, 'testing');
+  INSERT INTO end_notice_log (id, "orgId", "projectId", "lastDay", "userId", attempt, outcome) VALUES ('ao_en', 'ao_o', 'ao_p', '2027-06-30', 'ao_u', 1, 'claimed');
   INSERT INTO accepted_risks (id, "orgId", "findingId", "enteredById", "enteredByRole", "requestId", "requestDigest") VALUES ('ao_ar', 'ao_o', 'ao_f', 'ao_u', 'owner', gen_random_uuid(), 'd');
   INSERT INTO stage_reviews (id, "orgId", "projectId", stage, "numberInStage", "openedById", "requestId", "requestDigest") VALUES ('ao_sr', 'ao_o', 'ao_p', 'pre-processing', 1, 'ao_u', gen_random_uuid(), 'd');
   INSERT INTO seals (id, "orgId", "stageReviewId", "sealNumber", format, "contentVersionId", manifest, fingerprint, "sealedById", "sealedByRole", "requestId", "requestDigest")

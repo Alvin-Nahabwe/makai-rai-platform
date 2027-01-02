@@ -10,6 +10,7 @@ import {
 import { DECISION_FORM_COPY } from '../lib/decision/form/copy';
 import { WITHDRAW_COPY } from '../lib/decision/copy';
 import { DECISION_OUTCOME_COPY } from '../lib/decision/outcome/copy';
+import { WITHDRAWAL_OUTCOME_COPY } from '../lib/decision/withdrawal/copy';
 import { FIELD_COPY } from '../lib/ui/field/copy';
 import { QUESTION_COPY } from '../lib/question/copy';
 
@@ -397,11 +398,11 @@ test('D-398 item 4 (C1): a withdrawal that fails while the person is typing in t
     await route.abort('failed');
   });
   await page.getByRole('button', { name: WITHDRAW_COPY.action }).click();
-  await expect(page.locator('[data-withdraw-status]')).toHaveText(DECISION_OUTCOME_COPY.withdraw.withdrawing);
+  await expect(page.locator('[data-withdraw-status]')).toHaveText(WITHDRAWAL_OUTCOME_COPY.withdrawing);
   const reason = page.locator('#decision-reason');
   await reason.focus();
   fail();
-  await expect(page.locator('[data-withdraw-alert]')).toHaveText(DECISION_OUTCOME_COPY.withdraw.maybeArrived);
+  await expect(page.locator('[data-withdraw-alert]')).toHaveText(WITHDRAWAL_OUTCOME_COPY.maybeArrived);
   await page.waitForTimeout(300);   // the effect that moves focus runs after the render that shows the line
   await expect(reason).toBeFocused();
 });
@@ -418,7 +419,7 @@ test('D-398 item 4: after a failed withdrawal focus is on Retry; a pressed Retry
     await route.continue();
   });
   await page.getByRole('button', { name: WITHDRAW_COPY.action }).click();
-  await expect(page.locator('[data-withdraw-alert]')).toHaveText(DECISION_OUTCOME_COPY.withdraw.maybeArrived);
+  await expect(page.locator('[data-withdraw-alert]')).toHaveText(WITHDRAWAL_OUTCOME_COPY.maybeArrived);
   const retry = page.locator('.withdraw-decision').getByRole('button', { name: WITHDRAW_COPY.retry, exact: true });
   await expect(retry).toBeFocused();
   mode = 'hold';
@@ -426,7 +427,7 @@ test('D-398 item 4: after a failed withdrawal focus is on Retry; a pressed Retry
   await expect(retry).toHaveAttribute('aria-busy', 'true');
   await expect(retry).toBeFocused();
   release();
-  await expect(page.locator('[data-withdraw-status]')).toHaveText(DECISION_OUTCOME_COPY.withdraw.withdrawn);
+  await expect(page.locator('[data-withdraw-status]')).toHaveText(WITHDRAWAL_OUTCOME_COPY.withdrawn);
   expect(await page.evaluate(() => document.activeElement === document.body || document.activeElement === null)).toBe(false);
 });
 
@@ -481,7 +482,7 @@ test('D-398 item 4 (React M2, M10): at 320 by 568 a successful withdrawal leaves
   await page.getByLabel(`${WITHDRAW_COPY.codeLabel} ${FIELD_COPY.required}`).selectOption('duplicate');
   await page.getByLabel(`${WITHDRAW_COPY.reasonLabel} ${FIELD_COPY.required}`).fill('Entered twice.');
   await page.getByRole('button', { name: WITHDRAW_COPY.action }).click();
-  await expect(page.locator('[data-withdraw-status]')).toHaveText(DECISION_OUTCOME_COPY.withdraw.withdrawn);
+  await expect(page.locator('[data-withdraw-status]')).toHaveText(WITHDRAWAL_OUTCOME_COPY.withdrawn);
   await expect(page.locator('[data-withdraw-status]')).toBeFocused();
   // the refresh that follows brings the withdrawn version: the control is gone and the line, focused again, is all that is
   // left (between the reply and the refresh the line can sit a few pixels above the viewport)
@@ -496,7 +497,7 @@ test('D-398 item 4 (React M10): a withdrawal refused for good (403, the role) sh
   await page.getByLabel(`${WITHDRAW_COPY.reasonLabel} ${FIELD_COPY.required}`).fill('Entered twice.');
   await page.route(/\/withdrawal$/, (route) => route.fulfill({ status: 403, contentType: 'application/json', body: JSON.stringify({ error: 'Forbidden', code: 'forbidden' }) }));
   await page.getByRole('button', { name: WITHDRAW_COPY.action }).click();
-  await expect(page.locator('[data-withdraw-alert]')).toHaveText(DECISION_OUTCOME_COPY.withdraw.forbidden);
+  await expect(page.locator('[data-withdraw-alert]')).toHaveText(WITHDRAWAL_OUTCOME_COPY.forbidden);
   await expect(page.locator('.withdraw-decision').getByRole('button', { name: WITHDRAW_COPY.retry, exact: true })).toHaveCount(0);
   expect(await page.evaluate(() => document.activeElement?.closest('.withdraw-decision') != null)).toBe(true);
 });
@@ -507,7 +508,7 @@ test('C5 (Q18 (b)): a withdrawal refused because new terms must be accepted says
   await page.getByLabel(`${WITHDRAW_COPY.reasonLabel} ${FIELD_COPY.required}`).fill('Entered twice.');
   await page.route(/\/withdrawal$/, (route) => route.fulfill({ status: 403, contentType: 'application/json', body: JSON.stringify({ error: 'Forbidden', code: 'acceptances_required' }) }));
   await page.getByRole('button', { name: WITHDRAW_COPY.action }).click();
-  await expect(page.locator('[data-withdraw-alert]')).toHaveText(DECISION_OUTCOME_COPY.withdraw.terms);
+  await expect(page.locator('[data-withdraw-alert]')).toHaveText(WITHDRAWAL_OUTCOME_COPY.terms);
   const link = page.locator('.withdraw-decision').getByRole('link', { name: DECISION_OUTCOME_COPY.gate.termsLink });
   await expect(link).toHaveAttribute('href', `/acceptances?callbackUrl=${encodeURIComponent(new URL(page.url()).pathname)}`);
 });

@@ -54,7 +54,7 @@ describe('listOrganisationsForAdmin', () => {
 });
 
 describe('organisationForAdmin', () => {
-  it('FR-ORG-05: the agreement records an organisation already holds stay in its history, newest first, beside its legal name', async () => {
+  it('the agreement records an organisation already holds stay in its history, newest first, beside its legal name', async () => {
     const orgId = withAgreement.org.id;
     await testDb.organisationAgreement.create({ data: { orgId, agreementVersion: '2', textHash: hex('agreement v2'), acceptedOn: new Date('2026-10-30T00:00:00Z'),
       controllerLegalName: 'Fixture Controller Ltd', dpContactEmail: 'dpo@fixture.test', recordedById: admin.userId } });

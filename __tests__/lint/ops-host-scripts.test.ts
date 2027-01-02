@@ -209,8 +209,10 @@ describe('the tracked host scripts', () => {
         // /home/<name>/ and `-u <name>`: scripts use $HOME, documents use <operator>.
         if (/\/home\/(?![<$])[A-Za-z_]/.test(line)) hits.push(`${where}  a literal home path`);
         if (/(^|\s)-u\s+(?![<$+])[a-z_][\w-]*/.test(line)) hits.push(`${where}  a literal \`-u <user>\``);
-        // A literal user@host, such as a Storage Box sub-account, lives only in the server .env.
-        if (/[A-Za-z0-9._-]+@[A-Za-z0-9-]+\.[A-Za-z]{2,}/.test(line)) hits.push(`${where}  a literal address`);
+        // A literal user@host, such as a Storage Box sub-account, lives only in the server .env. The public address for
+        // questions, in the mail that people get, is not one.
+        const checked = f === 'break-glass-notice.txt' ? line.replace('help@makrai.org', '') : line;
+        if (/[A-Za-z0-9._-]+@[A-Za-z0-9-]+\.[A-Za-z]{2,}/.test(checked)) hits.push(`${where}  a literal address`);
       });
     }
     expect(hits, `committed host files carry personal identifiers:\n  ${hits.join('\n  ')}`).toEqual([]);

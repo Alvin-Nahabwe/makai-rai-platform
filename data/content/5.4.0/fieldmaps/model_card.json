@@ -1,0 +1,349 @@
+{
+  "documentType": "model_card",
+  "homeStage": "in-processing",
+  "templateVersion": "5.4.0",
+  "fields": [
+    {
+      "fieldId": "MC-01",
+      "label": "Model name",
+      "section": "Model details",
+      "sources": [
+        {"kind": "typed"}
+      ],
+      "typedAddition": false
+    },
+    {
+      "fieldId": "MC-02",
+      "label": "Version",
+      "section": "Model details",
+      "sources": [
+        {"kind": "typed"}
+      ],
+      "typedAddition": false
+    },
+    {
+      "fieldId": "MC-03",
+      "label": "Model type",
+      "section": "Model details",
+      "sources": [
+        {"kind": "project", "field": "aiSystemType"}
+      ],
+      "typedAddition": true
+    },
+    {
+      "fieldId": "MC-04",
+      "label": "Architecture",
+      "section": "Model details",
+      "sources": [
+        {"kind": "typed"},
+        {"kind": "record", "questionId": "Q-IP-01", "parts": ["status", "reason"]}
+      ],
+      "typedAddition": false
+    },
+    {
+      "fieldId": "MC-05",
+      "label": "Software framework",
+      "section": "Model details",
+      "sources": [
+        {"kind": "typed"}
+      ],
+      "typedAddition": false
+    },
+    {
+      "fieldId": "MC-06",
+      "label": "Developer(s)",
+      "section": "Model details",
+      "sources": [
+        {"kind": "typed"}
+      ],
+      "typedAddition": false
+    },
+    {
+      "fieldId": "MC-07",
+      "label": "Date the model was developed",
+      "section": "Model details",
+      "sources": [
+        {"kind": "typed"}
+      ],
+      "typedAddition": false
+    },
+    {
+      "fieldId": "MC-08",
+      "label": "Licence",
+      "section": "Model details",
+      "sources": [
+        {"kind": "typed"}
+      ],
+      "typedAddition": false
+    },
+    {
+      "fieldId": "MC-09",
+      "label": "Primary use case",
+      "section": "Intended use",
+      "sources": [
+        {"kind": "record", "questionId": "Q-PP-02", "parts": ["status", "reason"]}
+      ],
+      "typedAddition": false
+    },
+    {
+      "fieldId": "MC-10",
+      "label": "Intended users, others the system affects, and the sector",
+      "section": "Intended use",
+      "sources": [
+        {"kind": "record", "questionId": "Q-PP-03", "parts": ["status", "reason"]},
+        {"kind": "project", "field": "targetPopulation", "label": "Who the system is for"},
+        {"kind": "project", "field": "deploymentSector", "label": "Sector"}
+      ],
+      "typedAddition": false
+    },
+    {
+      "fieldId": "MC-11",
+      "label": "Out-of-scope uses",
+      "section": "Intended use",
+      "sources": [
+        {"kind": "record", "questionId": "Q-IP-20", "parts": ["status", "reason", "evidence"]}
+      ],
+      "typedAddition": false
+    },
+    {
+      "fieldId": "MC-12",
+      "label": "Dataset name",
+      "section": "Training and evaluation data",
+      "sources": [
+        {"kind": "typed"},
+        {"kind": "record", "questionId": "Q-PP-08", "parts": ["status", "evidence"]}
+      ],
+      "typedAddition": false
+    },
+    {
+      "fieldId": "MC-13",
+      "label": "Dataset size",
+      "section": "Training and evaluation data",
+      "sources": [
+        {"kind": "typed"},
+        {"kind": "project", "field": "datasetSize", "label": "Size on the project form"}
+      ],
+      "typedAddition": false
+    },
+    {
+      "fieldId": "MC-14",
+      "label": "Features used",
+      "section": "Training and evaluation data",
+      "sources": [
+        {"kind": "typed"}
+      ],
+      "typedAddition": false
+    },
+    {
+      "fieldId": "MC-15",
+      "label": "Geographic scope and demographic composition",
+      "section": "Training and evaluation data",
+      "sources": [
+        {"kind": "typed"},
+        {"kind": "record", "questionId": "Q-PP-09", "parts": ["status", "reason"]},
+        {"kind": "project", "field": "country", "label": "The project's country"}
+      ],
+      "typedAddition": false
+    },
+    {
+      "fieldId": "MC-16",
+      "label": "Known limitations and under-represented populations",
+      "section": "Training and evaluation data",
+      "sources": [
+        {"kind": "record", "questionId": "Q-PP-09", "parts": ["reason"]},
+        {"kind": "record", "questionId": "Q-PP-22", "parts": ["status", "reason"]}
+      ],
+      "typedAddition": false
+    },
+    {
+      "fieldId": "MC-17",
+      "label": "Evaluation data and how it differs from training data",
+      "section": "Training and evaluation data",
+      "sources": [
+        {"kind": "typed"},
+        {"kind": "record", "questionId": "Q-IP-02", "parts": ["status", "reason"]}
+      ],
+      "typedAddition": false
+    },
+    {
+      "fieldId": "MC-18",
+      "label": "Overall metrics (accuracy, precision, recall, specificity, F1, AUC-ROC)",
+      "section": "Performance",
+      "sources": [
+        {"kind": "typed"},
+        {"kind": "record", "questionId": "Q-IP-03", "parts": ["status", "evidence"]},
+        {"kind": "record_option", "questionId": "Q-IP-13", "option": "AUC-ROC curve analysis", "status": true}
+      ],
+      "typedAddition": false
+    },
+    {
+      "fieldId": "MC-19",
+      "label": "Performance for each group",
+      "section": "Performance",
+      "sources": [
+        {"kind": "typed"},
+        {"kind": "record", "questionId": "Q-IP-04", "parts": ["status", "evidence"]},
+        {"kind": "record", "questionId": "Q-IP-15", "parts": ["status", "reason"]}
+      ],
+      "typedAddition": false
+    },
+    {
+      "fieldId": "MC-20",
+      "label": "Fairness metrics with the team's own threshold",
+      "section": "Performance",
+      "sources": [
+        {"kind": "typed"},
+        {"kind": "record", "questionId": "Q-IP-06", "parts": ["status", "reason", "options"]}
+      ],
+      "typedAddition": false
+    },
+    {
+      "fieldId": "MC-21",
+      "label": "Sensitive attributes and personal data: what the team reported",
+      "section": "Ethical considerations",
+      "sources": [
+        {"kind": "record", "questionId": "Q-PP-11", "parts": ["status", "reason"]},
+        {"kind": "record", "questionId": "Q-PP-GATE-SENSITIVE", "parts": ["scope"]}
+      ],
+      "typedAddition": false
+    },
+    {
+      "fieldId": "MC-22",
+      "label": "Do the model's errors harm some groups more than others?",
+      "section": "Ethical considerations",
+      "sources": [
+        {"kind": "record", "questionId": "Q-IP-19", "parts": ["status", "reason"]}
+      ],
+      "typedAddition": false
+    },
+    {
+      "fieldId": "MC-23",
+      "label": "Fairness evaluations: what this record holds",
+      "section": "Ethical considerations",
+      "sources": [
+        {"kind": "results", "questionIds": ["Q-IP-04", "Q-IP-06", "Q-IP-15", "Q-IP-19"], "preface": "What the team reported from its fairness evaluations, one question at a time."}
+      ],
+      "typedAddition": false
+    },
+    {
+      "fieldId": "MC-24",
+      "label": "Mitigations marked done on findings of the in-processing stage",
+      "section": "Ethical considerations",
+      "sources": [
+        {"kind": "mitigations", "stage": "in-processing", "filter": "done"}
+      ],
+      "typedAddition": false
+    },
+    {
+      "fieldId": "MC-25",
+      "label": "Risks accepted on findings of the in-processing stage",
+      "section": "Ethical considerations",
+      "sources": [
+        {"kind": "stage", "stage": "in-processing", "show": "accepted"}
+      ],
+      "typedAddition": false
+    },
+    {
+      "fieldId": "MC-26",
+      "label": "Known limitations and conditions where the model should not be relied on",
+      "section": "Limitations and recommendations",
+      "sources": [
+        {"kind": "record", "questionId": "Q-IP-20", "parts": ["reason"]},
+        {"kind": "record", "questionId": "Q-IP-08", "parts": ["status", "reason"]}
+      ],
+      "typedAddition": false
+    },
+    {
+      "fieldId": "MC-27",
+      "label": "What people were told about use and limits, and recommendations for use",
+      "section": "Limitations and recommendations",
+      "sources": [
+        {"kind": "record", "questionId": "Q-PO-15", "parts": ["status", "reason"]}
+      ],
+      "typedAddition": true
+    },
+    {
+      "fieldId": "MC-28",
+      "label": "How the model is monitored in use, and what triggers retraining",
+      "section": "Limitations and recommendations",
+      "sources": [
+        {"kind": "record", "questionId": "Q-PO-01", "parts": ["status", "reason"]},
+        {"kind": "record", "questionId": "Q-PO-02", "parts": ["status", "reason"]}
+      ],
+      "typedAddition": false
+    },
+    {
+      "fieldId": "MC-35",
+      "label": "Is it written down how to train the model again?",
+      "section": "Limitations and recommendations",
+      "sources": [
+        {"kind": "record", "questionId": "Q-IP-10", "parts": ["status"]}
+      ],
+      "typedAddition": false
+    },
+    {
+      "fieldId": "MC-36",
+      "label": "Is it written down how someone else can run the system?",
+      "section": "Limitations and recommendations",
+      "sources": [
+        {"kind": "record", "questionId": "Q-PO-10", "parts": ["status"]}
+      ],
+      "typedAddition": false
+    },
+    {
+      "fieldId": "MC-33",
+      "label": "Environmental note: compute and energy",
+      "section": "Environmental impact",
+      "sources": [
+        {"kind": "record", "questionId": "Q-PP-07", "parts": ["status", "reason"]},
+        {"kind": "typed"}
+      ],
+      "typedAddition": false
+    },
+    {
+      "fieldId": "MC-34",
+      "label": "What is open about how this model was built and tested, and what the team decided",
+      "section": "What is open, and what the team decided",
+      "sources": [
+        {"kind": "stage", "stage": "in-processing", "show": "card"}
+      ],
+      "typedAddition": false
+    },
+    {
+      "fieldId": "MC-29",
+      "label": "Does the team keep its own model card? Where?",
+      "section": "Stage record and seal",
+      "sources": [
+        {"kind": "record", "questionId": "Q-IP-12", "parts": ["status", "evidence"]}
+      ],
+      "typedAddition": false
+    },
+    {
+      "fieldId": "MC-30",
+      "label": "Named by the team as deciding the answers above",
+      "section": "Stage record and seal",
+      "sources": [
+        {"kind": "meta", "item": "deciders"}
+      ],
+      "typedAddition": false
+    },
+    {
+      "fieldId": "MC-31",
+      "label": "Sealed by, seal numbers and dates",
+      "section": "Stage record and seal",
+      "sources": [
+        {"kind": "meta", "item": "seals"}
+      ],
+      "typedAddition": false
+    },
+    {
+      "fieldId": "MC-32",
+      "label": "When will this model and its card be reviewed next?",
+      "section": "Stage record and seal",
+      "sources": [
+        {"kind": "typed"}
+      ],
+      "typedAddition": false
+    }
+  ]
+}

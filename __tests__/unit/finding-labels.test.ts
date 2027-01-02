@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { AcceptedRiskView, FindingView, UserRef } from '@/types/api';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { FindingIntegrityError } from '@/lib/findings/lines';
-import { areaFindingTitle, UnknownFindingSourceError, cancelReasonText, decisionStatusWord, findingSourceLabel, findingStateLabel, OUTSIDE_ROLE_LABELS, overdueLabel, stageCountHeading, STAGE_NAMES } from '@/lib/findings/labels';
+import { areaFindingTitle, UnknownFindingSourceError, cancelReasonText, decisionStatusWord, findingSourceLabel, findingStateLabel, OUTSIDE_ROLE_LABELS, overdueLabel, STAGE_NAMES } from '@/lib/findings/labels';
 import { STORED_CANCEL_REASONS } from '@/lib/findings/storedCancelReasons';
 
 const ANNA: UserRef = { userId: 'u-anna', name: 'Anna K.', formerMember: false };
@@ -13,10 +13,10 @@ const TEAM = { id: 'f2', source: 'team', questionId: 'Q-PP-12' } as FindingView;
 
 describe('finding labels (7.5.6, 7.5.8)', () => {
   it('FR-FND-05: state labels follow 7.5.6, naming the accepter', () => {
-    // The label names the role or the person alone, with no marker and no nested parentheses.
+    // The label names the outside role alone, or the person with the organisation role stored at the time; no marker, no nested parentheses.
     expect(findingStateLabel('closed_accepted_risk', { ...AR, acceptedBy: { kind: 'outside_role', role: 'ethics_committee' } })).toBe('Closed by an accepted risk (Ethics committee)');
-    expect(findingStateLabel('closed_accepted_risk', AR)).toBe(FINDINGS_COPY.labels.closedByAcceptedRiskBy('Anna K.'));
-    expect(findingStateLabel('closed_accepted_risk', { ...AR, acceptedBy: { kind: 'member', user: { ...ANNA, formerMember: true } } })).toBe(FINDINGS_COPY.labels.closedByAcceptedRiskBy('Anna K.'));
+    expect(findingStateLabel('closed_accepted_risk', AR)).toBe(FINDINGS_COPY.labels.closedByAcceptedRiskBy('Anna K., Owner in the organisation at the time'));
+    expect(findingStateLabel('closed_accepted_risk', { ...AR, acceptedBy: { kind: 'member', user: { ...ANNA, formerMember: true } } })).toBe(FINDINGS_COPY.labels.closedByAcceptedRiskBy('Anna K., Owner in the organisation at the time'));
     expect(findingStateLabel('closed_mitigation', null)).toBe(FINDINGS_COPY.labels.closedByMitigation);
     expect(findingStateLabel('open', null)).toBe(FINDINGS_COPY.labels.open);
     expect(findingStateLabel('withdrawn', null)).toBe(FINDINGS_COPY.labels.withdrawn);
@@ -38,12 +38,12 @@ describe('finding labels (7.5.6, 7.5.8)', () => {
 
   it('FR-DEC-01: the outside roles are FR-DEC-01\'s list', () => {
     expect(Object.values(OUTSIDE_ROLE_LABELS)).toEqual(['Principal investigator', 'Supervisor', 'Ethics committee', 'Data-access committee',
-      'Institutional data-protection officer', 'Funder', 'Other']);
+      'Institutional data-protection officer', 'Funder', 'Another person or body']);
   });
 
   it('UX-07 UX-06 (R13-7, R13-9): the stage heading carries a whole-number count with the singular for one, and the overdue phrase comes in two parts', () => {
-    expect(stageCountHeading('Pre-processing', 41)).toBe(FINDINGS_COPY.labels.stageCount('Pre-processing', 41));
-    expect(stageCountHeading('In-processing', 1)).toBe(FINDINGS_COPY.labels.stageCount('In-processing', 1));
+    expect(FINDINGS_COPY.labels.stageCountRest(41)).toBe(': 41 findings');
+    expect(FINDINGS_COPY.labels.stageCountRest(1)).toBe(': 1 finding');
     expect(overdueLabel('2026-10-28')).toEqual({ label: FINDINGS_COPY.labels.overdue, rest: FINDINGS_COPY.labels.wasDue('28 Oct 2026') });
     expect(STAGE_NAMES).toEqual({ 'pre-processing': 'Pre-processing', 'in-processing': 'In-processing', 'post-processing': 'Post-processing' });
     expect(STAGE_NAMES).toBe(FINDINGS_COPY.stages);

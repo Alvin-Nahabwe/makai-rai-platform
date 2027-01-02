@@ -4,6 +4,9 @@ import type { QuestionPanelData } from '@/lib/question/panel';
 import type { DecisionDraft } from '@/lib/question/draft';
 import type { LoadedQuestion } from '@/types/content';
 import { DECISION_FORM_COPY } from '@/lib/decision/form/copy';
+import { M11, REASON_OPTIONAL } from '@/lib/decision/copy';
+import { FIELD_COPY } from '@/lib/ui/field/copy';
+import type { FieldError } from '@/types/record';
 
 /**
  * The reason box: it appears once an answer is chosen, with its tailored prompt above it as the field's
@@ -28,8 +31,8 @@ const PANEL: QuestionPanelData = {
   canWrite: true, canRaiseFinding: true, lastOwnSaveDate: null, openFinding: null, consequence: { kind: 'none' }, gateAnswer: null, contentSemver: '5.2.0', orgId: 'o1',
 };
 const EMPTY: DecisionDraft = draftFromCurrent(PANEL, null);
-const html = (p: Partial<QuestionPanelData> = {}, v: Partial<DecisionDraft> = {}) =>
-  renderToStaticMarkup(<DecisionFields data={{ ...PANEL, ...p }} value={{ ...EMPTY, ...v }} errors={[]} disabled={false} onChange={() => {}} whoWhenOpen={false} onOpenWhoWhen={() => {}} />);
+const html = (p: Partial<QuestionPanelData> = {}, v: Partial<DecisionDraft> = {}, errors: FieldError[] = []) =>
+  renderToStaticMarkup(<DecisionFields data={{ ...PANEL, ...p }} value={{ ...EMPTY, ...v }} errors={errors} disabled={false} onChange={() => {}} whoWhenOpen={false} onOpenWhoWhen={() => {}} />);
 const box = /<textarea[^>]*id="decision-reason"/;
 
 describe('the reason box appears after a choice', () => {
@@ -85,5 +88,56 @@ describe('Step A: the Not applicable print line', () => {
   it('no line for any other answer, nor when the panel does not say where it prints', () => {
     for (const status of ['done', 'partly', 'not_yet'] as const) expect(html({ notApplicablePrints: 'both' }, { status })).not.toContain('decision-reason-prints');
     expect(html({}, { status: 'not_applicable' })).not.toContain('decision-reason-prints');
+  });
+});
+
+describe('R2: the reason is required for Not applicable', () => {
+  /** The label's words, tags removed, and the textarea's opening tag. */
+  const label = (h: string) => /<label[^>]*for="decision-reason"[^>]*>(.*?)<\/label>/.exec(h)?.[1].replace(/<[^>]*>/g, '');
+  const tag = (h: string) => /<textarea[^>]*id="decision-reason"[^>]*>/.exec(h)?.[0];
+
+  it('Not applicable: the label ends "(required)" and the box is required', () => {
+    const h = html({}, { status: 'not_applicable' });
+    expect(label(h)).toBe(`${DECISION_FORM_COPY.fields.reason} ${FIELD_COPY.required}`);
+    expect(tag(h)).toMatch(/ required=""/);
+  });
+
+  it.each(['done', 'partly', 'not_yet'] as const)('%s: the label ends "(optional)" and the box is not required', (status) => {
+    const h = html({}, { status });
+    expect(label(h)).toBe(`${DECISION_FORM_COPY.fields.reason} ${REASON_OPTIONAL}`);
+    expect(tag(h)).not.toMatch(/ required/);
+  });
+
+  it('a checklist question marks the box the same way: required for Not applicable, optional otherwise', () => {
+    const checklist = { question: { ...Q, type: 'checklist', options: ['A written test plan', 'A held-out test set'] } as unknown as LoadedQuestion };
+    const na = html(checklist, { status: 'not_applicable' });
+    expect(label(na)).toBe(`${DECISION_FORM_COPY.fields.reason} ${FIELD_COPY.required}`);
+    expect(tag(na)).toMatch(/ required=""/);
+    const partly = html(checklist, { status: 'partly' });
+    expect(label(partly)).toBe(`${DECISION_FORM_COPY.fields.reason} ${REASON_OPTIONAL}`);
+    expect(tag(partly)).not.toMatch(/ required/);
+  });
+
+  it('the refusal is linked to the box', () => {
+    const h = html({}, { status: 'not_applicable' }, [{ field: 'reason', message: M11.reasonMissingNotApplicable }]);
+    expect(tag(h)).toMatch(/aria-invalid="true"/);
+    expect(tag(h)).toMatch(/aria-describedby="[^"]*decision-reason-error/);
+    expect(h).toContain(`<span id="decision-reason-error">${M11.reasonMissingNotApplicable}</span>`);
+  });
+});
+
+describe('a main reason that is no longer offered', () => {
+  const GONE = { droppedReasons: { na_gone: 'An earlier reason' } };
+  const SAYS = 'The main reason &quot;An earlier reason&quot; is no longer offered. Choose the one that fits now.';
+
+  it('is named above the select, which describes itself with that line and stands at no reason', () => {
+    const h = html(GONE, { status: 'not_applicable', reasonCode: 'na_gone' });
+    expect(h).toContain(`<div class="ui-field__hint" id="decision-reason-code-hint">${SAYS}</div>`);
+    expect(h).toMatch(/<select[^>]*id="decision-reason-code"[^>]*aria-describedby="decision-reason-code-hint"/);
+    expect(h).not.toMatch(/<option[^>]*selected/);
+  });
+
+  it('is not spoken of beside a reason that is offered, nor with none chosen', () => {
+    for (const reasonCode of ['na_other', null]) expect(html(GONE, { status: 'not_applicable', reasonCode }), String(reasonCode)).not.toContain('no longer offered');
   });
 });

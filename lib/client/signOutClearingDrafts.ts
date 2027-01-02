@@ -1,8 +1,8 @@
 import { signOut } from 'next-auth/react';
-import { DRAFT_KEY_PREFIX } from '@/lib/client/draftKeys';
+import { DRAFT_KEY_PREFIX, removeKeys, sweepAccountDrafts } from '@/lib/client/draftKeys';
 
-/** `DRAFT_PREFIX` of lib/client/drafts.ts, kept in lib/client/draftKeys.ts so the store stays out of the page (a test pins the two equal). */
-export { DRAFT_KEY_PREFIX };
+/** Both live in lib/client/draftKeys.ts, so the store and next-auth stay out of a page that needs only them (a test pins the prefix to `DRAFT_PREFIX` of lib/client/drafts.ts). */
+export { DRAFT_KEY_PREFIX, sweepAccountDrafts };
 
 /**
  * `LAST_PROJECT_PREFIX` of lib/client/lastProject.ts, written here for the same reason:
@@ -10,52 +10,9 @@ export { DRAFT_KEY_PREFIX };
  */
 export const LAST_PROJECT_KEY_PREFIX = 'makrai:last-project:';
 
-/**
- * Removes this account's draft keys from localStorage directly: the store's own `purgeAccount` without the store.
- * Used when the store's chunk cannot load, or loads and cannot open (its probe write refused). Storage that cannot be
- * read or written leaves the keys where they are.
- */
-function sweepAccountDrafts(userId: string): void {
-  if (userId === '') return;
-  const mine = `${DRAFT_KEY_PREFIX}${userId}:`;
-  try {
-    const keys: string[] = [];
-    for (let i = 0; i < localStorage.length; i += 1) {
-      const k = localStorage.key(i);
-      if (k !== null && k.startsWith(mine)) keys.push(k);
-    }
-    for (const k of keys) localStorage.removeItem(k);
-  } catch {
-    // No storage, or storage that refuses access (a privacy mode): there are no drafts this code can reach either.
-  }
-}
-
 /** Removes this person's last-project keys (`makrai:last-project:<userId>:…`), as lib/client/lastProject.ts's clearLastProjects does. */
 function sweepLastProjects(userId: string): void {
-  if (userId === '') return;
-  const mine = `${LAST_PROJECT_KEY_PREFIX}${userId}:`;
-  const keys: string[] = [];
-  try {
-    for (let i = 0; i < localStorage.length; i += 1) {
-      const k = localStorage.key(i);
-      if (k !== null && k.startsWith(mine)) keys.push(k);
-    }
-  } catch {
-    // Storage refused all along (a privacy mode): this code could have written nothing there. Refused only now: a key may
-    // stay, and the next person's first project page removes it (rememberLastProject). The two cases cannot be told
-    // apart here, and a warning would fire at every sign-out of a browser that refuses storage, so this one is silent.
-    return;
-  }
-  for (const k of keys) {
-    try {
-      localStorage.removeItem(k);
-    } catch {
-      // Storage that listed the key but refuses to remove it: the key stays on this device. Said once per key, in fixed
-      // words, as clearLastProjects says it, because a leftover key keeps this person's id, the organisation's slug and a
-      // project id on this device.
-      console.warn('A last-project key could not be removed at sign-out.');
-    }
-  }
+  if (userId !== '') removeKeys(`${LAST_PROJECT_KEY_PREFIX}${userId}:`);
 }
 
 /** How long the sign-out request may take before the press says the person is still signed in (SRS 7.4.1's 30 s). */
@@ -134,8 +91,7 @@ export async function signOutClearingDrafts(userId: string, callbackUrl: string)
     else store.purgeAccount(userId);
   } catch {
     // The sign-out must not depend on a chunk load, nor wait on one that hangs. No later sign-in is
-    // sure to remove these drafts (the same account keeps its own; the invitation page's sign-in purges nothing), so they
-    // are removed here without the store.
+    // sure to remove these drafts (the same account keeps its own), so they are removed here without the store.
     console.warn('Draft store unavailable at sign-out; drafts were removed directly.');
     sweepAccountDrafts(userId);
   }

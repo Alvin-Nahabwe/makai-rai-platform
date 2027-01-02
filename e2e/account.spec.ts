@@ -33,7 +33,7 @@ test.afterEach(closeOpenedContexts);
  */
 const BASE = e2eBaseURL(process.env);
 const SESSION_COOKIE = /^(__Secure-)?authjs\.session-token(\.\d+)?$/;
-const M22 = 'This link has expired or has already been used. Ask for a new one.';
+const M22 = 'The link may have expired, been used already, or been replaced by a newer one. Ask for a new one.';
 
 type Jar = Map<string, string>;
 

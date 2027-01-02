@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { SendOutcome } from '@/lib/client/retrySafeWrite';
 import type { MitigationVersionView } from '@/types/api';
 import {
-  acceptedLabelSentence, acceptedSavedText, activeUpload, formSummary, raiseRequestBody, acceptRiskFormErrors, characterCount, closedByText, dueDateOf, emptyMitigationValue, mitigationDraftKey, mitigationFormErrors, mitigationRequestBody, mitigationSavedText, saveGate, valueOf,
+  acceptedWho, activeUpload, formSummary, raiseRequestBody, acceptRiskFormErrors, characterCount, closedByText, dueDateOf, emptyMitigationValue, mitigationDraftKey, mitigationFormErrors, mitigationRequestBody, mitigationSavedText, saveGate, valueOf,
   type MitigationFormValue,
 } from '@/lib/findings/formRules';
 import { closeFailureText, fieldText, GENERIC_FIELD_TEXT, KEPT_IN_FORM, KEPT_ON_DEVICE, controlOptions, controlPickerKept, raiseFormErrors, reasonErrors, tooLongText, writeFailure } from '@/lib/findings/formRules';
@@ -26,7 +26,7 @@ describe('form failures and field texts (7.4.4, 7.5.7, FND-a RE-2)', () => {
     expect(writeFailure(rejected(500, 'internal_error'), KEPT_ON_DEVICE)?.text).toBe(FINDINGS_COPY.failures.server(KEPT_ON_DEVICE));
   });
 
-  it('FR-FND-05 7.4.4: a finding closed by someone else reads "This finding was closed by <who> at <time>."', () => {
+  it('FR-FND-05 7.4.4: a finding closed by someone else reads "This finding is no longer open: <who> closed or withdrew it at <time>."', () => {
     expect(closedByText(CLOSED as never, 'Africa/Kampala')).toBe(FINDINGS_COPY.failures.closedBy('Grace A.', '10:42 EAT'));
     expect(writeFailure(rejected(409, 'finding_not_open', { current: CLOSED }), KEPT_IN_FORM, 'UTC')?.text).toBe(FINDINGS_COPY.failures.closedBy('Grace A.', '07:42 UTC'));
   });
@@ -88,8 +88,8 @@ describe('the mitigation form (FR-FND-03, FR-FND-04, UX-16, UX-26, UX-30)', () =
     expect(mitigationFormErrors(V, null)).toEqual([]);
   });
 
-  it('FR-FND-03: a saved mitigation version reads "Saved as version N of this mitigation at <time>."', () => {
-    expect(mitigationSavedText({ ...MV, versionNumber: 3 }, '10:42 EAT')).toBe(FINDINGS_COPY.mitigationForm.savedAs(3, '10:42 EAT'));
+  it('FR-FND-03: a saved mitigation version names itself, since its line can stand away from its card', () => {
+    expect(mitigationSavedText({ ...MV, versionNumber: 3 }, '10:42 EAT')).toBe('Mitigation saved as version 3 at 10:42 EAT.');
   });
 
   it('FR-FND-04 UX-16: Done with neither evidence nor the no-artefact box is a field error and nothing is sent', () => {
@@ -117,9 +117,11 @@ describe('the mitigation form (FR-FND-03, FR-FND-04, UX-16, UX-26, UX-30)', () =
   });
 
   it('UX-30 (form half): a file still uploading holds the save with the waiting line', () => {
-    expect(saveGate({ uploading: ['plan.pdf'], failed: [] })).toEqual({ send: false, text: FINDINGS_COPY.mitigationForm.waiting(['plan.pdf']), actions: [FINDINGS_COPY.mitigationForm.saveWithout, FINDINGS_COPY.mitigationForm.cancel] });
-    expect(saveGate({ uploading: ['a.pdf'], failed: ['b.pdf'] }).text).toBe(FINDINGS_COPY.mitigationForm.waiting(['a.pdf', 'b.pdf']));
-    expect(saveGate({ uploading: [], failed: [] })).toEqual({ send: true, text: null, actions: [] });
+    expect(saveGate({ uploading: ['plan.pdf'], failed: [] }).send).toBe(false);
+    expect(saveGate({ uploading: [], failed: ['b.pdf'] }).send).toBe(false);
+    expect(saveGate({ uploading: [], failed: [] }).send).toBe(true);
+    // The form puts the file names between these two (components/findings/MitigationForm.tsx).
+    expect([FINDINGS_COPY.mitigationForm.waitingFor, FINDINGS_COPY.mitigationForm.toFinishUploading]).toEqual(['Waiting for', 'to finish uploading.']);
   });
 
   it('UX-26 NFR-PRIV-06: the mitigation form keeps its draft under the account\'s mitigation key only', () => {
@@ -146,7 +148,7 @@ describe('the accepted-risk form (FR-FND-05, UX-17, W-6)', () => {
       { field: 'acceptedBy', message: FINDINGS_COPY.fields.acceptedBy }, { field: 'reason', message: FINDINGS_COPY.fields.acceptReason }]);
     expect(acceptRiskFormErrors({ acceptedBy: { kind: 'member', userId: 'u-grace' }, reason: 'Minutes of 30 Oct.' })).toEqual([]);
     // The saved line quotes the label the page shows, the role alone.
-    expect(acceptedSavedText({ kind: 'outside_role', role: 'ethics_committee' }, NAMES)).toBe('Closed by an accepted risk (Ethics committee).');
+    expect(`${FINDINGS_COPY.acceptRisk.savedStart}${acceptedWho({ kind: 'outside_role', role: 'ethics_committee' }, NAMES)}${FINDINGS_COPY.acceptRisk.savedEnd}`).toBe('Closed by an accepted risk (Ethics committee).');
   });
 
   it('FR-FND-05: a look-again date that is not a real date, and a keep-accepted without its note, are field errors', () => {
@@ -157,9 +159,9 @@ describe('the accepted-risk form (FR-FND-05, UX-17, W-6)', () => {
   });
 
   it('UX-17: the sentence names the choice and updates when it changes', () => {
-    expect(acceptedLabelSentence({ kind: 'outside_role', role: 'ethics_committee' }, NAMES)).toBe('The finding will show as "Closed by an accepted risk (Ethics committee)".');
-    expect(acceptedLabelSentence({ kind: 'member', userId: 'u-grace' }, NAMES)).toBe(FINDINGS_COPY.acceptRisk.willShow('Grace A.'));
-    expect(acceptedLabelSentence(null, NAMES)).toBe('');
+    const sentence = (who: Parameters<typeof acceptedWho>[0]) => `${FINDINGS_COPY.acceptRisk.willShowStart}${acceptedWho(who, NAMES)}${FINDINGS_COPY.acceptRisk.willShowEnd}`;
+    expect(sentence({ kind: 'outside_role', role: 'ethics_committee' })).toBe('The finding will show as "Closed by an accepted risk (Ethics committee)".');
+    expect(sentence({ kind: 'member', userId: 'u-grace' })).toBe('The finding will show as "Closed by an accepted risk (Grace A.)".');
   });
 });
 
@@ -232,23 +234,23 @@ describe('one copy of the field messages (plan 1A Task 18, part 18a)', () => {
 
   it('the ruled sentences (coordinator Q1 with the lead\'s H1; S-D; S-Q2 with S-R)', () => {
     expect(FINDINGS_COPY.failures.noReply(KEPT_ON_DEVICE)).toBe(
-      'Not saved yet. We did not get a reply in time, so it may already be saved. Your text is kept in this browser. Select Retry. It will not save twice.');
-    expect(FINDINGS_COPY.failures.connectionLost('')).toBe('Not saved. Connection lost. Select Retry.');
+      'We did not get a reply in time, so this may or may not be saved. Your text is kept in this browser. Select Retry. If you have not changed anything, it will not save twice.');
+    expect(FINDINGS_COPY.failures.connectionLost('')).toBe('We did not get a clear reply, so this may or may not be saved. Select Retry. If you have not changed anything, it will not save twice.');
     expect(KEPT_ON_DEVICE).toBe('Your text is kept in this browser.');
   });
 
   it('A4 (ruling L5-5): an action with no Retry button names its own button in the retryable lines', () => {
     const again = 'Withdraw finding';
     expect(writeFailure({ kind: 'not_saved', reason: 'timeout' }, KEPT_IN_FORM, undefined, again)?.text).toBe(
-      'Not saved yet. We did not get a reply in time, so it may already be saved. What you typed is still in the form. Select Withdraw finding again. It will not save twice.');
+      'We did not get a reply in time, so this may or may not be saved. What you typed is still in the form. Select Withdraw finding again. If you have not changed anything, it will not save twice.');
     expect(writeFailure({ kind: 'not_saved', reason: 'network' }, KEPT_IN_FORM, undefined, again)?.text).toBe(
-      'Not saved. Connection lost. What you typed is still in the form. Select Withdraw finding again.');
+      'We did not get a clear reply, so this may or may not be saved. What you typed is still in the form. Select Withdraw finding again. If you have not changed anything, it will not save twice.');
     expect(writeFailure(rejected(429, 'rate_limited'), KEPT_IN_FORM, undefined, again)?.text).toBe(
       'Not saved. Too many requests. What you typed is still in the form. Wait a minute, then select Withdraw finding again.');
     expect(writeFailure(rejected(500, 'internal_error'), '', undefined, again)?.text).toBe(
-      'Not saved. The server had a problem. Select Withdraw finding again.');
+      'We could not confirm that this was saved. Select Withdraw finding again. If you have not changed anything, it will not save twice.');
     // The mitigation form has a Retry button and keeps "Select Retry.".
-    expect(writeFailure(rejected(500, 'internal_error'), '')?.text).toBe('Not saved. The server had a problem. Select Retry.');
+    expect(writeFailure(rejected(500, 'internal_error'), '')?.text).toBe('We could not confirm that this was saved. Select Retry. If you have not changed anything, it will not save twice.');
   });
 });
 
@@ -290,7 +292,7 @@ describe('route 11\'s field messages reach the person on the close form (task-8-
     // The 422 on decisionVersionId (closeByDecision's per-question branch in lib/data/findings.ts): the button sent the version the page offered, so the
     // only way it is refused is a decision that changed after the page loaded.
     const stale = closeFailureText(failed('decisionVersionId', F.closingDecisionVersionId)!);
-    expect(stale).toBe('Not closed. The decision on this question changed after the page loaded. Reload the page to see it.');
+    expect(stale).toBe('Not closed. This finding, or a decision it depends on, changed after the page loaded. Reload the page to see the change.');
     expect(stale).toBe(FINDINGS_COPY.failures.decisionStale);
     // The area finding's shape refusal on the same field keeps its own sentence.
     expect(closeFailureText(failed('decisionVersionId', F.closeShapeArea)!)).toBe(F.closeShapeArea);

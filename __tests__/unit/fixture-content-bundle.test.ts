@@ -1,4 +1,5 @@
-import { readFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { AreasFile, ContentIndexFile, ContentQuestion, QuestionBankFile, ReasonCodesFile } from '@/types/content';
@@ -7,6 +8,7 @@ import { contentRoot, readContentBytes, readContentIndex, runningSemver } from '
 import { readContentBytes as readByRelativePath } from '../../lib/content/root';
 import { FIXTURE_QUESTION_IDS } from '../helpers/content';
 import { allowListedQuestionTexts, cleanText } from '../helpers/contentQuestions';
+import { REVIEWED_CLAIM_NAMES, claimBearingNames, readFrameworkNames, readListedFrameworkNames } from '../helpers/frameworkNames';
 
 /**
  * The fixture content bundle under __tests__/fixtures/content holds the 78 question ids of
@@ -187,10 +189,12 @@ describe('the fixture content bundle', () => {
     }
   });
 
-  it('FR-CNT-01 (harness): the index lists the three versions and runs 0.0.1-fixture', () => {
+  it('FR-CNT-01 (harness): the index lists the nine versions and runs 0.0.1-fixture', () => {
     expect(JSON.parse(readFileSync(join(ROOT, 'index.json'), 'utf8')) as ContentIndexFile).toEqual({
       running: '0.0.1-fixture',
-      versions: ['0.0.1-fixture', '0.0.2-fixture', '0.0.3-fixture'],
+      versions: ['0.0.1-fixture', '0.0.2-fixture', '0.0.3-fixture', '0.0.4-fixture', '0.0.5-fixture', '0.0.6-fixture', '0.0.7-fixture', '0.0.8-fixture', '0.0.9-fixture'],
+      // Their document field maps, each set by its hash (__tests__/unit/field-map-versions.test.ts reads the files against it).
+      fieldMaps: Object.fromEntries(['0.0.4-fixture', '0.0.5-fixture', '0.0.6-fixture', '0.0.7-fixture', '0.0.8-fixture', '0.0.9-fixture'].map((v) => [v, expect.stringMatching(/^[0-9a-f]{64}$/)])),
     });
   });
 
@@ -202,6 +206,34 @@ describe('the fixture content bundle', () => {
     const ids = entries.flatMap((e) => (typeof (e as { id?: unknown }).id === 'string' ? [(e as { id: string }).id] : []));
     expect(ids.length).toBeGreaterThan(0);
     for (const v of VERSIONS) for (const id of ids) expect(reviewed.has(cleanText(byId(v)[id].text)), `${v} ${id}`).toBe(true);
+  });
+
+  it('FR-PUB-01 (harness): every framework name with a claim word that the fixture serves is a reviewed one, held by a listed version', () => {
+    // The crawl reads pages the fixture serves, and it exempts the names of the listed versions. The running version may
+    // have renamed an area that the fixture, like a project answered under an older version, still shows.
+    const listed = new Set(readListedFrameworkNames(join(process.cwd(), 'data', 'content')));
+    for (const v of VERSIONS) {
+      const held = claimBearingNames(readFrameworkNames(join(ROOT, v, 'assessmentAreas.json')));
+      expect(held.length, v).toBeGreaterThan(0);
+      for (const name of held) expect([listed.has(name), REVIEWED_CLAIM_NAMES.includes(name)], `${v} ${name}`).toEqual([true, true]);
+    }
+  });
+
+  it('FR-PUB-01 (harness): a name that the running version has changed is still a listed name', () => {
+    const root = mkdtempSync(join(tmpdir(), 'listed-names-'));
+    try {
+      for (const [v, name] of [['9.9.8', 'Reproducibility Failure'], ['9.9.9', 'Model Records and Versions']] as const) {
+        mkdirSync(join(root, v));
+        writeFileSync(join(root, v, 'assessmentAreas.json'), JSON.stringify({ areas: [{ id: 'IP-06', name }], controls: [] }));
+      }
+      writeFileSync(join(root, 'index.json'), JSON.stringify({ running: '9.9.9', versions: ['9.9.8', '9.9.9'] }));
+      expect(readListedFrameworkNames(root)).toEqual(['Model Records and Versions', 'Reproducibility Failure']);
+      // A running version the list leaves out is read all the same.
+      writeFileSync(join(root, 'index.json'), JSON.stringify({ running: '9.9.9', versions: ['9.9.8'] }));
+      expect(readListedFrameworkNames(root)).toEqual(['Model Records and Versions', 'Reproducibility Failure']);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });
 

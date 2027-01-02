@@ -49,9 +49,9 @@ describe('the link adder behind the evidence block (CR-1, CR-3)', () => {
       [409, 'project_archived', 'Not added. This project is archived. An Owner or Admin can unarchive it.'],
       [429, 'rate_limited', 'Not added. You can add 10 files or links a minute. Wait a minute, then try again.'],
       [401, 'unauthenticated', 'Not added. You have been signed out. Sign in again, then add the link again.'],
-      [403, 'forbidden', 'Not added. Your role no longer allows this. Ask an Owner or Admin.'],
+      [403, 'forbidden', 'Not added. Your account cannot do this now. Your role may have changed, or you may have a new password to set, or terms or privacy texts to read and accept. Copy anything you typed, then reload the page to see. If none of these applies, ask an Owner or Admin.'],
       [422, 'validation', LINK_URL_MESSAGE],
-      [500, 'internal_error', 'Not added. The connection was lost. Try again.'],
+      [500, 'internal_error', 'We could not confirm that this link was added. Try again. If you change nothing, it will not be added twice.'],
     ];
     for (const [status, code, text] of cases) {
       const { add, events } = adder(async () => ({ kind: 'rejected', status, body: { error: 'x', code } }));
@@ -61,7 +61,7 @@ describe('the link adder behind the evidence block (CR-1, CR-3)', () => {
     }
     const lost = adder(async () => ({ kind: 'not_uploaded', reason: 'network' }));
     await lost.add({ address: 'https://example.org/x', label: '' });
-    expect(lost.events.errors.at(-1)).toBe('Not added. The connection was lost. Try again.');
+    expect(lost.events.errors.at(-1)).toBe('We could not confirm that this link was added. Try again. If you change nothing, it will not be added twice.');
   });
 
   it('FR-EVD-01: an address that is not http or https, or a label over 200 characters, is refused before any request', async () => {

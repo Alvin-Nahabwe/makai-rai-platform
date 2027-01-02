@@ -39,9 +39,9 @@ export type RailItem = {
 /**
  * One stage of the project in context, as the rail's project block shows it: the number of questions
  * of the stage and how many of them have no decision, both stageView's own counts (lib/data/projects.ts, `questions` and
- * `noDecision`). A stage is started when fewer questions have no decision than it holds.
+ * `noDecision`). `noUse`: how many of the questions nobody has to answer because nobody uses the system; absent where there are none.
  */
-export type ShellProjectStage = { stage: Stage; questions: number; noDecision: number };
+export type ShellProjectStage = { stage: Stage; questions: number; noDecision: number; noUse?: number };
 
 /**
  * The project in context: its id, its name and the per-stage numbers, and nothing else of its row. Read on the server

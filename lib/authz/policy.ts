@@ -10,7 +10,7 @@ export type Action =
   | 'record:read'
   | 'decision:write' | 'decision:withdraw'
   | 'finding:raise' | 'finding:reopen' | 'finding:withdraw'
-  | 'mitigation:write' | 'risk:accept'
+  | 'mitigation:write' | 'mitigation:confirm' | 'risk:accept'
   | 'review:open' | 'review:seal'
   | 'document:generate' | 'document:withdraw'
   | 'team:export' | 'project:archive' | 'member:role';
@@ -19,7 +19,8 @@ export type Action =
  * Capability grants per role: FR-AUTHZ-01's matrix, for every action, the legacy rows
  * included. Authorization only: this module performs no tenant filtering, because RLS owns that (ADR-0001).
  *
- * The reviewer raises and withdraws findings, seals and generates documents, and records no decision.
+ * The reviewer raises and withdraws findings, confirms that a mitigation was done, seals and generates documents, and records no decision.
+ * Who owned the mitigation or marked it done may not confirm it, whatever their role: the service and the database hold that.
  * `project:delete` is not in the matrix; it keeps the owner and admin grants it had in v0.5.0.
  * FR-AUTHZ-02 deleted the actions nothing checked once the score routes were removed:
  * `org:update`, `org:delete`, the six `assessment:*` actions, `remediation:update`, `evidence:read` (replaced by
@@ -40,23 +41,23 @@ export const GRANTS: Readonly<Record<OrgRole, readonly Action[]>> = freezeRows({
           'member:read','member:invite','member:remove','member:leave',
           'member:grant_owner','member:revoke_owner',
           'record:read','decision:write','decision:withdraw','finding:raise','finding:reopen','finding:withdraw',
-          'mitigation:write','risk:accept','review:open','review:seal','document:generate','document:withdraw',
+          'mitigation:write','mitigation:confirm','risk:accept','review:open','review:seal','document:generate','document:withdraw',
           'team:export','project:archive','member:role'],
   admin: ['org:read',
           'project:read','project:create','project:update','project:delete',
           'evidence:create',
           'member:read','member:invite','member:remove','member:leave',
           'record:read','decision:write','decision:withdraw','finding:raise','finding:reopen','finding:withdraw',
-          'mitigation:write','risk:accept','review:open','review:seal','document:generate','document:withdraw',
+          'mitigation:write','mitigation:confirm','risk:accept','review:open','review:seal','document:generate','document:withdraw',
           'team:export','project:archive','member:role'],
   assessor: ['org:read',
              'project:read','project:create','project:update',
              'evidence:create',
              'member:read','member:leave',
              'record:read','decision:write','decision:withdraw','finding:raise','finding:reopen','finding:withdraw',
-             'mitigation:write','review:open'],
+             'mitigation:write','mitigation:confirm','review:open'],
   reviewer: ['org:read','project:read','member:read','member:leave',
-             'record:read','finding:raise','finding:withdraw','review:seal','document:generate'],
+             'record:read','finding:raise','finding:withdraw','mitigation:confirm','review:seal','document:generate'],
   viewer:   ['org:read','project:read','member:read','member:leave',
              'record:read'],
 });

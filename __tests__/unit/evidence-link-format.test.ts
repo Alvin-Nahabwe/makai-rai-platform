@@ -1,9 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { isHttpUrl, parseLinkEvidenceBody } from '@/lib/evidence/link';
+import { EVIDENCE_COPY } from '@/lib/evidence/copy';
+import { isHttpUrl, LINK_URL_MAX } from '@/lib/evidence/link';
+import { parseLinkEvidenceBody } from '@/lib/evidence/linkBody';
 import { formatMbPair, stripBidiControls, evidenceKind, normaliseFileName } from '@/lib/evidence/format';
 
 const R = '3f1c7a52-9b7e-4c55-8c1e-0d9f6f0a1b11';
-const URL_MSG = 'Enter a web address that starts with http:// or https://.';
+const URL_MSG = 'Enter a web address that starts with http:// or https:// and has at most 2,048 characters.';
 
 describe('evidence link and name helpers', () => {
   it('FR-EVD-01 NFR-SEC-10: javascript:, data: and ftp: links are refused; http and https are kept', () => {
@@ -17,6 +19,14 @@ describe('evidence link and name helpers', () => {
   it('FR-EVD-01: a URL over 2,048 characters or a label over 200 is refused', () => {
     expect(() => parseLinkEvidenceBody({ requestId: R, kind: 'link', url: 'https://e.org/' + 'a'.repeat(2035), label: null })).toThrow(expect.objectContaining({ status: 422 }));
     expect(() => parseLinkEvidenceBody({ requestId: R, kind: 'link', url: 'https://e.org/', label: 'x'.repeat(201) })).toThrow(expect.objectContaining({ status: 422 }));
+  });
+  it('a request that does not say it is a link is refused', () => {
+    for (const kind of ['file', undefined])
+      expect(() => parseLinkEvidenceBody({ requestId: R, kind, url: 'https://e.org/', label: null }))
+        .toThrow(expect.objectContaining({ status: 422, extra: { fields: [{ field: 'kind', message: EVIDENCE_COPY.link.chooseKind }] } }));
+  });
+  it('the web address line names the limit the server holds, printed in English', () => {
+    expect(EVIDENCE_COPY.link.address).toContain(` at most ${LINK_URL_MAX.toLocaleString('en-GB')} characters`);
   });
   it('B#377 B#379: a missing request id and a long name for the link carry the audited field messages', () => {
     expect(() => parseLinkEvidenceBody({ kind: 'link', url: 'https://e.org/', label: null }))
@@ -35,7 +45,7 @@ describe('evidence link and name helpers', () => {
     expect(stripBidiControls('Café \u200F ملف.pdf')).toBe('Café \u200F ملف.pdf');
   });
   it('UX-39: the kind of an evidence download is named from its stored type', () => {
-    expect(['application/pdf', 'image/png', 'image/jpeg', 'application/zip'].map(evidenceKind)).toEqual(['PDF', 'PNG', 'JPEG', 'ZIP']);
+    expect(['application/pdf', 'image/png', 'image/jpeg', 'application/zip'].map(evidenceKind)).toEqual(['PDF', 'PNG', 'JPEG', 'ZIP or Office file']);
     expect(evidenceKind('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')).toBe('Office document');
   });
   it('NFR-SEC-11 FR-EVD-02 (E-name): normaliseFileName removes C0 and C1 controls, trims, caps at 255 code points keeping a short extension, and never returns an empty name', () => {

@@ -1,9 +1,11 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { OrgRole } from '@prisma/client';
 import { changesSince, lastSavedBy, lastSavedIn } from '@/lib/home/queries';
 import type { Stage } from '@/types/record';
 import { resetDb, testDb } from '../helpers/db';
 import { useFixtureContent } from '../helpers/content';
+import { answer, decide, end, stageIs } from '../helpers/itemSave';
+import { eatDate } from '@/lib/followup/overdue';
 import { withTriggersDisabled } from '../helpers/triggers';
 import { addDecision, addFinding, addProject, addSealRow, addStageReview, buildOrg, ctxFor, type OrgFixture } from '../helpers/recordFixture';
 
@@ -185,8 +187,8 @@ describe('changesSince', () => {
     await decideAt(fx, p.id, '2026-11-12T05:00:00Z', { questionId: 'Q-PP-01' });
     await decideAt(fx, p.id, '2026-11-12T06:00:00Z', { questionId: 'Q-PP-02', by: 'owner' });
     const mine = await all(fx, { excludeUserId: fx.members.assessor.userId });
-    expect(mine.groups.map((x) => x.who.userId)).toEqual([fx.members.owner.userId]);
-    expect((await all()).groups.map((x) => x.who.userId)).toEqual([fx.members.owner.userId, fx.members.assessor.userId]);
+    expect(mine.groups.map((x) => x.who?.userId)).toEqual([fx.members.owner.userId]);
+    expect((await all()).groups.map((x) => x.who?.userId)).toEqual([fx.members.owner.userId, fx.members.assessor.userId]);
   });
 
   it('caps at limitGroups with more=true, and says more=false when the groups fit exactly', async () => {
@@ -242,5 +244,46 @@ describe('changesSince', () => {
     await expect(all(fx, { limitGroups: 0 })).rejects.toThrow(RangeError);
     await expect(all(fx, { limitGroups: 1.5 })).rejects.toThrow(RangeError);
     await expect(all(fx, { since: new Date('not a date') })).rejects.toThrow(RangeError);
+  });
+});
+
+describe('changesSince, once findings have types', () => {
+  const day = (n: number) => eatDate(new Date(Date.now() + n * 86_400_000));
+  const START = new Date(Date.now() - 60_000);
+  const list = (opts: Partial<{ excludeUserId: string | null; limitGroups: number }> = {}) => changesSince(ctxFor(fx, 'viewer'), { since: START, excludeUserId: null, limitGroups: 10, ...opts });
+  beforeEach(async () => { await useFixtureContent('0.0.8-fixture'); });
+  afterEach(() => { vi.useRealTimers(); });
+  /** A project with one accepted risk. */
+  const accepted = async (lastDay: string) => {
+    const p = await addProject(fx, { name: 'Alpha' });
+    await stageIs(fx, p.id, 'testing');
+    await answer(fx, p.id, 'Q-PO-03', { status: 'not_yet' }, { by: 'assessor' });
+    await decide(fx, p.id, 'Q-PO-03', 'accepted', { lastDay });
+    return p;
+  };
+
+  it('counts the decisions about findings that a person recorded or ended', async () => {
+    const p = await accepted(day(9));
+    const d = await testDb.itemDecision.findFirstOrThrow({ where: { projectId: p.id } });
+    await end(fx, p.id, d.id);
+    const { groups } = await list({ excludeUserId: fx.members.assessor.userId });
+    expect(groups.map((g) => [g.kind, g.count, g.who?.userId])).toEqual([['finding_decisions', 2, fx.members.owner.userId]]);
+  });
+
+  it('says what ended by itself, with no person beside it, in the place of its day', async () => {
+    const p = await accepted(day(1));
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(`${day(2)}T09:00:00.000Z`) });
+    const { groups } = await list();
+    expect(groups[0]).toEqual({ day: eatDate(new Date()), latestAt: expect.any(String), who: null, kind: 'ended', count: 1, projectId: p.id, projectName: 'Alpha', stage: 'post-processing' });
+    expect(groups.map((g) => g.kind)).toContain('finding_decisions');
+  });
+
+  it('cuts the list after both kinds of change are in it', async () => {
+    await accepted(day(1));
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(`${day(2)}T09:00:00.000Z`) });
+    const [all, one] = [await list(), await list({ limitGroups: 1 })];
+    expect(all.more).toBe(false);
+    expect([one.groups, one.more]).toEqual([[all.groups[0]], true]);
+    expect((await list({ limitGroups: all.groups.length })).more).toBe(false);
   });
 });

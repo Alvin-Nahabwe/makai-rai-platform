@@ -104,6 +104,17 @@ describe('NFR-PERF-02 FIX-15: S-04 downloads nothing it does not use', () => {
     expect(found).toEqual([]);
   });
 
+  /** The files of `entry`'s static graph that import one of `modules` (a package name or a file of the repository). */
+  const importers = (entry: string, modules: readonly string[]): string[] => importGraph(join(ROOT, entry)).filter((f) =>
+    [...readFileSync(join(ROOT, f), 'utf8').matchAll(/(?:^|\n)\s*(?:import|export)\s(?!type\s)(?:[^'"]*?from\s+)?['"]([^'"]+)['"]/g)]
+      .some(([, spec]) => modules.includes(spec) || modules.includes(relative(ROOT, resolveImport(join(ROOT, f), spec) ?? ''))));
+
+  it('NFR-PERF-01: the shell of every signed-in page loads the sign-out and next-auth only at the press', () => {
+    const graph = importGraph(join(ROOT, 'components/layout/AppShell.tsx'));
+    expect(graph).toContain('components/decision/SignOutWithDraftsGuard.tsx');   // the graph is the real one
+    expect(importers('components/layout/AppShell.tsx', ['next-auth/react', 'lib/client/signOutClearingDrafts.ts'])).toEqual([]);
+  });
+
   it('NFR-PERF-02 (owner, 15 Nov 15:35, lean frame): S-04\'s client draws no route: no GateRoute, no step store, no shell copy', () => {
     // The route is drawn on the server (InvitationRoute.tsx, both steps); the client only names its step on the route's
     // wrapper (invitationStep.ts). GateRoute, components/auth/doorStep.ts and lib/shell/copy.ts stay with sign-in and reset.
@@ -116,6 +127,14 @@ describe('NFR-PERF-02 FIX-15: S-04 downloads nothing it does not use', () => {
   it('NFR-PERF-02 FIX-15: S-05 still records acceptances through RecordAcceptances', () => {
     const graph = importGraph(join(ROOT, 'app/(gate)/acceptances/page.tsx'));
     expect(graph.filter((f) => /\bexport function RecordAcceptances\b/.test(readFileSync(join(ROOT, f), 'utf8')))).toEqual(['components/legal/RecordAcceptances.tsx']);
+  });
+
+  it('NFR-PERF-02: the shell with its sidebar, which /help loads too, does not import the draft store', () => {
+    // Its warning before a sign-out counts and removes drafts by their keys (lib/client/draftKeys.ts and
+    // signOutClearingDrafts.ts); the sign-out itself loads the store after the press, with import().
+    const graph = importGraph(join(ROOT, 'app/help/layout.tsx'));
+    expect(graph).toContain('components/decision/SignOutWithDraftsGuard.tsx');   // the graph is the real one
+    expect(graph.filter((f) => ['lib/client/drafts.ts', 'lib/client/heldStorage.ts'].includes(f))).toEqual([]);
   });
 
   it('NFR-PERF-02 FIX-15: every class app/globals.css styles is one the app writes', () => {

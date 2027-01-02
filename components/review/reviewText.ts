@@ -49,16 +49,18 @@ export type PreviewParts = {
 };
 
 /**
- * What the seal will hold (W-7 S-17; UX-18; FR-REV-02). `sealNumber` is the number the seal will take; `reasonLabels`
- * maps the running content's reason codes to their labels (a code without one is shown as itself). The questions with
+ * What the seal will hold (W-7 S-17; UX-18; FR-REV-02). `reasonLabels`
+ * maps the reason codes of every listed content version to their labels (a code without one is shown as itself). The questions with
  * no decision are rendered by the page as links, so they are not here.
  */
-export function previewParts(p: SealPreview, sealNumber: number, reasonLabels: Readonly<Record<string, string>>): PreviewParts {
+export function previewParts(p: SealPreview, reasonLabels: Readonly<Record<string, string>>): PreviewParts {
   const c = REVIEW_COPY.sealPage;
   const lines: string[] = [];
   if (p.scopeAnswer !== null) lines.push(c.gateAnswer(REVIEW_COPY.gateWords[p.scopeAnswer.answer]));
   lines.push(
     c.doneNoEvidence(p.doneWithoutEvidence),
+    ...(p.results === undefined ? [] : [c.concerns(p.results.concern), c.resultsMissing(p.results.missing)]),
+    ...(p.notAsked === undefined ? [] : [c.notAsked(p.notAsked.length)]),
     c.openFindings(p.openFindings),
     c.openMitigations(p.openMitigations),
     c.evidence(plural(p.evidence.files, 'file', 'files'), plural(p.evidence.links, 'link', 'links')),
@@ -67,7 +69,7 @@ export function previewParts(p: SealPreview, sealNumber: number, reasonLabels: R
     c.sealingAs(p.sealer.name, REVIEW_COPY.roleWords[p.sealer.role]),
   );
   return {
-    statement: c.statement(sealNumber),
+    statement: c.statement,
     statuses: PREVIEW_STATUSES.map((status) => ({ status, count: p.byStatus[status] })),
     reasons: Object.entries(p.byReasonCode).map(([code, count]) => ({ code, label: reasonLabels[code] ?? code, count })),
     lines,
@@ -75,8 +77,8 @@ export function previewParts(p: SealPreview, sealNumber: number, reasonLabels: R
 }
 
 /** The same as text, one line each, the statement first: the counts by status and by reason as one line each. */
-export function previewLines(p: SealPreview, sealNumber: number, reasonLabels: Readonly<Record<string, string>>): string[] {
-  const parts = previewParts(p, sealNumber, reasonLabels);
+export function previewLines(p: SealPreview, reasonLabels: Readonly<Record<string, string>>): string[] {
+  const parts = previewParts(p, reasonLabels);
   const c = REVIEW_COPY.sealPage;
   const lines = [parts.statement, c.byStatus(p.byStatus.done, p.byStatus.partly, p.byStatus.not_yet, p.byStatus.not_applicable)];
   if (parts.reasons.length > 0) lines.push(c.byReason(parts.reasons.map((r) => `${r.label} ${r.count}`).join('\u00a0· ')));
@@ -131,10 +133,10 @@ const waitMinutes = (seconds: number | undefined) => {
  * server failure, where the same request id may still succeed; a taken number reloads the page so the button shows
  * the next one; a sign-out, a rate limit, a lowered role (M-09) and an archived project (M-12) say what to do instead.
  */
-export function sealRefusal(out: Refused, sealNumber: number): RefusalLine {
+export function sealRefusal(out: Refused): RefusalLine {
   const { status, body } = out;
   if (body.code === 'number_taken') {
-    return { message: REVIEW_COPY.confirm.numberTaken(sealNumber), retry: false, refresh: true };
+    return { message: REVIEW_COPY.confirm.numberTaken, retry: false, refresh: true };
   }
   if (status === 401) return { message: REVIEW_COPY.confirm.signedOut, retry: false, refresh: false };
   if (status === 429 || body.code === 'rate_limited') return { message: REVIEW_COPY.confirm.rateLimited(waitMinutes(body.retryAfterSeconds)), retry: false, refresh: false };

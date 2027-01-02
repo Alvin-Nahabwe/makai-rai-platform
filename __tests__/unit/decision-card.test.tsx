@@ -1,3 +1,4 @@
+import { SCOPE_COPY } from '@/lib/question/scope/copy';
 import { describe, it, expect, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -22,6 +23,7 @@ import { decode, textOf } from '@/__tests__/helpers/markup';
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh() {}, push() {} }), usePathname: () => '/x' }));
 
 const { DecisionCard } = await import('@/components/decision/DecisionCard');
+const { SwitchedOffDecision } = await import('@/components/decision/SwitchedOffDecision');
 const { DecisionFields } = await import('@/components/decision/DecisionFields');
 const { draftFromCurrent } = await import('@/lib/question/draft');
 
@@ -38,7 +40,7 @@ const QUESTION = {
 const V1: DecisionVersionView = {
   id: 'dv1', projectId: 'p1', stage: 'pre-processing', questionId: 'Q-PP-01', versionNumber: 1, baseVersionNumber: null,
   content: { contentVersionId: 'c1', semver: '0.0.1-fixture', contentHash: 'h' }, status: 'partly', scopeAnswer: null,
-  optionsInPlace: [], reasonCode: null, reason: 'Theirs', reasonErased: null,
+  optionsInPlace: [], reasonCode: null, reason: 'Theirs', reasonErased: null, parts: null, partTextsErased: null,
   decidedBy: { kind: 'outside_role', role: 'principal_investigator' }, declaredDate: '2026-10-12', declaredPrecision: 'day',
   withdrawalCode: null, enteredBy: { userId: 'u-j', name: 'Joseph K.', formerMember: false }, enteredByRole: 'assessor',
   receivedAt: '2026-10-12T07:42:00.000Z', evidence: [],
@@ -99,8 +101,8 @@ describe('the decision card (R2)', () => {
       viewer: { ...PANEL.viewer, role: 'owner' } });   // an owner may withdraw any current decision, so More actions shows
     expect(h.startsWith('<section data-region="answer-form" aria-labelledby="s12-answer-form"')).toBe(true);
     expect(h).toContain(`<h2 id="s12-answer-form">${F.card.heading}</h2>`);
-    expect(h).not.toContain(QUESTION_COPY.headings.current);
-    expect(h).not.toContain(QUESTION_COPY.headings.record);
+    expect(h).not.toContain('Current decision');
+    expect(h).not.toContain('Record a decision');
     const at = (needle: string | RegExp) => {
       const i = typeof needle === 'string' ? h.indexOf(needle) : h.search(needle);
       expect(i, String(needle)).toBeGreaterThan(-1);
@@ -258,7 +260,13 @@ describe('the consequence line: what this save will do, and its version (R2)', (
   });
 
   it('no status chosen keeps the meaning of the old note; a first decision becomes version 1', () => {
-    expect(line({})).toContain(`${FINDING_NOTE} ${C.version(1)}`);
+    expect(line({})).toContain(`${FINDING_NOTE} After an accepted risk, the platform may add nothing. ${C.version(1)}`);
+  });
+
+  it('with no status chosen "accepted risk" is first used in this line, so its definition is offered there', () => {
+    const h = card();
+    expect(h).toMatch(/data-consequence[\s\S]*data-term="accepted-risk"/);
+    expect(h).toMatch(/data-consequence[\s\S]*data-definition="accepted-risk"/);
   });
 
   it('every status, with and without an open finding, ends with this save\'s version once the answer differs', async () => {
@@ -303,8 +311,8 @@ describe('the consequence line: what this save will do, and its version (R2)', (
   it('the personal data question: what Yes, No and Not sure switch on or off', async () => {
     const gate = { ...QUESTION, id: 'Q-PP-GATE-SENSITIVE', type: 'gate' } as LoadedQuestion;
     for (const a of ['yes', 'no', 'not_sure'] as const) {
-      expect(await changed({ question: gate, runningQuestion: gate, current: { ...V2, status: null, scopeAnswer: a } })).toBe(`${C.scope[a]} ${C.version(3)}`);
-      expect(line({ question: gate, runningQuestion: gate, current: { ...V2, status: null, scopeAnswer: a } })).toBe(C.scope[a]);
+      expect(await changed({ question: gate, runningQuestion: gate, scopeWords: SCOPE_COPY.saving, current: { ...V2, status: null, scopeAnswer: a } })).toBe(`${SCOPE_COPY.saving[a]} ${C.version(3)}`);
+      expect(line({ question: gate, runningQuestion: gate, scopeWords: SCOPE_COPY.saving, current: { ...V2, status: null, scopeAnswer: a } })).toBe(SCOPE_COPY.saving[a]);
     }
     expect(line({ question: gate, runningQuestion: gate })).toBe(C.version(1));
   });
@@ -398,6 +406,24 @@ describe('review round 1', () => {
       viewerId="u-me" mineDecidedBy="" onSaveMine={() => {}} onEditMine={() => {}} onDiscard={() => {}} />);
     expect(decode(h)).toContain(`${F.conflict.notChosen}, 14 Nov 2026`);
     expect(decode(h)).not.toMatch(/>, 14 Nov 2026</);
+  });
+
+  it('in a conflict each side is worded by the version it was answered under', async () => {
+    const { questionOfVersion } = await import('@/lib/question/answerWords');
+    const then = { ...QUESTION, answerLabels: { done: 'Yes then', partly: 'Partly then', not_yet: 'No then', not_applicable: 'Never then' } };
+    const now = { ...QUESTION, answerLabels: { done: 'Yes now', partly: 'Partly now', not_yet: 'No now', not_applicable: 'Never now' } };
+    const at = (semver: string) => ({ ...V2, status: 'partly' as const, content: { ...V2.content, semver } });
+    const data = { ...PANEL, question: then, runningQuestion: now, contentSemver: '2.0.0', current: at('1.0.0') };
+    expect(questionOfVersion(at('1.0.0'), data)).toBe(then);
+    expect(questionOfVersion(at('2.0.0'), data)).toBe(now);
+    // A version the page holds no question of takes the shared words, never another version's.
+    expect(questionOfVersion(at('1.5.0'), data)).toEqual({});
+
+    const { ConflictView } = await import('@/components/decision/ConflictView');
+    const h = renderToStaticMarkup(<ConflictView question={now} currentQuestion={then} current={at('1.0.0')} mine={{ ...draftFromCurrent(PANEL, null), status: 'partly' }}
+      viewerId="u-me" mineDecidedBy="" onSaveMine={() => {}} onEditMine={() => {}} onDiscard={() => {}} />);
+    expect(h).toContain('Partly then');
+    expect(h).toContain('Partly now');
   });
 
   it('A-minor: the main reason\'s line on when to use it describes the select', () => {
@@ -621,10 +647,10 @@ describe('T3b: one Save/Retry control, the unsaved line, the way on during a sav
     const both = renderToStaticMarkup(<WaitLines uploading={['a.pdf', 'c.pdf']} failed={['b.pdf', 'd.pdf']} />);
     expect(both.match(/<p>[\s\S]*?<\/p>/g)!.map(words)).toEqual([
       'Waiting for a.pdf, c.pdf to finish uploading.',
-      'b.pdf did not upload. Retry it, remove it, or save without it.',
-      'd.pdf did not upload. Retry it, remove it, or save without it.',
+      'b.pdf did not upload. Remove it, or save without it. If its line has Retry upload, you can try it again.',
+      'd.pdf did not upload. Remove it, or save without it. If its line has Retry upload, you can try it again.',
     ]);
-    expect(words(renderToStaticMarkup(<WaitLines uploading={[]} failed={['b.pdf']} />))).toBe('b.pdf did not upload. Retry it, remove it, or save without it.');
+    expect(words(renderToStaticMarkup(<WaitLines uploading={[]} failed={['b.pdf']} />))).toBe('b.pdf did not upload. Remove it, or save without it. If its line has Retry upload, you can try it again.');
     expect(renderToStaticMarkup(<WaitLines uploading={[]} failed={['b.pdf']} />)).toMatch(/<bdi>b\.pdf<\/bdi>/);
     expect(renderToStaticMarkup(<WaitLines uploading={['a.pdf']} failed={[]} />)).toMatch(/<bdi>a\.pdf<\/bdi>/);
     expect(renderToStaticMarkup(<WaitLines uploading={[]} failed={[]} />)).toBe('');
@@ -893,5 +919,14 @@ describe('the conflict hides in DecisionForm.css (fix round 3, I-2)', () => {
       && /display:\s*none/.test(r.body));
     expect(hides('form[data-conflict] ~ .decision-card__meta .decision-card__saved-lines')).toBe(true);
     expect(hides('form[data-card-behind] ~ .decision-card__more')).toBe(true);
+  });
+});
+
+describe('a question that the personal data answer switched off', () => {
+  it('reads the answer saved before with its own mark, and has no form', () => {
+    const html = renderToStaticMarkup(<SwitchedOffDecision data={{ ...PANEL, current: V1, gateAnswer: 'no' }} next={null} stageHref={STAGE} />);
+    expect(html).not.toContain('<textarea');
+    expect(textOf(html)).toMatch(/Partly.*Theirs/);
+    expect(textOf(html)).not.toContain('No decision');
   });
 });

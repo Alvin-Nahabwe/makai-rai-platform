@@ -47,7 +47,7 @@ describe('route 38, GET /api/users/me/export', () => {
     await fourItems(fx);
     const { status, body, disposition, cacheControl } = await exportOf(fx.members.assessor.userId);
     expect(status).toBe(200);
-    expect(disposition).toMatch(/^attachment; filename="makrai-export-\d{4}-\d{2}-\d{2}\.json"$/);
+    expect(disposition).toMatch(/^attachment; filename="makrai-my-data-\d{4}-\d{2}-\d{2}\.json"$/);
     expect(cacheControl).toBe('no-store'); // personal data is not kept by a browser or proxy cache (C4 SF-6)
     expect(body.format).toBe('makrai.personal-export/1');
     expect(body.items).toHaveLength(4);
@@ -100,6 +100,25 @@ describe('route 38, GET /api/users/me/export', () => {
     expect(body.acceptances).toContainEqual(expect.objectContaining({
       consentType: 'research_data_usage', granted: true, voidedAt: voidedAt.toISOString(), voidReason: 'Withdrawn: no approved protocol.',
     }));
+  });
+
+  it('FR-EXP-02 NFR-PRIV-08: a decision on a finding, a changed fact of a project, a confirmed action and a notice are listed with their kind, and none of their text', async () => {
+    const fx = await buildOrg({ label: 'peitems', text: markerText });
+    const [me, other] = [fx.members.admin.userId, fx.members.owner.userId];
+    const projectId = (await addProject(fx)).id;
+    const finding = await addFinding(fx, projectId, { stage: 'pre-processing', source: 'team', by: 'owner' });
+    const done = await addMitigationVersion(fx, finding.id, { status: 'done', owner: 'assessor', dueDate: '2026-12-01', by: 'assessor' });
+    const run = (sql: string, ...params: unknown[]) => testDb.$executeRawUnsafe(sql, ...params);
+    await run(`INSERT INTO item_decisions (id, "orgId", "projectId", stage, "findingId", kind, bearer, "lastDay", "endsAt", "decidedByUserId", texts, "enteredById", "enteredByRole", "requestId", "requestDigest")
+      VALUES (gen_random_uuid()::text, $1, $2, 'pre-processing', $3, 'accepted', 'project', '2027-06-30', '2027-06-30T21:00:00Z', $4, $6, $5, 'owner', gen_random_uuid(), 'd')`, fx.org.id, projectId, finding.id, me, other, JSON.stringify({ reason: markerText('reason', 1) }));
+    await run(`INSERT INTO project_facts (id, "orgId", "projectId", fact, number, value, "byId") VALUES (gen_random_uuid()::text, $1, $2, 'development_stage', 1, 'testing', $3)`, fx.org.id, projectId, me);
+    await run(`INSERT INTO action_confirmations (id, "orgId", "versionId", "confirmedById", "confirmedByRole", "requestId", "requestDigest") VALUES (gen_random_uuid()::text, $1, $2, $3, 'admin', gen_random_uuid(), 'd')`, fx.org.id, done.id, me);
+    await run(`INSERT INTO end_notice_log (id, "orgId", "projectId", "lastDay", "userId", attempt, outcome) VALUES (gen_random_uuid()::text, $1, $2, '2027-06-30', $3, 1, 'claimed')`, fx.org.id, projectId, me);
+    const { body } = await exportOf(me);
+    expect(body.items.map((i) => [i.type, i.roles, i.kind]).sort()).toEqual([
+      ['action_confirmation', ['entered'], undefined], ['end_notice', ['named'], undefined], ['item_decision', ['decided'], 'accepted'], ['project_fact', ['entered'], 'development_stage']]);
+    expect(JSON.stringify(body)).not.toMatch(MARKER_PATTERN);
+    expect(JSON.stringify(body)).not.toContain(other);
   });
 
   it('NFR-PRIV-08: every allow-list table with a column the allow-list classifies as personal data is read by personalExport', () => {

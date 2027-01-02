@@ -43,7 +43,7 @@ const send = vi.mocked(sendEmail);
 type Sent = { to: string; from: string; subject: string; html: string; text: string };
 const sends = (kind?: 'due' | 'overdue'): Sent[] =>
   (send.mock.calls.map((c) => c[0]) as Sent[]).filter((m) =>
-    kind === undefined || (kind === 'due' ? m.subject.startsWith('A mitigation is due today') : m.subject.startsWith('A mitigation is 7 days overdue')));
+    kind === undefined || (kind === 'due' ? m.subject.startsWith('A mitigation has reached its due date') : m.subject.startsWith('A mitigation is overdue')));
 const logRows = (where: { kind?: string; outcome?: string }) =>
   testDb.reminderLog.findMany({ where, orderBy: [{ attempt: 'asc' }, { at: 'asc' }] });
 

@@ -71,7 +71,7 @@ describe('E-06, the account-created notice (FR-ACC-10)', () => {
     const m = accountCreatedEmail({ orgName: 'Lab & <Co>', createdAt: new Date('2026-11-02T08:00:00Z') });
     expect(m.text).toBe(
       'An account for this email address was created on the MAK-AI RAI Platform on 2 Nov 2026. It is a member of Lab & <Co>. If you did not create it, reset the password now:\n' +
-        'https://makrai.example/forgot-password\n\nThen tell the Owner of Lab & <Co>.\n\n' +
+        'https://makrai.example/forgot-password\n\nThen tell an Owner of Lab & <Co>. If there is none you can tell, contact MAK-AI through Help and contact on the platform.\n\n' +
         'To open the platform later:\nhttps://makrai.example/login',
     );
     expect(m.text.split('\n').filter((l) => l.includes('https://'))).toEqual([URL_, LOGIN]);

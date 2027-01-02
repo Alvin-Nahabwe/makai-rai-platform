@@ -444,6 +444,7 @@ h5 { font-size: var(--font-size-body); }
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: var(--space-4);
+  align-items: start;
 }
 
 .form-actions {
@@ -633,6 +634,16 @@ dialog::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
   background: rgba(15, 19, 28, 0.6);
+}
+
+/* Moved from components/ui/Definition.css, unchanged: the one-line definition beside a term's first use
+   (components/ui/Definition.tsx). As a stylesheet of its own this one rule cost every page that shows a definition a
+   request (NFR-PERF-02). Every rule that adjusts it on a page names its container too and
+   wins by specificity, but one: the report's print rule (.report *) wins by coming later. */
+.ui-definition {
+  color: var(--color-ink-muted);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-body);
 }
 
 /* Moved from components/ui/Banner.css, unchanged:

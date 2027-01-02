@@ -19,6 +19,8 @@ vi.mock('node:fs', async (importOriginal) => {
 
 import AboutPage, { metadata } from '@/app/(public)/about/page';
 import { ABOUT_COPY } from '@/lib/about/copy';
+import { principleSlugMap } from '@/data/constants';
+import { listedContents, runningContent } from '@/lib/content/loader';
 import { pageTitle } from '@/lib/ui/title';
 import { TERM_FINDING, TERM_MITIGATION, TERM_RISK_AREA, TERM_SEAL, TERM_STAGE_1, TERM_STAGE_2, TERM_STAGE_3, TERM_STAGE_REVIEW } from '@/lib/vocabulary/terms';
 
@@ -238,6 +240,22 @@ describe('S-28 About page', () => {
     }
   });
 
+  it('FR-PUB-05 FR-CNT-05: each principle lists the risk areas of the running content, by its names, and none is left out', () => {
+    const areas = [...runningContent().areas.values()];
+    expect(new Set(areas.map((x) => x.principle))).toEqual(new Set(Object.keys(principleSlugMap)));
+    for (const [title, slug] of Object.entries(principleSlugMap)) {
+      const card = html.slice(html.indexOf(`id="principle-${slug}"`)).split('id="principle-')[1];
+      expect(plain(card), slug).toContain(plain(esc(title)));
+      const links = [...card.matchAll(/href="\/explore\/framework#area-card-([^"]+)"[^>]*>(.*?)<\/a>/g)].map((m) => [m[1], plain(m[2])]);
+      expect(links, slug).toEqual(areas.filter((x) => x.principle === title).map((x) => [x.id, `${x.id} ${x.name}`]));
+    }
+  });
+
+  it('FR-PUB-05: the page writes no risk area name of its own', () => {
+    const source = readFileSync('app/(public)/about/page.tsx', 'utf8');
+    for (const c of listedContents()) for (const x of c.areas.values()) expect(source, x.name).not.toContain(x.name);
+  });
+
   it('NFR-SEC-11: markup in the Help and contact address is refused at read, so it never reaches the page', () => {
     expect(() => renderWithHelpContact(JSON.stringify({ email: '<b>x</b>@example.org' }))).toThrow(/help-contact/);
   });
@@ -318,7 +336,7 @@ describe('S-28 About page', () => {
     // The paragraph, kept sentence by sentence except the one the seal's definition corrects: the record can
     // change after a seal; the seal is the copy that does not (Help's "What sealing means").
     expect(`${w.record} ${w.followUp}`).toBe(
-      'For each question, your team records a decision, the reason, who decided, when, and any evidence. The team decides; the platform records. If a decision does not meet good practice, the platform adds its question to a finding for its risk area. Your team closes each finding in one of two ways: it fixes the problem (a mitigation), or it records that it accepts the risk. When your team is ready, it seals a stage review. The platform then makes documents from it for your ethics committee or funder. The platform does not test your model or calculate anything from your data.',
+      'For each question, your team records a decision, who decided, when, and any reason or evidence. The team decides; the platform records. If an answer says that something is missing, not known or a problem, the platform can list its question in a finding. The finding closes when each of its questions is settled or no longer applies. An older one, or one that a member raised, closes when its mitigations are done. When your team is ready, it seals a stage review. Your team can then make documents from it, for example for an ethics committee or a funder. The platform does not test your model or calculate anything from your data.',
     );
     expect(text).not.toContain('Sealing fixes the record so it cannot change.');
   });

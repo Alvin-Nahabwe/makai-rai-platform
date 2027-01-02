@@ -8,17 +8,17 @@
  */
 
 /** NFR-REL-09: the organisation's or the account's storage cap refused the file. */
-export const STORAGE_FULL_TEXT = "Your organisation's storage is full. Add a link instead.";
+export const STORAGE_FULL_TEXT = "Not uploaded. This file would go over your organisation's storage limit, or over your own limit for 24 hours. Add a link instead.";
 /** M-08: the session ended before the upload. */
 export const SIGNED_OUT_TEXT = 'Not uploaded. You have been signed out. Sign in again, then add the file again.';
 /** M-09: the role changed before the upload. */
-export const ROLE_CHANGED_TEXT = 'Not uploaded. Your role no longer allows this. Ask an Owner or Admin.';
+export const ROLE_CHANGED_TEXT = 'Not uploaded. Your account cannot do this now. Your role may have changed, or you may have a new password to set, or terms or privacy texts to read and accept. Copy anything you typed, then reload the page to see. If none of these applies, ask an Owner or Admin.';
 /** M-12: the project is archived. */
 export const ARCHIVED_TEXT = 'Not uploaded. This project is archived. An Owner or Admin can unarchive it.';
 /** M-19: the upload limiter refused. */
-export const UPLOAD_LIMIT_TEXT = 'Not uploaded. You can upload 10 files a minute. Wait a minute, then retry.';
+export const UPLOAD_LIMIT_TEXT = 'Not uploaded. You can add 10 files or links a minute. Wait a minute, then retry.';
 /** M-17: the connection dropped; the line's button is Retry upload. */
-export const CONNECTION_LOST_TEXT = 'Not uploaded. The connection was lost. Select Retry upload.';
+export const CONNECTION_LOST_TEXT = 'We could not confirm that this file was uploaded. Select Retry upload. It will not be added twice.';
 
 /**
  * The refusals of a LINK. The limiter counts files and links together: one key for every POST to a project's evidence
@@ -27,10 +27,10 @@ export const CONNECTION_LOST_TEXT = 'Not uploaded. The connection was lost. Sele
  */
 export const LINK_REFUSAL_COPY = Object.freeze({
   signedOut: 'Not added. You have been signed out. Sign in again, then add the link again.',
-  roleChanged: 'Not added. Your role no longer allows this. Ask an Owner or Admin.',
+  roleChanged: 'Not added. Your account cannot do this now. Your role may have changed, or you may have a new password to set, or terms or privacy texts to read and accept. Copy anything you typed, then reload the page to see. If none of these applies, ask an Owner or Admin.',
   archived: 'Not added. This project is archived. An Owner or Admin can unarchive it.',
   rateLimited: 'Not added. You can add 10 files or links a minute. Wait a minute, then try again.',
-  connectionLost: 'Not added. The connection was lost. Try again.',
+  connectionLost: 'We could not confirm that this link was added. Try again. If you change nothing, it will not be added twice.',
 });
 
 export const EVIDENCE_COPY = Object.freeze({
@@ -64,7 +64,7 @@ export const EVIDENCE_COPY = Object.freeze({
     uploadedAfter: (size: string): string => ` (${size}).`,
     notUploadedBefore: 'Not uploaded. ',
     tooLargeAfter: ' is larger than 10 MB. Add a link to where it is kept instead.',
-    wrongTypeAfter: ' is not a PDF, PNG, JPEG, Word (.docx), Excel (.xlsx), PowerPoint (.pptx) or ZIP file.',
+    wrongTypeAfter: ' was not recognised as a PDF, PNG, JPEG, Word (.docx), Excel (.xlsx), PowerPoint (.pptx) or ZIP file. A Word, Excel or PowerPoint file locked with a password is not recognised.',
     /** An upload the server refused with 422: the same file cannot succeed, so no Retry. */
     notAcceptedBefore: 'Not uploaded: ',
     notAcceptedAfter: ' was not accepted. Check the file, then add it again.',
@@ -72,9 +72,9 @@ export const EVIDENCE_COPY = Object.freeze({
     /** NFR-PERF-06, for a file over 2 MB. */
     largeFile: (megabytes: string): string => `This file is large (${megabytes} MB) and may upload slowly. You can add a link to it instead.`,
   }),
-  /** The link's field messages: the server's (lib/evidence/link.ts) and the browser's (lib/client/evidenceLink.ts). */
+  /** The link's field messages: the server's (lib/evidence/linkBody.ts) and the browser's (lib/client/evidenceLink.ts). */
   link: Object.freeze({
-    address: 'Enter a web address that starts with http:// or https://.',
+    address: 'Enter a web address that starts with http:// or https:// and has at most 2,048 characters.',
     nameTooLong: (max: number): string => `Use ${max} characters or fewer for the name.`,
     requestIdMissing: 'Something went wrong. Reload the page and try again.',
     chooseKind: 'Choose a file or a link.',
@@ -107,7 +107,7 @@ export const EVIDENCE_COPY = Object.freeze({
     pdf: 'PDF',
     png: 'PNG',
     jpeg: 'JPEG',
-    zip: 'ZIP',
+    zip: 'ZIP or Office file',
     office: 'Office document',
   }),
   /** The decision card: the question's own examples, the stored sentence, and an empty list. */

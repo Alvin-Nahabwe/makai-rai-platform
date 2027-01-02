@@ -12,6 +12,7 @@ const MATRIX: Record<string, OrgRole[]> = {
   'finding:raise': ['owner', 'admin', 'assessor', 'reviewer'],
   'finding:reopen': ['owner', 'admin', 'assessor'],
   'mitigation:write': ['owner', 'admin', 'assessor'],
+  'mitigation:confirm': ['owner', 'admin', 'assessor', 'reviewer'],
   'finding:withdraw': ['owner', 'admin', 'assessor', 'reviewer'],
   'risk:accept': ['owner', 'admin'],
   'review:open': ['owner', 'admin', 'assessor'],

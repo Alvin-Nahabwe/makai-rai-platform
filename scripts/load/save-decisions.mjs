@@ -443,13 +443,16 @@ export function renderReport(s, { allowPending = false, only = null } = {}) {
 /**
  * What one save sends. The `reason` carries the virtual user and its sequence (`load u<i> #<n>`): a save equal to the
  * current version is refused with 422, so a repeated body would be refused after a user's first, and two users on one
- * question must not send the same text either.
- * @param {{ requestId: string, stage: string, questionId: string, baseVersion: number | null, userId: string, i: number, n: number, today: string }} a
+ * question must not send the same text either. `parts` holds the boxes that the question's answer had when the seat read it
+ * (an empty set for none), because a question that has boxes refuses a save without them. A question that nobody has answered
+ * says nothing about boxes, so its saves are refused where it has some: name questions that have an answer, as the seeder leaves them.
+ * @param {{ requestId: string, stage: string, questionId: string, baseVersion: number | null, contentSemver: string | undefined, userId: string, i: number, n: number, today: string, parts?: unknown }} a
  */
-export function saveDecisionBody({ requestId, stage, questionId, baseVersion, userId, i, n, today }) {
+export function saveDecisionBody({ requestId, stage, questionId, baseVersion, contentSemver, userId, i, n, today, parts }) {
   return {
-    requestId, stage, questionId, baseVersionNumber: baseVersion, status: 'done', scopeAnswer: null,
+    requestId, stage, questionId, baseVersionNumber: baseVersion, contentSemver, status: 'done', scopeAnswer: null,
     optionsInPlace: [], reasonCode: null, reason: `load u${i} #${n}`, decidedBy: { kind: 'member', userId }, declaredDate: today, evidenceIds: [],
+    ...(parts === undefined ? {} : { parts }),
   };
 }
 
@@ -586,6 +589,22 @@ async function virtualUser(i, ctx, s, deadline) {
     }
   }
 
+  // A save names the running content version, which the decision read gives. Setup too, but a seat whose read fails can save
+  // nothing: the read is counted as this seat's save, under its own status, and the seat sends no save.
+  let contentSemver;
+  /** The boxes a save sends; undefined against a release whose read does not name them. */
+  let parts;
+  if (only === null || only.includes('save-decision')) {
+    const read = await timed(() => c.send(`${base}/questions/${question}/decision?stage=${stage}`));
+    contentSemver = read.body?.contentSemver;
+    const now = read.body?.current;
+    if (now && Object.hasOwn(now, 'parts')) parts = now.parts ?? { codes: {}, texts: {} };
+    if (read.status < 200 || read.status >= 300) {
+      record(s, 'save-decision', read.status, read.ms, read.answer);
+      spent.add('save-decision');
+    }
+  }
+
   while (performance.now() < deadline) {
     const pendingOnly = new Set([...Object.keys(s).filter((key) => isPendingOnly(s[key])), ...spent]);
     const ops = operationsToAsk({ sent, hasReview: reviewId !== null, exportsLeft, pendingOnly, only });
@@ -608,7 +627,7 @@ async function virtualUser(i, ctx, s, deadline) {
       }
       if (op === 'save-decision') {
         saves += 1;
-        const body = saveDecisionBody({ requestId: randomUUID(), stage, questionId: question, baseVersion, userId, i, n: saves, today: new Date().toISOString().slice(0, 10) });
+        const body = saveDecisionBody({ requestId: randomUUID(), stage, questionId: question, baseVersion, contentSemver, userId, i, n: saves, today: new Date().toISOString().slice(0, 10), parts });
         const r = await timed(() => c.send(`${base}/decisions`, { method: 'POST', ...json(body) }));
         record(s, op, r.status, r.ms, r.answer);
         if (r.status >= 200 && r.status < 300) baseVersion = r.body?.versionNumber ?? baseVersion;

@@ -1,4 +1,4 @@
-import { test, expect, type Browser } from '@playwright/test';
+import { test, expect, type Browser, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import { MANIFEST_PATH, type FixtureManifest, type FixtureManifestUser } from './fixtures/manifest';
@@ -52,11 +52,27 @@ test.describe('S-31 not found or no access', () => {
 });
 
 const M40 =
-  'You are offline. Pages already open stay readable. Answers you type are kept on this device until you are back online and press Save or Retry. Opening another question needs a connection. Your answer on this page is kept.';
+  'You are offline. Pages already open stay readable. If you are typing a decision or a mitigation, this browser keeps your text unless its storage is off or full. Opening another page needs a connection. When you are back online, save anything you have not saved.';
+
+/**
+ * Opens a page and waits until something on it listens for the loss of the connection, which the banner alone does
+ * (components/layout/OfflineBanner.tsx). Going offline before that can stop the page's last scripts from loading, and then nothing is shown.
+ */
+async function gotoListening(page: Page, url: string): Promise<void> {
+  await page.addInitScript(() => {
+    const add = window.addEventListener.bind(window) as (...args: unknown[]) => void;
+    window.addEventListener = ((...args: unknown[]) => {
+      add(...args);
+      if (args[0] === 'offline') document.documentElement.dataset.listensOffline = 'true';
+    }) as typeof window.addEventListener;
+  });
+  await page.goto(url);
+  await expect(page.locator('html[data-listens-offline]')).toBeAttached();
+}
 
 test.describe('M-40 offline banner', () => {
   test('M-40: going offline shows the banner and coming back hides it', async ({ page, context }) => {
-    await page.goto('/login');
+    await gotoListening(page, '/login');
     await expect(page.getByText('You are offline.')).toHaveCount(0);
     await context.setOffline(true);
     await expect(page.getByRole('status').filter({ hasText: 'You are offline.' })).toHaveText(M40);
@@ -200,7 +216,7 @@ test.describe('role under the name, offline banner on phones, no emoji', () => {
     const context = await browser.newContext({ storageState: seat.storageStatePath, viewport: { width: 360, height: 740 } });
     try {
       const page = await context.newPage();
-      await page.goto(`/orgs/${slug}/dashboard`);
+      await gotoListening(page, `/orgs/${slug}/dashboard`);
       await context.setOffline(true);
       const text = page.locator('.ui-banner__body');
       await expect(text).toHaveText(M40);

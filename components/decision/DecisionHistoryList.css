@@ -1,0 +1,25 @@
+/* The history of an answer: every version is a list of pairs. With the parts of an answer there are many of them, so the label is
+   semibold and stands closer to its own answer than to the one before it. */
+.decision-history > li > dl {
+  margin: 0;
+  max-inline-size: var(--measure-reading);
+}
+
+.decision-history > li > dl > dt {
+  font-weight: var(--font-weight-semibold);
+  margin-block-start: var(--space-3);
+}
+
+.decision-history > li > dl > dt:first-child {
+  margin-block-start: var(--space-2);
+}
+
+.decision-history > li > dl > dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* What the team typed, with its own line breaks. */
+.decision-history__text {
+  white-space: pre-line;
+}

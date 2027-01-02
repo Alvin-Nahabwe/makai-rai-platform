@@ -45,6 +45,11 @@ meant "never sealed" (D3).
   - The seals fields (MP-10, DC-33, MC-31) read "Not sealed".
   - Project values carry the draft mark, "Made from the answers as they were at the time shown. This is a draft, not a
     sealed record.", in place of the issued mark, which speaks of the day of issue and the sealed record (`projectMark`).
+  - When the project form and the personal data question differ, DC-35 of a draft prints "The project form and the
+    personal data question give different answers.", and DC-35 of a document made from a seal prints "These two answers
+    differ. The project form's answer above is as it stood on the day this document was issued; the answer to the personal
+    data question is the one sealed with the stage." The sentences differ because a seal holds the question's answer and
+    not the form's: a document made from a seal reads the two from different times and says which is which.
   - MP-01 names the stage's review state: none, open, or the last one sealed.
   - MP-04 reads the running content and lists suggested controls only when its risk-area mapping is approved. Until
     then it prints a placeholder (anti-goal 3).

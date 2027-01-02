@@ -41,7 +41,7 @@ function assertNotSealed(label: string, text: string): void {
   expect(t, `${label}: fingerprint`).not.toMatch(FINGERPRINT);
 }
 
-describe('anti-goal 1: a draft PDF cannot be mistaken for a sealed one', () => {
+describe('anti-goal 1: a draft PDF cannot be mistaken for a sealed one (FR-DOC-09 clause 4)', () => {
   it('anti-goal 1: every page of a draft PDF carries the draft line, in the header and in the footer', async () => {
     const r = fullRecord(running);
     const card = await renderWorkingReportPdf(composeWorkingReport(r, running, 'data_card').pages, DOCUMENT_TITLES.data_card);
@@ -80,18 +80,43 @@ describe('anti-goal 1: a draft PDF cannot be mistaken for a sealed one', () => {
   });
 });
 
+/**
+ * The labels and sections of the first six fields when `issued-baseline.json` was captured. The case below compares the renderer with that
+ * capture, so its fields are those: the maps' own words may change (they did on 25 Dec 2026), and the fixture is never regenerated for it.
+ */
+const CAPTURED: Record<'data_card' | 'mitigation_plan', Array<[fieldId: string, label: string, section: string]>> = {
+  data_card: [
+    ['DC-01', 'Purpose: why was this dataset created?', 'Motivation'], ['DC-02', 'Creators', 'Motivation'], ['DC-03', 'Funding source', 'Motivation'],
+    ['DC-04', 'What do the instances represent?', 'Composition'], ['DC-05', 'Total instance count', 'Composition'], ['DC-06', 'Data types included', 'Composition'],
+  ],
+  mitigation_plan: [
+    ['MP-01', 'Stage and review', 'Scope'], ['MP-02', 'Number of findings and mitigations', 'Scope'],
+    ['MP-03', 'Open findings and their mitigations', 'Remaining risks: open findings and accepted risks'],
+    ['MP-04', 'Controls the framework suggests for each open finding', 'Remaining risks: open findings and accepted risks'],
+    ['MP-06', 'Accepted risks', 'Remaining risks: open findings and accepted risks'],
+    ['MP-05', 'Findings closed, with their evidence', 'Findings closed by a mitigation'],
+  ],
+};
+
+/** The statement in the footer when `issued-baseline.json` was captured, on one line. The owner changed it on 29 December 2026; it takes two. */
+const CAPTURED_STATEMENT = "Made from this team's own records in the MAK-AI RAI Platform. It is not an ethics approval, audit, certification or compliance statement.";
+const STATEMENT_LINES = ["Made from this team's own unverified records in the MAK-AI RAI Platform. MAK-AI has not checked these statements, and this document is ", 'not legal advice, an ethics approval, an audit, a certification or a compliance statement.'];
+
 describe('issued documents are unchanged by the stamp', () => {
   const baseline = JSON.parse(readFileSync('__tests__/fixtures/render/issued-baseline.json', 'utf8')) as Record<string, { plainText: string; pages: string[][] }>;
   for (const type of ['data_card', 'mitigation_plan'] as const) {
-    it(`issued documents render exactly as before (${type}): plain text and printed runs equal those captured before the change`, async () => {
+    it(`issued documents render exactly as before (${type}): plain text and printed runs equal those captured before the change, but for the statement`, async () => {
       const map = loadFieldMap(type);
-      const fields: ResolvedField[] = map.fields.slice(0, 6).map((f, i) => ({
-        fieldId: f.fieldId, label: f.label, section: f.section, text: i === 2 ? null : `Answer ${i} for ${f.fieldId}`, provenance: i % 2 ? 'From Q-PP-12 v1.' : '',
+      const fields: ResolvedField[] = CAPTURED[type].map(([fieldId, label, section], i) => ({
+        fieldId, label, section, text: i === 2 ? null : `Answer ${i} for ${fieldId}`, provenance: i % 2 ? 'From Q-PP-12 v1.' : '',
       }));
       const seals = [{ sealId: 's1', sealNumber: 2, reviewId: 'r1', reviewName: 'Pre-processing review 1', fingerprint: 'a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90' }];
       const r = await RENDERERS[type]!({ map, fields, stamp: { kind: 'issued', issuedAt: '2026-11-03T10:42:07.000Z', seals }, organisationName: 'Org', projectName: 'Project' });
-      expect(r.plainText).toBe(baseline[type].plainText);
-      expect(pdfPageRuns(r.pdf)).toEqual(baseline[type].pages);
+      expect(baseline[type].plainText.split(CAPTURED_STATEMENT)).toHaveLength(2);
+      expect(r.plainText).toBe(baseline[type].plainText.replace(CAPTURED_STATEMENT, STATEMENT));
+      expect(STATEMENT_LINES.join('')).toBe(STATEMENT);
+      for (const runs of baseline[type].pages) expect(runs.filter((run) => run === CAPTURED_STATEMENT)).toHaveLength(1);
+      expect(pdfPageRuns(r.pdf)).toEqual(baseline[type].pages.map((runs) => runs.flatMap((run) => (run === CAPTURED_STATEMENT ? STATEMENT_LINES : [run]))));
     });
   }
 });
@@ -108,7 +133,9 @@ describe('the whole report', () => {
     const source = [...REVIEWED_CLAIM_NAMES, ...allowListedQuestionTexts(allowed, '__tests__/fixtures/content')].sort((a, b) => b.length - a.length);
     const outside = (t: string) => claimMatches(source.reduce((rest, w) => rest.split(w).join(' '), t));
     const text = plainText.replaceAll(STATEMENT, '');
-    const printed = squash(pdfPageRuns(pdf).flat().join(' ')).replaceAll(STATEMENT, '');
+    // A question can go on over a page break, where the foot of the one page and the draft line of the next stand in it.
+    const foot = /(?:[A-Z][a-z ]+ \u00b7 )?Draft \u00b7 from answers as of \d+ \w+ \d+, \d\d:\d\d EAT/g;
+    const printed = squash(squash(pdfPageRuns(pdf).flat().join(' ')).replaceAll(STATEMENT, '').replace(foot, ''));
     expect(outside(text)).toEqual([]);
     expect(outside(printed)).toEqual([]);
     expect(outside('A model that fails safely.')).not.toEqual([]);   // the check is live
@@ -157,7 +184,7 @@ describe('the whole report', () => {
   });
 });
 
-describe('page 1, "Where this project stands"', () => {
+describe('page 1, "Where this project stands" (FR-DOC-09 clauses 1, 2 and 7)', () => {
   it('prints how many recorded answers it could not show, only when there are some', () => {
     const base = recordOf(running, { 'pre-processing': { decisions: [decisionOf(running, 'Q-PP-12', 'done')] } });
     const [none] = composeWorkingReport(base, running, 'summary').pages;
@@ -202,7 +229,7 @@ describe('page 1, "Where this project stands"', () => {
     expect(WORKING_REPORT_PAGE.questionWhenAnswered).toBe('Question as worded when answered');
   });
 
-  it('ruling P113: an "Already in place" item saved under other wording is marked on its title line, with the saved-under stem; one saved under today\'s wording is not', () => {
+  it('ruling P113: a "Recorded as done" item saved under other wording is marked on its title line, with the saved-under stem; one saved under today\'s wording is not', () => {
     const today = running.questions.get('Q-PP-12')!.text;
     const older = { ...running, questions: new Map([...running.questions].map(([id, q]) => [id, id === 'Q-PP-12' ? { ...q, text: 'An older wording of Q-PP-12?' } : q])) };
     const done = (contents?: Map<string, typeof running>) => composeWorkingReport(

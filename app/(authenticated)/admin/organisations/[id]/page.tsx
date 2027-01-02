@@ -44,7 +44,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 }
 
 /**
- * S-24 detail mode (FR-ORG-02, FR-ORG-05, FR-ORG-06, FR-ORG-10; W-10 note 2): only the name, legal name, creation
+ * S-24 detail mode (FR-ORG-02, the retired FR-ORG-05, FR-ORG-06, FR-ORG-10; W-10 note 2): only the name, legal name, creation
  * date, member count, owner invitation state and, as history, the earlier agreement records, read on the
  * identity lane by `organisationForAdmin`,
  * which reaches no record table (FR-ORG-03). An unknown id is S-31 (404). A non-administrator gets only the

@@ -42,7 +42,7 @@ export default function ErrorPage({ error, retry, footer = true }: { error: unkn
       <div className="auth-card" style={{ maxWidth: 520, margin: '3rem auto' }}>
         <h1>{ERRORS_COPY.error.heading}</h1>
         <p>{errorBody(reference !== null, footer)}</p>
-        {reference === null ? null : <p>{supportReferenceLine(reference)}</p>}
+        {reference && <p>{supportReferenceLine(reference)}</p>}
         {/* A native button: every page loads this boundary, and the kit's Button would add to each page's first load; the
             last-resort page (app/global-error.tsx) loads no global stylesheet for the kit to draw with. */}
         <button type="button" className="btn btn--primary" onClick={() => retry()}>

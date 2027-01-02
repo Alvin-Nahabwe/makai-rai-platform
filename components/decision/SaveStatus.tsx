@@ -1,24 +1,30 @@
 import type { ReactElement } from 'react';
-import { DECISION_FORM_COPY } from '@/lib/decision/form/copy';
+import { FORM_COPY } from '@/lib/decision/form/page/copy';
 import { DECISION_OUTCOME_COPY } from '@/lib/decision/outcome/copy';
 import type { SaveMessageId, SaveStatus as SaveStatusValue } from '@/lib/question/saveOutcome';
 import type { UtcInstant } from '@/types/record';
 
-/** UX-26's line for a browser that cannot keep drafts (private windows, blocked or full storage). */
-const NO_STORAGE = DECISION_FORM_COPY.noStorage;
+/** UX-26's line for a browser that cannot keep drafts (private windows, blocked or full storage), and for one whose copy was deleted. */
+const notKeptLine = (gone: boolean): string => (gone ? FORM_COPY.draftGone : FORM_COPY.noStorage);
 
 /**
  * The lines that say the text is kept in this browser, as they read when it can keep nothing: M-02 without its sentence
  * about the copy; M-08 in the gate lines' shape, which says to copy the text first and so, like the gate, is not followed
- * by the no-storage line ("Save before you leave this page" cannot be done once signed out). Every other line reads the
- * same with or without storage.
+ * by the no-storage line ("Save before you leave this page" cannot be done once signed out); a question that does not
+ * apply takes no save either, so the server's own sentence is followed by the same advice. Every other line reads the same
+ * with or without storage.
  */
-const WITHOUT_STORAGE: Partial<Record<SaveMessageId, string>> = {
-  'M-02': DECISION_OUTCOME_COPY.save.slowNoStorage,
-  'M-08': DECISION_OUTCOME_COPY.save.signedOutNoStorage,
+const WITHOUT_STORAGE: Partial<Record<SaveMessageId, (text: string) => string>> = {
+  'M-02': () => DECISION_OUTCOME_COPY.save.slowNoStorage,
+  'M-08': () => DECISION_OUTCOME_COPY.save.signedOutNoStorage,
+  DOES_NOT_APPLY: (text) => `${text} ${DECISION_OUTCOME_COPY.save.copyFirst}`,
 };
 
-export type SaveStatusProps = { status: SaveStatusValue | null; draftSavedAt: UtcInstant | null; storageUnavailable: boolean };
+/**
+ * `draftGone`: with `storageUnavailable`, the copy was kept and has been deleted, in another tab or by a sign-out that was refused.
+ * `outOfDate`: the summary says that this page takes no save and to copy the text first, so the line "Save before you leave" stays away.
+ */
+export type SaveStatusProps = { status: SaveStatusValue | null; draftSavedAt: UtcInstant | null; storageUnavailable: boolean; draftGone?: boolean; outOfDate?: boolean };
 
 /**
  * The save status line beside Save (UX-25, NFR-A11Y-03): one `role="status"` element for M-01 to M-04 and one
@@ -36,19 +42,19 @@ export function unsavedShown({ status, draftSavedAt, storageUnavailable }: SaveS
   return !storageUnavailable && draftSavedAt !== null && (status === null || status.id === 'M-03' || status.id === 'M-04');
 }
 
-export function SaveStatus({ status, draftSavedAt, storageUnavailable }: SaveStatusProps): ReactElement {
-  const text = status === null ? '' : (storageUnavailable ? WITHOUT_STORAGE[status.id] ?? status.text : status.text);
+export function SaveStatus({ status, draftSavedAt, storageUnavailable, draftGone = false, outOfDate = false }: SaveStatusProps): ReactElement {
+  const text = status === null ? '' : (storageUnavailable ? WITHOUT_STORAGE[status.id]?.(status.text) ?? status.text : status.text);
   const polite = status !== null && status.live === 'polite' ? text : '';
   // When the browser refused the draft, a failure's announcement says so too. Not on a gate (GATE) or a sign-out
   // (M-08): there the person cannot save until they pass it, so "Save before you leave this page" would be wrong, and
-  // their line already says the browser cannot keep the text.
-  const noStorage = storageUnavailable && status?.id !== 'GATE' && status?.id !== 'M-08';
-  const assertive = status !== null && status.live === 'assertive' ? `${text}${noStorage ? ` ${NO_STORAGE}` : ''}` : '';
+  // their line already says the browser cannot keep the text. The same holds on a question that does not apply.
+  const noStorage = storageUnavailable && status?.id !== 'GATE' && status?.id !== 'M-08' && status?.id !== 'DOES_NOT_APPLY';
+  const assertive = status !== null && status.live === 'assertive' ? `${text}${noStorage ? ` ${notKeptLine(draftGone)}` : ''}` : '';
   return (
     <div className="save-status">
       <p role="status" data-message-id={polite === '' ? undefined : status?.id}>{polite}</p>
       <p role="alert" data-message-id={assertive === '' ? undefined : status?.id}>{assertive}</p>
-      {storageUnavailable && assertive === '' ? <p className="text-muted">{NO_STORAGE}</p> : null}
+      {storageUnavailable && !outOfDate && assertive === '' ? <p className="text-muted">{notKeptLine(draftGone)}</p> : null}
       {/* The unsaved line also follows "Saved" when the person typed past the save: the field then holds newer text than
           the one saved, and it is in this browser only. */}
       {/* SC 2.4.11: on a wide screen the save bar can be pinned to the screen's foot, where the whole sentence
@@ -57,9 +63,9 @@ export function SaveStatus({ status, draftSavedAt, storageUnavailable }: SaveSta
           the card (DecisionForm), seen when the bar is back in its place. On a phone the live span shows as before. */}
       <p className="text-muted save-status__unsaved">
         <span aria-live="polite" aria-atomic="true" className="save-status__unsaved-live">
-          {unsavedShown({ status, draftSavedAt, storageUnavailable }) ? DECISION_FORM_COPY.unsaved : ''}
+          {unsavedShown({ status, draftSavedAt, storageUnavailable }) ? FORM_COPY.unsaved : ''}
         </span>
-        {unsavedShown({ status, draftSavedAt, storageUnavailable }) ? <span className="save-status__unsaved-short" aria-hidden="true">{DECISION_FORM_COPY.unsavedShort}</span> : null}
+        {unsavedShown({ status, draftSavedAt, storageUnavailable }) ? <span className="save-status__unsaved-short" aria-hidden="true">{FORM_COPY.unsavedShort}</span> : null}
       </p>
     </div>
   );

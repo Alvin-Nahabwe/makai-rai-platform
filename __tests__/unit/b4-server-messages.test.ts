@@ -30,7 +30,7 @@ describe('E12 E13 E14: the body and request id messages', () => {
     expect(FINDING_MESSAGES.body).toBe(HTTP_COPY.unreadable);
     expect(FINDING_MESSAGES.requestId).toBe(HTTP_COPY.outOfDate);
     expect(HTTP_COPY.unreadable).toBe('The request could not be read. Reload the page and try again.');
-    expect(HTTP_COPY.outOfDate).toBe('This page is out of date. Reload it and try again.');
+    expect(HTTP_COPY.outOfDate).toBe('The request was refused. Reload the page and try again.');
   });
 
   it.each([

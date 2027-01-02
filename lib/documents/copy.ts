@@ -10,7 +10,7 @@ import { TERM_DATA_CARD, TERM_MITIGATION_PLAN, TERM_MODEL_CARD, TERM_STAGE_1, TE
 import type { DocumentType, Stage, UtcInstant } from '@/types/record';
 
 /** Used in place of FR-DOC-02's wording. */
-export const STATEMENT = 'Made from this team\'s own records in the MAK-AI RAI Platform. It is not an ethics approval, audit, certification or compliance statement.';
+export const STATEMENT = 'Made from this team\'s own unverified records in the MAK-AI RAI Platform. MAK-AI has not checked these statements, and this document is not legal advice, an ethics approval, an audit, a certification or a compliance statement.';
 /** Used in place of D8's wording. */
 export const SEALED_NOTE = 'The platform keeps this seal. No outside body has time-stamped it.';
 /**
@@ -19,6 +19,8 @@ export const SEALED_NOTE = 'The platform keeps this seal. No outside body has ti
  */
 export const sealedNote = (count: number): string =>
   (count === 1 ? SEALED_NOTE : 'The platform keeps the seals this document is made from. No outside body has time-stamped them.');
+/** A list with nothing in it. */
+export const NONE = 'None';
 export const NOT_RECORDED = 'Not recorded';                                           // FR-DOC-02, D1
 export const NOT_RECORDED_AT_ISSUE = 'Not recorded: this stage had no seal when the document was issued'; // FR-DOC-05, D3
 
@@ -31,14 +33,17 @@ export const NOT_RECORDED_YET = 'Not recorded yet';
  */
 export const emptyFieldText = (kind: 'draft' | 'issued'): string => (kind === 'draft' ? NOT_RECORDED_YET : NOT_RECORDED);
 /** A typed field in a draft, with no value beside it: typed fields are written when the document is issued. */
-export const TYPED_AT_ISSUE = 'Added when the document is issued';
+export const TYPED_AT_ISSUE = 'For the team to type when it creates this document';
 /** A project value in a draft, in place of PROJECT_MARK: a draft never calls itself a sealed record. */
-export const DRAFT_PROJECT_MARK = 'Made from the answers as they were at the time shown. This is a draft, not a sealed record.';
+export const DRAFT_PROJECT_MARK = 'From the project details as they were at the time shown. This is a draft, not a sealed record.';
 /** The seals field of a draft (MP-10, DC-33, MC-31). */
 export const NOT_SEALED = 'Not sealed';
+/** DC-35, under the form's statement, when the form and the personal data question's answer contradict each other. */
+export const PERSONAL_DATA_DIFFERS_DRAFT = 'The project form and the personal data question give different answers.';
+export const PERSONAL_DATA_DIFFERS_SEALED = "These two answers differ. The project form's answer above is as it stood on the day this document was issued; the answer to the personal data question is the one sealed with the stage.";
 /** MP-04 in a draft while the running content's risk-area mapping is not approved. */
 export const CONTROLS_AFTER_APPROVAL =
-  "Suggested controls are on each question's page. They are listed here once experts approve the new risk-area mapping, and the list may change then.";
+  'Suggested controls are listed here once experts approve the links between risk areas and controls.';
 /**
  * MP-01 in a draft: the stage, then its review's state. An open review not yet sealed is named first; else the last sealed review;
  * "no review yet" only when the stage has no review at all.
@@ -51,10 +56,23 @@ export const draftReviewLine = (stageName: string, openReviewName: string | null
 /** The line on every page of a draft: when its answers were read, in the platform's zone, which formatTime names. */
 export const draftLine = (takenAt: UtcInstant): string =>
   `Draft · from answers as of ${formatDay(takenAt, PLATFORM_ZONE)}, ${formatTime(takenAt, PLATFORM_ZONE)}`;
+/** A group whose figure a document leaves out, with what its box for the number of cases says. */
+export const FIGURE_WITHHELD = (group: string, cases: 'number of cases not recorded' | 'fewer than 10 cases'): string => `${group === '' ? 'Group not named' : group} (${cases}): figure not printed`;
+/** Whether planned work is late: on the day of the seal, or only by its due date, which has passed since. */
+export type Lateness = 'overdue' | 'passed_since' | null;
+export const PASSED_SINCE = 'The due date has passed since the stage was sealed.';
+/** After the status of a mitigation. */
+export const LATE = Object.freeze({ overdue: ' (overdue)', passed_since: `. ${PASSED_SINCE}`, none: '' });
+/** After the numbers of mitigations, beside those that were overdue on the day of the seal. */
+export const morePassedSince = (n: number): string => `Due date passed since the stage was sealed: ${n}.`;
+/** The first line of the text copy of a document that was withdrawn, before its marking. */
+export const textCopyWithdrawn = (at: UtcInstant): string => `This document was withdrawn on ${formatUtcDay(at)}.`;
+/** A part of an answer that the questions its stage was sealed on did not ask for yet, where a field prints that part by itself. */
+export const PART_ASKED_LATER = 'The platform did not ask for this yet when the question was answered.';
 /** A question with no decision inside a field that has another value. */
 export const noDecisionLine = (questionId: string): string => `No decision is recorded for question ${questionId}.`;
 export const PROJECT_MARK = 'From the project details on the day of issue. Not part of the sealed record.'; // FR-DOC-02
-export const TYPED_MARK = 'Typed for this document; not part of the sealed record';   // FR-DOC-03
+export const TYPED_MARK = 'Typed for this document; not part of the sealed record and not checked by MAK-AI';   // FR-DOC-03
 export const NO_EVIDENCE = 'Evidence: none attached';                                 // FR-DOC-02, D9
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
@@ -94,9 +112,17 @@ export const PROJECT_FIELDS: readonly string[] = ['name', 'description', ...META
 
 // The lines that stand in place of erased text (SRS 7.5.6), screen and document forms together: they live in the erasure copy
 // module, so a client component can show the screen line without loading this module; named here too for documents and tests.
-export { AT_ORGANISATION_REQUEST, AT_YOUR_ORGANISATION_REQUEST, FILE_NAME_ERASED, docTextErasedLine, fileErasedLine, textErasedLine } from '@/lib/erasure/copy';
+export { AT_ORGANISATION_REQUEST, AT_YOUR_ORGANISATION_REQUEST, FILE_NAME_ERASED, docTextErasedLine, fileErasedLine, partTextsErasedLine, textErasedLine } from '@/lib/erasure/copy';
 /** The gate-derived line (SRS 7.5.6 "Gate-derived N/A", FR-CNT-04). */
 export const GATE_DERIVED_NA = 'Does not apply: the team answered No to the personal data question';
+const NOBODY = 'that nobody has used the system and nobody will.';
+/** A question that needs a user, in a project that nobody uses. `sealed`: the day of the seal; null in a draft, which reads the form as it is. */
+export const noUseLine = (sealed: string | null): string =>
+  `Does not apply: ${sealed === null ? 'the project form says' : `when this stage was sealed on ${sealed}, the project form said`} ${NOBODY}`;
+/** The source of such a line. */
+export const FROM_PROJECT_FORM = 'From the project form.';
+/** After the reason of an answer that the system will not be used beyond the study, while the project form says that it is in use. */
+export const SYSTEM_IN_USE = 'The project form says that the system is in use.';
 
 // The lines a document prints around the record (they keep FR-DOC-02's four items).
 /** A decision's source, first sentence of its provenance: "Source: question <Q-id>, version <n> of the decision." */
@@ -122,19 +148,19 @@ export const NO_RISK_AREA_GROUP = 'Raised by the team, no risk area';
  * as the mitigation plan prints it (gap sentence, question, answer or status, tier) and as the cards print it (gap sentence); an
  * earlier finding as the working report lists it under its area.
  */
-export const AREA_FINDING_SOURCE = 'Source: decisions on the questions listed below';
-export const LINE_STATUS_WORD = Object.freeze({ short: 'Not in place', in_place: 'In place', withdrawn: 'Withdrawn' } as const);
+export const AREA_FINDING_SOURCE = 'Source: decisions on the questions behind this finding';
+export const LINE_STATUS_WORD = Object.freeze({ short: 'No decision', in_place: 'In place', withdrawn: 'Withdrawn', moved: 'Moved to a newer finding' } as const);
 export const TIER_WORD = Object.freeze({ 'must-have': 'Must-have', 'good-practice': 'Good practice' } as const);
 export const areaLineText = (questionId: string, gap: string, answer: string | null, status: string, tier: string): string =>
-  `- ${gap} Question ${questionId}: ${answer ?? status}. ${tier}.`;
+  `- When raised: ${gap} Question ${questionId}, answer in this record: ${answer ?? status}. ${tier}.`;
 export const shortLineText = (gap: string): string => `- ${gap}`;
 export const earlierFindingTitle = (gap: string): string => `Earlier finding: ${gap}`;
 /** Page 1: the heading of open items whose question a release has since removed, so no area can be named for them. */
-export const REMOVED_QUESTION_GROUP = 'On questions no longer in the framework';
+export const REMOVED_QUESTION_GROUP = 'On questions with no risk area in the framework';
 /** The name of the whole draft PDF and of page 1 on its own (the document title and the footer's first line). */
 export const WORKING_REPORT_TITLE = 'Working report';
 /** 503 `report_busy` on a working-report download (lib/data/workingReportPdf.ts), and the report page's line when one comes back. */
-export const WORKING_REPORT_BUSY_MESSAGE = 'Many reports are being prepared right now. Try again in a few seconds.';
+export const WORKING_REPORT_BUSY_MESSAGE = 'The report could not be prepared just now. Try again in a few seconds.';
 /** 429 on a working-report download (lib/rate-limit.ts, 10 a minute per person), and the report page's line when one comes back. */
 export const WORKING_REPORT_RATE_LIMITED_MESSAGE = 'You can download 10 reports or parts a minute. Wait a minute, then try again.';
 /** 422 on `?part=` of a working-report download, and the report page's line when one comes back. */
@@ -144,16 +170,20 @@ export const PART_MESSAGE = 'Choose the whole report, the summary, the data card
 export const WORKING_REPORT_PAGE = Object.freeze({
   title: 'Where this project stands',
   nextSteps: 'Next steps',
-  riskAccepted: 'Risk accepted by the team',
-  inPlace: 'Already in place',
+  riskAccepted: 'Risk accepted',
+  inPlace: 'Recorded as done',
   doesNotApply: "Doesn't apply",
-  nothingOpen: 'Nothing is open.',
+  nothingOpen: 'No finding is open.',
+  /** Over a stage's must-have questions that have no answer, on screen and in the PDF alike. */
+  mustHaves: (stageName: string): string => `Must-have questions with no answer: ${stageName}`,
   nothingInPlace: 'No question is recorded as done yet.',
   nothingNotApplicable: 'No question is recorded as not applying.',
   question: 'Question',
   /** The question line of an item whose answer was saved under other wording than today's. */
   questionWhenAnswered: 'Question as worded when answered',
   answer: 'Answer',
+  /** Under an answer in "Recorded as done" that the record does not back yet. */
+  toConfirm: (why: string): string => `To confirm: ${why}`,
   alsoTouches: 'Also touches',
   controls: 'Suggested controls',
   /** A control's notebook on page 1, on screen and in the PDF alike. */
@@ -163,8 +193,8 @@ export const WORKING_REPORT_PAGE = Object.freeze({
   reason: 'Reason',
   /** Printed only when some current answers could not be shown because the running content no longer holds their question. */
   omitted: (n: number): string => (n === 1
-    ? '1 recorded answer is not shown here, because its question is no longer in the framework.'
-    : `${n} recorded answers are not shown here, because their questions are no longer in the framework.`),
+    ? '1 recorded answer is not shown here, because its question is no longer in the stage it was answered in.'
+    : `${n} recorded answers are not shown here, because their questions are no longer in the stages they were answered in.`),
 });
 /** A named item with a code, words first and the code after: "Techno-solutionist Bias (PP-01)". */
 export const wordsThenCode = (words: string, code: string): string => `${words} (${code})`;
@@ -176,10 +206,10 @@ export const assignedToLine = (name: string): string => `Assigned to: ${name}`;
 export const doneEvidenceLine = (items: string): string => `Evidence that it is done: ${items}`;
 /** FR-DOC-02 / D7: the sentence that stops a team's entry reading as the outside body's own record. `role` is the role's label. */
 export const outsideRoleLine = (member: string, role: string): string =>
-  `Recorded by ${member} as a decision of the ${role.toLowerCase()}. The ${role.toLowerCase()} did not enter it in the platform.`;
+  `Entered by ${member} as a decision of the ${role.toLowerCase()}. The platform does not record whether the ${role.toLowerCase()} saw this entry.`;
 /** The same sentence for the outside role `other`: it names no body. */
 export const outsideOtherBodyLine = (member: string): string =>
-  `Recorded by ${member} as a decision of another body. That body did not enter it in the platform.`;
+  `Entered by ${member} as a decision of another person or body. The platform does not record whether they saw this entry.`;
 /** An evidence file, with the short form of its fingerprint. */
 export const evidenceFileLine = (name: string, fingerprint: string | null): string => `file ${name}${fingerprint === null ? '' : ` (fingerprint ${fingerprint})`}`;
 /** A finding's state, in its block. */
@@ -194,29 +224,34 @@ export const closedByLine = (name: string, day: string): string => `Closed by ${
 /** The cause under it when the record names the personal data question's version answering No. */
 export const CLOSED_NO_LONGER_APPLIES = 'Closed because this question no longer applies: the team answered No to the personal data question.';
 /** An accepted risk's check date and the note of its last check. */
-export const checkAgainLine = (day: string): string => `To be checked again on: ${day}`;
+export const checkAgainLine = (day: string): string => `Date set to check this risk again: ${day}`;
 export const lastCheckNoteLine = (note: string): string => `Notes from the last check: ${note}`;
 /** MP-01: the stage's name, the review's name, and its "Prepared for" note when there is one. */
 export const reviewLineText = (stageName: string, reviewName: string, note: string | null): string =>
   `Stage: ${stageName}. Review: ${reviewName}.${note === null ? '' : ` Prepared for: ${note}`}`;
 
 /**
- * The erasable text fields as erase_text_field names them: [table, key, column] (migration 20261030000500_v060_05_functions, the VALUES
- * list at the top of the function). A tombstone carries the key; the function nulls a document through a source row whose field is the
+ * The erasable text fields as erase_text_field names them: [table, key, column] (the VALUES list at the top of the function, in the newest
+ * migration that defines it). A tombstone carries the key; the function nulls a document through a source row whose field is the
  * key or the column. `__tests__/unit/document-field-maps.test.ts` reads the migration and fails when this list and the SQL differ.
  */
 export const ERASABLE_FIELDS: ReadonlyArray<readonly [table: string, key: string, column: string]> = [
   ['decision_versions', 'reason', 'reason'],
+  ['decision_versions', 'partTexts', 'partTexts'],
   ['evidence', 'fileName', 'filename'],
   ['evidence', 'url', 'url'],
   ['evidence', 'label', 'label'],
   ['findings', 'title', 'title'],
   ['findings', 'description', 'description'],
+  ['findings', 'reportedBy', 'reportedBy'],
+  ['findings', 'reportedHow', 'reportedHow'],
   ['finding_events', 'reason', 'reason'],
   ['mitigation_versions', 'what', 'what'],
   ['mitigation_versions', 'changeNote', 'changeNote'],
   ['mitigation_versions', 'closureNote', 'closureNote'],
   ['mitigation_versions', 'cancelReason', 'cancelReason'],
+  ['mitigation_versions', 'heldBy', 'heldBy'],
+  ['item_decisions', 'texts', 'texts'],
   ['accepted_risks', 'reason', 'reason'],
   ['accepted_risks', 'lookAgainNote', 'lookAgainNote'],
   ['stage_reviews', 'preparedFor', 'preparedFor'],
@@ -229,21 +264,23 @@ export const MSG_PREVIEW_SERVER = 'Preview not shown. The server had a problem. 
  * issue twice" holds: Retry resends the same request id for the same body (GenerateDocumentForm `submitIssue`, `requestIdFor`), and the
  * route replays a stored id (lib/data/documents.ts `issueDocument`, `idempotentWrite`).
  */
-export const MSG_ISSUE_NO_REPLY = 'Not issued yet. We did not get a reply, so the document may already be issued. Select Retry. It will not issue twice.';
-export const MSG_ROLE_CHANGED = 'Preview not shown. Your role in this organisation no longer allows this. Ask an Owner or Admin.';
-export const MSG_SEAL_CHECK_FAILED = 'This seal cannot be used because it no longer matches the record. Contact MAK-AI through Help and contact.';
+export const MSG_ISSUE_NO_REPLY = 'We could not confirm that the document was issued. It may already be issued. Select Retry. It will not issue twice.';
+export const MSG_SEAL_CHECK_FAILED = 'A seal needed here failed its check against the record, so it cannot be used. Contact MAK-AI through Help and contact.';
+/** In the form's place on S-18 when the latest seal of another stage fails its check: no document of this review can be made then. */
+export const otherStageSealFailed = (stage: string): string =>
+  `No document can be made here for now, because the latest seal of the ${stage} stage failed its check against the record. Contact MAK-AI through Help and contact.`;
 /**
  * The PDF download's failure (app/api/v1/orgs/[slug]/documents/[documentId]/pdf/route.ts). The reference is its own field beside
  * the message in the answer (lib/http/toResponse.ts), which the browser shows as it is (the PDF link is a plain link), so the
  * sentence points at it rather than holding it.
  */
-export const MSG_DOCUMENT_CHECK_FAILED = 'This document failed its safety check, so it was not opened. Write to MAK-AI and give the reference shown with this message.';
+export const MSG_DOCUMENT_CHECK_FAILED = 'This document no longer matches its fingerprint, so it was not opened. Write to MAK-AI and give the reference shown with this message.';
 /**
  * Preview and issue: another stage's latest seal no longer matches its rows. The route answers it (500
  * integrity_failure); S-18 shows it with `OTHER_SEAL_NEXT_STEP` and no Retry (lib/documents/generate.ts), since a retry meets the
  * same seal.
  */
-export const MSG_OTHER_SEAL_CHECK_FAILED = 'This document was not made because a seal of another stage no longer matches the record.';
+export const MSG_OTHER_SEAL_CHECK_FAILED = 'This document was not made because a seal of another stage failed its check against the record.';
 /** What to do next after `MSG_OTHER_SEAL_CHECK_FAILED` on S-18, as `MSG_SEAL_CHECK_FAILED` says it. */
 export const OTHER_SEAL_NEXT_STEP = 'Contact MAK-AI through Help and contact.';
 
@@ -256,6 +293,10 @@ export function utcSecond(iso: string): string {
 export type DocumentPhase = 'generating' | 'issuing';
 /** A failure's first words: "Preview not shown." before anything is issued, "Not issued." while issuing. */
 const failed = (phase: DocumentPhase): string => (phase === 'issuing' ? 'Not issued.' : 'Preview not shown.');
+/** The opening of the refusals that may not say "Not issued.": an earlier Issue may have made the document. */
+const notDone = (phase: DocumentPhase): string => (phase === 'issuing' ? 'This request to issue was refused.' : 'Preview not shown.');
+/** Ends the refusals that an Issue already made can meet; a preview issues nothing. */
+const maybeIssued = (phase: DocumentPhase): string => (phase === 'issuing' ? ' If you selected Issue this document before that, the document may already be issued: open this page in a new tab and look under Issued documents.' : '');
 
 /**
  * The words of S-18 and of its S-16 slot ("Generate" is retired on this screen; a full stop, then a capital; "Owner or Admin").
@@ -265,15 +306,13 @@ export const DOCUMENTS_COPY = Object.freeze({
   titles: Object.freeze({
     documentsOf: (reviewName: string): string => `Documents of ${reviewName}`,
   }),
-  /** The words that introduce a term under the page heading, each followed by its definition. */
-  terms: Object.freeze({ seal: 'Seal', finding: 'Finding' }),
   page: Object.freeze({
-    heading: 'Create a document',
+    heading: 'Documents',
     chooseHeading: 'Choose a document',
     issuedHeading: 'Issued documents',
   }),
   form: Object.freeze({
-    neverSealed: 'Seal this review first. Documents are made from a sealed review.',
+    neverSealed: 'This review has not been sealed. Documents are made from a sealed review.',
     sealThisReview: 'Seal this review',
     legend: 'Choose a document',
     /** The stages are display names ("In-processing"); one stage keeps the singular sentence. */
@@ -282,10 +321,16 @@ export const DOCUMENTS_COPY = Object.freeze({
       : `Part of this document comes from the ${names.slice(0, -1).join(', ')} and ${names[names.length - 1]} stages, which have not been sealed. Those fields will read "${NOT_RECORDED_AT_ISSUE}".`),
     sealLabel: 'Make it from seal',
     sealOption: (n: number, day: string, latest: boolean): string => `Seal ${n}, ${day}${latest ? ' (latest)' : ''}`,
+    /** Beside the list of seals, for those that cannot be chosen. */
+    sealsUnusable: (numbers: readonly number[]): string => numbers.length === 1
+      ? `Seal ${numbers[0]} failed its check against the record, so it cannot be used. Contact MAK-AI through Help and contact.`
+      : `Seals ${numbers.slice(0, -1).join(', ')} and ${numbers.at(-1)} failed their check against the record, so they cannot be used. Contact MAK-AI through Help and contact.`,
     sealOptionUnusable: (n: number, day: string): string => `Seal ${n}, ${day}: ${SEAL_CHECK_FAILED.toLowerCase()}`,
     olderSeal: (chosen: number, latest: number): string => `Seal ${latest} is newer. This document will list seal ${chosen} as its source.`,
     typedHeading: (title: string): string => `${title}: fields to type in`,
-    typedNote: `Type these for this document only. They are not part of the sealed record. The platform keeps what you type for next time. Leave a field empty to print "${NOT_RECORDED}".`,
+    typedNote: `Type these for this document only. They are not part of the sealed record. When you issue the document, the platform keeps what you typed and fills it in next time. If you leave a field empty, the document prints what the record or the project details hold for it, or "${NOT_RECORDED}".`,
+    /** Above a box in whose field an answer prints with the groups it compared. The answer leaves out a figure of fewer than 10 cases, and nothing checks what is typed here. */
+    groupsPrint: "If the sealed record holds an answer on this, it also prints here, with any groups it listed. Preview the document to read it, and type only what it leaves out. Do not type a figure for a group unless the group has 10 cases or more.",
     printNotRecorded: `Print "${NOT_RECORDED}"`,
     committee: 'Committee',
     reference: 'Reference',
@@ -293,10 +338,10 @@ export const DOCUMENTS_COPY = Object.freeze({
     whyNotRequired: 'Why approval is not required',
     whoDecided: 'Who decided it is not required',
     /** With the singular at one. */
-    fromRecord: (r: { fields: number; questions: number; notRecorded: number }): string => {
+    fromRecord: (r: { fields: number; questions: number; notRecorded: number; sealNumber?: number }): string => {
       const fields = (n: number) => `${n} ${n === 1 ? 'field' : 'fields'}`;
       const from = r.questions === 0 ? fields(r.fields) : `${fields(r.fields)} from ${r.questions} ${r.questions === 1 ? 'question' : 'questions'}`;
-      return `${from}\u00a0· ${fields(r.notRecorded)} will read "${NOT_RECORDED}"`;
+      return `${from}\u00a0· ${fields(r.notRecorded)} with something not recorded, going by ${r.sealNumber === undefined ? 'the newest seal that can be used' : `seal ${r.sealNumber}`} and what was typed last time`;
     },
     previewButton: 'Preview document',
     retry: 'Retry',
@@ -304,7 +349,7 @@ export const DOCUMENTS_COPY = Object.freeze({
   preview: Object.freeze({
     heading: (title: string): string => `Preview: ${title}`,
     nothingSaved: 'Nothing is saved until you select Issue this document.',
-    notRecordedCount: (n: number): string => `${n} ${n === 1 ? 'field reads' : 'fields read'} "${NOT_RECORDED}" or "${NOT_RECORDED_AT_ISSUE}".`,
+    notRecordedCount: (n: number): string => `${n} ${n === 1 ? 'field has' : 'fields have'} something not recorded.`,
     issue: 'Issue this document',
     back: 'Back to edit',
   }),
@@ -321,12 +366,12 @@ export const DOCUMENTS_COPY = Object.freeze({
     stillIssuing: 'Still issuing the document.',
   }),
   refusal: Object.freeze({
-    lost: 'Preview not shown. Connection lost. Nothing was issued.',
+    lost: 'Preview not shown. We did not get a usable reply. Making a preview does not issue anything.',
     archived: (phase: DocumentPhase): string => `${failed(phase)} This project is archived. Owners and Admins can unarchive it.`,
-    role: (phase: DocumentPhase): string => `${failed(phase)} Your role in this organisation no longer allows this. Ask an Owner or Admin.`,
-    signedOut: (phase: DocumentPhase): string => `${failed(phase)} You are signed out. Sign in again, then come back. Nothing was issued.`,
-    other: (phase: DocumentPhase): string => `${failed(phase)} Something went wrong. Nothing was issued. Please try again.`,
-    tooMany: (phase: DocumentPhase, minutes: number): string => `${failed(phase)} Too many attempts. Try again in ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}.`,
+    role: (phase: DocumentPhase): string => `${notDone(phase)} Your role in this organisation no longer allows this. Ask an Owner or Admin.${maybeIssued(phase)}`,
+    signedOut: (phase: DocumentPhase): string => `${notDone(phase)} You are signed out. Sign in again in a new tab. If you selected Issue this document before that, open this page in the new tab and look under Issued documents: the document may already be issued. Unless you find it there, come back here and try again.`,
+    other: (phase: DocumentPhase): string => `${notDone(phase)} If you selected Issue this document before that, the document may already be issued: open this page in a new tab and look under Issued documents. Unless you find it there, try again.`,
+    tooMany: (phase: DocumentPhase, minutes: number): string => `${notDone(phase)} Too many attempts. Try again in ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}.${maybeIssued(phase)}`,
     /** A server field message the screen knows, after the phase's first words. */
     field: (phase: DocumentPhase, message: string): string => `${failed(phase)} ${message}`,
     /** A server field message the screen does not know: never shown. */
@@ -335,7 +380,12 @@ export const DOCUMENTS_COPY = Object.freeze({
   list: Object.freeze({
     empty: 'No documents issued from this review yet.',
     /** The facts of one issued document, a description list in place of a line joined with " · ". */
-    facts: Object.freeze({ seal: 'From seal', issuedOn: 'Issued on', issuedBy: 'Issued by', fingerprint: 'Fingerprint' }),
+    facts: Object.freeze({ seal: 'From seal', issuedOn: 'Issued on', issuedBy: 'Issued by', fingerprint: 'Fingerprint', approved: 'Platform questions approved on' }),
+    /** The stages stand beside the days where a document was made from questions approved on different days. */
+    approvedOf: (day: string, stage: string): string => `${day} (${stage})`,
+    answersChanged: 'Some answers in this document are out of date.',
+    statesChanged: 'Open questions or decisions have changed since this document was made.',
+    answersUnknown: 'This document cannot be compared with today\'s answers: a seal it was made from failed its check against the record.',
     olderSeal: 'Made from an older seal. A newer seal exists.',
     withdrawn: (day: string, reason: string): string => `Withdrawn on ${day}: ${reason}`,
     erased: (day: string): string => `File erased on ${day}`,
@@ -356,15 +406,15 @@ export const DOCUMENTS_COPY = Object.freeze({
     reasonLabel: 'Reason (required)',
     objectName: (title: string, day: string): string => `${title} issued ${day}`,
     /** M-36; `document` is the lower-case name ("data card"). */
-    withdrawConsequence: (document: string): string => `Withdraw this ${document}? It will be marked Withdrawn in the list, with your reason. The PDF is kept and can still be downloaded.`,
+    withdrawConsequence: (document: string): string => `Withdraw this ${document}? It will be marked Withdrawn in the list, with your reason. Withdrawing does not delete the PDF: anyone who can download it now still can.`,
     withdrawn: 'Withdrawn.',
-    withdrawTaken: 'Not withdrawn by you. Someone else withdrew it first. Their reason is shown.',
+    withdrawTaken: 'This document was already withdrawn. The reason shown is the one recorded.',
     /** The pattern of MSG_ISSUE_NO_REPLY. A Retry resends the same request id for the same reason (DocumentActions `withdrawSend`), and a document is withdrawn once (409 already_withdrawn). */
-    withdrawLost: 'Not withdrawn yet. We did not get a reply, so the document may already be withdrawn. Select Retry. It will not withdraw twice.',
-    withdrawOther: 'Not withdrawn. Reload the page and try again.',
+    withdrawLost: 'We could not confirm the withdrawal. The document may already be withdrawn. Select Retry. It will not withdraw twice.',
+    withdrawOther: 'We could not withdraw this document just now. Copy your reason, then reload the page to see whether it is withdrawn. If it is not, try again in a minute.',
     withdrawSignedOut: 'Not withdrawn. You are signed out. Sign in again, then come back.',
     withdrawEarlier: 'Withdrawn. Your earlier request may have done it. The reason shown is the one recorded.',
-    withdrawUnconfirmed: 'Not confirmed. It may already have been withdrawn. Reload the page to see.',
+    withdrawUnconfirmed: 'Not confirmed. It may already have been withdrawn. Reload the page to see. You may have to sign in again first.',
     withdrawForbidden: 'Not withdrawn. Your role in this organisation no longer allows this. Ask an Owner or Admin.',
     withdrawArchived: 'Not withdrawn. This project is archived. Owners and Admins can unarchive it.',
     retry: 'Retry',
@@ -378,6 +428,7 @@ export const DOCUMENTS_COPY = Object.freeze({
     tooLong: (max: number): string => `Use at most ${max} characters.`,
     chooseEthics: 'Choose Approval granted, Submitted or Not required.',
     notOfState: 'This does not belong to the state you chose.',
+    noSuchDay: 'There is no such day in the calendar. Check the date.',
     chooseDocument: 'Choose a data card, a model card or a mitigation plan.',
     /** A body that is not a JSON object. The same words as HTTP_COPY.unreadable (lib/http/copy.ts). */
     unreadable: 'The request could not be read. Reload the page and try again.',

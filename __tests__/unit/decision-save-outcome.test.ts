@@ -1,7 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { openDraftStore, type DraftKey, type StoredDraft } from '@/lib/client/drafts';
 import { draftHeldForGate } from '@/lib/question/draft';
-import { conflictText, gateStatus, navigationForOutcome, savingStatus, statusForOutcome, withdrawOutcome, WITHDRAW_TEXT } from '@/lib/question/saveOutcome';
+import { conflictText, gateStatus, navigationForOutcome, savingStatus, statusForOutcome } from '@/lib/question/saveOutcome';
+import { withdrawOutcome, WITHDRAW_TEXT } from '@/lib/question/withdrawOutcome';
+import { WITHDRAWAL_OUTCOME_COPY } from '@/lib/decision/withdrawal/copy';
 import type { SendOutcome } from '@/lib/client/retrySafeWrite';
 import type { DecisionVersionView } from '@/types/api';
 import type { FieldError } from '@/types/record';
@@ -17,7 +19,7 @@ const ME = 'u-me';
 const V1 = {
   id: 'dv1', projectId: 'p1', stage: 'pre-processing', questionId: 'Q-PP-01', versionNumber: 1, baseVersionNumber: null,
   content: { contentVersionId: 'c1', semver: '0.0.1-fixture', contentHash: 'h' }, status: 'done', scopeAnswer: null,
-  optionsInPlace: [], reasonCode: null, reason: 'Mine', reasonErased: null,
+  optionsInPlace: [], reasonCode: null, reason: 'Mine', reasonErased: null, parts: null, partTextsErased: null,
   decidedBy: { kind: 'member', user: { userId: ME, name: 'Amina N.', formerMember: false } },
   declaredDate: '2026-10-12', declaredPrecision: 'day', withdrawalCode: null,
   enteredBy: { userId: ME, name: 'Amina N.', formerMember: false }, enteredByRole: 'assessor',
@@ -109,7 +111,7 @@ describe('decision save outcome', () => {
   });
 
   it('F2 FR-DEC-07 (withdrawal): no reply, a lost reply and a 2xx without a version all say it may have arrived, and Retry is safe', () => {
-    const line = DECISION_OUTCOME_COPY.withdraw.maybeArrived;
+    const line = WITHDRAWAL_OUTCOME_COPY.maybeArrived;
     expect(WITHDRAW_TEXT.maybeArrived).toBe(line);
     for (const o of [{ kind: 'not_saved', reason: 'timeout' }, { kind: 'not_saved', reason: 'network' }, { kind: 'saved', status: 200, body: {} }] as const) {
       expect(withdrawOutcome(o as SendOutcome<DecisionVersionView>)).toEqual({ kind: 'failed', text: line, retry: true });
@@ -137,7 +139,7 @@ describe('decision save outcome', () => {
       kind: 'failed', text: WITHDRAW_TEXT.terms, retry: false,
       action: { label: DECISION_OUTCOME_COPY.gate.termsLink, href: `/acceptances?callbackUrl=${encodeURIComponent(at)}` },
     });
-    expect(WITHDRAW_TEXT.terms).toBe('Not withdrawn. Accept the updated terms first.');
+    expect(WITHDRAW_TEXT.terms).toBe('Not withdrawn. You have terms or privacy texts to read and accept first.');
   });
 
   it('FR-DEC-08 (Q18 (b)): a withdrawal\'s 403 must_change_password says to change the password first, with the save path\'s password link', () => {

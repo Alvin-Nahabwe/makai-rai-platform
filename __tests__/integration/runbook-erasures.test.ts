@@ -66,7 +66,7 @@ describe('deployment.md 12.6, every version of a text', () => {
     const kept = await reasonOf(other.id);
     const elsewhere = await addDecision(fx, (await addProject(fx)).id, { stage: 'pre-processing', questionId: 'Q-PP-01', contentVersionId, declaredDate: '2026-10-20' });
     const keptElsewhere = await reasonOf(elsewhere.id); // the same question in another project of the organisation
-    const vars = { org: fx.org.id, project: p.id, question: 'Q-PP-01', code: 'ER-1', ref: "O'Hara $7" };
+    const vars = { org: fx.org.id, project: p.id, question: 'Q-PP-01', field: 'reason', code: 'ER-1', ref: "O'Hara $7" };
     expect(await testDb.$queryRawUnsafe(fill(LIST_ANSWER, vars))).toEqual([{ versionNumber: 1, id: a.id }, { versionNumber: 2, id: b.id }]);
     await testDb.$executeRawUnsafe(fill(ERASE_ANSWER, vars));
     expect([await reasonOf(a.id), await reasonOf(b.id)].filter(Boolean)).toEqual([]);
@@ -75,6 +75,46 @@ describe('deployment.md 12.6, every version of a text', () => {
     expect(await reasonOf(elsewhere.id)).toBe(keptElsewhere);
     expect((await tombstones()).map((t) => [t.targetTable, t.field, t.erasureCode, t.instructionReference]))
       .toEqual([1, 2].map(() => ['decision_versions', 'reason', 'ER-1', "O'Hara $7"]));
+  });
+
+  it('FR-REV-08: the same two commands erase the texts of an answer\'s parts in every version, and leave its reason and its codes', async () => {
+    const [a, b, none] = [await answer(), await answer(), await answer()];
+    // As the application writes them. The table refuses a change, so the rows are written again with their parts.
+    const withParts = async (row: { id: string }, text: string | null) => {
+      const { id: _id, partCodes: _c, ...rest } = await testDb.decisionVersion.findUniqueOrThrow({ where: { id: row.id } });
+      return (await testDb.decisionVersion.create({ data: { ...rest, versionNumber: rest.versionNumber + 10, requestId: randomUUID(), partCodes: { result: 'concern' }, partTexts: text, partTextsSalt: undefined } as never })).id;
+    };
+    const ids = [await withParts(a, '{"threshold":"made-up words"}'), await withParts(b, '{"missing":"more made-up words"}'), await withParts(none, null)];
+    const vars = { org: fx.org.id, project: p.id, question: 'Q-PP-01', field: 'partTexts', code: 'ER-1', ref: 'INSTR-7' };
+    const reasons = await Promise.all(ids.map(reasonOf));
+    expect(reasons.every((r) => r !== null && r !== '')).toBe(true);
+    expect((await testDb.$queryRawUnsafe<{ id: string }[]>(fill(LIST_ANSWER, vars))).map((x) => x.id)).toEqual(ids.slice(0, 2));
+    await testDb.$executeRawUnsafe(fill(ERASE_ANSWER, vars));
+    expect(await testDb.$queryRawUnsafe(fill(LIST_ANSWER, vars))).toEqual([]);
+    for (const [i, id] of ids.entries()) expect(await testDb.decisionVersion.findUniqueOrThrow({ where: { id } })).toMatchObject({ partCodes: { result: 'concern' }, partTexts: null, reason: reasons[i] });
+    expect((await tombstones()).map((t) => [t.targetId, t.field]).sort()).toEqual(ids.slice(0, 2).map((id) => [id, 'partTexts']).sort());
+  });
+
+  it('FR-REV-08: one version that cannot be erased leaves every version as it was', async () => {
+    const [a, b] = [await answer(), await answer()];
+    // A text with no salt has no fingerprint to keep, so the function refuses the row.
+    const { id: _id, partCodes: _c, ...rest } = await testDb.decisionVersion.findUniqueOrThrow({ where: { id: b.id } });
+    const broken = await testDb.decisionVersion.create({ data: { ...rest, versionNumber: 9, requestId: randomUUID(), reasonSalt: null } as never });
+    const vars = { org: fx.org.id, project: p.id, question: 'Q-PP-01', field: 'reason', code: 'ER-1', ref: 'INSTR-7' };
+    await expect(testDb.$executeRawUnsafe(fill(ERASE_ANSWER, vars))).rejects.toThrow(/salt/);
+    expect(await Promise.all([a.id, b.id, broken.id].map(reasonOf))).not.toContain(null);
+    expect(await tombstones()).toEqual([]);
+  });
+
+  it('FR-REV-08: a version saved while the others are being erased keeps its text, and the second list names it', async () => {
+    const a = await answer();
+    const vars = { org: fx.org.id, project: p.id, question: 'Q-PP-01', field: 'reason', code: 'ER-1', ref: 'INSTR-7' };
+    const late = await testDb.$transaction(async (tx) => {
+      await tx.$executeRawUnsafe(fill(ERASE_ANSWER, vars));
+      return answer(); // on another connection, committed before the erasure is
+    }, { timeout: 20_000 });
+    expect(await reasonOf(a.id)).toBeNull();
+    expect((await testDb.$queryRawUnsafe<{ id: string }[]>(fill(LIST_ANSWER, vars))).map((x) => x.id)).toEqual([late.id]);
   });
 
   it('FR-REV-08 D-580: the finding list names every text on the finding by id; one field of one mitigation is erased in all its versions and nowhere else', async () => {
@@ -95,6 +135,90 @@ describe('deployment.md 12.6, every version of a text', () => {
     const gone = [m1, m2].map((x) => `mitigation_versions.what ${x.id}`);
     expect(named(await list())).toEqual(named(before).filter((x) => !gone.includes(x)));
     expect((await tombstones()).map((t) => t.targetId).sort()).toEqual([m1.id, m2.id].sort());
+  });
+
+  it('FR-REV-08: the finding list names the texts of the decisions on its items and on its question, and of a report from outside', async () => {
+    const [who, stage] = [fx.members.owner.userId, 'pre-processing' as const];
+    const run = async (table: string, row: Record<string, unknown>) => {
+      const all: Record<string, unknown> = { id: randomUUID(), orgId: fx.org.id, projectId: p.id, stage, requestId: randomUUID(), requestDigest: 'd', ...row };
+      if (table === 'finding_lines') { delete all.requestId; delete all.requestDigest; }
+      const values = Object.entries(all).map(([k, v]) => (k === 'requestId' ? `'${String(v)}'::uuid` : typeof v === 'number' ? String(v) : `'${String(v)}'`));
+      await testDb.$executeRawUnsafe(`INSERT INTO ${table} (${Object.keys(all).map((k) => `"${k}"`).join(', ')}) VALUES (${values.join(', ')})`);
+      return all.id as string;
+    };
+    const itemOf = async (questionId: string) => {
+      const dv = await addDecision(fx, p.id, { stage, questionId, contentVersionId, status: 'partly' });
+      const f = await run('findings', { source: 'item', type: 'unknown', riskArea: questionId, raisedById: who });
+      return { f, dv: dv.id, line: await run('finding_lines', { areaFindingId: f, questionId, decisionVersionId: dv.id, type: 'unknown', kind: 'examination', number: 1 }) };
+    };
+    const decided = (row: Record<string, unknown>) => run('item_decisions', { texts: '{"reason":"made-up words"}', enteredById: who, enteredByRole: 'owner', ...row });
+    const [a, b] = [await itemOf('Q-PP-01'), await itemOf('Q-PP-02')];
+    const onItem = await decided({ kind: 'not_examining', itemId: a.line, questionId: 'Q-PP-01', answerVersionId: a.dv });
+    const onQuestion = await decided({ kind: 'cannot_establish', questionId: 'Q-PP-01', answerVersionId: a.dv, lookAgainOn: '2027-06-01' });
+    const elsewhere = await decided({ kind: 'not_examining', itemId: b.line, questionId: 'Q-PP-02', answerVersionId: b.dv });
+    const list = async (finding: string) => (await testDb.$queryRawUnsafe<Record<string, unknown>[]>(fill(LIST_FINDING, { org: fx.org.id, finding }))).map((x) => `${x.tbl}.${x.field} ${x.record} ${x.id}`);
+    expect((await list(a.f)).sort()).toEqual([onItem, onQuestion].map((id) => `item_decisions.texts ${id} ${id}`).sort());
+    expect(await testDb.$queryRawUnsafe(fill(sqlFrom(DEPLOYMENT, 'select d."kind", d."id" from item_decisions d'), { org: fx.org.id, project: p.id, question: 'Q-PP-01' })))
+      .toEqual([{ kind: 'cannot_establish', id: onQuestion }, { kind: 'not_examining', id: onItem }]);
+    await testDb.$executeRawUnsafe(fill(ERASE_RECORD, { org: fx.org.id, table: 'item_decisions', field: 'texts', record: onItem, code: 'ER-1', ref: 'INSTR-7' }));
+    expect(await list(a.f)).toEqual([`item_decisions.texts ${onQuestion} ${onQuestion}`]);
+    expect(await list(b.f)).toEqual([`item_decisions.texts ${elsewhere} ${elsewhere}`]);
+
+    const team = await run('findings', { source: 'team', title: 't', raisedById: who, reportedBy: 'A made-up clinic', reportedHow: 'by phone', reportedOn: '2026-12-01' });
+    const accepted = await decided({ kind: 'accepted', findingId: team, bearer: 'project', lastDay: '2027-06-30', endsAt: '2027-06-30T21:00:00Z' });
+    const named = await decided({ kind: 'accepted', findingId: team, questionId: 'Q-PP-01', bearer: 'project', lastDay: '2027-06-30', endsAt: '2027-06-30T21:00:00Z' });
+    expect(await testDb.$queryRawUnsafe(fill(sqlFrom(DEPLOYMENT, 'select d."kind", d."id" from item_decisions d'), { org: fx.org.id, project: p.id, question: 'Q-PP-01' })))
+      .toEqual([{ kind: 'accepted', id: named }, { kind: 'cannot_establish', id: onQuestion }]);
+    expect((await list(team)).sort()).toEqual([`findings.reportedBy ${team} ${team}`, `findings.reportedHow ${team} ${team}`, `findings.title ${team} ${team}`, `item_decisions.texts ${team} ${accepted}`, `item_decisions.texts ${team} ${named}`].sort());
+  });
+
+  it('FR-REV-08: the question list names the texts of every decision about one question, also with no answer and no finding, and the single call erases one', async () => {
+    const listQuestion = sqlFrom(DEPLOYMENT, 'select d."kind", d."id" from item_decisions d');
+    const who = fx.members.owner.userId;
+    const record = async (projectId: string, questionId: string, number: number, texts: string | null) => {
+      const id = randomUUID();
+      await testDb.$executeRaw`INSERT INTO item_decisions ("id", "orgId", "projectId", "stage", "questionId", "number", "kind", "lookAgainOn", "texts", "enteredById", "enteredByRole", "requestId", "requestDigest")
+        VALUES (${id}, ${fx.org.id}, ${projectId}, 'pre-processing', ${questionId}, ${number}, 'cannot_establish', '2027-06-01', ${texts}, ${who}, 'owner', ${randomUUID()}::uuid, 'd')`;
+      return id;
+    };
+    const words = '{"reason":"made-up words"}';
+    const [first, second] = [await record(p.id, 'Q-PP-01', 1, words), await record(p.id, 'Q-PP-01', 2, words)];
+    await record(p.id, 'Q-PP-02', 1, words);
+    await record((await addProject(fx)).id, 'Q-PP-01', 1, words);
+    const vars = { org: fx.org.id, project: p.id, question: 'Q-PP-01' };
+    // The lists of the answer have nothing to show: the question has no answer and no finding.
+    for (const field of ['reason', 'partTexts']) expect(await testDb.$queryRawUnsafe(fill(LIST_ANSWER, { ...vars, field }))).toEqual([]);
+    const list = () => testDb.$queryRawUnsafe(fill(listQuestion, vars));
+    expect(await list()).toEqual([first, second].map((id) => ({ kind: 'cannot_establish', id })));
+    await testDb.$executeRaw`SELECT erase_text_field(${fx.org.id}, 'item_decisions', ${first}, 'texts', 'ER-1', 'INSTR-7')`;
+    expect(await list()).toEqual([{ kind: 'cannot_establish', id: second }]);
+  });
+
+  it('FR-REV-08 FR-EVD-05: the project list names the evidence and the reviews that hold text, by day, and nothing of the text', async () => {
+    const listProject = sqlFrom(DEPLOYMENT, `select x.tbl, k.field, to_char(x.made at time zone 'UTC'`);
+    const file = await addEvidence(fx, p.id, { kind: 'file', fileName: 'made-up name.pdf' });
+    const link = await addEvidence(fx, p.id, { kind: 'link', url: 'https://example.org/made-up', label: 'made-up label' });
+    const review = await addStageReview(fx, p.id, { stage: 'pre-processing', preparedFor: 'A made-up committee' });
+    await addStageReview(fx, p.id, { stage: 'in-processing' });
+    const other = await addProject(fx);
+    await addEvidence(fx, other.id, { kind: 'file', fileName: 'elsewhere.pdf' });
+    // A file of v0.5.0 names an assessment and no project.
+    const oldFile = async (projectId: string, filename: string) => {
+      const version = await testDb.frameworkVersion.findFirstOrThrow();
+      const assessment = await testDb.assessment.create({ data: { orgId: fx.org.id, projectId, userId: fx.members.owner.userId, frameworkVersionId: version.id, engineState: {} } });
+      return testDb.evidence.create({ data: { orgId: fx.org.id, assessmentId: assessment.id, frameworkVersionId: version.id, questionId: 'Q-PP-01', filename, mimeType: 'application/pdf', byteSize: 1, sha256: '0'.repeat(64) } });
+    };
+    const old = await oldFile(p.id, 'an old made-up name.pdf');
+    await oldFile(other.id, 'old and elsewhere.pdf');
+    await addStageReview(fx, other.id, { stage: 'pre-processing', preparedFor: 'A committee elsewhere' });
+    const list = async () => (await testDb.$queryRawUnsafe<{ tbl: string; field: string; made: string; id: string }[]>(fill(listProject, { org: fx.org.id, project: p.id })));
+    const rows = await list();
+    expect(rows.every((r) => /^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(r.made))).toBe(true);
+    expect(rows.every((r) => Object.keys(r).sort().join() === 'field,id,made,tbl')).toBe(true);
+    expect(rows.map((r) => `${r.tbl}.${r.field} ${r.id}`).sort())
+      .toEqual([`evidence.fileName ${file.id}`, `evidence.fileName ${old.id}`, `evidence.label ${link.id}`, `evidence.url ${link.id}`, `stage_reviews.preparedFor ${review.id}`].sort());
+    for (const r of rows) await testDb.$executeRaw`SELECT erase_text_field(${fx.org.id}, ${r.tbl}, ${r.id}, ${r.field}, 'ER-1', 'INSTR-7')`;
+    expect(await list()).toEqual([]);
   });
 });
 

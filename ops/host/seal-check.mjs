@@ -4,7 +4,7 @@
 // the live web image (no network, read-only root), from root's installed copies; see
 // ops/host/makrai-restore-test.sh. It imports the shared module by a relative path, so the installed
 // layout mirrors the repository: this file in /ops/ops/host, the module in /ops/lib/integrity, and
-// the one module that imports in /ops/lib/findings (lib/findings/state.mjs).
+// the two modules it imports from /ops/lib/findings (state.mjs and itemState.mjs).
 //
 //   node seal-check.mjs plan    stdin: organisation ids, one a line
 //                               stdout: a psql script (BEGIN; SET LOCAL TIME ZONE 'UTC'; then, per id
@@ -14,8 +14,11 @@
 //   node seal-check.mjs check   stdin: that script's output from `psql -X -q -At -v ON_ERROR_STOP=1`
 //                               (a `#rows <table> <id>` line, then one JSON line a row)
 //                               stdout: one line `seals=<n> valid=<n> mismatched=<n> erased_fields=<n>
-//                               erased_files=<n>`, then one line a failed seal. Exit 0 when every seal
-//                               is valid, 1 when any is not, 2 on a line it cannot parse.
+//                               erased_files=<n>`, then one line a failed seal, then one line a valid
+//                               seal with warnings (`warnings=<n> first=<path>`: rows or links that it
+//                               does not name, a number missing, or a clock that ran back). Exit 0 when
+//                               every seal is valid, warnings or not, 1 when any is not, 2 on a line it
+//                               cannot parse.
 //
 // Nothing that comes out of the database is ever printed: counts, a seal id and a field path
 // (checked to be made of id and path characters) are the whole output (NFR-PRIV-03). Each seal is
@@ -96,6 +99,7 @@ function check(input) {
   let erasedFields = 0;
   let erasedFiles = 0;
   const failures = [];
+  const warnings = [];
   for (const [, rowsByTable] of orgs) {
     const tombstones = rowsByTable.tombstones;
     const rows = Object.fromEntries(SEAL_SOURCE_TABLES.map((t) => [t, rowsByTable[t]]));
@@ -110,6 +114,8 @@ function check(input) {
           valid += 1;
           erasedFields += r.erasedFields;
           erasedFiles += r.erasedFiles;
+          const [first] = r.clockWarnings;
+          if (first !== undefined) warnings.push(`seal=${id} warnings=${r.clockWarnings.length} first=${PATH_RE.test(first) ? first : '-'}`);
         } else if (r.kind === 'mismatch') {
           failures.push(`seal=${id} result=mismatch first_difference=${PATH_RE.test(r.firstDifference) ? r.firstDifference : '-'}`);
         } else {
@@ -124,7 +130,7 @@ function check(input) {
     }
   }
   process.stdout.write(
-    `${[`seals=${seals} valid=${valid} mismatched=${seals - valid} erased_fields=${erasedFields} erased_files=${erasedFiles}`, ...failures].join('\n')}\n`,
+    `${[`seals=${seals} valid=${valid} mismatched=${seals - valid} erased_fields=${erasedFields} erased_files=${erasedFiles}`, ...failures, ...warnings].join('\n')}\n`,
   );
   process.exit(failures.length === 0 ? 0 : 1);
 }

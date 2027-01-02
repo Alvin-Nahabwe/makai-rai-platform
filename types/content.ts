@@ -1,4 +1,6 @@
 import type { DevelopmentStage } from '@prisma/client';
+import type { FieldMap } from './documents';
+import type { DuePoint, ItemType } from '@/lib/findings/itemState';
 import type { Stage, DocumentType } from './record';
 
 export type ContentSemver = string;
@@ -8,12 +10,55 @@ export interface OptionMapping { area: string; role?: 'primary' | 'supporting' |
 /** From 5.3.0: whether a practice must be in place or is good to have. */
 export type FindingTier = 'must-have' | 'good-practice';
 
+/** One text of a question, as `askedOtherwise` names it: the question, one answer's label, or one answer's help text. */
+export type QuestionText = 'text' | `answerLabels.${AnswerKey}` | `answerPrompts.${AnswerKey}`;
+
+/** The versions of `in` asked something else of the answers in `answers` (all four when left out), by the texts in `changed`. */
+export interface AskedOtherwise { in: readonly string[]; answers?: readonly AnswerKey[]; changed: readonly QuestionText[] }
+
 /**
  * The four stored answer statuses a question's own labels and prompts are keyed by (per-question wording, content 5.2.0), in
  * the order the content check, the sign-off guard and the rendered tables walk them: one list, so a fifth key reaches all three.
  */
 export const ANSWER_KEYS = ['done', 'partly', 'not_yet', 'not_applicable'] as const;
 export type AnswerKey = (typeof ANSWER_KEYS)[number];
+/**
+ * What a question asks for: a check that shows something, a protection that somebody runs, something written down, or something owed.
+ */
+export type AnswerKind = 'examination' | 'safeguard' | 'record' | 'duty';
+export type PartId = 'result' | 'missing' | 'threshold' | 'before' | 'groups' | 'in_place' | 'basis';
+/** What a result means, whatever its words are: rules read this and never the label. */
+export type ResultMeaning = 'none' | 'fixed' | 'concern' | 'too_little';
+export interface PartChoice {
+  /** What is stored and sealed. */
+  code: string;
+  label: string;
+  /** What a document prints for it. */
+  sentence: string;
+  help?: string;
+  /** On the choices of `result`, and only there. */
+  meaning?: ResultMeaning;
+}
+export interface AnswerPart {
+  id: PartId;
+  type: 'choice' | 'text';
+  /** On the form. */
+  label: string;
+  hint?: string;
+  /** Beside the value, wherever it is read. */
+  readingLabel: string;
+  choices?: readonly PartChoice[];
+  /** On `missing` only: it shows once the chosen result has this meaning. */
+  showsAfter?: { part: 'result'; meaning: 'too_little' };
+  /** On `groups` only: what the project's form says here stands under the hint, so that the team can compare the two. */
+  besideForm?: 'targetPopulation';
+}
+/**
+ * A part of the question's kind that a version does not ask for: the sentence that a document prints in its place, or `none`, where the
+ * part does not fit the question at all (a check that compares no groups) and a document says nothing of it.
+ */
+export type HeldPart = { part: PartId; sentence: string; none?: undefined } | { part: PartId; none: true; sentence?: undefined };
+
 /**
  * The arrays and maps that `LoadedContent` reaches are `readonly`: the loader freezes what it returns because every request
  * shares it, so `q.options.sort()` or `area.controls.push(...)` would be a runtime TypeError; as a type it is a compile error.
@@ -51,8 +96,49 @@ export interface ContentQuestion {
   gapSentence?: string;
   /** From 5.3.0, question level only: `true` where no control covers the practice; the line says so and shows no controls. */
   noControlCovers?: boolean;
+  /**
+   * From 5.4.0: controls of the question's areas that do not fit its practice, so they are not suggested for it (`controlsLeftOut`).
+   * The areas' own lists keep them.
+   */
+  controlsNotSuggested?: readonly string[];
+  /**
+   * From 5.4.0, on a check with a result: controls of its primary area that help once the check has found a problem. They are suggested for
+   * that problem, and not while the check is still to be made.
+   */
+  controlsForProblem?: readonly string[];
   /** Earlier content versions whose `expectedPractice` for this question the owner confirmed is the same practice. */
   practiceSameAs?: readonly string[];
+  /**
+   * From 5.4.0: the earlier versions whose wording asked something else, by the owner's sign-off: a truthful answer given under a
+   * version of `in` may differ from one given now. Only what an entry names is marked; a rewording no entry names is the same question.
+   */
+  askedOtherwise?: readonly AskedOtherwise[];
+  /**
+   * From 5.4.0, on a checklist: by option, the names it had in earlier versions, so an earlier tick is read as today's option. An
+   * option added since has none.
+   */
+  optionsBefore?: Readonly<Record<string, readonly string[]>>;
+  /** From 5.4.0: what the question asks for, which decides the parts its answer can have. For authors and signers; no screen shows it. */
+  kind?: AnswerKind;
+  /** From 5.4.0, with `answerParts`: where the question comes from. No screen shows it. */
+  source?: string;
+  /** From 5.4.0: what "Yes" and "Partly" ask for beside the reason, in the order the form shows it. */
+  answerParts?: readonly AnswerPart[];
+  /** From 5.4.0: parts of the question's kind that this version does not ask for, and what a document says of each. */
+  heldParts?: readonly HeldPart[];
+  /** From 5.4.0: a rule stands behind the question, and whether the body that made the rule can grant an exception from it. No screen shows it. */
+  ruleBehind?: 'exception' | 'no_exception';
+  /** From 5.4.0: until when an open item of the question can wait. Only where one of its types can. */
+  due?: DuePoint;
+  /**
+   * From 5.4.0: the question needs somebody who uses the system. While the project says that nobody has and nobody will, nobody has to answer
+   * it, as long as nothing was ever recorded on it (`notAskedForUse`).
+   */
+  needsUse?: true;
+  /** From 5.4.0: what an open item of the question says, for each type that its answers raise. A version that has them raises by type. */
+  findingSentences?: Readonly<Partial<Record<ItemType, string>>>;
+  /** From 5.4.0: a fifth answer, that a body with the authority waived what the question asks. It is stored as "Not yet" with a code. */
+  waived?: Readonly<{ label: string; prompt: string }>;
   evidenceExamples: readonly string[];
 }
 export interface ContentModule {
@@ -84,7 +170,15 @@ export interface ReasonCodeEntry {
 }
 export interface ReasonCodesFile { codes: ReasonCodeEntry[] }
 export type DocumentHelpFile = Record<DocumentType, string>;
-export interface ContentIndexFile { running: ContentSemver; versions: ContentSemver[] }
+export interface ContentIndexFile {
+  running: ContentSemver;
+  versions: ContentSemver[];
+  /**
+   * The versions that have document field maps of their own (`<version>/fieldmaps/`), each with the hash of its three files
+   * (`hashFieldMaps`), or null while the version is not released. A version it does not name keeps the frozen maps of `data/fieldmaps/`.
+   */
+  fieldMaps?: Readonly<Record<ContentSemver, string | null>>;
+}
 export interface SignOffRecord {
   /** 'pre-processing' | 'in-processing' | 'post-processing' | 'help-and-reason-codes' | 'question-set:<stage>' */
   batch: string;
@@ -135,6 +229,13 @@ export interface QuestionSetProposal {
   repoints: FieldRepoint[];
   disputed: Array<{ id: string; proposer: string; checker: string }>;
 }
+/** A text that a file lacks is null. */
+export interface ContentDescriptions {
+  platform: string | null;
+  stages: ReadonlyArray<{ stage: Stage; label: string | null; description: string | null }>;
+  /** `momentsOfBias` is as the file has it, or null. */
+  modules: ReadonlyArray<{ id: string; title: string; description: string | null; momentsOfBias: unknown }>;
+}
 export interface LoadedContent {
   semver: ContentSemver;
   contentHash: string;
@@ -143,6 +244,13 @@ export interface LoadedContent {
   controls: ReadonlyMap<string, ContentControl>;
   reasonCodes: readonly ReasonCodeEntry[];
   documentHelp: DocumentHelpFile;
+  /**
+   * What the files say about the platform, each stage and each module, for the owner's signature. No page reads them from
+   * here. The loader always fills them in; content built by hand may leave them out, and then cannot be signed.
+   */
+  descriptions?: ContentDescriptions;
+  /** The version's own document field maps, for the owner's signature and its sheet (`contentWithFieldMaps`). The loader leaves them out: a document reads its map by itself. */
+  fieldMaps?: Readonly<Record<DocumentType, FieldMap>>;
   /**
    * Which stages apply at each development stage (`projectConfig.json` stageApplicability); null when the content has no
    * table, which leaves every stage applying.

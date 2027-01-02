@@ -26,6 +26,7 @@ import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { performance } from 'node:perf_hooks';
+import { firstDecisionBody } from './filledParts.mjs';
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1']);
 const BURST_SIZE = 21;
@@ -107,25 +108,20 @@ function questionsByStage() {
     };
     walk(def);
   }
-  return out;
+  return { running, all: out };
 }
 
 async function seedProject(session) {
   const project = await postJson(session, `/api/v1/orgs/${slug}/projects`, { requestId: randomUUID(), name: `Load ${randomUUID().slice(0, 8)}`, aiSystemType: 'classification' });
-  const all = questionsByStage();
+  const { running, all } = questionsByStage();
   let n = 0;
   const tally = { done: 0, partly: 0, not_yet: 0, scope: 0 };
   for (const { stage, q } of all) {
     n += 1;
     const gate = q.type === 'gate';
     const status = gate ? null : n % 11 === 0 ? 'not_yet' : n % 7 === 0 ? 'partly' : 'done';
-    await postJson(session, `/api/v1/orgs/${slug}/projects/${project.id}/decisions`, {
-      requestId: randomUUID(), stage, questionId: q.id, baseVersionNumber: null, status, scopeAnswer: gate ? 'yes' : null,
-      optionsInPlace: q.type === 'checklist' ? q.options.slice(0, 2) : [],
-      reasonCode: status === 'not_yet' ? 'ny_planned_later' : null,
-      reason: `Load measurement reason ${n} for ${q.id}: what was done, where it is kept, and who can confirm it.`,
-      decidedBy: { kind: 'outside_role', role: 'principal_investigator' }, declaredDate: '2026-10-30', evidenceIds: [],
-    });
+    await postJson(session, `/api/v1/orgs/${slug}/projects/${project.id}/decisions`,
+      firstDecisionBody({ requestId: randomUUID(), stage, question: q, contentSemver: running, status, n }));
     tally[gate ? 'scope' : status] += 1;
     await sleep(SEED_PACE_MS);
   }

@@ -10,12 +10,12 @@ export const WRONG_PASSWORD = 'The password is not right.';
 export const WRONG_PHRASE = 'Type DELETE MY ACCOUNT exactly.';
 /** M-38. */
 export const lastActiveOwnerMessage = (organisation: string): string =>
-  `You are the only owner of ${organisation} with an active account. Make someone else an owner first, then delete your account.`;
+  `You are the only Owner of ${organisation} with an active account. Make someone else an Owner first, then delete your account.`;
 /** The 409 platform_admin_account of DELETE /api/users/me. */
 export const PLATFORM_ADMIN_ACCOUNT = "The platform administrator's account cannot be deleted here. Ask the operator to hand the role over first.";
 
 /** S-21 after a refusal (a 4xx other than the field and 409 answers): nothing was deleted. */
-export const NOT_DELETED = 'Not deleted. Nothing was changed. Try again.';
+export const NOT_DELETED = 'Your account was not deleted. Try again.';
 /** S-21 after a 5xx or no answer: the deletion may have happened in part. */
 export const DELETION_UNCONFIRMED = 'We could not confirm the deletion. Reload this page: if your account is still here, try again.';
 /** S-21 after the hourly limit. */

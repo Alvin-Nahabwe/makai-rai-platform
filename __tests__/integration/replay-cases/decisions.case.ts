@@ -1,4 +1,5 @@
 // FR-DEC-07 NFR-INT-02 replay case for app/api/v1/orgs/[slug]/projects/[id]/decisions/route.ts
+import { runningContent } from '@/lib/content/loader';
 import { randomUUID } from 'node:crypto';
 import type { ReplayCase } from '../../helpers/replayCases';
 import { testDb } from '../../helpers/db';
@@ -15,7 +16,7 @@ export const replayCase: ReplayCase = {
     const project = await addProject(fx);
     const requestId = randomUUID();
     const body = () => ({
-      requestId, stage: 'pre-processing', questionId: 'Q-PP-01', baseVersionNumber: null, status: 'done', scopeAnswer: null,
+      requestId, stage: 'pre-processing', questionId: 'Q-PP-01', baseVersionNumber: null, contentSemver: runningContent().semver, status: 'done', scopeAnswer: null,
       optionsInPlace: [], reasonCode: null, reason: 'Replay case reason', decidedBy: { kind: 'member', userId: fx.members.assessor.userId },
       declaredDate: '2026-10-12', evidenceIds: [],
     });

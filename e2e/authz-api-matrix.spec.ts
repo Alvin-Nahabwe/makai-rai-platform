@@ -9,6 +9,7 @@ import { FIXTURE_ROLES } from '../__tests__/helpers/fixture';
 import { testDb } from '../__tests__/helpers/db';
 import { addEvidence, addProject, type FixtureMember, type OrgFixture } from '../__tests__/helpers/recordFixture';
 import { MANIFEST_PATH, type FixtureManifest, type FixtureManifestUser } from './fixtures/manifest';
+import { RUNNING_SEMVER } from './helpers/runningContent';
 
 /**
  * FR-AUTHZ-01 and NFR-SEC-03 end to end: each role's saved session (the seats e2e/fixtures/auth.setup.ts
@@ -72,7 +73,7 @@ function bodyFor(file: string, method: string, role: OrgRole): Record<string, un
   // first decision (base null) on a question of the fixture content the server runs, in the role's own new project.
   if (method === 'POST' && file === 'app/api/v1/orgs/[slug]/projects/[id]/decisions/route.ts') {
     return {
-      requestId: randomUUID(), stage: 'pre-processing', questionId: 'Q-PP-01', baseVersionNumber: null, status: 'done', scopeAnswer: null,
+      requestId: randomUUID(), stage: 'pre-processing', questionId: 'Q-PP-01', contentSemver: RUNNING_SEMVER, baseVersionNumber: null, status: 'done', scopeAnswer: null,
       optionsInPlace: [], reasonCode: null, reason: `AUTHZ e2e ${role} decision`, decidedBy: { kind: 'outside_role', role: 'other' },
       declaredDate: '2026', evidenceIds: [],
     };

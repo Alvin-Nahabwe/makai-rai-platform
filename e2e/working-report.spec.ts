@@ -8,6 +8,7 @@ import { PROJECT_COPY } from '../lib/project/copy';
 import { pdfPageRuns } from '../__tests__/helpers/pdfText';
 import { failOnDialog } from './helpers/dialogs';
 import { expectNoSeriousA11yViolations } from './helpers/a11y';
+import { RUNNING_SEMVER } from './helpers/runningContent';
 
 /**
  * The working report page, `…/projects/<id>/report`. The fixture
@@ -31,7 +32,7 @@ async function api<T>(baseURL: string, role: OrgRole, path: string, data: Record
 async function projectWithAnswers(baseURL: string): Promise<{ id: string; address: string }> {
   const p = await api<{ id: string }>(baseURL, 'owner', `/api/v1/orgs/${org.slug}/projects`, { requestId: randomUUID(), name: `Working report ${randomUUID().slice(0, 8)}`, aiSystemType: 'classification' });
   const decide = (questionId: string, status: string, reasonCode: string | null = null) => api(baseURL, 'assessor', `/api/v1/orgs/${org.slug}/projects/${p.id}/decisions`, {
-    requestId: randomUUID(), stage: 'pre-processing', questionId, baseVersionNumber: null, status, scopeAnswer: null, optionsInPlace: [],
+    requestId: randomUUID(), stage: 'pre-processing', questionId, contentSemver: RUNNING_SEMVER, baseVersionNumber: null, status, scopeAnswer: null, optionsInPlace: [],
     reasonCode, reason: `End-to-end reason ${randomUUID()} for this decision.`, decidedBy: { kind: 'outside_role', role: 'principal_investigator' },
     declaredDate: '2026-10-30', evidenceIds: [],
   });
@@ -292,7 +293,8 @@ test('anti-goal 3: with fixture content, no control is suggested on page 1', asy
   // Not vacuous: page 1 does list an open item, so a suggested control would have a place to appear.
   await expect(summary.getByRole('heading', { level: 3, name: WORKING_REPORT_PAGE.nextSteps })).toBeVisible();
   expect(await summary.locator('[data-open-item]').count(), 'page 1 lists at least one open item').toBeGreaterThan(0);
-  await expect(summary).toContainText(CONTROLS_AFTER_APPROVAL);
+  // The rendered text: the sentence holds two closed definitions, whose words are in the page but not shown.
+  await expect(summary).toContainText(CONTROLS_AFTER_APPROVAL, { useInnerText: true });
   await expect(summary.getByText(WORKING_REPORT_PAGE.controls, { exact: true })).toHaveCount(0);
   await expect(summary.locator('[data-control]')).toHaveCount(0);
   await expect(summary.getByText(WORKING_REPORT_PAGE.hasNotebook)).toHaveCount(0);

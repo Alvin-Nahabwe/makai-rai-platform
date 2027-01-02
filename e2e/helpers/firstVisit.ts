@@ -41,10 +41,11 @@ function isAbandonedPrefetch(url: string, headers: Record<string, string>, error
  * Opens `path` in a fresh context and counts every byte it received for the page itself until the network was idle; the
  * router's prefetch requests are counted apart (`prefetchBytes`, e2e/helpers/prefetchSplit.ts). A request that failed,
  * other than a pending-link request this function aborted or a prefetch the browser abandoned, is returned in `failed`.
+ * `viewport`: the window, where the page fetches code or pictures when they come near it; without one, the browser's own.
  */
 export async function measure(browser: Browser, baseURL: string, path: string, storageState?: string,
-  check?: (page: Page) => Promise<void>): Promise<Measured> {
-  const context = await browser.newContext({ baseURL, ignoreHTTPSErrors: true, storageState });
+  check?: (page: Page) => Promise<void>, viewport?: { width: number; height: number }): Promise<Measured> {
+  const context = await browser.newContext({ baseURL, ignoreHTTPSErrors: true, storageState, ...(viewport !== undefined && { viewport }) });
   try {
     const aborted = new Set<string>();
     await context.route('**/*', async (route) => {

@@ -22,8 +22,8 @@ export const HELP_COPY = Object.freeze({
   sealing: Object.freeze({
     heading: 'What sealing means',
     paragraphs: Object.freeze([
-      'When your team seals a stage review, the platform saves the decisions and evidence in it at that moment. After that, nobody can change what was sealed. If a file must be deleted later (for example for privacy), the platform shows that it was deleted.',
-      "A seal does not show that the decisions are correct or that the evidence supports them. It is your team's record, not a check by MAK-AI. The platform keeps this seal. No outside body has time-stamped it.",
+      'When your team seals a stage review, the platform records exactly which decisions, evidence, findings, mitigations and accepted risks are in it at that moment. Later changes on the platform do not alter what was sealed, except that a file or some text may be erased (for example for privacy). The platform then shows that it was erased.',
+      "A seal does not show that the decisions are correct or that the evidence supports them. It is your team's record, not a check by MAK-AI. The platform keeps every seal for as long as it keeps your team's records. No outside body time-stamps the seals.",
     ]),
   }),
   legal: Object.freeze({ heading: 'Terms and privacy' }),

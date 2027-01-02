@@ -40,7 +40,7 @@ function mitigation(findingId: string, m: M): MitigationVersionView {
     owner: user(m.owner ?? m.by ?? 'Asha Assessor'), dueDate: m.due ?? '2026-11-14', status: m.status ?? 'done', kind, followsControl: null,
     closureNote: null, closureDecisionVersionId: m.closes === undefined ? null : m.closes, cancelReason: null,
     enteredBy: user(m.by ?? 'Asha Assessor'), enteredByRole: 'assessor', findingSeq: m.seq, receivedAt: m.at ?? '2026-11-14T10:00:00.000Z',
-    evidence: [], erasedFields: [],
+    evidence: [], erasedFields: [], heldBy: null, askedOn: null, confirmation: null,
   };
 }
 
@@ -48,7 +48,7 @@ function decision(d: D, stage: Stage): SealedDecision {
   return {
     row: {
       id: d.id, orgId: 'o', projectId: 'p', stage, questionId: d.questionId, contentVersionId: 'cv1', versionNumber: 2, baseVersionNumber: 1,
-      status: d.status ?? 'done', scopeAnswer: d.scope ?? null, optionsInPlace: [], reasonCode: null, reason: 'Done now.', reasonSalt: null,
+      status: d.status ?? 'done', scopeAnswer: d.scope ?? null, optionsInPlace: [], reasonCode: null, reason: 'Done now.', reasonSalt: null, partCodes: null, answerCode: null, partTexts: null, partTextsSalt: null,
       decidedByUserId: null, decidedByRole: null, declaredOn: null, declaredPrecision: null, withdrawalCode: null, enteredById: 'u-enterer',
       enteredByRole: 'assessor', receivedAt: new Date('2026-11-14T09:00:00Z'), requestId: 'r', requestDigest: 'd', evidenceIds: [],
     },
@@ -138,51 +138,51 @@ describe('a closing record is not a mitigation (ruling 1)', () => {
       { decisions: [{ questionId: 'Q-IP-05', id: 'dv-1' }] }), 'MC-24') as string;
     expect(t).not.toContain(CHANGED);
     expect(t).not.toContain('Assigned to');
-    // MC-24 is the done mitigations, then question Q-IP-15 (undecided here, so "Not recorded").
-    expect(t).toBe('None\nNot recorded');
+    // MC-24 is the done mitigations alone.
+    expect(t).toBe('None');
   });
 });
 
 describe('the closing line under its finding (rulings 2 and 3)', () => {
   it('"Closed by <who entered it> on <day>." then "Closed because the decision was withdrawn." for a withdrawal', () => {
     const t = fieldText(walk(), 'MP-05') as string;
-    expect(t).toContain(`2. ${T('Q-PP-04')}\nSource: question Q-PP-04\nRisk area: none\nStatus: Closed\nClosed by Asha Assessor on 14 Nov 2026.\nClosed because the decision was withdrawn.`);
+    expect(t).toContain(`2. ${T('Q-PP-04')}\nSource: question Q-PP-04\nRisk area: Not recorded\nStatus: Closed\nClosed by Asha Assessor on 14 Nov 2026.\nClosed because the decision was withdrawn.`);
   });
 
   it('a change of the finding\'s own question prints "Closed because the decision changed."', () => {
-    expect(fieldText(walk(), 'MP-05')).toContain(`3. ${T('Q-PP-13')}\nSource: question Q-PP-13\nRisk area: none\nStatus: Closed\n${closedByLine('Asha Assessor', '14 Nov 2026')}\n${CHANGED}`);
+    expect(fieldText(walk(), 'MP-05')).toContain(`3. ${T('Q-PP-13')}\nSource: question Q-PP-13\nRisk area: Not recorded\nStatus: Closed\n${closedByLine('Asha Assessor', '14 Nov 2026')}\n${CHANGED}`);
   });
 
   it('a version of another question answering No prints the "no longer applies" sentence (the gate case)', () => {
     const t = fieldText(plan([{ id: 'f-1', questionId: 'Q-PP-01', state: 'closed_mitigation', mitigations: [{ id: 'mv-1', seq: 1, kind: 'decision_changed', by: 'Joan K.', closes: 'dv-gate' }] }],
       { decisions: [{ questionId: GATE, id: 'dv-gate', scope: 'no' }] }), 'MP-05');
-    expect(t).toBe(`1. ${T('Q-PP-01')}\nSource: question Q-PP-01\nRisk area: none\nStatus: Closed\nClosed by Joan K. on 14 Nov 2026.\n${CLOSED_NO_LONGER_APPLIES}`);
+    expect(t).toBe(`1. ${T('Q-PP-01')}\nSource: question Q-PP-01\nRisk area: Not recorded\nStatus: Closed\nClosed by Joan K. on 14 Nov 2026.\n${CLOSED_NO_LONGER_APPLIES}`);
     expect(CLOSED_NO_LONGER_APPLIES).toBe('Closed because this question no longer applies: the team answered No to the personal data question.');
   });
 
   it('a version that the snapshot does not hold prints the closing line with no cause sentence', () => {
     const t = fieldText(plan([{ id: 'f-1', questionId: 'Q-PP-01', state: 'closed_mitigation', mitigations: [{ id: 'mv-1', seq: 1, kind: 'decision_changed', closes: 'dv-gone' }] }],
       { decisions: [{ questionId: 'Q-PP-01', id: 'dv-later' }] }), 'MP-05');
-    expect(t).toBe(`1. ${T('Q-PP-01')}\nSource: question Q-PP-01\nRisk area: none\nStatus: Closed\nClosed by Asha Assessor on 14 Nov 2026.`);
+    expect(t).toBe(`1. ${T('Q-PP-01')}\nSource: question Q-PP-01\nRisk area: Not recorded\nStatus: Closed\nClosed by Asha Assessor on 14 Nov 2026.`);
   });
 });
 
 describe('the finding\'s status (ruling 4) and an open finding (ruling 5)', () => {
   it('"Closed" for a finding closed with no real done mitigation; "Closed by a mitigation" for one closed by a real one', () => {
     const t = fieldText(walk(), 'MP-05') as string;
-    expect(t).toContain(`1. ${T('Q-PP-03')}\nSource: question Q-PP-03\nRisk area: none\nStatus: Closed by a mitigation\n\n2. `);
-    expect(t).toContain('Q-PP-04\nRisk area: none\nStatus: Closed\n');
+    expect(t).toContain(`1. ${T('Q-PP-03')}\nSource: question Q-PP-03\nRisk area: Not recorded\nStatus: Closed by a mitigation\n\n2. `);
+    expect(t).toContain('Q-PP-04\nRisk area: Not recorded\nStatus: Closed\n');
   });
 
-  it('the plan\'s section for these findings keeps the field map\'s name "Findings closed by a mitigation" (listed for the coordinator)', () => {
-    expect(walk().fields.find((f) => f.fieldId === 'MP-05')?.section).toBe('Findings closed by a mitigation');
+  it('the plan\'s section for these findings names both ways they close: "Findings closed by a mitigation or a changed decision"', () => {
+    expect(walk().fields.find((f) => f.fieldId === 'MP-05')?.section).toBe('Findings closed by a mitigation or a changed decision');
   });
 
   it('an open finding holding a closing record prints Status: Open, its real mitigations only, and nothing that says closed', () => {
     const r = walk();
     const t = fieldText(r, 'MP-03') as string;
     expect(t).toBe([
-      `1. ${T('Q-PP-08')}\nSource: question Q-PP-08\nRisk area: none\nRaised on: 14 Nov 2026\nStatus: Open`,
+      `1. ${T('Q-PP-08')}\nSource: question Q-PP-08\nRisk area: Not recorded\nRaised on: 14 Nov 2026\nStatus: Open`,
       `1. ${T('Q-PP-08')}\nMitigation 1: Write the data source register and file it with the ethics application.\nAssigned to: Olive Owner\nDue: 15 Jan 2027\nStatus: Planned`,
     ].join('\n'));
     expect(t).not.toMatch(/Closed/);
@@ -198,7 +198,7 @@ describe('the finding\'s status (ruling 4) and an open finding (ruling 5)', () =
   it('a finding closed by a real done mitigation prints exactly as it does today', () => {
     const r = plan([{ id: 'f-1', questionId: 'Q-PP-03', state: 'closed_mitigation', mitigations: [{ id: 'mv-1', seq: 1, what: 'Hold two listening sessions.', due: '2026-11-30' }] }]);
     expect(fieldText(r, 'MP-05')).toBe([
-      `1. ${T('Q-PP-03')}\nSource: question Q-PP-03\nRisk area: none\nStatus: Closed by a mitigation`,
+      `1. ${T('Q-PP-03')}\nSource: question Q-PP-03\nRisk area: Not recorded\nStatus: Closed by a mitigation`,
       `1. Hold two listening sessions.\nFinding: ${T('Q-PP-03')}\nAssigned to: Asha Assessor\nDue: 30 Nov 2026`,
     ].join('\n'));
     expect(fieldText(r, 'MP-02')).toBe('Open findings: 0. Closed by a mitigation: 1. Closed by an accepted risk: 0.\nMitigations planned: 0, in progress: 0, done: 1, cancelled: 0, overdue: 0.');
@@ -311,7 +311,7 @@ describe('the lead\'s readings 2 to 7', () => {
 
   it('reading 6: MP-05 with no real done mitigation left prints the findings only', () => {
     const t = fieldText(plan([WALK[2]], { decisions: WALK_DECISIONS }), 'MP-05');
-    expect(t).toBe(`1. ${T('Q-PP-04')}\nSource: question Q-PP-04\nRisk area: none\nStatus: Closed\nClosed by Asha Assessor on 14 Nov 2026.\n${WITHDRAWN}`);
+    expect(t).toBe(`1. ${T('Q-PP-04')}\nSource: question Q-PP-04\nRisk area: Not recorded\nStatus: Closed\nClosed by Asha Assessor on 14 Nov 2026.\n${WITHDRAWN}`);
   });
 
   it('reading 7: a closing record\'s row stays a source of the document wherever it was one', () => {

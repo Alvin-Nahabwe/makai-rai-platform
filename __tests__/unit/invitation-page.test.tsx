@@ -109,9 +109,9 @@ describe('S-04, the invitation page (FR-ACC-01)', () => {
     expect(ACCEPTANCES_COPY.send.account.lost).toBe('We did not get a reply, so your account may already be created. Select Try again. If the link no longer works, sign in with the password you chose.');
     expect(markup).toMatch(/<button[^>]*type="button"[^>]*>Try again<\/button>/);
     // A server fault on the new-account branch, and both texts on the other kind of send.
-    expect(text(html(<SendStatus send={{ state: 'refused' }} what="account" sendingText="x" onRetry={vi.fn()} />))).toContain('Your account was not created because of a problem on our side. Try again.');
-    expect(text(html(<SendStatus send={{ state: 'lost' }} what="choice" sendingText="x" onRetry={vi.fn()} />))).toContain('Your choice was not saved. Check your internet connection and try again.');
-    expect(text(html(<SendStatus send={{ state: 'refused' }} what="choice" sendingText="x" onRetry={vi.fn()} />))).toContain('Your choice was not saved because of a problem on our side. Try again.');
+    expect(text(html(<SendStatus send={{ state: 'refused' }} what="account" sendingText="x" onRetry={vi.fn()} />))).toContain('Something went wrong, so your account may not have been created. Try again. If that does not work, try signing in.');
+    expect(text(html(<SendStatus send={{ state: 'lost' }} what="choice" sendingText="x" onRetry={vi.fn()} />))).toContain('We did not get a reply, so your choice may already be saved. Check your internet connection and try again.');
+    expect(text(html(<SendStatus send={{ state: 'refused' }} what="choice" sendingText="x" onRetry={vi.fn()} />))).toContain('We could not confirm that your choice was saved. Try again.');
   });
 
   it('FR-ACC-01 (7.4.2 S-04 validation): an empty name and a short password are named on their fields and nothing is posted', () => {
@@ -220,13 +220,13 @@ describe('S-04, the invitation page (FR-ACC-01)', () => {
     expect(email).toMatch(/readOnly=""|readonly=""/);
     expect(email).toContain('type="email"');
     expect(markup).toMatch(/<label[^>]*for="email"[^>]*>Email<\/label>/);
-    expect(markup).toContain('This is the email your invitation was sent to. You cannot change it.');
+    expect(markup).toContain('This is the email the invitation is for. You cannot change it.');
     const pw = tagOf(markup, 'new-password');
     expect(pw).toMatch(/autocomplete="new-password"/i);
     expect(pw).toContain('type="password"');
     expect(markup).toMatch(/<label[^>]*for="new-password"[^>]*>Password[^<]*(<span[^>]*>[^<]*<\/span>)?<\/label>/);
     expect(markup).toMatch(/<label[^>]*for="name"[^>]*>Your name[^<]*(<span[^>]*>[^<]*<\/span>)?<\/label>/);
-    expect(markup).toContain('Your colleagues will see this name. You cannot change it later.');
+    expect(markup).toContain('Your colleagues will see this name. You cannot change it yourself later. To correct it, write to privacy@makrai.org.');
     expect(tagOf(markup, 'name')).toMatch(/autocomplete="name"/i);
     expect(markup).toContain(`At least ${PASSWORD_MIN_LENGTH} characters.`);
     expect(markup).toMatch(/<button[^>]*aria-pressed="false"[^>]*>Show password<\/button>/);
@@ -239,7 +239,7 @@ describe('S-04, the invitation page (FR-ACC-01)', () => {
     const markup = view({ step: 'acceptances', name: 'Amina', password: 'a'.repeat(12) });
     expect(markup.match(/<input[^>]*type="checkbox"[^>]*>/g)?.filter((b) => !/\bchecked\b/.test(b))).toHaveLength(3);
     expect(markup).toMatch(/<button[^>]*type="submit"[^>]*>Create account<\/button>/);
-    expect(markup).toContain('If you do not want to accept, close this page. Your account will not be created.');
+    expect(markup).toContain('If you do not want to accept, close this page before you send it. Your account will not be created.');
     expect(markup).not.toContain('type="password"');      // step 1 is done; the password is kept, not shown again
   });
 });

@@ -25,10 +25,6 @@
       "status": "not-run",
       "reason": "deployment.md 9.9, marking a failed v0.13.0 migration rolled back: not run on the host. The v0.13.0 rehearsal ran prisma migrate resolve --rolled-back with each migration's name written out, against its own stack (exit 0); that log is in the build machine's scratch space, not under docs/runbooks/runs/."
     },
-    "8faac5f797586592": {
-      "status": "not-run",
-      "reason": "deployment.md 7.6, D-431: not run on the host. Copies both files into /root/makrai-stage, checks them with sha256sum -c --strict against the release's hashes, then installs them, as the README's \"Installing from the checkout\" requires. Not rehearsed; nothing in the sandbox reaches /root or /usr/local/sbin. The hashes are those of the two files at the commit that carries this block; the release notes check them against the merge commit."
-    },
     "34bd8a040214d445": {
       "status": "not-run",
       "reason": "deployment.md 7.6, D-431: not run on the host. The real script and the real SQL have run end to end against a real Postgres container in __tests__/integration/usage-report-script.test.ts, and the SQL alone against fixture data in __tests__/integration/usage-report-sql.test.ts; its arguments, exit codes and text output are tested in __tests__/lint/usage-report.test.ts with a stand-in docker. It has not run against the production database, and it waits for privacy v3."
@@ -93,9 +89,9 @@
       "status": "not-run",
       "reason": "staging.md step 10, the library's origin and the synthetic log tail (D-429): not run on a host. __tests__/lint/ops-host-scripts.test.ts runs the synthetic script against stand-in docker, curl and timeout commands, with a site file in place of /etc/makrai/site-origin; nothing was run with the real file or against the real log."
     },
-    "ca70ccd470f570e3": {
+    "1474ab19de40bff9": {
       "status": "not-run",
-      "reason": "staging.md step 9, the bring-up check through Access and Cloudflare (D-429): not run against staging, which does not exist. The curl configuration on stdin ran on the build machine against a local stand-in server, which printed 200 and received both Access headers; the grep -qF search that prints banner-ok or banner-missing ran against a temporary file with and without the text. The real pages' text, how the response splits into lines, and Access's behaviour are not seen."
+      "reason": "staging.md step 9, the bring-up check through Access and Cloudflare (D-429): not run against staging, which does not exist. The curl configuration on stdin ran on the build machine against a local stand-in server, which printed 200 and received both Access headers; the grep -qF search that prints banner-ok or banner-missing ran against a temporary file with and without the text. On 2026-12-25 the banner's words changed and the search became its first two sentences: the changed grep line ran again on the build machine, printing banner-ok for the banner's words as React writes them to HTML and banner-missing for a page without them; the other lines are unchanged and did not run again. The real pages' text, how the response splits into lines, and Access's behaviour are not seen."
     },
     "43b0929a7db8143e": {
       "status": "not-run",
@@ -125,13 +121,13 @@
       "status": "not-run",
       "reason": "staging.md step 7, the set_env function and the four lines for staging's keys (D-429): not run on a host. The block ran on the build machine against a temporary .env that held NGINX_CONF=old: the keys ended with the values shown, each once, and the file's mode stayed 600."
     },
-    "82502b9abfc3674a": {
+    "1b703b0ae5bd9f2c": {
       "status": "not-run",
-      "reason": "staging.md step 10 item 8 (item 6 until 2026-12-18), the workstation's four hashes (D-429): not run against a release commit, which does not exist yet. The loop ran in this checkout at HEAD and printed four 64-character hashes on one line."
+      "reason": "staging.md step 10 item 8, the workstation's five hashes (D-429; four until the open items came): not run against a release commit, which does not exist yet. The loop ran in the build checkout on the working files and printed five 64-character hashes on one line."
     },
-    "244f768c78237a0f": {
+    "3cc6e88fa5f8c2e0": {
       "status": "not-run",
-      "reason": "staging.md step 10 item 8 (item 6 until 2026-12-18), staging the four seal files from the workstation's line (D-429): not run on a host. The chain ran on the build machine with paths prefixed into a temporary tree and the hashes from the workstation block: four OK lines, modes 644 as written; a line of the wrong length installed nothing."
+      "reason": "staging.md step 10 item 8, staging the five seal files from the workstation's line (D-429; four until the open items came): not run on a host. The chain ran on the build machine with paths prefixed into a temporary tree: five OK lines, modes 644 as written; one wrong hash, or a line of four, installed nothing."
     },
     "36111d6fab890df4": {
       "status": "not-run",
@@ -213,15 +209,23 @@
       "status": "not-run",
       "reason": "staging.md step 10 item 5, OFFSITE_AUDIT_TARGET written only after checking that OFFSITE_TARGET is a sub-account and the name given is a different sub-account, then the two-sub-accounts check: not run on a host. On the build machine it ran against a scratch .env: the backups sub-account's name and a main account's were refused and not written, a second sub-account printed two-sub-accounts, a third replaced it, mode 600 kept, and a directory-style OFFSITE_TARGET was refused. The two-sub-accounts check runs only after a write, so a refused name prints only the refusal (run again with a valid target already present)."
     },
-    "b300d78ef8f3d7d5": {
+    "5c2412bba3d04a05": {
+      "status": "run",
+      "record": "docs/runbooks/runs/12.6-list-question-decisions.txt"
+    },
+    "97bfc7f268eb809a": {
+      "status": "run",
+      "record": "docs/runbooks/runs/12.6-list-project-texts.txt"
+    },
+    "54ab386f52328e12": {
       "status": "run",
       "record": "docs/runbooks/runs/12.6-list-answer-versions.txt"
     },
-    "d774bbd582a4f4f4": {
+    "0230b8093f658371": {
       "status": "run",
       "record": "docs/runbooks/runs/12.6-erase-answer-versions.txt"
     },
-    "a4274f55f09265ac": {
+    "5f62ec5b225bb7d3": {
       "status": "run",
       "record": "docs/runbooks/runs/12.6-list-finding-texts.txt"
     },
@@ -269,29 +273,145 @@
       "status": "run",
       "record": "docs/runbooks/runs/4.4b-remove-the-list.txt"
     },
-    "1bd6df6b79753e29": {
-      "status": "run",
-      "record": "docs/runbooks/runs/4.1b-save-access-list.txt"
-    },
     "578db72e0b580118": {
       "status": "run",
       "record": "docs/runbooks/runs/4.1b-ask-backup-time.txt"
-    },
-    "61c70f23bb40a21a": {
-      "status": "run",
-      "record": "docs/runbooks/runs/4.1b-access-list-from-log.txt"
-    },
-    "dea5dffbff2dbca1": {
-      "status": "run",
-      "record": "docs/runbooks/runs/4.4c-take-access-away.txt"
     },
     "98ee1377c94a5768": {
       "status": "run",
       "record": "docs/runbooks/runs/4.4c-remove-access-list.txt"
     },
-    "18acf09afa7407f3": {
+    "a04f64406291d05a": {
+      "status": "not-run",
+      "reason": "troubleshooting.md section 6, Fix 3, printing the schema the database has (db pull --print): not run on the host. On the build machine, on 2026-12-29, the same compose line ran with this repository's docker-compose.prod.yml, a scratch .env, a project name of its own and a local build of the migrator stage, on a throwaway Postgres with all 43 migrations: exit 0 and 36 models printed. Without --print it exits 1, because the image's user cannot write prisma/schema.prisma."
+    },
+    "aaed7c1020db5325": {
+      "status": "not-run",
+      "reason": "deployment.md 8.1, the browser cases that read RELEASE_CANDIDATE: not run in exactly this form. On the build machine, on 2026-12-29, the same five spec files ran with RELEASE_CANDIDATE=1, CI=1, one worker and no retries against a production build of version 0.14.0 and a local database, with installed Chrome (E2E_BROWSER_CHANNEL=chrome) in place of Playwright's own Chromium: 66 passed in 6.0 minutes."
+    },
+    "215a4beb59083dab": {
+      "status": "run",
+      "record": "docs/runbooks/runs/4.1b-save-access-list.txt"
+    },
+    "577a4bb2b0c0b50b": {
+      "status": "run",
+      "record": "docs/runbooks/runs/4.1b-access-list-from-log.txt"
+    },
+    "f08eca720f7bd3f5": {
+      "status": "run",
+      "record": "docs/runbooks/runs/4.4c-take-access-away.txt"
+    },
+    "7e87c92711cf7092": {
+      "status": "run",
+      "record": "docs/runbooks/runs/4.4c-new-administrator-password.txt"
+    },
+    "13180db32008b69f": {
       "status": "run",
       "record": "docs/runbooks/runs/4.4c-end-every-session.txt"
+    },
+    "486c6aead1e3456b": {
+      "status": "not-run",
+      "reason": "deployment.md 7.6, D-431: not run on the host. Copies both files into /root/makrai-stage, checks them with sha256sum -c --strict against the release's hashes, then installs them, as the README's \"Installing from the checkout\" requires. On the build machine the block ran with /root, /usr/local and /srv/makrai/app replaced by scratch folders: two OK lines, both files installed. The hashes are those of the two files at the commit that carries this block; the release notes check them against the merge commit."
+    },
+    "9aacf4e2a3f5a039": {
+      "status": "not-run",
+      "reason": "deployment.md 9.12, the hourly journey script: not run on the host. On the build machine the block ran with /root, /usr/local and /srv/makrai/app replaced by scratch folders: one line OK, every file installed. The hashes are those of the files at the commit that carries this block. If one of these files changes before the tag, its hash here has to be worked out again."
+    },
+    "4e538fefebccd92c": {
+      "status": "not-run",
+      "reason": "deployment.md 9.12, the files of the nightly seal check and the log shipper: not run on the host. On the build machine the block ran with /root, /usr/local and /srv/makrai/app replaced by scratch folders: seven lines OK, every file installed. The hashes are those of the files at the commit that carries this block. If one of these files changes before the tag, its hash here has to be worked out again."
+    },
+    "5712786c8ca85e6f": {
+      "status": "not-run",
+      "reason": "deployment.md 9.12, the question of the hourly journey: not run on the host. It counts lines of the host's .env and changes nothing. On the build machine it printed 1 for a file that names Q-IP-06, bare or in either kind of quotes, and 0 for Q-IP-01."
+    },
+    "45475d45ad635c19": {
+      "status": "not-run",
+      "reason": "deployment.md 9.12, the four seal files of the release before, after a restore: not run on the host. On the build machine the block ran on the files of the tags v0.13.1 and v0.14.0, with /root, /usr/local and /srv/makrai/app replaced by scratch folders: four lines OK and four files installed each time."
+    },
+    "308d4298edfc8800": {
+      "status": "not-run",
+      "reason": "deployment.md 9.12, which migration failed and what it left: not run on the host. On the build machine the block ran against two throwaway databases, with a script in place of docker compose, after 20261230100000_findings_by_type and after 20261230110000_first_project_facts had been made to fail. It printed the name, 5.3.0 and the two versions of the test content, and 0 and then 1."
+    },
+    "6332e0b0042efb8f": {
+      "status": "not-run",
+      "reason": "deployment.md 9.12a, the backup script: not run on the host. On the build machine, on 2027-01-02, the block ran with other folders in place of the host's and stand-ins for Compose, crontab and sudo: one line OK, the file installed. The hash is that of the file at the commit that carries this block. If the file changes before the tag, its hash here has to be worked out again."
+    },
+    "30c06e989901cec7": {
+      "status": "not-run",
+      "reason": "deployment.md 9.12a, the pause: not run on the host. On the build machine, on 2027-01-02, the block ran with other folders in place of the host's and stand-ins for Compose, crontab and sudo: it printed 1, also when run twice."
+    },
+    "58515534e23223f2": {
+      "status": "not-run",
+      "reason": "deployment.md 9.12a, the last backup of the pilot: not run on the host. On the build machine, on 2027-01-02, the block ran with other folders in place of the host's and stand-ins for Compose, crontab and sudo: it printed two sizes, 491,020 and 491,023 bytes, and the name. Run again after the change of databases, it did nothing and printed BACKUP=none."
+    },
+    "f27728b1ddb9f9e9": {
+      "status": "not-run",
+      "reason": "deployment.md 9.12a, the proof of that backup: not run on the host. On the build machine, on 2027-01-02, the block ran with other folders in place of the host's and stand-ins for Compose, crontab and sudo: it printed RESTORE MATCH, the name and proven, with a folder in place of the storage box. Without the wait, the copy refused the fresh file and the block did not print proven."
+    },
+    "ac8e57803fbb6d59": {
+      "status": "not-run",
+      "reason": "deployment.md 9.12a, the change of databases: not run on the host. On the build machine, on 2027-01-02, the block ran with other folders in place of the host's and stand-ins for Compose, crontab and sudo: it printed ALTER DATABASE, CREATE DATABASE, makrai and makrai_pilot. With a session still connected, the rename was refused and the second command did not run."
+    },
+    "67a12d6001d5bfeb": {
+      "status": "not-run",
+      "reason": "deployment.md 9.12a, the empty database alone: not run on the host. On the build machine, on 2027-01-02, its command ran as part of the block before it with other folders in place of the host's and stand-ins for Compose, crontab and sudo: it printed CREATE DATABASE."
+    },
+    "99b700664088ccc1": {
+      "status": "not-run",
+      "reason": "deployment.md 9.12a, the administrator: not run on the host. On the build machine, on 2027-01-02, the block ran with other folders in place of the host's and stand-ins for Compose, crontab and sudo: the counts were 1 and 2, and the seed made the account."
+    },
+    "4d16bac386de7c6d": {
+      "status": "not-run",
+      "reason": "deployment.md 9.12a, the settings of the hourly journey: not run on the host. On the build machine, on 2027-01-02, the block ran with other folders in place of the host's and stand-ins for Compose, crontab and sudo: it printed 6, 1 and ok."
+    },
+    "127b802f0634059f": {
+      "status": "not-run",
+      "reason": "deployment.md 9.12a, the end of the pause: not run on the host. On the build machine, on 2027-01-02, the block ran with other folders in place of the host's and stand-ins for Compose, crontab and sudo: it printed 1, also when run twice, and the crontab was the same as before the pause."
+    },
+    "374a7a3a3c48d030": {
+      "status": "not-run",
+      "reason": "deployment.md 9.12a, one run of the hourly journey: not run on the host. It needs the host's own container. On the build machine the same script, started with node, passed its six steps against the new database."
+    },
+    "9c6958ee6fd7e9e0": {
+      "status": "not-run",
+      "reason": "deployment.md 9.12a, the two nightly jobs: not run on the host. On the build machine, on 2027-01-02, the block ran with other folders in place of the host's and stand-ins for Compose, crontab and sudo: the counts were 0 and 1, because no watchdog address was set there, so the line about it was missing. The script of the host kept the first backup of the new database, which it had refused without the marker."
+    },
+    "55fc98659cefeb40": {
+      "status": "not-run",
+      "reason": "deployment.md 9.12a, the two logs: not run on the host. On the build machine the host's restore test ended PASSED on the new backup. The reconcile's program, given the rows of the new database, reported no failure without the old state and chainBreaks=2 with it. The reconcile script itself did not run."
+    },
+    "e4e6e43586e32efb": {
+      "status": "not-run",
+      "reason": "deployment.md 9.12a, the deletion: not run on the host. On the build machine, on 2027-01-02, the block ran with other folders in place of the host's and stand-ins for Compose, crontab and sudo: it printed 1 0 and DROP DATABASE. With a session still connected it was refused, and nothing was deleted."
+    },
+    "5ce9fe553eb1b70f": {
+      "status": "not-run",
+      "reason": "deployment.md 9.12a, the cleaning: not run on the host. On the build machine, on 2027-01-02, the block ran with other folders in place of the host's and stand-ins for Compose, crontab and sudo: it printed DROP DATABASE twice and then makrai alone. With a session in one of the two it left that one, named it, and removed it when run again. Before the deletion, and after a way back, it deleted nothing."
+    },
+    "93198f5cf5643ef2": {
+      "status": "not-run",
+      "reason": "deployment.md 9.12a, a second try: not run on the host. On the build machine, on 2027-01-02, the block ran with other folders in place of the host's and stand-ins for Compose, crontab and sudo: it printed ALTER DATABASE and CREATE DATABASE, and the migrator then applied every migration. Run against a database that held an organisation, it did nothing."
+    },
+    "c6a7ce3de10fe9a9": {
+      "status": "not-run",
+      "reason": "deployment.md 9.12a, the names: not run on the host. On the build machine, on 2027-01-02, the block ran with another folder in place of the host's. It printed ready: staging with MAKRAI_ENVIRONMENT=staging in the file, and ready: production without that line and with an empty value."
+    },
+    "0179569014c7a4ba": {
+      "status": "not-run",
+      "reason": "deployment.md 9.12a, the nginx image: not run on the host, and not on the build machine, where it would download the image."
+    },
+    "7475acac17881906": {
+      "status": "not-run",
+      "reason": "deployment.md 9.12a, step 4, whether anything was renamed: not run on the host. On the build machine, on 2027-01-02, the block ran against PostgreSQL 16 with empty databases of other names, and with a script in place of docker compose: it printed not-renamed before the rename, and nothing after it."
+    },
+    "b3518658ade2a3c0": {
+      "status": "not-run",
+      "reason": "deployment.md 9.12a, the way back: not run on the host. On the build machine, on 2027-01-02, the block ran against PostgreSQL 16 with empty databases of other names, and with a script in place of docker compose: it printed ALTER DATABASE twice and back, and removed the marker. Before the rename and on a second run it printed nothing and did not stop the application. The move of the reconcile's state was rehearsed with the block's earlier form, which had no first condition."
+    },
+    "c84c50ae49856cb8": {
+      "status": "not-run",
+      "reason": "deployment.md 9.12a, forward again: not run on the host. On the build machine, on 2027-01-02, the block ran against PostgreSQL 16 with empty databases of other names, and with a script in place of docker compose: it printed ALTER DATABASE twice and forward. On a second run it printed nothing and did not stop the application."
     }
   }
 }

@@ -9,7 +9,7 @@ import { shText } from '../helpers/spawnText';
 
 /**
  * SRS 6.6 and ADR-C5: the reminder run reads each organisation's follow-up rows through
- * `systemContext`, a lane that exposes exactly five members, each running its own short
+ * `systemContext`, a lane that exposes exactly seven members, each running its own short
  * transaction with the organisation set (no transaction escapes), importable only by
  * lib/reminders/job.ts; `reminder_log` is reached only through it. NFR-INT-10: `withOrg` can
  * run at REPEATABLE READ and takes a timeout. NFR-REL-08: one reminder run at a time.
@@ -70,9 +70,9 @@ describe('withOrg options, systemContext and the identity-lane reads', () => {
     await expect(withOrg(ctxA, () => new Promise((r) => setTimeout(r, 300)), { timeoutMs: 2000 })).resolves.toBeUndefined();
   });
 
-  it('NFR-SEC-09 ADR-C5: the lane exposes exactly its five members and no transaction', async () => {
+  it('NFR-SEC-09 ADR-C5: the lane exposes exactly its seven members and no transaction', async () => {
     await systemContext(ids.orgA, 'reminders', async (lane) => {
-      expect(Object.keys(lane).sort()).toEqual(['followUpRows', 'insertReminderLog', 'memberRoles', 'orgId', 'reminderLogRows']);
+      expect(Object.keys(lane).sort()).toEqual(['endNoticeSource', 'followUpRows', 'insertEndNotice', 'insertReminderLog', 'memberRoles', 'orgId', 'reminderLogRows']);
       expect(lane.orgId).toBe(ids.orgA);
       const rows = await lane.followUpRows();
       expect(rows.currentMitigations.every((m) => m.findingId)).toBe(true);
@@ -83,6 +83,7 @@ describe('withOrg options, systemContext and the identity-lane reads', () => {
         currentMitigations: [expect.objectContaining({ mitigationId: ids.mitigation, findingId: ids.finding, ownerUserId: ids.assessorA,
           dueDate: '2026-11-12', status: 'in_progress', findingSeq: 2 })],
         archivedProjectIds: [ids.archivedProject],
+        old: new Map([[ids.finding, { acceptances: [], moved: false, allMoved: false, movedTo: [] }]]),
       });
       expect(Object.isFrozen(lane)).toBe(true);
     });
@@ -91,8 +92,10 @@ describe('withOrg options, systemContext and the identity-lane reads', () => {
 
   it('NFR-SEC-09 (helper): the lane reads only its own organisation', async () => {
     await systemContext(ids.orgB, 'reminders', async (lane) => {
-      expect(await lane.followUpRows()).toEqual({ findings: [], events: [], acceptedRisks: [], currentMitigations: [], archivedProjectIds: [] });
+      expect(await lane.followUpRows()).toEqual({ findings: [], events: [], acceptedRisks: [], currentMitigations: [], archivedProjectIds: [], old: new Map() });
       expect(await lane.reminderLogRows([ids.mitigation])).toEqual([]);
+      expect((await lane.endNoticeSource([ids.project])).projects).toEqual([]);
+      await expect(lane.insertEndNotice({ projectId: ids.project, lastDay: '2027-01-30', userId: ids.assessorA, attempt: 1, outcome: 'claimed', failureCode: null })).rejects.toThrow();
     });
   });
 

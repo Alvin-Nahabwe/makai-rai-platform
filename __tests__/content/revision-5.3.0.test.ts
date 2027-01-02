@@ -38,11 +38,12 @@ afterAll(() => { for (const r of roots) rmSync(r, { recursive: true, force: true
 const problems = (dir = NEW): string[] =>
   validateContentVersion(dir, { baselineDir: 'data', proposalFile: PROPOSAL_FILE, completeness: true });
 
-describe('content 5.3.0, signed and running', () => {
-  it('index.json lists 5.0.0 to 5.3.0 in order, and 5.3.0 runs', () => {
+describe('content 5.3.0, signed', () => {
+  // 25 Dec 2026: the list begins with 5.0.0 to 5.3.0 in that order; later versions follow.
+  it('index.json begins with 5.0.0 to 5.3.0 in order, and 5.4.0 runs', () => {
     const index = JSON.parse(readFileSync('data/content/index.json', 'utf8')) as { running: string; versions: string[] };
-    expect(index.running).toBe('5.3.0');
-    expect(index.versions).toEqual(['5.0.0', '5.1.0', '5.2.0', '5.2.1', '5.3.0']);
+    expect(index.running).toBe('5.4.0');
+    expect(index.versions.slice(0, 5)).toEqual(['5.0.0', '5.1.0', '5.2.0', '5.2.1', '5.3.0']);
   });
 
   it("holds the owner's eight sign-offs, risk-mapping among them", () => {

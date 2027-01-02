@@ -7,7 +7,9 @@ import { afterAll, describe, expect, it, vi } from 'vitest';
 import { computeVersionBundleHash } from '@/lib/content/bundleHash';
 import { buildLoadedContent } from '@/lib/content/loader';
 import { signOffHash, signOffItems, signOffPayload, type SignOffBatch } from '@/lib/content/signoffs';
+import { parseContentMigrationDir } from '@/lib/content/registryMigration';
 import { validateContentVersion } from '@/lib/content/validate';
+import { UNFINISHED_SEAL_FORMATS, sealFormatFor } from '@/lib/seal/manifest';
 import { buildRegistryMigration } from '../../scripts/content/registry-release';
 
 // It reads the real bundle: the running version, its sign-offs and its migration.
@@ -128,6 +130,15 @@ describe('the content registry migration command', () => {
     expect(before.some((d) => d.endsWith('_content_0_0_1_fixture'))).toBe(false);
   }, 90_000);
 
+  it('NFR-MNT-07: content whose seals would take a format that may still change is refused, and other content is not', () => {
+    const asks = tempRepo('0.0.5-fixture', { signed: false });
+    const refusal = 'its seals would take the format makrai.seal/3, which is not finished';
+    const problems = (root: string, semver: string, unfinished?: string[]) => buildRegistryMigration(root, semver, '29991231000000', unfinished).problems.join('\n');
+    expect(problems(asks, '0.0.5-fixture', ['makrai.seal/3'])).toContain(refusal);
+    expect(problems(asks, '0.0.5-fixture')).not.toContain(refusal);
+    expect(problems(tempRepo('0.0.3-fixture', { signed: false }), '0.0.3-fixture', ['makrai.seal/3'])).not.toContain(refusal);
+  });
+
   it('NFR-MNT-07: the command writes the migration and its hash, a second run leaves the file as it is, and a changed content is refused instead of overwritten', () => {
     const root = tempRepo('0.0.1-fixture', { signed: true });
     const first = command(['0.0.1-fixture', '29991231000000', '--root', root]);
@@ -234,5 +245,16 @@ describe('the content registry migration command', () => {
   it('FR-CNT-02 NFR-MNT-07: completeness is enforced once any sign-off exists or on the release candidate', () => {
     expect(enforce).toBe(process.env.RELEASE_CANDIDATE === '1' || signoffs(running()).records.length > 0);
     if (!enforce) expect(readdirSync('prisma/migrations').filter((d) => CONTENT_DIR.test(d))).toEqual([]);   // no hash before sign-off
+  });
+});
+
+describe('a content version that a migration registers', () => {
+  // The release command refuses an unfinished format; this holds a migration written by hand to the same rule.
+  it('seals in a finished format: a seal keeps its format for good', () => {
+    const registered = readdirSync(join(process.cwd(), 'prisma', 'migrations')).flatMap((d) => parseContentMigrationDir(d)?.underscoredSemver.replaceAll('_', '.') ?? []);
+    expect(registered).toContain('5.3.0');
+    const unfinished = registered.filter((v) => existsSync(join(process.cwd(), 'data', 'content', v, 'questionBank.json')))
+      .filter((v) => UNFINISHED_SEAL_FORMATS.includes(sealFormatFor(buildLoadedContent(v, (file) => readFileSync(join(process.cwd(), 'data', 'content', v, file))))));
+    expect(unfinished).toEqual([]);
   });
 });

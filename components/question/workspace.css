@@ -357,6 +357,11 @@ a.position-strip__step:hover {
   }
 }
 
+/* KeptDraft's status container, empty until it has a line: it takes no room, and its own margin is the next card's. */
+.question-workspace__main > [data-region="question"] + [role="status"]:empty + * {
+  margin-block-start: 0;
+}
+
 .decision-slot > * + * {
   margin-block-start: var(--space-6);
 }
@@ -402,6 +407,17 @@ a.position-strip__step:hover {
   color: var(--color-mark);
 }
 
+/* What changed since the team's answer: a state to notice, like the line above. */
+.question-frame__changed {
+  margin: var(--space-2) 0 0;
+  font-weight: var(--font-weight-semibold);
+}
+
+/* Apart from the earlier description, when that is open above it. */
+.question-frame__options-changed {
+  margin-block-start: var(--space-2);
+}
+
 /* The code line "{Q-ID} · {topic}", directly under the h1. */
 .question-frame__code {
   margin: var(--space-1) 0 0;
@@ -434,12 +450,17 @@ a.position-strip__step:hover {
   padding-block: 2px;
 }
 
+/* Said on paper only (the rule for print is below). */
+.question-workspace__on-paper {
+  display: none;
+}
+
 /* ── Print: the question, the decision's text and the guidance; no strips, route or controls ── */
 @media print {
   .question-top,
   .position-strip,
   .question-workspace__route,
-  .decision-slot__controls,
+  .answer-parts__waiting,
   .decision-slot .question-foot,
   .question-content__ways-summary,
   .ui-term-tip {
@@ -451,6 +472,10 @@ a.position-strip__step:hover {
   }
 
   .question-workspace {
+    display: block;
+  }
+
+  .question-workspace__on-paper {
     display: block;
   }
 

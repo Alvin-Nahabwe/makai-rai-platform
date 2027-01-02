@@ -1,9 +1,10 @@
 import type { ReactElement } from 'react';
 import { CardEntryNames, DecisionForm, type NextQuestion } from '@/components/decision/DecisionForm';
+import { SwitchedOffDecision } from '@/components/decision/SwitchedOffDecision';
 import { WithdrawDecision } from '@/components/decision/WithdrawDecision';
 import { SavedMark, SavedShape } from '@/components/ui/SavedMark';
 import { WITHDRAWAL_CODE_LABELS } from '@/lib/decision/copy';
-import { DECISION_FORM_COPY } from '@/lib/decision/form/copy';
+import { FORM_COPY } from '@/lib/decision/form/page/copy';
 import { formatDay, formatDeclaredDate, formatTime } from '@/lib/format/dates';
 import { ReaderZoneTime } from '@/components/decision/ReaderZoneTime';
 import { SealMarker } from '@/components/review/SealMarker';
@@ -13,6 +14,7 @@ import { platformOrigin } from '@/components/evidence/VersionEvidenceList';
 import { UI_COPY } from '@/lib/ui/copy';
 import { QUESTION_COPY } from '@/lib/question/copy';
 import { canWithdrawVersion } from '@/lib/question/draft';
+import { switchedOff } from '@/lib/question/switchedOff';
 import type { QuestionPanelData } from '@/lib/question/panel';
 import '@/components/question/workspaceStyles';
 
@@ -41,12 +43,13 @@ export type DecisionCardProps = {
  * client component that owns every state of the save, the draft and the conflict) with the current answer filled in,
  * the line on what this save will do, Save beside the next question; then More actions with the withdrawal. After a
  * save the card stays open with the new current answer filled in. Null for a person who may not record: the page shows
- * them the reading view.
+ * them the reading view. On a question the personal data answer switched off there is no form (`SwitchedOffDecision`).
  *
  * Not a client component: the page renders it, and a save's router.refresh() renders it again with the new version.
  */
 export function DecisionCard({ data, next, stageHref }: DecisionCardProps): ReactElement | null {
   if (!data.canWrite) return null;
+  if (switchedOff(data)) return <SwitchedOffDecision data={data} next={next} stageHref={stageHref} />;
   const current = data.current;
   const historyHref = `/orgs/${data.orgSlug}/projects/${data.projectId}/stages/${data.stage}/questions/${data.question.id}/history`;
   const decision = current !== null && current.status !== 'withdrawn' ? current : null;
@@ -62,7 +65,7 @@ export function DecisionCard({ data, next, stageHref }: DecisionCardProps): Reac
     : (
       <p className="decision-card__saved">
         <span className="decision-card__saved-shape">{SAVED_SHAPE}</span>
-        {DECISION_FORM_COPY.card.savedAs(decision.versionNumber)}<ReaderZoneTime at={decision.receivedAt} dateOnly />
+        {FORM_COPY.card.savedAs(decision.versionNumber)}<ReaderZoneTime at={decision.receivedAt} dateOnly />
       </p>
     );
 
@@ -118,7 +121,7 @@ export function DecisionCard({ data, next, stageHref }: DecisionCardProps): Reac
   return (
     <section data-region="answer-form" aria-labelledby="s12-answer-form" className="decision-card">
       <div className="decision-card__head">
-        <h2 id="s12-answer-form">{DECISION_FORM_COPY.card.heading}</h2>
+        <h2 id="s12-answer-form">{FORM_COPY.card.heading}</h2>
         <div className="decision-card__corner">{corner}</div>
       </div>
       <DecisionForm key={`${data.projectId}:${data.question.id}`} data={data} nextQuestion={next} stageHref={stageHref} foot={foot} lead={savedBlock} ownOrigin={platformOrigin()} />

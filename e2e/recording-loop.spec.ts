@@ -62,7 +62,7 @@ test('Review Focus 4: the 28-question stage has no horizontal scroll at 320 by 6
   await expectNoHorizontalScroll(page);
 });
 
-test('Review Focus 5: with storage blocked, "Not saved in this browser" shows no count, never 0, and the line says this browser cannot keep the text', async ({ page, baseURL }) => {
+test('Review Focus 5: with storage blocked, "Unsaved changes in this browser" shows no count, never 0, and the line says this browser cannot keep the text', async ({ page, baseURL }) => {
   const projectId = await newProject(baseURL!);
   await page.addInitScript(() => {
     Object.defineProperty(window, 'localStorage', { configurable: true, get() { throw new DOMException('The operation is insecure.', 'SecurityError'); } });

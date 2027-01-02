@@ -1,8 +1,8 @@
-Command block: 1bd6df6b79753e29
+Command block: 215a4beb59083dab
 Runbook: docs/runbooks/backup-restore.md
-Run on: 2026-12-26 (UTC)
-Where: rehearsal stack, a private /srv with a made-up .env
-Input: made-up people of one organisation, whose access was taken away in version 0.14.0 of the application after an encrypted backup. The containers have no way out, and a stand-in named docker sent the runbook's container name to one of them
+Run on: 2026-12-29 (UTC)
+Where: build machine
+Input: made-up accounts in a test database, set up as __tests__/integration/runbook-access-after-restore.test.ts does, in a run made for this record. /srv/makrai was a folder of its own, whose owner is shown as operator, and a stand-in named docker sent the container name of the runbook to the test database. Three passwords had been changed or reset since the backup
 Exit: 0
 Command:
 cd /srv/makrai/app
@@ -17,10 +17,11 @@ copy (
   union all select 'member_role', m."orgId", m."userId", m."role"::text from memberships m
   union all select 'invitation_closed', i."orgId", i."id", '' from invitations i where i."status" <> 'pending'
   union all select 'administrator', '', u."id", '' from users u where u."role" = 'admin' and u."isActive"
+  union all select 'password', '', u."id", encode(sha256(convert_to(u."passwordHash", 'UTF8')), 'hex') from users u
   order by 1, 2, 3
 ) to stdout with (format csv, header);
 SQL
 ls -l /srv/makrai/access-before-restore.csv && wc -l /srv/makrai/access-before-restore.csv
 Output:
--rw------- 1 root root 1406 Dec 26 09:49 /srv/makrai/access-before-restore.csv
-17 /srv/makrai/access-before-restore.csv
+-rw------- 1 operator operator 4900 Dec 29 18:00 /srv/makrai/access-before-restore.csv
+50 /srv/makrai/access-before-restore.csv

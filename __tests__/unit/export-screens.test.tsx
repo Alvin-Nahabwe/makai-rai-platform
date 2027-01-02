@@ -14,16 +14,16 @@ import { PERSONAL_DATA_COPY, phraseLabel } from '../../lib/account/copy';
  * the words of M-37, M-38, W-12 notes 4 and 5 and S-21's row of 7.4.2 (SRS lines 2276-2291, 2389).
  */
 
-const M38 = 'You are the only owner of Makerere CAI Lab with an active account. Make someone else an owner first, then delete your account.';
+const M38 = 'You are the only Owner of Makerere CAI Lab with an active account. Make someone else an Owner first, then delete your account.';
 
 describe('S-20 TeamExportPanel', () => {
   it('M-37 FR-EXP-01: S-20 says what will be exported, about how big, as one ZIP file, and says it is preparing after the click', () => {
     const html = renderToStaticMarkup(<TeamExportPanel href="/api/v1/orgs/o/export" scopeName="Maternal-risk triage" aboutBytes={2_400_000} refused={null} />);
-    expect(html).toContain('Records of Maternal-risk triage: about 2.4 MB, as one ZIP file.');
+    expect(html).toContain('Records of Maternal-risk triage, as one ZIP file of about 2.4 MB or more.');
     expect(html).toMatch(/<a[^>]*href="\/api\/v1\/orgs\/o\/export"[^>]*>Download records<\/a>/);
     expect(html).toMatch(/role="status"/); // the region PREPARING is written into on click
     expect(html).not.toContain(PREPARING); // not before the click
-    expect(PREPARING).toBe('Preparing the export. Large projects can take a few minutes.');
+    expect(PREPARING).toBe('Export requested. Large projects can take a few minutes.');
     expect(html).not.toMatch(/role="alert"/);
   });
 
@@ -54,8 +54,8 @@ describe('S-20 TeamExportPanel', () => {
 });
 
 describe('S-21 PersonalExportAndDeletion', () => {
-  it('FR-EXP-02 (7.4.2 S-21): Export my data says Preparing your file... once pressed', () => {
-    expect(PREPARING_PERSONAL).toBe('Preparing your file...');
+  it('FR-EXP-02 (7.4.2 S-21): Export my data says Download requested. once pressed', () => {
+    expect(PREPARING_PERSONAL).toBe('Download requested.');
   });
 
   it('FR-EXP-02: S-21 offers Export my data with what it does and does not include', () => {
@@ -113,7 +113,7 @@ describe('S-21 PersonalExportAndDeletion', () => {
     expect(DELETION_UNCONFIRMED).toBe('We could not confirm the deletion. Reload this page: if your account is still here, try again.');
     // other 4xx refusals: a field the form does not have, an unknown 409 code, a 403
     for (const [status, body] of [[422, { fields: [{ field: 'body', message: 'x' }] }], [409, { code: 'other' }], [403, { code: 'cross_origin' }]] as const) {
-      expect(deletionOutcome(status, body)).toEqual({ kind: 'not_deleted', message: 'Not deleted. Nothing was changed. Try again.' });
+      expect(deletionOutcome(status, body)).toEqual({ kind: 'not_deleted', message: 'Your account was not deleted. Try again.' });
     }
   });
 });

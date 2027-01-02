@@ -66,7 +66,17 @@
   font-size: var(--font-size-small);
 }
 
-/* "Ways teams address this (n)": one folded control, the list opening in place. */
+/* The sentence that stands in place of the folded list, under the same rule line; the term's own line (TermLine) follows it. */
+.question-content__no-control {
+  margin: 0;
+  padding-block: var(--space-3) var(--space-4);
+  border-block-start: 1px solid var(--color-border-container);
+  color: var(--color-ink);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
+
+/* "Suggested controls (n)": one folded control, the list opening in place. */
 .question-content__ways {
   border-block-start: 1px solid var(--color-border-container);
 }

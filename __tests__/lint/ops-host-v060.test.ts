@@ -585,7 +585,7 @@ describe('makrai-restore-test.sh seal check and sizes (Task 2)', () => {
       expect(line).not.toMatch(/ -v /);
       expect(line).toContain('--mount type=bind,src=/usr/local/lib/makrai/seal-check.mjs,dst=/ops/ops/host/seal-check.mjs,readonly');
       expect(line).toContain('--mount type=bind,src=/usr/local/lib/makrai/integrity,dst=/ops/lib/integrity,readonly');
-      // sealCheck.mjs imports ../findings/state.mjs (deriveFindingState): the one import outside lib/integrity/.
+      // sealCheck.mjs imports ../findings/state.mjs and ../findings/itemState.mjs: its imports from outside lib/integrity/.
       expect(line).toContain('--mount type=bind,src=/usr/local/lib/makrai/findings,dst=/ops/lib/findings,readonly');
       expect(line).toContain(WEB_IMAGE_ID);
       expect(line).not.toContain('/srv/makrai/app');
@@ -710,6 +710,7 @@ describe('ops/host/README.md for the v0.6.0 host scripts (Task 5)', () => {
       'lib/integrity/canonical.mjs': '/usr/local/lib/makrai/integrity/',
       'lib/integrity/sealCheck.mjs': '/usr/local/lib/makrai/integrity/',
       'lib/findings/state.mjs': '/usr/local/lib/makrai/findings/',
+      'lib/findings/itemState.mjs': '/usr/local/lib/makrai/findings/',
     };
     for (const [f, host] of Object.entries(want)) {
       expect(rows(f), f).toHaveLength(1);
@@ -740,7 +741,7 @@ describe('ops/host/README.md for the v0.6.0 host scripts (Task 5)', () => {
     const s = flat(section('## Seal check in the restore test (v0.6.0)'));
     expect(s).toContain('on every deploy');
     expect(s).toContain('never drift');
-    expect(s).toContain('install the three files before the script');
+    expect(s).toContain('install the five files before the script');
   });
 
   it('NFR-INT-08: the audit-ship section gives the owner the command that shows the trusted unit field', () => {

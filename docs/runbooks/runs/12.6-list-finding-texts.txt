@@ -1,8 +1,8 @@
-Command block: a4274f55f09265ac
+Command block: 5f62ec5b225bb7d3
 Runbook: docs/runbooks/deployment.md
-Run on: 2026-12-25 (UTC)
-Where: build machine, a private /srv with a made-up .env
-Input: the ids of a finding with two mitigations, one of them in three versions; made-up records only, in a throwaway Postgres 16 container that has no network. A stand-in named docker sent the runbook's container name there
+Run on: 2026-12-30 (UTC)
+Where: build machine, C and PGU set in the shell in place of section 8's session block
+Input: the ids of a finding made by the application, with one action, a decision on its item and a decision on its question; made-up records only, in a throwaway Postgres 16 container. A stand-in for docker compose sent the command to that container
 Exit: 0
 Command:
 read -r -p 'Organisation id: ' ORG
@@ -14,12 +14,13 @@ from (
   union all select 'finding_events', e."id", e."findingId", e."findingSeq", to_jsonb(e) from finding_events e where e."orgId" = :'org' and e."findingId" = :'finding'
   union all select 'mitigation_versions', m."id", m."mitigationId", m."versionNumber", to_jsonb(m) from mitigation_versions m where m."orgId" = :'org' and m."findingId" = :'finding'
   union all select 'accepted_risks', a."id", a."findingId", a."findingSeq", to_jsonb(a) from accepted_risks a where a."orgId" = :'org' and a."findingId" = :'finding'
-) x cross join unnest(array['title', 'description', 'reason', 'what', 'changeNote', 'closureNote', 'cancelReason', 'lookAgainNote']) as k(field)
+  union all select 'item_decisions', d."id", coalesce(d."findingId", d."id"), d."number", to_jsonb(d) from item_decisions d where d."orgId" = :'org' and (d."findingId" = :'finding' or exists (select 1 from finding_lines l where l."orgId" = d."orgId" and l."areaFindingId" = :'finding' and (l."id" = d."itemId" or (d."itemId" is null and d."findingId" is null and l."projectId" = d."projectId" and l."questionId" = d."questionId"))))
+) x cross join unnest(array['title', 'description', 'reportedBy', 'reportedHow', 'reason', 'what', 'changeNote', 'closureNote', 'cancelReason', 'heldBy', 'lookAgainNote', 'texts']) as k(field)
 where x.j ->> k.field <> ''
 order by 1, 2, 3, 4;
 SQL
 Output:
-mitigation_versions|what|49ecf737-6147-4f16-bb38-51e1c49d9558|1|4169ee8c-9986-4c31-9daf-dc7c72c616f0
-mitigation_versions|what|baaa342d-ce1d-4d57-a9aa-aa3e7c60eae2|1|7484a154-91d2-40a1-8edf-42256abe506c
-mitigation_versions|what|baaa342d-ce1d-4d57-a9aa-aa3e7c60eae2|2|9288d1d9-0508-4a8c-ad13-92bcd8fce5b0
-mitigation_versions|what|baaa342d-ce1d-4d57-a9aa-aa3e7c60eae2|3|4339e5ad-c0fa-46b3-a064-4e8827f7361e
+item_decisions|texts|decision-on-the-item|1|decision-on-the-item
+item_decisions|texts|decision-on-the-question|1|decision-on-the-question
+mitigation_versions|heldBy|action-1|1|action-version-1
+mitigation_versions|what|action-1|1|action-version-1

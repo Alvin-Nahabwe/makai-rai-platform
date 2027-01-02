@@ -76,6 +76,7 @@ function data(o: Over = {}): ProjectOverviewData {
     reviews: Object.fromEntries(STAGES.map((s) => [s, o.reviews?.[s] ?? []])) as ProjectOverviewData['reviews'],
     can: projectActions(o.role ?? 'owner', archived),
     canRecord: projectCanRecord(o.role ?? 'owner', archived),
+    personalDataDiffers: false,
   };
 }
 const routesOf = (d: ProjectOverviewData): ProjectRoutes => Object.fromEntries(STAGES.map((s) => [s, routeFor(s, d.counts[s])])) as ProjectRoutes;
@@ -166,10 +167,10 @@ describe('S-10 as three lines of stops (Route R5)', () => {
     expect(stop(l['post-processing'], 'open')).not.toContain('with no decision');
   });
 
-  it('9.2 FR-PRJ-02: open findings link to the stage\'s findings, keep "(k of them with no mitigation yet)"; nothing open reads "Nothing is open in this stage."', () => {
+  it('9.2 FR-PRJ-02: open findings link to the stage\'s findings, keep "(k of them with no open mitigation)"; nothing open reads "Nothing is open in this stage."', () => {
     const l = lines(render({ counts: { 'post-processing': { ...ALL_DECIDED } } }));
     expect(stop(l['pre-processing'], 'open')).toContain(`<a href="/orgs/o/projects/p1/findings?stage=pre-processing">${S.openFindings}`.replace(S.openFindings, '3 open findings'));
-    expect(text(stop(l['pre-processing'], 'open'))).toContain('3 open findings (1 of them with no mitigation yet)');
+    expect(text(stop(l['pre-processing'], 'open'))).toContain('3 open findings (1 of them with no open mitigation)');
     expect(stop(l['post-processing'], 'open')).toContain(`<p>${S.nothingOpen}</p>`);
     expect(stop(l['pre-processing'], 'open')).not.toContain(S.nothingOpen);
   });
@@ -224,20 +225,20 @@ describe('S-10 as three lines of stops (Route R5)', () => {
     // The row of marks per question is gone: no stops, no per-question words, no list named "Questions in <stage>".
     expect(pre).not.toContain('ui-route-row__stops');
     expect(pre).not.toContain('ui-route-row__stop');
-    expect(pre).not.toContain(P.routeLabel('Pre-processing'));
+    expect(pre).not.toContain('Questions in Pre-processing');
     expect(pre).not.toContain('Question 1 of pre-processing');
     expect(pre).not.toContain('<a ');
     // The tally: one item per kind with a count, each its kit mark (hidden from assistive technology) then the count in words.
     const items = [...pre.matchAll(/<li class="ui-route-row__tally-item"[^>]*>(.*?)<\/li>/g)].map((m) => m[1]);
     for (const it of items) expect(it).toMatch(/^<svg class="ui-mark__shape"[^>]*aria-hidden="true"/);
     const tally = (rec: string) => [...rec.matchAll(/<li class="ui-route-row__tally-item"[^>]*>(.*?)<\/li>/g)].map((m) => text(m[1].replace(/<span class="ui-term-tip">.*?<\/span><\/span><\/span>/, ''))).join(', ');
-    expect(tally(pre)).toBe('7 done (2 with no evidence attached), 3 partly, 2 not yet, 2 not applicable, 1 answered');
+    expect(tally(pre)).toBe('7 done (2 with no evidence attached), 3 partly, 2 not yet, 2 not applicable, 1 personal data question answered');
     expect(tally(stop(l['in-processing'], 'recorded'))).toBe('1 done, 1 does not apply');
-    expect(text(pre)).toContain('1 accepted risk, 1 document issued');
+    expect(text(pre)).toContain('1 document issued, 1 accepted risk');
     expect(render()).not.toMatch(/\b(total|overall|in all)\b|%|\b21 done\b/i);
   });
 
-  it('barely started: every line reads "No decisions recorded yet", with no row of marks', () => {
+  it('barely started: every line reads "No question has a decision", with no row of marks', () => {
     const html = render({ counts: { 'pre-processing': ZERO, 'in-processing': ZERO, 'post-processing': ZERO } });
     for (const line of Object.values(lines(html))) {
       const rec = stop(line, 'recorded');
@@ -388,17 +389,17 @@ describe('S-10 as three lines of stops (Route R5)', () => {
       const html = render(o);
       expect(html.match(/ui-button--primary/g), JSON.stringify(o)).toHaveLength(1);
       expect(html, JSON.stringify(o)).toContain(`<a class="ui-button ui-button--primary" href="/orgs/o/projects/p1/report">${P.overview.openReport}</a>`);
-      const line = html.indexOf(P.overview.whatYouGet);
+      const line = html.indexOf(P.overview.whatYouGet.replace(/'/g, '&#x27;'));
       expect(line, JSON.stringify(o)).toBeGreaterThan(-1);
       expect(line).toBeLessThan(html.indexOf('<section class="stage-line"'));
       // The primary and the line are in the page body, not the header, which has no actions wrapper (prj-components).
       expect(html.indexOf(P.overview.openReport)).toBeGreaterThan(html.indexOf('</header>') === -1 ? html.indexOf('ui-page-header') : html.indexOf('</header>'));
       expect(html).not.toContain('ui-page-header__actions');
       // Neither start nor continue is a button any more.
-      expect(html).not.toContain(P.continue);
+      expect(html).not.toContain('Continue recording');
       expect(html).not.toContain(P.start);
     }
-    expect(P.overview.whatYouGet).toBe('Answer the questions that apply. At any point you can open a working report: next steps by risk area, plus draft data card, model card and mitigation plan. About 5 minutes a question.');
+    expect(P.overview.whatYouGet).toBe("Your team answers the questions that apply. At any point you can open a project's working report: next steps by risk area, a draft data card and a draft model card, and a draft mitigation plan for each stage with answers.");
     expect(P.overview.openReport).toBe('Open the working report');
   });
 
@@ -413,21 +414,21 @@ describe('S-10 as three lines of stops (Route R5)', () => {
     expect(html.match(/data-term="working-report"/g)).toHaveLength(1);
   });
 
-  it('G7 display: a stage with applies false reads "Doesn\'t apply to this project yet" and still links to the stage', () => {
+  it('G7 display, FR-DOC-09 clause 8: a stage with applies false reads "By its development status, this project has not reached this stage yet." and still links to the stage', () => {
     const d = { ...data(), applies: { 'pre-processing': true, 'in-processing': false, 'post-processing': true } };
     const html = renderToStaticMarkup(<ProjectPage data={d} routes={routesOf(d)} continueTo={null} />);
     const l = lines(html);
-    expect(l['in-processing']).toContain('Doesn&#x27;t apply to this project yet');
+    expect(l['in-processing']).toContain('By its development status, this project has not reached this stage yet.');
     expect(l['in-processing']).toContain('href="/orgs/o/projects/p1/stages/in-processing"');
-    expect(text(l['pre-processing'])).not.toContain('apply to this project yet');
-    expect(text(l['post-processing'])).not.toContain('apply to this project yet');
+    expect(text(l['pre-processing'])).not.toContain('has not reached this stage');
+    expect(text(l['post-processing'])).not.toContain('has not reached this stage');
     // No answers recorded for it: the empty bar is not shown for a stage that does not apply.
     const gone = renderToStaticMarkup(<ProjectPage data={{ ...d, counts: { ...d.counts, 'in-processing': ZERO } }} routes={routesOf({ ...d, counts: { ...d.counts, 'in-processing': ZERO } })} continueTo={null} />);
     expect(lines(gone)['in-processing']).not.toContain('<progress');
     // Answers already given are never hidden: with some recorded, the bar shows too.
     expect(l['in-processing']).toContain('<progress');
     // Absent applies means every stage applies.
-    expect(text(render())).not.toContain('apply to this project yet');
+    expect(text(render())).not.toContain('has not reached this stage');
   });
 
   it('D-418 (design §7 Project page, AC 9): a stage that does not apply but holds answers keeps its next-question link; one with no answers shows none', () => {
@@ -463,6 +464,31 @@ describe('S-10 as three lines of stops (Route R5)', () => {
     const post = stop(lines(html)['post-processing'], 'reviews');
     expect(post).toContain(P.nothingLeftOpen);
     expect(post).not.toContain(P.beforeSealing);
+  });
+
+  it('the empty "Before sealing" sentence, when it is the first use of "Done" and "mitigation", marks and defines each once', async () => {
+    const { firstUseProblems } = await import('../helpers/firstUseHtml');
+    const nothingOpen: StageCounts = { ...ZERO, noDecision: 0 };
+    const unsealed = (id: string, stage: Stage): StageReviewView => ({ ...REVIEW, id, stage });
+    const html = render({ counts: { 'pre-processing': nothingOpen, 'in-processing': nothingOpen, 'post-processing': nothingOpen },
+      reviews: { 'pre-processing': [unsealed('r1', 'pre-processing'), unsealed('r2', 'pre-processing')], 'post-processing': [unsealed('r3', 'post-processing')] } });
+    const pre = stop(lines(html)['pre-processing'], 'reviews');
+    for (const term of [TERM_DONE, TERM_MITIGATION]) {
+      expect(html.split(`data-definition="${term.id}"`), term.id).toHaveLength(2);
+      expect(pre, term.id).toContain(`data-definition="${term.id}"`);
+      expect(pre, term.id).toContain(`data-term="${term.id}"`);
+    }
+    // The page's lead says "The stages can be done in any order." above the stages. The rule reads its "done" as the decision
+    // status Done; it is not that status, so the lead defines nothing. That one report is expected, and no other.
+    expect(firstUseProblems(html).filter((p) => p.id === 'done' || p.id === 'mitigation')).toEqual([{ id: 'done', text: P.overview.anyOrder }]);
+  });
+
+  it('a stage whose tally already says "Done" leaves the sentence to define "mitigation" only', () => {
+    const html = render({ counts: { 'pre-processing': ALL_DECIDED }, reviews: { 'pre-processing': [REVIEW] } });
+    const pre = lines(html)['pre-processing'];
+    expect(stop(pre, 'reviews')).toContain('data-definition="mitigation"');
+    expect(stop(pre, 'reviews')).not.toContain('data-definition="done"');
+    expect(stop(pre, 'reviews')).not.toContain('data-term="done"');
   });
 
   it('9.2: a sealed review says when, and how many decisions changed since, linking to them on the newest review only; its purpose; no Before sealing', () => {
@@ -614,11 +640,10 @@ describe('S-10 as three lines of stops (Route R5)', () => {
   });
 
   it('copy: the new constants\' exact words, and no copy constant says "stop" or "line" (spec principle 4)', () => {
-    expect(P.nextLabel).toBe('Next question');
     expect([P.whatMeans('Done'), P.whatMeans('Not yet')]).toEqual(['What does "Done" mean?', 'What does "Not yet" mean?']);
-    expect([P.noDecisionYet(1), P.noDecisionYet(3)]).toEqual(['1 question has no decision yet.', '3 questions have no decision yet.']);
-    expect(P.allDecided).toBe('Every question in this stage has a decision.');
-    expect([P.beforeSealing, P.nothingLeftOpen]).toEqual(['Before sealing, look at:', 'Nothing is left open in this stage.']);
+    expect([P.noDecisionYet(1), P.noDecisionYet(3)]).toEqual(['1 question has no decision.', '3 questions have no decision.']);
+    expect(P.allDecided).toBe('Every question in this stage that applies has a decision.');
+    expect([P.beforeSealing, P.nothingLeftOpen]).toEqual(['Before sealing, look at:', 'In this stage, every question that applies has a decision, each of those decisions marked Done has evidence attached, and no mitigation is overdue.']);
     expect([P.doneNoEvidence(1), P.doneNoEvidence(2)]).toEqual(['1 decision marked Done with no evidence attached', '2 decisions marked Done with no evidence attached']);
     expect([P.overdueMitigations(1), P.overdueMitigations(2)]).toEqual(['1 overdue mitigation', '2 overdue mitigations']);
     expect([P.changedSince(1), P.changedSince(5)]).toEqual(['1 changed since', '5 changed since']);

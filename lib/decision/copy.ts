@@ -50,19 +50,20 @@ export const DELETED_USER = 'Deleted user';
 export const formerMemberName = (name: string): string => (name === DELETED_USER ? name : `${name} (former member)`);
 export const FINDING_NOTE = 'If you choose Partly or Not yet, the platform adds this question to a finding, or keeps it in the finding it is already in.';
 /**
- * The finding note on a question with its own labels: today's sentence, then the two labels that
- * count as Partly and Not yet, so a pointer user can match the note to the cards before choosing. `null`: today's sentence.
+ * The finding note as the form shows it: `FINDING_NOTE`; on a question with its own labels, then the two labels that
+ * count as Partly and Not yet, so a pointer user can match the note to the cards before choosing; last, the accepted-risk
+ * exception. `null`: a question with no labels of its own.
  */
-export const findingNote = (labels: { partly: string; notYet: string } | null): string =>
-  (labels === null ? FINDING_NOTE : `${FINDING_NOTE} This question names them ‘${labels.partly}’ and ‘${labels.notYet}’.`);
+export const findingNote = (labels: { partly: string; notYet: string } | null): string => {
+  const named = labels === null ? '' : ` This question names them ‘${labels.partly}’ and ‘${labels.notYet}’.`;
+  return `${FINDING_NOTE}${named} After an accepted risk, the platform may add nothing.`;
+};
 
 export const SCOPE_OPTIONS: ReadonlyArray<{ value: ScopeAnswer; label: string; help: string }> = Object.freeze([
   { value: 'yes', label: 'Yes', help: 'The data includes personal or sensitive information.' },
-  { value: 'no', label: 'No', help: 'It does not.' },
-  { value: 'not_sure', label: 'Not sure', help: 'We do not know yet. The questions about consent and anonymisation still apply.' },
+  { value: 'no', label: 'No', help: 'The data includes no personal or sensitive information.' },
+  { value: 'not_sure', label: 'Not sure', help: 'We do not know yet. With this answer, the questions about consent and anonymisation apply.' },
 ]);
-
-export const REASON_HELP = 'Say what is in place, where it is recorded, and what is missing.';
 
 /** UX-12's live count: "212 / 4,000 characters". */
 export function reasonCount(n: number): string {
@@ -87,8 +88,18 @@ export const WHO_WHEN_COPY = Object.freeze({
   formerMember: 'a former member',
 });
 
-/** After the reason's label, as the kit writes "(required)": the typed reason is optional for every status (FR-DEC-01). */
+/** After the reason's label: the typed reason is optional (FR-DEC-01) for every answer but Not applicable (R2). */
 export const REASON_OPTIONAL = '(optional)';
+
+/**
+ * The server's refusal of a save on a question the personal data answer switched off (409 `question_does_not_apply`): the
+ * question page's own sentence (`QUESTION_COPY.doesNotApply`) after "Not saved.", and nothing more. The client shows the
+ * text the server sends, so this is not part of `M11`, which the form holds.
+ */
+export const QUESTION_DOES_NOT_APPLY = 'Not saved. Your team answered No to the personal data question, so this question does not apply.';
+
+/** The refusal of "Does not apply" from someone who may answer but not switch this question off (403 `does_not_apply_by_owner`); the client shows it as sent. */
+export const DOES_NOT_APPLY_BY_OWNER = 'Not saved. Only an Owner or Admin can say that this question does not apply. Ask one of them, or choose another answer.';
 
 /** In the order of `OUTSIDE_ROLES` (types/record.ts), FR-DEC-01's fixed list. */
 export const OUTSIDE_ROLE_LABELS: Readonly<Record<OutsideRole, string>> = Object.freeze({
@@ -98,7 +109,7 @@ export const OUTSIDE_ROLE_LABELS: Readonly<Record<OutsideRole, string>> = Object
   data_access_committee: 'Data-access committee',
   institutional_dpo: 'Institutional data-protection officer',
   funder: 'Funder',
-  other: 'Other',
+  other: 'Another person or body',
 });
 
 export const WITHDRAWAL_CODE_LABELS: Readonly<Record<WithdrawalCode, string>> = Object.freeze({
@@ -113,16 +124,17 @@ export const WITHDRAWAL_CODES: readonly WithdrawalCode[] = Object.freeze(Object.
 
 /** M-11's field messages; the field each belongs to is the `SaveDecisionRequest` key (7.4.1 "Validation errors"). */
 export const M11: Readonly<{
-  status: string; scopeAnswer: string; reasonMissing: string; reasonTooLong: (n: number) => string;
+  status: string; scopeAnswer: string; reasonMissing: string; reasonMissingNotApplicable: string; reasonTooLong: (n: number) => string;
   reasonNul: string; reasonCode: string; reasonCodeNotAllowed: string; decidedBy: string;
   yearMissing: string; dayWithoutMonth: string; monthRange: string; yearFormat: string;
-  dateLater: string; monthDays: (month: number, year: number) => string; webAddress: string; unchanged: (n: number) => string;
+  dateLater: string; monthDays: (month: number, year: number) => string; unchanged: (n: number) => string;
 }> = Object.freeze({
   status: 'Choose a status.',
   scopeAnswer: 'Choose an answer.',
-  reasonMissing: 'Write a reason. Say what is in place, where it is recorded, and what is missing.',
+  reasonMissing: 'Write a reason. Say what the mistake was.',
+  reasonMissingNotApplicable: 'Write a reason. Say why this does not apply.',
   reasonTooLong: (n: number) => `The reason is ${count(n)} characters. The limit is 4,000.`,
-  reasonNul: 'The reason contains a character that cannot be stored. Remove it and save again.',
+  reasonNul: 'The reason contains a character that cannot be stored. Remove it and try again.',
   reasonCode: 'Choose a main reason.',
   reasonCodeNotAllowed: 'Choose a main reason from the list.',
   decidedBy: 'Choose who decided.',
@@ -132,7 +144,6 @@ export const M11: Readonly<{
   yearFormat: 'Enter the year as four digits, for example 2026.',
   dateLater: 'The date cannot be later than today.',
   monthDays: (month: number, year: number) => `${MONTHS[month - 1]} has ${daysInMonth(month, year)} days.`,
-  webAddress: 'Enter a web address that starts with http:// or https://.',
   // The parameter stays (the type is frozen); the sentence names the current decision, not its number.
   unchanged: (_n: number) => 'Nothing has changed since the current decision. Change something before you save.',
 });
@@ -146,8 +157,10 @@ export const REQUEST_MESSAGES = Object.freeze({
   body: 'Something went wrong. Reload the page and try again.',
   requestId: 'Something went wrong. Reload the page and try again.',
   stage: 'This page is out of date. Reload it and try again.',
-  questionId: 'This question has changed. Reload the page.',
+  questionId: 'This question is not in use. Go back to the stage to see its questions.',
   baseVersionNumber: 'This page is out of date. Reload it and try again.',
+  contentSemver: 'This page is out of date. Reload it and try again.',
+  parts: 'This page is out of date. Reload it and try again.',
   statusOnScope: 'This page is out of date. Reload it and try again.',
   scopeOnPractice: 'This page is out of date. Reload it and try again.',
   optionsNotOfQuestion: 'This page is out of date. Reload it and try again.',
@@ -158,11 +171,28 @@ export const REQUEST_MESSAGES = Object.freeze({
   noCurrentDecision: 'There is no current decision to withdraw.',
 });
 
-/** M-11's summary: "There is a problem with this decision. Your text is kept." */
+/** What a refused part of an answer says. Each names the part: by the label the form shows, or by its own name when the question has none. */
+export const PART_MESSAGES = Object.freeze({
+  notAsked: (part: string) => `This answer cannot hold "${part}". Reload the page and try again.`,
+  notInList: (label: string) => `Choose an answer from the list under "${label}".`,
+  tooLong: (label: string, n: number) => `Your text under "${label}" is ${count(n)} characters. The limit is 4,000.`,
+  notStorable: (label: string) => `Your text under "${label}" contains a character that cannot be stored. Remove it and try again.`,
+  /** `typed`: every number that was refused, as it was typed. */
+  groupCases: (label: string, typed: readonly string[]) => {
+    const shown = typed.slice(0, 3).map((t) => `"${Array.from(t).length > 40 ? `${Array.from(t).slice(0, 40).join('')}…` : t}"`);
+    return `Under "${label}", type each number of cases in digits, such as 120, with at most nine digits, or type "fewer than 10". You typed ${shown.join(', ')}${typed.length > 3 ? ` and ${count(typed.length - 3)} more` : ''}.`;
+  },
+  onlyAfterTooLittle: (label: string) => `"${label}" goes only with the answer that there was too little information. Clear it, or choose that answer.`,
+});
+
+/** How many problems a refused save has. All the summary says where a reload would lose any of what was typed, or nothing was typed. */
+export function problemCount(n: number): string {
+  return n === 1 ? 'There is a problem with this decision.' : `There are ${count(n)} problems with this decision.`;
+}
+
+/** M-11's summary: "There is a problem with this decision. Your text is kept." Only for text that the browser holds; else `problemCount`. */
 export function problemSummary(n: number): string {
-  return n === 1
-    ? 'There is a problem with this decision. Your text is kept.'
-    : `There are ${count(n)} problems with this decision. Your text is kept.`;
+  return `${problemCount(n)} Your text is kept.`;
 }
 
 /**
@@ -204,6 +234,12 @@ export function savedArrivalBack(questionNumber: number): string {
   return `Back to question ${questionNumber}`;
 }
 
+/** Beside a button whose form is fetched when it is pressed (components/decision/FormOnDemand.tsx). */
+export const FORM_ON_DEMAND_COPY = Object.freeze({
+  loading: 'The form is loading.',
+  notLoaded: (button: string): string => `The form did not load. Check your connection, then select "${button}" again.`,
+});
+
 /**
  * UX-29: the inline confirmation of a withdrawal names the object and the consequence; its button repeats the action. Its
  * fields' and buttons' words too: the control shows on the question page and the history page.
@@ -216,7 +252,7 @@ export const WITHDRAW_COPY: Readonly<{
   action: 'Withdraw decision',
   // The signature stays (versionNumber, questionId); the question names the decision.
   objectName: (_versionNumber: number, questionId: string) => `Withdraw the decision on ${questionId}?`,
-  consequence: 'The question returns to "no decision". Every version stays in the history.',
+  consequence: 'The question will have no current decision. Every version stays in the history. Open findings stay open.',
   codeLabel: 'What kind of mistake was it?',
   chooseOne: 'Choose one',
   reasonLabel: 'Explain',

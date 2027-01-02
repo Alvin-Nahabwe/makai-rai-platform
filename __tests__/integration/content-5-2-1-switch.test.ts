@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { OrgRole } from '@prisma/client';
 import type { Identity } from '@/lib/auth/identity';
 import { loadContent } from '@/lib/content/loader';
@@ -8,17 +8,22 @@ import { isReworded } from '@/lib/question/reworded';
 import { loadHistoryPage } from '@/app/(authenticated)/orgs/[slug]/projects/[id]/stages/[stage]/questions/[questionId]/history/page';
 import type { Stage } from '@/types/record';
 import { resetDb } from '../helpers/db';
+import { publishOnly } from '../helpers/publishedContent';
 import { addDecision, addProject, buildOrg, ctxFor, type OrgFixture } from '../helpers/recordFixture';
 
 /**
  * Once content 5.2.1 runs, an answer saved under 5.2.0 in production
  * (`fv_5_2_0`, the registry row its migration inserted) shows the 5.2.1 label on the question page, raises no "good
  * practice changed" marker where the 5.2.1 question lists 5.2.0 in `practiceSameAs`, and keeps 5.2.0's words in its
- * history. It reads the real content bundle (data/content), not the fixture one, because the switch under test is the
- * real `running` in data/content/index.json. Since 1 Dec 2026 5.3.0 runs; it keeps 5.2.1's words and lists 5.2.0 in
+ * history. It reads the real content bundle (data/content), not the fixture one. 5.3.0 stands in for the running version; it keeps 5.2.1's words and lists 5.2.0 in
  * `practiceSameAs`, so the same answer still shows the 5.2.1 label and no marker (the page's running version is 5.3.0).
  */
 vi.unmock('@/lib/content/root');
+// 5.3.0 runs here whatever the repository runs: the words of 5.2.1 live on in 5.3.0 and not after it.
+vi.mock('@/lib/content/loader', async (original) => {
+  const real = await original<typeof import('@/lib/content/loader')>();
+  return { ...real, runningContent: () => real.loadContent('5.3.0') };
+});
 
 // One question per stage whose 5.2.1 Done label, text and expected practice all differ from 5.2.0's, and whose
 // practiceSameAs lists 5.2.0, so each assertion below can fail. The labels are the signed 5.2.1 words.
@@ -27,6 +32,10 @@ const CASES: ReadonlyArray<{ stage: Stage; questionId: string; label: string }> 
   { stage: 'in-processing', questionId: 'Q-IP-01', label: 'Yes, we wrote down the choice' },
   { stage: 'post-processing', questionId: 'Q-PO-01', label: 'Yes, we check on a set schedule' },
 ];
+
+let restore: () => Promise<void>;
+beforeAll(async () => { restore = await publishOnly('5.3.0'); });
+afterAll(() => restore());
 
 let fx: OrgFixture;
 let project: { id: string };
@@ -55,7 +64,7 @@ describe('content 5.2.1 words running (5.3.0 keeps them), an answer saved under 
 
     expect(page.contentSemver).toBe('5.3.0');
     expect(page.current?.content.semver).toBe('5.2.0');
-    // The page names the answer with the running question's label (ReadingDecision and the decision card read runningQuestion).
+    // The decision card offers the answers with the running question's labels; what is only read keeps the answered version's.
     expect(page.current?.status).toBe('done');
     expect(answerLabel(page.runningQuestion, 'done')).toBe(label);
     // No marker, as the page decides it. The page's question must be the answered (5.2.0) version, or the

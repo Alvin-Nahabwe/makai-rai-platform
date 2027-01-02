@@ -6,6 +6,7 @@ import { invitationByToken, registerFromInvitation } from '@/lib/data/preauth';
 import { uniqueViolationIndex } from '@/lib/data/pgErrors';
 import { accountCreatedEmail } from '@/lib/email/templates/accountCreated';
 import { sendEmail } from '@/lib/email/send';
+import { sendFailure, type EmailSendFailure } from '@/lib/email/failure';
 import { AppError, ValidationFailed } from '@/lib/http/errors';
 import { invitationUnusable as unusable } from '@/lib/http/messages';
 import { INVITATION_COPY } from '@/lib/invitations/copy';
@@ -109,17 +110,17 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ token: str
  * Sends E-06 to the invited address; null when it went, else a fixed code for the log line (ids and
  * codes only, NFR-OBS-01: the error itself can carry the address or the provider's text). The two
  * settings are checked first, so a misconfiguration (`sender_unset`, `api_key_unset`) reads apart
- * from a provider's failure (`send_failed`).
+ * from a provider that refused (`send_failed`) or gave no answer in time (`no_answer`).
  */
-async function sendAccountCreated(to: string, orgName: string): Promise<'sender_unset' | 'api_key_unset' | 'send_failed' | null> {
+async function sendAccountCreated(to: string, orgName: string): Promise<'sender_unset' | 'api_key_unset' | EmailSendFailure | null> {
   const from = process.env.EMAIL_FROM_ADDRESS;
   if (!from) return 'sender_unset';
   if (!process.env.RESEND_API_KEY) return 'api_key_unset';
   try {
     await sendEmail({ to, from, ...accountCreatedEmail({ orgName, createdAt: new Date() }) });
     return null;
-  } catch {
-    return 'send_failed';
+  } catch (e) {
+    return sendFailure(e);
   }
 }
 

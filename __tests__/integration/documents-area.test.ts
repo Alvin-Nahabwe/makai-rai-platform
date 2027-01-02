@@ -153,11 +153,11 @@ describe('documents from a /2 seal with area findings (design §6.8)', () => {
     expect(field(model, 'MC-25')).toContain('Metric Selection Bias (IP-04)');
   });
 
-  it('review I-6: closingCause gives an area closure the line "Closed because its decisions changed." in a sealed plan', async () => {
+  it('review I-6: closingCause gives an area closure the line "Closed when none of its questions kept it open." in a sealed plan', async () => {
     const plan = await preview('mitigation_plan');
     const closed = field(plan, 'MP-05');
     expect(closed).toContain('Techno-solutionist Bias (PP-01)');
-    expect(closed).toContain('Closed because its decisions changed.');
+    expect(closed).toContain('Closed when none of its questions kept it open.');
   });
 
   it('review M-7: a preview from a /2 seal places earlier findings and reads tiers by the seal\'s content version, not the running content', async () => {
@@ -166,7 +166,7 @@ describe('documents from a /2 seal with area findings (design §6.8)', () => {
     const after = await preview('mitigation_plan');
     expect(withoutIssuedAt(after)).toBe(withoutIssuedAt(before));
     expect(field(after, 'MP-03')).toContain('Source: question Q-PP-11 (decision version 1)\nRisk area: Historical & Societal Bias (PP-03)');
-    expect(field(after, 'MP-03')).toContain(`${gap('Q-PP-05')} Question Q-PP-05: Not yet. Must-have.`);
+    expect(field(after, 'MP-03')).toContain(`- When raised: ${gap('Q-PP-05')} Question Q-PP-05, answer in this record: Not yet. Must-have.`);
   });
 
   it('item A: every resolver that reads a finding\'s source refuses one it does not know, by name', async () => {
@@ -185,7 +185,7 @@ describe('documents from a /2 seal with area findings (design §6.8)', () => {
       { kind: 'mapping' } as FieldSource,
     ];
     for (const src of sources) {
-      expect(() => SOURCE_RESOLVERS[src.kind](src as never, snap, {}, entry, new Map()), JSON.stringify(src)).toThrow(UnknownFindingSourceError);
+      expect(() => SOURCE_RESOLVERS[src.kind](src as never, snap, {}, entry, new Map(), { fields: [] }), JSON.stringify(src)).toThrow(UnknownFindingSourceError);
     }
     for (const sf of snap.chosen.findings) expect(() => findingTitle(sf.finding, snap.chosen, snap)).toThrow(UnknownFindingSourceError);
     // The issued path, whole, for the other two documents.
@@ -214,10 +214,10 @@ describe('documents from a /2 seal with area findings (design §6.8)', () => {
     await addDecision(fx, p, { stage: 'pre-processing', questionId: 'Q-PP-GATE-SENSITIVE', contentVersionId: cv, scopeAnswer: 'no' });
     const seal = (await sealFixture(fx, ppReview, { projectId: p })).id;
     const plan = (await previewDocument(ctxFor(fx, 'admin'), actor('admin'), { projectId: p, reviewId: ppReview, sealId: seal, documentType: 'mitigation_plan', typedFields: {} })).text;
-    expect(plan).toContain(`- ${gap('Q-PP-06')} Question Q-PP-06: Withdrawn. Good practice.`);
-    expect(plan).toContain(`- ${gap('Q-PP-13')} Question Q-PP-13: ${GATE_DERIVED_NA}. Must-have.`); // in place only because of the gate
-    expect(plan).toContain(`- ${gap('Q-PP-05')} Question Q-PP-05: Not yet. Must-have.`);
-    expect(plan).toContain(`- ${gap('Q-PP-14')} Question Q-PP-14: Withdrawn. Good practice.`);
+    expect(plan).toContain(`- When raised: ${gap('Q-PP-06')} Question Q-PP-06, answer in this record: Withdrawn. Good practice.`);
+    expect(plan).toContain(`- When raised: ${gap('Q-PP-13')} Question Q-PP-13, answer in this record: ${GATE_DERIVED_NA}. Must-have.`); // in place only because of the gate
+    expect(plan).toContain(`- When raised: ${gap('Q-PP-05')} Question Q-PP-05, answer in this record: Not yet. Must-have.`);
+    expect(plan).toContain(`- When raised: ${gap('Q-PP-14')} Question Q-PP-14, answer in this record: Withdrawn. Good practice.`);
     const pp06 = await areaOf('PP-06');
     const screen = (await findingLineStates(ctxFor(fx, 'admin'), p, [{ id: pp06.id, source: 'area', questionId: null, decisionVersionId: null }])).get(pp06.id);
     expect(screen?.map((l) => [l.questionId, l.status])).toEqual([['Q-PP-13', 'in_place'], ['Q-PP-14', 'withdrawn']]);
@@ -233,8 +233,8 @@ describe('documents, fix round 1 (rulings T6-R2, T6-R3; reviews sfh M1-M3, task 
     await useFixtureContent('0.0.1-fixture');
     const seal = (await sealFixture(fx, ppReview, { projectId: p })).id;
     const plan = (await previewDocument(ctxFor(fx, 'admin'), actor('admin'), { projectId: p, reviewId: ppReview, sealId: seal, documentType: 'mitigation_plan', typedFields: {} })).text;
-    expect(field(plan, 'MP-03')).toContain(`- ${gap('Q-PP-05')} Question Q-PP-05: Not yet. Must-have.`);
-    expect(field(plan, 'MP-03')).toContain(`- ${gap('Q-PP-04')} Question Q-PP-04: Done. Good practice.`);
+    expect(field(plan, 'MP-03')).toContain(`- When raised: ${gap('Q-PP-05')} Question Q-PP-05, answer in this record: Not yet. Must-have.`);
+    expect(field(plan, 'MP-03')).toContain(`- When raised: ${gap('Q-PP-04')} Question Q-PP-04, answer in this record: Done. Good practice.`);
   });
 
   it('T6-R2: a line no content can word is an integrity error, never a finding printed without it', async () => {
@@ -419,10 +419,10 @@ describe('T9-R3: documents show an area\'s controls only while an open line is a
     const record = await withOrg(ctxFor(fx, 'admin'), (tx) => readDraftRecord(tx, p, actor('admin')), { isolationLevel: 'RepeatableRead' });
     const draft = withoutLines(draftSnapshot(record, 'mitigation_plan', 'pre-processing'));
     expect(draft.chosen.manifest.format).toBe('makrai.seal/2');
-    const text = (SOURCE_RESOLVERS.mapping(mapping as never, draft, {}, entry, new Map()) as { text: string }).text;
+    const text = (SOURCE_RESOLVERS.mapping(mapping as never, draft, {}, entry, new Map(), { fields: [] }) as { text: string }).text;
     expect(text).not.toContain('(PP-01)');
     // The same record presented as sealed: a /2 seal holds every line of every sealed finding, so none is a fault.
-    expect(() => SOURCE_RESOLVERS.mapping(mapping as never, { ...draft, provenance: { kind: 'sealed' } }, {}, entry, new Map())).toThrow(FindingIntegrityError);
+    expect(() => SOURCE_RESOLVERS.mapping(mapping as never, { ...draft, provenance: { kind: 'sealed' } }, {}, entry, new Map(), { fields: [] })).toThrow(FindingIntegrityError);
   });
 
   it('working report (the owner, 2 Dec 2026): an earlier finding on a flagged question says the design\'s sentence, and alone gives its area no controls', async () => {

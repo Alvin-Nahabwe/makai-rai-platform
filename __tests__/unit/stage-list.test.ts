@@ -17,7 +17,7 @@ const QUESTIONS = [
 const v = (questionId: string, over: Partial<DecisionVersionView> = {}): DecisionVersionView => ({
   id: `dv-${questionId}`, projectId: 'p1', stage: 'pre-processing', questionId, versionNumber: 1, baseVersionNumber: null,
   content: { contentVersionId: 'c1', semver: '0.0.1-fixture', contentHash: 'h' }, status: 'done', scopeAnswer: null, optionsInPlace: [],
-  reasonCode: null, reason: 'r', reasonErased: null, decidedBy: null, declaredDate: '2026-10-12', declaredPrecision: 'day', withdrawalCode: null,
+  reasonCode: null, reason: 'r', reasonErased: null, parts: null, partTextsErased: null, decidedBy: null, declaredDate: '2026-10-12', declaredPrecision: 'day', withdrawalCode: null,
   enteredBy: { userId: 'u', name: 'U', formerMember: false }, enteredByRole: 'assessor', receivedAt: '2026-10-12T07:42:00.000Z', evidence: [], ...over,
 });
 const BASE = { questions: QUESTIONS, current: new Map<string, DecisionVersionView>(), gate: null, openFindingsByQuestion: new Map<string, number>(), changed: [] as string[], reworded: [] as string[] };
@@ -48,6 +48,15 @@ describe('S-11 rows', () => {
     expect(rows.find((r) => r.questionId === 'Q-PP-01')!.reworded).toBe(true);
   });
 
+  it('a question the personal data answer switched off carries neither mark: nobody can save it again to clear one', () => {
+    const current = new Map([['Q-PP-13', v('Q-PP-13')]]);
+    const marked = (gate: 'yes' | 'no') => buildStageRows({ ...BASE, current, gate, reworded: ['Q-PP-13'], askedOtherwise: ['Q-PP-13'] });
+    expect(marked('yes').find((r) => r.questionId === 'Q-PP-13')).toMatchObject({ reworded: true, questionChanged: true });
+    const off = marked('no').find((r) => r.questionId === 'Q-PP-13')!;
+    expect([off.kind, off.reworded, off.questionChanged]).toEqual(['not_applicable_by_gate', false, undefined]);
+    expect([filterCounts(marked('yes'), new Set()).reworded, filterCounts(marked('no'), new Set()).reworded]).toEqual([1, 0]);
+  });
+
   it('FR-CNT-04 (screen): the gate shows its scope answer; with the gate at no, Q-PP-13 reads Not applicable (scope answer: no)', () => {
     const rows = buildStageRows({ ...BASE, gate: 'no', current: new Map([['Q-PP-GATE-SENSITIVE', v('Q-PP-GATE-SENSITIVE', { status: null, scopeAnswer: 'no' })]]) });
     expect(rows.find((r) => r.questionId === 'Q-PP-GATE-SENSITIVE')!.statusText).toBe('Answer: No');
@@ -75,7 +84,7 @@ describe('S-11 rows', () => {
 
   it('W-2: every filter has its label', () => {
     expect(STAGE_FILTERS.map((f) => filterLabel(f, 1))).toEqual([
-      'All', 'No decision', 'Partly or not yet', 'Done, no evidence attached', 'Changed since seal 1', 'Good practice changed since the decision', 'Not saved in this browser',
+      'All', 'No decision', 'Partly or not yet', 'Done, no evidence attached', 'Changed since seal 1', 'Question or good practice changed since the decision', 'Unsaved changes in this browser',
     ]);
     expect(filterLabel('changed_since_seal', null)).toBe('Changed since the last seal');
   });
@@ -89,8 +98,8 @@ describe('S-11 rows', () => {
 
   it('F6 7.4.1: Retry all says how many were saved and how many were not', () => {
     expect(retryAllSummary(['M-03', 'M-04'])).toBe('2 saved.');
-    expect(retryAllSummary(['M-03', 'M-05', 'M-09'])).toBe('1 of 3 saved. 2 not saved: see each question.');
-    expect(retryAllSummary(['M-05'])).toBe('0 of 1 saved. 1 not saved: see each question.');
+    expect(retryAllSummary(['M-03', 'M-05', 'M-09'])).toBe('1 of 3 saved. 2 not confirmed as saved: see each question.');
+    expect(retryAllSummary(['M-05'])).toBe('0 of 1 saved. 1 not confirmed as saved: see each question.');
   });
 
   it('SPEC-4 W-2: rows are grouped by module, each with its question count and to-do count', () => {

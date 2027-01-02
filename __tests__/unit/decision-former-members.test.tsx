@@ -46,7 +46,7 @@ const Q = {
 const V1: DecisionVersionView = {
   id: 'dv1', projectId: 'p1', stage: 'pre-processing', questionId: 'Q-PP-01', versionNumber: 1, baseVersionNumber: null,
   content: { contentVersionId: 'c1', semver: '0.0.1-fixture', contentHash: 'h' }, status: 'done', scopeAnswer: null,
-  optionsInPlace: [], reasonCode: null, reason: 'r', reasonErased: null,
+  optionsInPlace: [], reasonCode: null, reason: 'r', reasonErased: null, parts: null, partTextsErased: null,
   decidedBy: { kind: 'member', user: { userId: 'u-left', name: 'Joseph K.', formerMember: true } }, declaredDate: '2026-10-12', declaredPrecision: 'day',
   withdrawalCode: null, enteredBy: { userId: 'u-left', name: 'Joseph K.', formerMember: true }, enteredByRole: 'assessor',
   receivedAt: '2026-10-12T07:42:00.000Z', evidence: [],

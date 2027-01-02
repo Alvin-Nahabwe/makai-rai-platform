@@ -1,0 +1,518 @@
+{
+  "name": "15-not-sure-about-personal-data",
+  "covers": "rows as the database gives them: a personal data answer of \"Not sure\" beside an open item and the line of an older finding",
+  "rows": {
+    "seals": [
+      {
+        "id": "603d008f-29d1-45c2-b8a2-311dcc6d5881",
+        "orgId": "5b67e22a-d3eb-4cc9-8a4a-69644e200fcb",
+        "stageReviewId": "f2b9a754-4333-4309-af2f-84954581c265",
+        "sealNumber": 1,
+        "format": "makrai.seal/3",
+        "contentVersionId": "fv_fixture_0_0_8",
+        "manifest": "\\x7b22616e7377657273223a5b7b226174223a22323032372d30312d30315430383a31373a30372e3233395a222c22636f6465223a6e756c6c2c22636f6e74656e74223a7b22636f6e74656e7448617368223a2262386132363565386537613439303062353063386436396538313763633863303936303732643436386530623535383636376362643661376563386138663533222c2273656d766572223a22302e302e382d66697874757265227d2c226964223a2232316632653038322d613136362d346662352d393564332d353134393639316632363638222c226b696e64223a2272756c65222c226e756d626572223a312c227061727473223a7b22636f646573223a7b7d2c227465787473223a6e756c6c7d2c227175657374696f6e223a22512d50502d3134222c22726573756c74223a6e756c6c2c22737461747573223a22706172746c79227d5d2c22636f6e74656e74223a7b22636f6e74656e7448617368223a2262386132363565386537613439303062353063386436396538313763633863303936303732643436386530623535383636376362643661376563386138663533222c2273656d766572223a22302e302e382d66697874757265227d2c226465636973696f6e73223a5b7b226e6f6e65223a747275652c227175657374696f6e223a22512d50502d3031222c227769746864726177616c223a6e756c6c7d2c7b226e6f6e65223a747275652c227175657374696f6e223a22512d50502d3032222c227769746864726177616c223a6e756c6c7d2c7b226e6f6e65223a747275652c227175657374696f6e223a22512d50502d3033222c227769746864726177616c223a6e756c6c7d2c7b226e6f6e65223a747275652c227175657374696f6e223a22512d50502d3034222c227769746864726177616c223a6e756c6c7d2c7b226e6f6e65223a747275652c227175657374696f6e223a22512d50502d3035222c227769746864726177616c223a6e756c6c7d2c7b226e6f6e65223a747275652c227175657374696f6e223a22512d50502d3036222c227769746864726177616c223a6e756c6c7d2c7b226e6f6e65223a747275652c227175657374696f6e223a22512d50502d3037222c227769746864726177616c223a6e756c6c7d2c7b226e6f6e65223a747275652c227175657374696f6e223a22512d50502d3038222c227769746864726177616c223a6e756c6c7d2c7b226e6f6e65223a747275652c227175657374696f6e223a22512d50502d3039222c227769746864726177616c223a6e756c6c7d2c7b226e6f6e65223a747275652c227175657374696f6e223a22512d50502d3130222c227769746864726177616c223a6e756c6c7d2c7b226e6f6e65223a747275652c227175657374696f6e223a22512d50502d3131222c227769746864726177616c223a6e756c6c7d2c7b226e6f6e65223a747275652c227175657374696f6e223a22512d50502d3132222c227769746864726177616c223a6e756c6c7d2c7b22636f6465223a6e756c6c2c22636f6e74656e74223a7b22636f6e74656e7448617368223a2264323866663037303566366635653231663963623464333438323733646534633261306138393666616436643861636436383533363230333630363138363538222c2273656d766572223a22302e302e332d66697874757265227d2c22646563696465644279223a7b226f757473696465526f6c65223a6e756c6c2c22757365724964223a2266363961646561352d623131312d343333622d383837652d336262333132613937313833227d2c226465636c6172656444617465223a22323032362d31322d3230222c226465636c61726564507265636973696f6e223a22646179222c22656e74657265644279223a2266363961646561352d623131312d343333622d383837652d336262333132613937313833222c22656e74657265644279526f6c65223a226f776e6572222c2265766964656e6365223a5b5d2c226964223a2234333930386435332d353337302d346662372d396637352d643932643835336462386535222c226e756d626572223a312c226f7074696f6e73496e506c616365223a5b5d2c227061727473223a6e756c6c2c227175657374696f6e223a22512d50502d3133222c22726561736f6e223a7b2264223a2234653834633466643535386637376263306265306265323166333631663134383235643630346136396433313831653137363939663933343833653063313762227d2c22726561736f6e436f6465223a6e756c6c2c2272656365697665644174223a22323032372d30312d30315430383a31373a30372e3139395a222c2273636f7065416e73776572223a6e756c6c2c22737461747573223a22706172746c79227d2c7b22636f6465223a6e756c6c2c22636f6e74656e74223a7b22636f6e74656e7448617368223a2262386132363565386537613439303062353063386436396538313763633863303936303732643436386530623535383636376362643661376563386138663533222c2273656d766572223a22302e302e382d66697874757265227d2c22646563696465644279223a7b226f757473696465526f6c65223a6e756c6c2c22757365724964223a2266363961646561352d623131312d343333622d383837652d336262333132613937313833227d2c226465636c6172656444617465223a22323032362d31322d3230222c226465636c61726564507265636973696f6e223a22646179222c22656e74657265644279223a2266363961646561352d623131312d343333622d383837652d336262333132613937313833222c22656e74657265644279526f6c65223a226f776e6572222c2265766964656e6365223a5b5d2c226964223a2232316632653038322d613136362d346662352d393564332d353134393639316632363638222c226e756d626572223a312c226f7074696f6e73496e506c616365223a5b5d2c227061727473223a7b22636f646573223a7b7d2c227465787473223a6e756c6c7d2c227175657374696f6e223a22512d50502d3134222c22726561736f6e223a7b2264223a2236326466366131653365633038646563396231383562346131396562336439633431323164396666336531366264626363633636616134356535343239323863227d2c22726561736f6e436f6465223a6e756c6c2c2272656365697665644174223a22323032372d30312d30315430383a31373a30372e3233395a222c2273636f7065416e73776572223a6e756c6c2c22737461747573223a22706172746c79227d2c7b226e6f6e65223a747275652c227175657374696f6e223a22512d50502d3135222c227769746864726177616c223a6e756c6c7d2c7b226e6f6e65223a747275652c227175657374696f6e223a22512d50502d3136222c227769746864726177616c223a6e756c6c7d2c7b226e6f6e65223a747275652c227175657374696f6e223a22512d50502d3137222c227769746864726177616c223a6e756c6c7d2c7b226e6f6e65223a747275652c227175657374696f6e223a22512d50502d3138222c227769746864726177616c223a6e756c6c7d2c7b226e6f6e65223a747275652c227175657374696f6e223a22512d50502d3139222c227769746864726177616c223a6e756c6c7d2c7b226e6f6e65223a747275652c227175657374696f6e223a22512d50502d3230222c227769746864726177616c223a6e756c6c7d2c7b226e6f6e65223a747275652c227175657374696f6e223a22512d50502d3231222c227769746864726177616c223a6e756c6c7d2c7b226e6f6e65223a747275652c227175657374696f6e223a22512d50502d3232222c227769746864726177616c223a6e756c6c7d2c7b226e6f6e65223a747275652c227175657374696f6e223a22512d50502d3233222c227769746864726177616c223a6e756c6c7d2c7b22636f6465223a6e756c6c2c22636f6e74656e74223a7b22636f6e74656e7448617368223a2262386132363565386537613439303062353063386436396538313763633863303936303732643436386530623535383636376362643661376563386138663533222c2273656d766572223a22302e302e382d66697874757265227d2c22646563696465644279223a7b226f757473696465526f6c65223a6e756c6c2c22757365724964223a2266363961646561352d623131312d343333622d383837652d336262333132613937313833227d2c226465636c6172656444617465223a22323032362d31322d3230222c226465636c61726564507265636973696f6e223a22646179222c22656e74657265644279223a2266363961646561352d623131312d343333622d383837652d336262333132613937313833222c22656e74657265644279526f6c65223a226f776e6572222c2265766964656e6365223a5b5d2c226964223a2261653866313662622d376433362d343734632d393663612d613664376631616637343933222c226e756d626572223a322c226f7074696f6e73496e506c616365223a5b5d2c227061727473223a6e756c6c2c227175657374696f6e223a22512d50502d474154452d53454e534954495645222c22726561736f6e223a7b2264223a2233653461623634633139623036323134383337366431646139353033646438313636306638626165333630333662653535383461656131313938343734356262227d2c22726561736f6e436f6465223a6e756c6c2c2272656365697665644174223a22323032372d30312d30315430383a31373a30372e3236375a222c2273636f7065416e73776572223a226e6f745f73757265222c22737461747573223a6e756c6c7d5d2c226661637473223a5b7b226174223a22323032372d30312d30315430383a31373a30372e3231345a222c226279223a6e756c6c2c2266616374223a22646576656c6f706d656e745f7374616765222c226964223a2261616130656432342d613961622d346532392d383161622d613434333939363832333661222c226e756d626572223a312c2276616c7565223a22646576656c6f706d656e74227d5d2c2266696e64696e6773223a5b7b2261636365707465645269736b223a6e756c6c2c226174223a22323032372d30312d30315430383a31373a30372e3235325a222c226465636973696f6e56657273696f6e223a6e756c6c2c226465736372697074696f6e223a6e756c6c2c226576656e7473223a5b5d2c226964223a2236613934353466662d353838302d346532342d383438642d346338613135343264336431222c226d697469676174696f6e73223a5b5d2c226d6f766564223a5b5d2c227175657374696f6e223a6e756c6c2c2272616973696e674e756d626572223a6e756c6c2c227265706f727465644279223a6e756c6c2c227265706f72746564486f77223a6e756c6c2c227265706f727465644f6e223a6e756c6c2c227269736b41726561223a2250502d3036222c22736f75726365223a226974656d222c227374617465223a226f70656e222c227469746c65223a6e756c6c2c2274797065223a227265717569726564227d2c7b2261636365707465645269736b223a6e756c6c2c226174223a22323032372d30312d30315430383a31373a30372e3230375a222c226465636973696f6e56657273696f6e223a6e756c6c2c226465736372697074696f6e223a6e756c6c2c226576656e7473223a5b5d2c226964223a2265366162353531322d346130622d343232632d623934612d306338613763653230383163222c226d697469676174696f6e73223a5b5d2c226d6f766564223a5b5d2c227175657374696f6e223a6e756c6c2c2272616973696e674e756d626572223a6e756c6c2c227265706f727465644279223a6e756c6c2c227265706f72746564486f77223a6e756c6c2c227265706f727465644f6e223a6e756c6c2c227269736b41726561223a2250502d3036222c22736f75726365223a2261726561222c227374617465223a226f70656e222c227469746c65223a6e756c6c2c2274797065223a6e756c6c7d5d2c22666f726d6174223a226d616b7261692e7365616c2f33222c226974656d4465636973696f6e73223a5b5d2c226974656d73223a5b7b22616e73776572223a7b226964223a2232316632653038322d613136362d346662352d393564332d353134393639316632363638222c226e756d626572223a317d2c226174223a22323032372d30312d30315430383a31373a30372e3235335a222c22647565223a226265666f72655f64617461222c2266696e64696e67223a2236613934353466662d353838302d346532342d383438642d346338613135343264336431222c2267617465223a7b226964223a2261653866313662622d376433362d343734632d393663612d613664376631616637343933222c2273636f7065416e73776572223a226e6f745f73757265227d2c226964223a2265396661373139342d653335362d346662372d383234642d386135646134613333663539222c226b696e64223a2272756c65222c226e756d626572223a312c227175657374696f6e223a22512d50502d3134222c2272756c65426568696e64223a22657863657074696f6e222c227374617465223a7b226166746572223a6e756c6c2c22626573696465223a6e756c6c2c226279223a6e756c6c2c227374617465223a226f70656e227d2c2274797065223a227265717569726564227d5d2c226c696e6573223a5b7b226172656146696e64696e674964223a2265366162353531322d346130622d343232632d623934612d306338613763653230383163222c2263757272656e74223a7b22626173654e756d626572223a6e756c6c2c226964223a2234333930386435332d353337302d346662372d396637352d643932643835336462386535222c22737461747573223a22706172746c79227d2c226465636973696f6e56657273696f6e4964223a2234333930386435332d353337302d346662372d396637352d643932643835336462386535222c2267617465223a7b226964223a2261653866313662622d376433362d343734632d393663612d613664376631616637343933222c2273636f7065416e73776572223a226e6f745f73757265227d2c226964223a2238363265373362362d333563392d346236342d623062662d626462323766336262393234222c227175657374696f6e4964223a22512d50502d3133222c2272616973696e67436f6e74656e74223a7b22636f6e74656e7448617368223a2264323866663037303566366635653231663963623464333438323733646534633261306138393666616436643861636436383533363230333630363138363538222c2273656d766572223a22302e302e332d66697874757265227d2c2272616973696e674e756d626572223a312c22737461747573223a2273686f7274227d5d2c226f7267616e69736174696f6e223a2235623637653232612d643365622d346363392d386134612d363936343465323030666362222c2270726f6a656374223a2238316665616330302d396365612d343237382d386330352d356538653933633732383134222c227365616c223a7b226964223a2236303364303038662d323964312d343563322d623861322d333131646363366435383831222c226e756d626572223a312c227072657061726564466f72223a6e756c6c2c227265766965774e756d626572223a312c227365616c65644174223a22323032372d30312d30315430383a31373a30372e3237395a222c227365616c65644279223a2265336337663163392d643833312d343330322d626432632d393733626537636433316139222c227365616c65644279526f6c65223a227265766965776572222c227374616765223a227072652d70726f63657373696e67222c2273746167655265766965774964223a2266326239613735342d343333332d343330392d616632662d383439353435383163323635227d7d",
+        "fingerprint": "66106d339d501514c107feeab12da9a357440549c5f6ff4fc67b7966553b1b60",
+        "sealedById": "e3c7f1c9-d831-4302-bd2c-973be7cd31a9",
+        "sealedByRole": "reviewer",
+        "sealedAt": "2027-01-01T08:17:07.279+00:00",
+        "requestId": "c84b147f-3496-4389-83ae-db58feed9568",
+        "requestDigest": "335004efcf16ceafa4d2ad803977c5b03eadfa5756c047442cfdbf41e341cdf2"
+      }
+    ],
+    "stage_reviews": [
+      {
+        "id": "f2b9a754-4333-4309-af2f-84954581c265",
+        "orgId": "5b67e22a-d3eb-4cc9-8a4a-69644e200fcb",
+        "projectId": "81feac00-9cea-4278-8c05-5e8e93c72814",
+        "stage": "pre-processing",
+        "numberInStage": 1,
+        "preparedFor": null,
+        "preparedForSalt": "\\x155e83c3a86de0621fa4e58a0a7d3546",
+        "openedById": "f69adea5-b111-433b-887e-3bb312a97183",
+        "openedAt": "2027-01-01T08:17:07.278+00:00",
+        "requestId": "22857454-46b4-4365-9321-b3b152ad71fd",
+        "requestDigest": "6649468173b92ed899e052fbcaedcbea70803a033ea129908136251d603688db"
+      }
+    ],
+    "framework_versions": [
+      {
+        "id": "fv_3_0_0",
+        "semver": "3.0.0",
+        "contentHash": "7c343b7d25eee2dc02dcfa836f73c705451ea9d67453894b0bb0ef067af21b39",
+        "publishedAt": "2026-05-23T00:00:00+00:00",
+        "status": "deprecated",
+        "createdAt": "2026-12-19T18:18:43.37+00:00"
+      },
+      {
+        "id": "fv_3_0_1",
+        "semver": "3.0.1",
+        "contentHash": "4077a9eb5fd4ad265e9f5b1a51937ea59085b06e36408e2c776c15bb4db0d548",
+        "publishedAt": "2026-08-18T00:00:00+00:00",
+        "status": "deprecated",
+        "createdAt": "2026-12-19T18:18:43.458+00:00"
+      },
+      {
+        "id": "fv_4_0_0",
+        "semver": "4.0.0",
+        "contentHash": "aaf811faf8a094200eddd62977cca58fab04f07e833a18d9e25e4f8bc5b3fa06",
+        "publishedAt": "2026-08-26T00:00:00+00:00",
+        "status": "deprecated",
+        "createdAt": "2026-12-19T18:18:43.476+00:00"
+      },
+      {
+        "id": "fv_5_0_0",
+        "semver": "5.0.0",
+        "contentHash": "036f4383bdd51a6e60a5fabaa27426769f79caeb4c539afb5f20a5042c9e3fde",
+        "publishedAt": "2026-11-05T10:30:00+00:00",
+        "status": "deprecated",
+        "createdAt": "2026-12-19T18:18:43.985+00:00"
+      },
+      {
+        "id": "fv_5_1_0",
+        "semver": "5.1.0",
+        "contentHash": "7e27795f27b9b0cce4d7511daf4d79e2ae5a436af52d64b52f9d9942d76d631f",
+        "publishedAt": "2026-11-11T17:13:00+00:00",
+        "status": "deprecated",
+        "createdAt": "2026-12-19T18:18:44.005+00:00"
+      },
+      {
+        "id": "fv_5_2_0",
+        "semver": "5.2.0",
+        "contentHash": "a851e8963c22d9850dd5c5fd83002dc17e7d14eb45b9c9d684f7a02e04e64f8b",
+        "publishedAt": "2026-11-25T06:18:00+00:00",
+        "status": "deprecated",
+        "createdAt": "2026-12-19T18:18:44.01+00:00"
+      },
+      {
+        "id": "fv_5_2_1",
+        "semver": "5.2.1",
+        "contentHash": "e9a42d746993ca139c96711f547714819417582f147d7d5ab2b34b2dc580955a",
+        "publishedAt": "2026-11-28T06:53:00+00:00",
+        "status": "deprecated",
+        "createdAt": "2026-12-19T18:18:44.014+00:00"
+      },
+      {
+        "id": "fv_fixture_0_0_3",
+        "semver": "0.0.3-fixture",
+        "contentHash": "d28ff0705f6f5e21f9cb4d348273de4c2a0a896fad6d8acd6853620360618658",
+        "publishedAt": "2026-10-30T00:00:00+00:00",
+        "status": "published",
+        "createdAt": "2027-01-01T08:17:06.288+00:00"
+      },
+      {
+        "id": "fv_fixture_0_0_8",
+        "semver": "0.0.8-fixture",
+        "contentHash": "b8a265e8e7a4900b50c8d69e817cc8c096072d468e0b558667cbd6a7ec8a8f53",
+        "publishedAt": "2026-10-30T00:00:00+00:00",
+        "status": "published",
+        "createdAt": "2027-01-01T08:17:06.733+00:00"
+      },
+      {
+        "id": "fv_5_3_0",
+        "semver": "5.3.0",
+        "contentHash": "c88a972c1e0fb36ac46344136391bbbe2b9618f9d349253e93593902f44399da",
+        "publishedAt": "2026-12-01T07:32:00+00:00",
+        "status": "published",
+        "createdAt": "2026-12-19T18:18:44.044+00:00"
+      }
+    ],
+    "decision_versions": [
+      {
+        "id": "b29e0dbf-c9db-4b26-a8bb-fada3a291145",
+        "orgId": "5b67e22a-d3eb-4cc9-8a4a-69644e200fcb",
+        "projectId": "81feac00-9cea-4278-8c05-5e8e93c72814",
+        "stage": "pre-processing",
+        "questionId": "Q-PP-GATE-SENSITIVE",
+        "contentVersionId": "fv_fixture_0_0_8",
+        "versionNumber": 1,
+        "baseVersionNumber": null,
+        "status": null,
+        "scopeAnswer": "yes",
+        "optionsInPlace": [],
+        "reasonCode": null,
+        "reason": "Personal data: yes, 0.",
+        "reasonSalt": "\\x650ec2d85676e5d992ba5c7cb454a11b",
+        "decidedByUserId": "f69adea5-b111-433b-887e-3bb312a97183",
+        "decidedByRole": null,
+        "declaredOn": "2026-12-20",
+        "declaredPrecision": "day",
+        "withdrawalCode": null,
+        "enteredById": "f69adea5-b111-433b-887e-3bb312a97183",
+        "enteredByRole": "owner",
+        "receivedAt": "2027-01-01T08:17:07.219+00:00",
+        "requestId": "6bd90bda-d97e-4d9c-90b8-60cdfcdc073a",
+        "requestDigest": "a9019c8922ceb45a491a3e555d68fff4dccb1bd9980cb2bf6ab19a97c1c3ab14",
+        "partCodes": null,
+        "partTexts": null,
+        "partTextsSalt": "\\x37d2e4db7d37afbd0b0a24c64c8421d8",
+        "answerCode": null
+      },
+      {
+        "id": "21f2e082-a166-4fb5-95d3-5149691f2668",
+        "orgId": "5b67e22a-d3eb-4cc9-8a4a-69644e200fcb",
+        "projectId": "81feac00-9cea-4278-8c05-5e8e93c72814",
+        "stage": "pre-processing",
+        "questionId": "Q-PP-14",
+        "contentVersionId": "fv_fixture_0_0_8",
+        "versionNumber": 1,
+        "baseVersionNumber": null,
+        "status": "partly",
+        "scopeAnswer": null,
+        "optionsInPlace": [],
+        "reasonCode": null,
+        "reason": "Answer 1.",
+        "reasonSalt": "\\xd23e45c2814d239fcb483d3e6360fcfe",
+        "decidedByUserId": "f69adea5-b111-433b-887e-3bb312a97183",
+        "decidedByRole": null,
+        "declaredOn": "2026-12-20",
+        "declaredPrecision": "day",
+        "withdrawalCode": null,
+        "enteredById": "f69adea5-b111-433b-887e-3bb312a97183",
+        "enteredByRole": "owner",
+        "receivedAt": "2027-01-01T08:17:07.239+00:00",
+        "requestId": "8c2d09f0-ebc3-4d9b-9906-471a625c3b40",
+        "requestDigest": "180623eb635f1d60ca381cf60b1578887f23dc749ca5bc94fab609899321af67",
+        "partCodes": {},
+        "partTexts": null,
+        "partTextsSalt": "\\x5a00ec4282a8179ce3b38db8b8cbd3d5",
+        "answerCode": null
+      },
+      {
+        "id": "ae8f16bb-7d36-474c-96ca-a6d7f1af7493",
+        "orgId": "5b67e22a-d3eb-4cc9-8a4a-69644e200fcb",
+        "projectId": "81feac00-9cea-4278-8c05-5e8e93c72814",
+        "stage": "pre-processing",
+        "questionId": "Q-PP-GATE-SENSITIVE",
+        "contentVersionId": "fv_fixture_0_0_8",
+        "versionNumber": 2,
+        "baseVersionNumber": 1,
+        "status": null,
+        "scopeAnswer": "not_sure",
+        "optionsInPlace": [],
+        "reasonCode": null,
+        "reason": "We asked.",
+        "reasonSalt": "\\x5f5ebdc97c772729982869a9618d61e4",
+        "decidedByUserId": "f69adea5-b111-433b-887e-3bb312a97183",
+        "decidedByRole": null,
+        "declaredOn": "2026-12-20",
+        "declaredPrecision": "day",
+        "withdrawalCode": null,
+        "enteredById": "f69adea5-b111-433b-887e-3bb312a97183",
+        "enteredByRole": "owner",
+        "receivedAt": "2027-01-01T08:17:07.267+00:00",
+        "requestId": "e26b4d66-0b69-468f-9148-26367ec866bf",
+        "requestDigest": "87fafecd925b7574e98b256800671226e6f374dddbe18553c6635e13cea8a6ad",
+        "partCodes": null,
+        "partTexts": null,
+        "partTextsSalt": "\\xe2e453d3c961a281a49b19f9f3d992f0",
+        "answerCode": null
+      },
+      {
+        "id": "43908d53-5370-4fb7-9f75-d92d853db8e5",
+        "orgId": "5b67e22a-d3eb-4cc9-8a4a-69644e200fcb",
+        "projectId": "81feac00-9cea-4278-8c05-5e8e93c72814",
+        "stage": "pre-processing",
+        "questionId": "Q-PP-13",
+        "contentVersionId": "fv_fixture_0_0_3",
+        "versionNumber": 1,
+        "baseVersionNumber": null,
+        "status": "partly",
+        "scopeAnswer": null,
+        "optionsInPlace": [],
+        "reasonCode": null,
+        "reason": "Answer 1.",
+        "reasonSalt": "\\xd4bc2f70f30b0e70c8715d148c60d4fe",
+        "decidedByUserId": "f69adea5-b111-433b-887e-3bb312a97183",
+        "decidedByRole": null,
+        "declaredOn": "2026-12-20",
+        "declaredPrecision": "day",
+        "withdrawalCode": null,
+        "enteredById": "f69adea5-b111-433b-887e-3bb312a97183",
+        "enteredByRole": "owner",
+        "receivedAt": "2027-01-01T08:17:07.199+00:00",
+        "requestId": "f461329b-3383-4f53-945e-218f98f04180",
+        "requestDigest": "c1254f4dc5fa25e2f10d4da0de227ea7b2528e84b6f45ab7e08959e0fcbd775d",
+        "partCodes": null,
+        "partTexts": null,
+        "partTextsSalt": "\\x1c2a14427157710a4da57d404edfcaa0",
+        "answerCode": null
+      }
+    ],
+    "decision_evidence": [],
+    "evidence": [],
+    "findings": [
+      {
+        "id": "e6ab5512-4a0b-422c-b94a-0c8a7ce2081c",
+        "orgId": "5b67e22a-d3eb-4cc9-8a4a-69644e200fcb",
+        "projectId": "81feac00-9cea-4278-8c05-5e8e93c72814",
+        "stage": "pre-processing",
+        "source": "area",
+        "questionId": null,
+        "decisionVersionId": null,
+        "riskArea": "PP-06",
+        "title": null,
+        "titleSalt": "\\x9d6631c984268c856b200bc0a17ac5ea",
+        "description": null,
+        "descriptionSalt": "\\x5d037e76ddf16455c4403e65d26b0d38",
+        "raisedById": "f69adea5-b111-433b-887e-3bb312a97183",
+        "raisedAt": "2027-01-01T08:17:07.207+00:00",
+        "requestId": "178b6103-4738-53ff-9f20-3730d7d3fbd4",
+        "requestDigest": "c1254f4dc5fa25e2f10d4da0de227ea7b2528e84b6f45ab7e08959e0fcbd775d",
+        "type": null,
+        "reportedBy": null,
+        "reportedBySalt": "\\x1706ac909d4be4ad4c5069d8ac6ec93d",
+        "reportedHow": null,
+        "reportedHowSalt": "\\xc1067058b91245f6854b1e850cb2808b",
+        "reportedOn": null
+      },
+      {
+        "id": "6a9454ff-5880-4e24-848d-4c8a1542d3d1",
+        "orgId": "5b67e22a-d3eb-4cc9-8a4a-69644e200fcb",
+        "projectId": "81feac00-9cea-4278-8c05-5e8e93c72814",
+        "stage": "pre-processing",
+        "source": "item",
+        "questionId": null,
+        "decisionVersionId": null,
+        "riskArea": "PP-06",
+        "title": null,
+        "titleSalt": "\\x18754534989687edfa61144397593fc1",
+        "description": null,
+        "descriptionSalt": "\\xe078f3181a8405d52ab5240c0e1af619",
+        "raisedById": "f69adea5-b111-433b-887e-3bb312a97183",
+        "raisedAt": "2027-01-01T08:17:07.252+00:00",
+        "requestId": "97ebea36-d247-548a-9b36-166e8f43c881",
+        "requestDigest": "180623eb635f1d60ca381cf60b1578887f23dc749ca5bc94fab609899321af67",
+        "type": "required",
+        "reportedBy": null,
+        "reportedBySalt": "\\x05705b9ca1e170ebdc426222c886203f",
+        "reportedHow": null,
+        "reportedHowSalt": "\\xcfd432b27e724ab21b302cae1430382d",
+        "reportedOn": null
+      }
+    ],
+    "finding_events": [],
+    "mitigation_versions": [],
+    "mitigation_evidence": [],
+    "accepted_risks": [],
+    "finding_lines": [
+      {
+        "id": "e9fa7194-e356-4fb7-824d-8a5da4a33f59",
+        "orgId": "5b67e22a-d3eb-4cc9-8a4a-69644e200fcb",
+        "projectId": "81feac00-9cea-4278-8c05-5e8e93c72814",
+        "stage": "pre-processing",
+        "areaFindingId": "6a9454ff-5880-4e24-848d-4c8a1542d3d1",
+        "questionId": "Q-PP-14",
+        "decisionVersionId": "21f2e082-a166-4fb5-95d3-5149691f2668",
+        "linkedAt": "2027-01-01T08:17:07.253+00:00",
+        "type": "required",
+        "kind": "rule",
+        "ruleBehind": "exception",
+        "due": "before_data",
+        "number": 1
+      },
+      {
+        "id": "862e73b6-35c9-4b64-b0bf-bdb27f3bb924",
+        "orgId": "5b67e22a-d3eb-4cc9-8a4a-69644e200fcb",
+        "projectId": "81feac00-9cea-4278-8c05-5e8e93c72814",
+        "stage": "pre-processing",
+        "areaFindingId": "e6ab5512-4a0b-422c-b94a-0c8a7ce2081c",
+        "questionId": "Q-PP-13",
+        "decisionVersionId": "43908d53-5370-4fb7-9f75-d92d853db8e5",
+        "linkedAt": "2027-01-01T08:17:07.208+00:00",
+        "type": null,
+        "kind": null,
+        "ruleBehind": null,
+        "due": null,
+        "number": null
+      }
+    ],
+    "item_decisions": [],
+    "project_facts": [
+      {
+        "id": "aaa0ed24-a9ab-4e29-81ab-a4439968236a",
+        "orgId": "5b67e22a-d3eb-4cc9-8a4a-69644e200fcb",
+        "projectId": "81feac00-9cea-4278-8c05-5e8e93c72814",
+        "fact": "development_stage",
+        "number": 1,
+        "value": "development",
+        "byId": null,
+        "at": "2027-01-01T08:17:07.214+00:00"
+      }
+    ],
+    "action_confirmations": []
+  },
+  "tombstones": [],
+  "plan": {
+    "sealId": "603d008f-29d1-45c2-b8a2-311dcc6d5881",
+    "format": "makrai.seal/3",
+    "questions": [
+      {
+        "question": "Q-PP-01",
+        "derivedFrom": null,
+        "version": null
+      },
+      {
+        "question": "Q-PP-02",
+        "derivedFrom": null,
+        "version": null
+      },
+      {
+        "question": "Q-PP-03",
+        "derivedFrom": null,
+        "version": null
+      },
+      {
+        "question": "Q-PP-04",
+        "derivedFrom": null,
+        "version": null
+      },
+      {
+        "question": "Q-PP-05",
+        "derivedFrom": null,
+        "version": null
+      },
+      {
+        "question": "Q-PP-06",
+        "derivedFrom": null,
+        "version": null
+      },
+      {
+        "question": "Q-PP-07",
+        "derivedFrom": null,
+        "version": null
+      },
+      {
+        "question": "Q-PP-08",
+        "derivedFrom": null,
+        "version": null
+      },
+      {
+        "question": "Q-PP-09",
+        "derivedFrom": null,
+        "version": null
+      },
+      {
+        "question": "Q-PP-10",
+        "derivedFrom": null,
+        "version": null
+      },
+      {
+        "question": "Q-PP-11",
+        "derivedFrom": null,
+        "version": null
+      },
+      {
+        "question": "Q-PP-12",
+        "derivedFrom": null,
+        "version": null
+      },
+      {
+        "question": "Q-PP-13",
+        "derivedFrom": null,
+        "version": "43908d53-5370-4fb7-9f75-d92d853db8e5"
+      },
+      {
+        "question": "Q-PP-14",
+        "derivedFrom": null,
+        "version": "21f2e082-a166-4fb5-95d3-5149691f2668"
+      },
+      {
+        "question": "Q-PP-15",
+        "derivedFrom": null,
+        "version": null
+      },
+      {
+        "question": "Q-PP-16",
+        "derivedFrom": null,
+        "version": null
+      },
+      {
+        "question": "Q-PP-17",
+        "derivedFrom": null,
+        "version": null
+      },
+      {
+        "question": "Q-PP-18",
+        "derivedFrom": null,
+        "version": null
+      },
+      {
+        "question": "Q-PP-19",
+        "derivedFrom": null,
+        "version": null
+      },
+      {
+        "question": "Q-PP-20",
+        "derivedFrom": null,
+        "version": null
+      },
+      {
+        "question": "Q-PP-21",
+        "derivedFrom": null,
+        "version": null
+      },
+      {
+        "question": "Q-PP-22",
+        "derivedFrom": null,
+        "version": null
+      },
+      {
+        "question": "Q-PP-23",
+        "derivedFrom": null,
+        "version": null
+      },
+      {
+        "question": "Q-PP-GATE-SENSITIVE",
+        "derivedFrom": null,
+        "version": "ae8f16bb-7d36-474c-96ca-a6d7f1af7493"
+      }
+    ],
+    "lines": [
+      {
+        "id": "862e73b6-35c9-4b64-b0bf-bdb27f3bb924",
+        "current": "43908d53-5370-4fb7-9f75-d92d853db8e5",
+        "gate": "ae8f16bb-7d36-474c-96ca-a6d7f1af7493"
+      }
+    ],
+    "items": [
+      {
+        "id": "e9fa7194-e356-4fb7-824d-8a5da4a33f59",
+        "gate": "ae8f16bb-7d36-474c-96ca-a6d7f1af7493"
+      }
+    ],
+    "answers": [
+      {
+        "id": "21f2e082-a166-4fb5-95d3-5149691f2668",
+        "kind": "rule"
+      }
+    ],
+    "ids": {
+      "items": [
+        "e9fa7194-e356-4fb7-824d-8a5da4a33f59"
+      ],
+      "history": [
+        "21f2e082-a166-4fb5-95d3-5149691f2668"
+      ],
+      "itemDecisions": [],
+      "facts": [
+        "aaa0ed24-a9ab-4e29-81ab-a4439968236a"
+      ],
+      "confirmations": [],
+      "decisionVersions": [
+        "21f2e082-a166-4fb5-95d3-5149691f2668",
+        "43908d53-5370-4fb7-9f75-d92d853db8e5",
+        "ae8f16bb-7d36-474c-96ca-a6d7f1af7493"
+      ],
+      "evidence": [],
+      "findings": [
+        "6a9454ff-5880-4e24-848d-4c8a1542d3d1",
+        "e6ab5512-4a0b-422c-b94a-0c8a7ce2081c"
+      ],
+      "findingEvents": [],
+      "mitigationVersions": [],
+      "acceptedRisks": []
+    }
+  },
+  "manifestBase64": "eyJhbnN3ZXJzIjpbeyJhdCI6IjIwMjctMDEtMDFUMDg6MTc6MDcuMjM5WiIsImNvZGUiOm51bGwsImNvbnRlbnQiOnsiY29udGVudEhhc2giOiJiOGEyNjVlOGU3YTQ5MDBiNTBjOGQ2OWU4MTdjYzhjMDk2MDcyZDQ2OGUwYjU1ODY2N2NiZDZhN2VjOGE4ZjUzIiwic2VtdmVyIjoiMC4wLjgtZml4dHVyZSJ9LCJpZCI6IjIxZjJlMDgyLWExNjYtNGZiNS05NWQzLTUxNDk2OTFmMjY2OCIsImtpbmQiOiJydWxlIiwibnVtYmVyIjoxLCJwYXJ0cyI6eyJjb2RlcyI6e30sInRleHRzIjpudWxsfSwicXVlc3Rpb24iOiJRLVBQLTE0IiwicmVzdWx0IjpudWxsLCJzdGF0dXMiOiJwYXJ0bHkifV0sImNvbnRlbnQiOnsiY29udGVudEhhc2giOiJiOGEyNjVlOGU3YTQ5MDBiNTBjOGQ2OWU4MTdjYzhjMDk2MDcyZDQ2OGUwYjU1ODY2N2NiZDZhN2VjOGE4ZjUzIiwic2VtdmVyIjoiMC4wLjgtZml4dHVyZSJ9LCJkZWNpc2lvbnMiOlt7Im5vbmUiOnRydWUsInF1ZXN0aW9uIjoiUS1QUC0wMSIsIndpdGhkcmF3YWwiOm51bGx9LHsibm9uZSI6dHJ1ZSwicXVlc3Rpb24iOiJRLVBQLTAyIiwid2l0aGRyYXdhbCI6bnVsbH0seyJub25lIjp0cnVlLCJxdWVzdGlvbiI6IlEtUFAtMDMiLCJ3aXRoZHJhd2FsIjpudWxsfSx7Im5vbmUiOnRydWUsInF1ZXN0aW9uIjoiUS1QUC0wNCIsIndpdGhkcmF3YWwiOm51bGx9LHsibm9uZSI6dHJ1ZSwicXVlc3Rpb24iOiJRLVBQLTA1Iiwid2l0aGRyYXdhbCI6bnVsbH0seyJub25lIjp0cnVlLCJxdWVzdGlvbiI6IlEtUFAtMDYiLCJ3aXRoZHJhd2FsIjpudWxsfSx7Im5vbmUiOnRydWUsInF1ZXN0aW9uIjoiUS1QUC0wNyIsIndpdGhkcmF3YWwiOm51bGx9LHsibm9uZSI6dHJ1ZSwicXVlc3Rpb24iOiJRLVBQLTA4Iiwid2l0aGRyYXdhbCI6bnVsbH0seyJub25lIjp0cnVlLCJxdWVzdGlvbiI6IlEtUFAtMDkiLCJ3aXRoZHJhd2FsIjpudWxsfSx7Im5vbmUiOnRydWUsInF1ZXN0aW9uIjoiUS1QUC0xMCIsIndpdGhkcmF3YWwiOm51bGx9LHsibm9uZSI6dHJ1ZSwicXVlc3Rpb24iOiJRLVBQLTExIiwid2l0aGRyYXdhbCI6bnVsbH0seyJub25lIjp0cnVlLCJxdWVzdGlvbiI6IlEtUFAtMTIiLCJ3aXRoZHJhd2FsIjpudWxsfSx7ImNvZGUiOm51bGwsImNvbnRlbnQiOnsiY29udGVudEhhc2giOiJkMjhmZjA3MDVmNmY1ZTIxZjljYjRkMzQ4MjczZGU0YzJhMGE4OTZmYWQ2ZDhhY2Q2ODUzNjIwMzYwNjE4NjU4Iiwic2VtdmVyIjoiMC4wLjMtZml4dHVyZSJ9LCJkZWNpZGVkQnkiOnsib3V0c2lkZVJvbGUiOm51bGwsInVzZXJJZCI6ImY2OWFkZWE1LWIxMTEtNDMzYi04ODdlLTNiYjMxMmE5NzE4MyJ9LCJkZWNsYXJlZERhdGUiOiIyMDI2LTEyLTIwIiwiZGVjbGFyZWRQcmVjaXNpb24iOiJkYXkiLCJlbnRlcmVkQnkiOiJmNjlhZGVhNS1iMTExLTQzM2ItODg3ZS0zYmIzMTJhOTcxODMiLCJlbnRlcmVkQnlSb2xlIjoib3duZXIiLCJldmlkZW5jZSI6W10sImlkIjoiNDM5MDhkNTMtNTM3MC00ZmI3LTlmNzUtZDkyZDg1M2RiOGU1IiwibnVtYmVyIjoxLCJvcHRpb25zSW5QbGFjZSI6W10sInBhcnRzIjpudWxsLCJxdWVzdGlvbiI6IlEtUFAtMTMiLCJyZWFzb24iOnsiZCI6IjRlODRjNGZkNTU4Zjc3YmMwYmUwYmUyMWYzNjFmMTQ4MjVkNjA0YTY5ZDMxODFlMTc2OTlmOTM0ODNlMGMxN2IifSwicmVhc29uQ29kZSI6bnVsbCwicmVjZWl2ZWRBdCI6IjIwMjctMDEtMDFUMDg6MTc6MDcuMTk5WiIsInNjb3BlQW5zd2VyIjpudWxsLCJzdGF0dXMiOiJwYXJ0bHkifSx7ImNvZGUiOm51bGwsImNvbnRlbnQiOnsiY29udGVudEhhc2giOiJiOGEyNjVlOGU3YTQ5MDBiNTBjOGQ2OWU4MTdjYzhjMDk2MDcyZDQ2OGUwYjU1ODY2N2NiZDZhN2VjOGE4ZjUzIiwic2VtdmVyIjoiMC4wLjgtZml4dHVyZSJ9LCJkZWNpZGVkQnkiOnsib3V0c2lkZVJvbGUiOm51bGwsInVzZXJJZCI6ImY2OWFkZWE1LWIxMTEtNDMzYi04ODdlLTNiYjMxMmE5NzE4MyJ9LCJkZWNsYXJlZERhdGUiOiIyMDI2LTEyLTIwIiwiZGVjbGFyZWRQcmVjaXNpb24iOiJkYXkiLCJlbnRlcmVkQnkiOiJmNjlhZGVhNS1iMTExLTQzM2ItODg3ZS0zYmIzMTJhOTcxODMiLCJlbnRlcmVkQnlSb2xlIjoib3duZXIiLCJldmlkZW5jZSI6W10sImlkIjoiMjFmMmUwODItYTE2Ni00ZmI1LTk1ZDMtNTE0OTY5MWYyNjY4IiwibnVtYmVyIjoxLCJvcHRpb25zSW5QbGFjZSI6W10sInBhcnRzIjp7ImNvZGVzIjp7fSwidGV4dHMiOm51bGx9LCJxdWVzdGlvbiI6IlEtUFAtMTQiLCJyZWFzb24iOnsiZCI6IjYyZGY2YTFlM2VjMDhkZWM5YjE4NWI0YTE5ZWIzZDljNDEyMWQ5ZmYzZTE2YmRiY2NjNjZhYTQ1ZTU0MjkyOGMifSwicmVhc29uQ29kZSI6bnVsbCwicmVjZWl2ZWRBdCI6IjIwMjctMDEtMDFUMDg6MTc6MDcuMjM5WiIsInNjb3BlQW5zd2VyIjpudWxsLCJzdGF0dXMiOiJwYXJ0bHkifSx7Im5vbmUiOnRydWUsInF1ZXN0aW9uIjoiUS1QUC0xNSIsIndpdGhkcmF3YWwiOm51bGx9LHsibm9uZSI6dHJ1ZSwicXVlc3Rpb24iOiJRLVBQLTE2Iiwid2l0aGRyYXdhbCI6bnVsbH0seyJub25lIjp0cnVlLCJxdWVzdGlvbiI6IlEtUFAtMTciLCJ3aXRoZHJhd2FsIjpudWxsfSx7Im5vbmUiOnRydWUsInF1ZXN0aW9uIjoiUS1QUC0xOCIsIndpdGhkcmF3YWwiOm51bGx9LHsibm9uZSI6dHJ1ZSwicXVlc3Rpb24iOiJRLVBQLTE5Iiwid2l0aGRyYXdhbCI6bnVsbH0seyJub25lIjp0cnVlLCJxdWVzdGlvbiI6IlEtUFAtMjAiLCJ3aXRoZHJhd2FsIjpudWxsfSx7Im5vbmUiOnRydWUsInF1ZXN0aW9uIjoiUS1QUC0yMSIsIndpdGhkcmF3YWwiOm51bGx9LHsibm9uZSI6dHJ1ZSwicXVlc3Rpb24iOiJRLVBQLTIyIiwid2l0aGRyYXdhbCI6bnVsbH0seyJub25lIjp0cnVlLCJxdWVzdGlvbiI6IlEtUFAtMjMiLCJ3aXRoZHJhd2FsIjpudWxsfSx7ImNvZGUiOm51bGwsImNvbnRlbnQiOnsiY29udGVudEhhc2giOiJiOGEyNjVlOGU3YTQ5MDBiNTBjOGQ2OWU4MTdjYzhjMDk2MDcyZDQ2OGUwYjU1ODY2N2NiZDZhN2VjOGE4ZjUzIiwic2VtdmVyIjoiMC4wLjgtZml4dHVyZSJ9LCJkZWNpZGVkQnkiOnsib3V0c2lkZVJvbGUiOm51bGwsInVzZXJJZCI6ImY2OWFkZWE1LWIxMTEtNDMzYi04ODdlLTNiYjMxMmE5NzE4MyJ9LCJkZWNsYXJlZERhdGUiOiIyMDI2LTEyLTIwIiwiZGVjbGFyZWRQcmVjaXNpb24iOiJkYXkiLCJlbnRlcmVkQnkiOiJmNjlhZGVhNS1iMTExLTQzM2ItODg3ZS0zYmIzMTJhOTcxODMiLCJlbnRlcmVkQnlSb2xlIjoib3duZXIiLCJldmlkZW5jZSI6W10sImlkIjoiYWU4ZjE2YmItN2QzNi00NzRjLTk2Y2EtYTZkN2YxYWY3NDkzIiwibnVtYmVyIjoyLCJvcHRpb25zSW5QbGFjZSI6W10sInBhcnRzIjpudWxsLCJxdWVzdGlvbiI6IlEtUFAtR0FURS1TRU5TSVRJVkUiLCJyZWFzb24iOnsiZCI6IjNlNGFiNjRjMTliMDYyMTQ4Mzc2ZDFkYTk1MDNkZDgxNjYwZjhiYWUzNjAzNmJlNTU4NGFlYTExOTg0NzQ1YmIifSwicmVhc29uQ29kZSI6bnVsbCwicmVjZWl2ZWRBdCI6IjIwMjctMDEtMDFUMDg6MTc6MDcuMjY3WiIsInNjb3BlQW5zd2VyIjoibm90X3N1cmUiLCJzdGF0dXMiOm51bGx9XSwiZmFjdHMiOlt7ImF0IjoiMjAyNy0wMS0wMVQwODoxNzowNy4yMTRaIiwiYnkiOm51bGwsImZhY3QiOiJkZXZlbG9wbWVudF9zdGFnZSIsImlkIjoiYWFhMGVkMjQtYTlhYi00ZTI5LTgxYWItYTQ0Mzk5NjgyMzZhIiwibnVtYmVyIjoxLCJ2YWx1ZSI6ImRldmVsb3BtZW50In1dLCJmaW5kaW5ncyI6W3siYWNjZXB0ZWRSaXNrIjpudWxsLCJhdCI6IjIwMjctMDEtMDFUMDg6MTc6MDcuMjUyWiIsImRlY2lzaW9uVmVyc2lvbiI6bnVsbCwiZGVzY3JpcHRpb24iOm51bGwsImV2ZW50cyI6W10sImlkIjoiNmE5NDU0ZmYtNTg4MC00ZTI0LTg0OGQtNGM4YTE1NDJkM2QxIiwibWl0aWdhdGlvbnMiOltdLCJtb3ZlZCI6W10sInF1ZXN0aW9uIjpudWxsLCJyYWlzaW5nTnVtYmVyIjpudWxsLCJyZXBvcnRlZEJ5IjpudWxsLCJyZXBvcnRlZEhvdyI6bnVsbCwicmVwb3J0ZWRPbiI6bnVsbCwicmlza0FyZWEiOiJQUC0wNiIsInNvdXJjZSI6Iml0ZW0iLCJzdGF0ZSI6Im9wZW4iLCJ0aXRsZSI6bnVsbCwidHlwZSI6InJlcXVpcmVkIn0seyJhY2NlcHRlZFJpc2siOm51bGwsImF0IjoiMjAyNy0wMS0wMVQwODoxNzowNy4yMDdaIiwiZGVjaXNpb25WZXJzaW9uIjpudWxsLCJkZXNjcmlwdGlvbiI6bnVsbCwiZXZlbnRzIjpbXSwiaWQiOiJlNmFiNTUxMi00YTBiLTQyMmMtYjk0YS0wYzhhN2NlMjA4MWMiLCJtaXRpZ2F0aW9ucyI6W10sIm1vdmVkIjpbXSwicXVlc3Rpb24iOm51bGwsInJhaXNpbmdOdW1iZXIiOm51bGwsInJlcG9ydGVkQnkiOm51bGwsInJlcG9ydGVkSG93IjpudWxsLCJyZXBvcnRlZE9uIjpudWxsLCJyaXNrQXJlYSI6IlBQLTA2Iiwic291cmNlIjoiYXJlYSIsInN0YXRlIjoib3BlbiIsInRpdGxlIjpudWxsLCJ0eXBlIjpudWxsfV0sImZvcm1hdCI6Im1ha3JhaS5zZWFsLzMiLCJpdGVtRGVjaXNpb25zIjpbXSwiaXRlbXMiOlt7ImFuc3dlciI6eyJpZCI6IjIxZjJlMDgyLWExNjYtNGZiNS05NWQzLTUxNDk2OTFmMjY2OCIsIm51bWJlciI6MX0sImF0IjoiMjAyNy0wMS0wMVQwODoxNzowNy4yNTNaIiwiZHVlIjoiYmVmb3JlX2RhdGEiLCJmaW5kaW5nIjoiNmE5NDU0ZmYtNTg4MC00ZTI0LTg0OGQtNGM4YTE1NDJkM2QxIiwiZ2F0ZSI6eyJpZCI6ImFlOGYxNmJiLTdkMzYtNDc0Yy05NmNhLWE2ZDdmMWFmNzQ5MyIsInNjb3BlQW5zd2VyIjoibm90X3N1cmUifSwiaWQiOiJlOWZhNzE5NC1lMzU2LTRmYjctODI0ZC04YTVkYTRhMzNmNTkiLCJraW5kIjoicnVsZSIsIm51bWJlciI6MSwicXVlc3Rpb24iOiJRLVBQLTE0IiwicnVsZUJlaGluZCI6ImV4Y2VwdGlvbiIsInN0YXRlIjp7ImFmdGVyIjpudWxsLCJiZXNpZGUiOm51bGwsImJ5IjpudWxsLCJzdGF0ZSI6Im9wZW4ifSwidHlwZSI6InJlcXVpcmVkIn1dLCJsaW5lcyI6W3siYXJlYUZpbmRpbmdJZCI6ImU2YWI1NTEyLTRhMGItNDIyYy1iOTRhLTBjOGE3Y2UyMDgxYyIsImN1cnJlbnQiOnsiYmFzZU51bWJlciI6bnVsbCwiaWQiOiI0MzkwOGQ1My01MzcwLTRmYjctOWY3NS1kOTJkODUzZGI4ZTUiLCJzdGF0dXMiOiJwYXJ0bHkifSwiZGVjaXNpb25WZXJzaW9uSWQiOiI0MzkwOGQ1My01MzcwLTRmYjctOWY3NS1kOTJkODUzZGI4ZTUiLCJnYXRlIjp7ImlkIjoiYWU4ZjE2YmItN2QzNi00NzRjLTk2Y2EtYTZkN2YxYWY3NDkzIiwic2NvcGVBbnN3ZXIiOiJub3Rfc3VyZSJ9LCJpZCI6Ijg2MmU3M2I2LTM1YzktNGI2NC1iMGJmLWJkYjI3ZjNiYjkyNCIsInF1ZXN0aW9uSWQiOiJRLVBQLTEzIiwicmFpc2luZ0NvbnRlbnQiOnsiY29udGVudEhhc2giOiJkMjhmZjA3MDVmNmY1ZTIxZjljYjRkMzQ4MjczZGU0YzJhMGE4OTZmYWQ2ZDhhY2Q2ODUzNjIwMzYwNjE4NjU4Iiwic2VtdmVyIjoiMC4wLjMtZml4dHVyZSJ9LCJyYWlzaW5nTnVtYmVyIjoxLCJzdGF0dXMiOiJzaG9ydCJ9XSwib3JnYW5pc2F0aW9uIjoiNWI2N2UyMmEtZDNlYi00Y2M5LThhNGEtNjk2NDRlMjAwZmNiIiwicHJvamVjdCI6IjgxZmVhYzAwLTljZWEtNDI3OC04YzA1LTVlOGU5M2M3MjgxNCIsInNlYWwiOnsiaWQiOiI2MDNkMDA4Zi0yOWQxLTQ1YzItYjhhMi0zMTFkY2M2ZDU4ODEiLCJudW1iZXIiOjEsInByZXBhcmVkRm9yIjpudWxsLCJyZXZpZXdOdW1iZXIiOjEsInNlYWxlZEF0IjoiMjAyNy0wMS0wMVQwODoxNzowNy4yNzlaIiwic2VhbGVkQnkiOiJlM2M3ZjFjOS1kODMxLTQzMDItYmQyYy05NzNiZTdjZDMxYTkiLCJzZWFsZWRCeVJvbGUiOiJyZXZpZXdlciIsInN0YWdlIjoicHJlLXByb2Nlc3NpbmciLCJzdGFnZVJldmlld0lkIjoiZjJiOWE3NTQtNDMzMy00MzA5LWFmMmYtODQ5NTQ1ODFjMjY1In19",
+  "fingerprint": "66106d339d501514c107feeab12da9a357440549c5f6ff4fc67b7966553b1b60"
+}

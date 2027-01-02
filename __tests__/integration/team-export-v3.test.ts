@@ -13,7 +13,7 @@ import { addProject, buildOrg, ctxFor, type OrgFixture } from '../helpers/record
 
 /**
  * The team export of an organisation holding area findings validates against
- * team-export-3.json, and carries each project's finding_lines rows as stored, and no other organisation's.
+ * the published schema, and carries each project's finding_lines rows as stored, and no other organisation's.
  */
 let fx: OrgFixture;
 let other: OrgFixture;
@@ -33,17 +33,17 @@ async function decide(org: OrgFixture, projectId: string, questionId: string) {
   await saveDecision(ctxFor(org, 'assessor'), { userId: org.members.assessor.userId, role: 'assessor' }, { ...b, projectId }, requestDigest({ path: { id: projectId }, body: b }));
 }
 
-describe('makrai.team-export/3', () => {
-  it('AC 11: the team export validates against team-export-3.json and carries finding_lines', async () => {
+describe('the finding lines of a team export', () => {
+  it('AC 11: the team export validates against its published schema and carries finding_lines', async () => {
     const p = (await addProject(fx)).id;
     await decide(fx, p, 'Q-PP-04');
     await decide(fx, p, 'Q-PP-05');
     const theirs = (await addProject(other)).id;
     await decide(other, theirs, 'Q-PP-04');
     const json = await withOrg(ctxFor(fx, 'admin'), (tx) => readExportSnapshot(tx, { projectId: null }), { isolationLevel: 'RepeatableRead' });
-    const validate = new Ajv({ allErrors: true }).compile(JSON.parse(readFileSync('docs/formats/team-export-3.json', 'utf8')));
+    const validate = new Ajv({ allErrors: true }).compile(JSON.parse(readFileSync('docs/formats/team-export-4.json', 'utf8')));
     expect(validate(json), JSON.stringify(validate.errors)).toBe(true);
-    expect(json.format).toBe('makrai.team-export/3');
+    expect(json.format).toBe('makrai.team-export/4');
     const [project] = json.projects;
     const stored = await testDb.findingLine.findMany({ where: { projectId: p }, orderBy: { id: 'asc' } });
     expect(stored).toHaveLength(2);

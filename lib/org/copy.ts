@@ -23,9 +23,9 @@ export const ORG_COPY = Object.freeze({
     heading: 'Choose an organisation',
     listLabel: 'Your organisations',
     emptyHeading: 'Welcome',
-    emptyBody: "You are not a member of any organisation yet. Ask the Owner of your team's organisation to invite you. You will get the invitation by email.",
+    emptyBody: "You are not a member of any active organisation. Ask an Owner or Admin of your team's organisation to invite you. They will send you an invitation link.",
     /** The empty state's own title, over `emptyBody` (the kit's EmptyState takes a title). */
-    emptyTitle: 'No organisation yet',
+    emptyTitle: 'No active organisation',
     /** Each organisation's line of state: `roleWithArticle` is "an Owner", "a Viewer" and so on. */
     youAre: (roleWithArticle: string): string => `You are ${roleWithArticle}`,
   }),
@@ -40,7 +40,7 @@ export const ORG_COPY = Object.freeze({
     legalName: (legalName: string | null): string => `Legal name: ${legalName ?? 'Not recorded'}`,
     /** The heading over the download link, shown only to a role that can download. */
     downloadHeading: 'Download records',
-    download: "Download all of this organisation's records (every project)",
+    download: 'Download the records of every project in this organisation',
   }),
   /** S-30's changes table, `components/org/OrganisationEventsList.tsx`. */
   events: Object.freeze({

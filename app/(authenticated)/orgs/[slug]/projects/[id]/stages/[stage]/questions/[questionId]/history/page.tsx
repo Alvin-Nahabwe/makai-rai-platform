@@ -5,8 +5,9 @@ import { requireIdentity } from '@/lib/auth/identity';
 import { requireOrgContextFor } from '@/lib/auth/context';
 import { withOrg, type OrgContext } from '@/lib/data/tenant';
 import { decisionHistory } from '@/lib/data/decisions';
+import { exceptionsOfVersions } from '@/lib/data/itemDecisions';
 import { sealsIncludingRows } from '@/lib/data/seals';
-import { loadContent, runningContent } from '@/lib/content/loader';
+import { loadContent, reasonLabels, runningContent } from '@/lib/content/loader';
 import { canWithdrawVersion, questionHref as questionHrefOf } from '@/lib/question/draft';
 import { AppError } from '@/lib/http/errors';
 import type { LoadedContent } from '@/types/content';
@@ -22,6 +23,7 @@ import type { OrgRole } from '@prisma/client';
 import { DECISION_COPY } from '@/lib/decision/copy';
 import { QUESTION_COPY } from '@/lib/question/copy';
 import { orNotFound } from '@/lib/auth/titleGate';
+import { panelQuestion } from '@/lib/question/panelQuestion';
 import { pageTitle } from '@/lib/ui/title';
 import RememberProject from '@/components/layout/RememberProject';
 
@@ -44,7 +46,7 @@ export function wordingIn(semver: string, questionId: string, load: (semver: str
     throw e;
   }
   const q = content.questions.get(questionId);
-  return q === undefined ? null : { text: q.text, expectedPractice: q.expectedPractice, answerLabels: q.answerLabels ?? null };
+  return q === undefined ? null : { text: q.text, expectedPractice: q.expectedPractice, answerLabels: q.answerLabels ?? null, ...(q.waived !== undefined && { waived: q.waived }), ...(q.answerParts !== undefined && { answerParts: panelQuestion(q).answerParts }), ...(q.options !== undefined && { options: q.options }) };
 }
 
 /**
@@ -58,11 +60,13 @@ export async function loadHistoryPage(ctx: OrgContext, viewerId: string, p: { pr
   const project = await withOrg(ctx, (tx) => tx.project.findFirst({ where: { id: p.projectId }, select: { name: true, archivedAt: true, org: { select: { slug: true } } } }));
   if (project === null) return null;
   const versions = await decisionHistory(ctx, p.projectId, p.questionId);
-  const seals = await sealsIncludingRows(ctx, versions.map((v) => v.id));
+  const ids = versions.map((v) => v.id);
+  const [seals, exceptions] = [await sealsIncludingRows(ctx, ids), await exceptionsOfVersions(ctx, ids)];
+  const reasons = reasonLabels();
   return {
     orgSlug: project.org.slug, projectId: p.projectId, projectName: project.name, projectArchived: project.archivedAt !== null, stage: p.stage, questionId: p.questionId,
     viewer: { userId: viewerId, role: ctx.role }, versions,
-    entries: versions.map((v) => ({ version: v, wording: wordingIn(v.content.semver, p.questionId), seals: seals.get(v.id) ?? [] })),
+    entries: versions.map((v) => ({ version: v, wording: wordingIn(v.content.semver, p.questionId), seals: seals.get(v.id) ?? [], ...(exceptions.has(v.id) && { exceptions: exceptions.get(v.id) }), ...(v.reasonCode !== null && { mainReason: reasons[v.reasonCode] }) })),
   };
 }
 

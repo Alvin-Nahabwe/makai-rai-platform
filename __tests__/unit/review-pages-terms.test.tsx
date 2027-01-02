@@ -87,7 +87,7 @@ describe('S-16 the review page (S5, C 7)', () => {
     expect(plain).not.toContain('data-definition="finding"'); expect(plain).not.toContain('data-definition="fingerprint"');
     const changed = renderToStaticMarkup(<ReviewPageTop {...props} hasSeals changedFindings />);
     expect(changed).toContain('<dt><span data-term="finding">Finding</span></dt>');
-    expect(firstUseProblems(`${changed}<p>Findings changed since the last seal (1): </p>`)).toEqual([]);
+    expect(firstUseProblems(`${changed}<p>Findings raised or changed since the last seal (1): </p>`)).toEqual([]);
   });
 });
 
@@ -121,7 +121,7 @@ describe('S-17 the seal step (S7: C 182, C 183)', () => {
   const LABELS = { na_no_personal_data: 'No personal data is involved' };
   const P = REVIEW_COPY.sealPage;
   const body = () => renderToStaticMarkup(
-    <SealPreviewBody parts={previewParts(PREVIEW, 1, LABELS)} contentLine={null} noDecision={[{ id: 'Q-PP-03', href: '/q', text: 'Is the data current?' }]} />,
+    <SealPreviewBody parts={previewParts(PREVIEW, LABELS)} contentLine={null} noDecision={[{ id: 'Q-PP-03', href: '/q', text: 'Is the data current?' }]} />,
   );
   const top = () => header(REVIEW_COPY.titles.seal('Pre-processing review 1'), sealPageTerms('pre-processing').titleTerms, sealPageTerms('pre-processing').moreTerms);
 
@@ -147,13 +147,13 @@ describe('S-17 the seal step (S7: C 182, C 183)', () => {
     expect(out).toContain(`>${P.reasonTable.caption}</caption>`);
     expect(out).toMatch(/<th role="rowheader" scope="row">No personal data is involved<\/th><td[^>]*><span[^>]*>[^<]*<\/span>2<\/td>/);
     expect(out).toMatch(/<th role="rowheader" scope="row">na_unknown_code<\/th>/);
-    expect(renderToStaticMarkup(<SealPreviewBody parts={previewParts({ ...PREVIEW, byReasonCode: {} }, 1, LABELS)} contentLine={null} noDecision={[]} />))
+    expect(renderToStaticMarkup(<SealPreviewBody parts={previewParts({ ...PREVIEW, byReasonCode: {} }, LABELS)} contentLine={null} noDecision={[]} />))
       .not.toContain(P.reasonTable.caption);
   });
 
   it('marks "the personal data question" in the gate answer line, its definition in the same item (B4 I1)', () => {
     const gate = { ...PREVIEW, scopeAnswer: { answer: 'yes' } } as SealPreview;
-    const out = renderToStaticMarkup(<SealPreviewBody parts={previewParts(gate, 1, LABELS)} contentLine={null} noDecision={[]} />);
+    const out = renderToStaticMarkup(<SealPreviewBody parts={previewParts(gate, LABELS)} contentLine={null} noDecision={[]} />);
     const T = TERM_PERSONAL_DATA_QUESTION_SCOPE_QUESTION;
     expect(out).toContain(`<li>Answer to <span data-term="${T.id}">the personal data question</span>: ${REVIEW_COPY.gateWords.yes}<p class="ui-definition" data-definition="${T.id}">${T.definition}</p></li>`);   // its own line, not run on after the answer
     expect(firstUseProblems(top() + out)).toEqual([]);
@@ -165,6 +165,6 @@ describe('S-17 the seal step (S7: C 182, C 183)', () => {
     const out = body();
     expect(out).toContain(`<li>${P.openMitigations(0)}</li>`);
     expect(out.indexOf(P.reasonTable.caption)).toBeLessThan(out.indexOf(P.openMitigations(0)));
-    expect(previewLines(PREVIEW, 1, LABELS)).toContain('Decisions by status: Done 1\u00a0· Partly 0\u00a0· Not yet 0\u00a0· Not applicable 2');
+    expect(previewLines(PREVIEW, LABELS)).toContain('Decisions by status: Done 1\u00a0· Partly 0\u00a0· Not yet 0\u00a0· Not applicable 2');
   });
 });

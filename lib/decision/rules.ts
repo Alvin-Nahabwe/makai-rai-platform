@@ -61,13 +61,13 @@ export function reasonLength(reason: string): number {
 }
 
 /** A lone UTF-16 surrogate: UTF-8 cannot carry it, so it would be stored as U+FFFD, not as typed. */
-const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
+export const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
 
 /**
  * The reason rule of a withdrawal (FR-DEC-08): 1 to 4,000 code points that are not all white space, and no character
  * PostgreSQL cannot store unchanged (U+0000 is refused in `text` with SQLSTATE 22021; a lone surrogate would be
- * replaced). A decision's reason is optional and takes `decisionReasonError`, which applies the same limit and
- * character rules to what is typed. Not a contract symbol: the withdrawal checks share it.
+ * replaced). A decision's reason takes `decisionReasonError`, which applies the same limit and character rules to
+ * what is typed; `validateDecisionFields` requires one for not applicable. Not a contract symbol: the withdrawal checks share it.
  */
 export function reasonFieldError(reason: string): FieldError | null {
   if (reason.trim() === '') return { field: 'reason', message: M11.reasonMissing };
@@ -77,9 +77,14 @@ export function reasonFieldError(reason: string): FieldError | null {
   return null;
 }
 
+/** The one status whose written reason is required (R2); every other status, and the gate, leaves it optional. */
+export function reasonRequiredFor(status: DecisionStatus | null): boolean {
+  return status === 'not_applicable';
+}
+
 /**
- * The reason rule of a decision (FR-DEC-01): optional. An empty or white-space-only reason is no reason and has no
- * error; a typed one is held to the withdrawal's limit and character rules.
+ * The limit and character rules of a decision's typed reason (FR-DEC-01). An empty or white-space-only reason is no
+ * reason and has no error here; whether one is required is `reasonRequiredFor`'s.
  */
 export function decisionReasonError(reason: string): FieldError | null {
   return reason.trim() === '' ? null : reasonFieldError(reason);
@@ -94,6 +99,8 @@ export interface DecisionFieldsInput {
   questionType: QuestionType; options: readonly string[]; reasonCodes: readonly ReasonCodeEntry[];
   status: DecisionStatus | null; scopeAnswer: ScopeAnswer | null; optionsInPlace: readonly string[];
   reasonCode: string | null; reason: string; decidedBy: Decider | null; declaredDate: DeclaredDate | null;
+  /** The answer that a body waived it: "Not yet" for another reason than the listed ones, so it carries none. */
+  waived?: boolean;
 }
 
 function deciderError(d: Decider | null): FieldError | null {
@@ -144,7 +151,7 @@ export function validateDecisionFields(i: DecisionFieldsInput, latest: CalendarD
   // OD-C2 (a): required with not applicable and not yet, from that status's list; refused with any other status.
   // With no valid status on a practice question the status error stands alone: no code can be judged against it.
   const status = !gate && i.status !== null && STATUSES.includes(i.status) ? i.status : null;
-  if (status === 'not_yet' || status === 'not_applicable') {
+  if ((status === 'not_yet' && i.waived !== true) || status === 'not_applicable') {
     if (i.reasonCode === null) errors.push({ field: 'reasonCode', message: M11.reasonCode });
     else if (!i.reasonCodes.some((c) => c.code === i.reasonCode && c.status === status)) {
       errors.push({ field: 'reasonCode', message: M11.reasonCodeNotAllowed });
@@ -153,7 +160,8 @@ export function validateDecisionFields(i: DecisionFieldsInput, latest: CalendarD
     errors.push({ field: 'reasonCode', message: M11.reasonCodeNotAllowed });
   }
 
-  const reason = decisionReasonError(i.reason);
+  const reason = reasonRequiredFor(status) && storedReason(i.reason) === null
+    ? { field: 'reason', message: M11.reasonMissingNotApplicable } : decisionReasonError(i.reason);
   if (reason) errors.push(reason);
   const decider = deciderError(i.decidedBy);
   if (decider) errors.push(decider);

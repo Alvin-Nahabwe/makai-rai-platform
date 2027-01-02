@@ -19,11 +19,11 @@ const user = { userId: 'u1', name: 'Grace A.', formerMember: false };
 const controls = [{ id: 'C-03', name: 'Bias Detection' }, { id: 'C-04', name: 'Data Audit' }];
 const line = (over: Partial<LineItem> = {}): LineItem => ({
   questionId: 'Q-PP-04', questionText: 'Have you checked the data for bias?', gapSentence: 'No bias check of the data yet.', tier: 'good-practice',
-  removed: false, answer: 'partly', status: 'short', answerWord: 'Partly', noControlCovers: false, unticked: null, ...over,
+  removed: false, answer: 'partly', status: 'short', answerWord: 'Partly', noControlCovers: false, unticked: null, movedTo: null, ...over,
 });
 const finding = (over: Partial<FindingPageData> = {}, detail: Partial<FindingPageData['detail']> = {}): FindingPageData => ({
   orgSlug: 'o', orgId: 'org', projectId: 'p', projectName: 'Triage model', archived: false, viewer: { userId: 'u1', name: 'Grace A.' },
-  kind: 'area', area: { id: 'PP-03', name: 'Historical Bias', retired: false }, tier: 'must-have', lines: [line()], closeArea: null, areaEarlier: [],
+  kind: 'area', area: { id: 'PP-03', name: 'Historical Bias', retired: false }, tier: 'must-have', lines: [line()], closeArea: null, areaEarlier: [], items: null, whole: null, movedTo: [], takesWork: true,
   gapSentence: null,
   detail: {
     id: 'f1', projectId: 'p', stage: 'pre-processing', source: 'area', questionId: null, decisionVersionId: null, riskArea: 'PP-03',
@@ -34,7 +34,7 @@ const finding = (over: Partial<FindingPageData> = {}, detail: Partial<FindingPag
   title: 'Historical Bias', sourceLabel: FINDINGS_COPY.labels.areaFinding(1), stateLabel: FINDINGS_COPY.labels.open, questionText: null,
   version: null, contentSemver: '0.0.3-fixture', mitigations: [], closingRecords: [], closure: null, questionHref: null, ownerCannotAct: [],
   owners: [user], members: [user], controls, controlNames: controls, riskAreaName: 'Historical Bias', closeByDecision: null, closeBlocked: false,
-  canMitigate: true, canAccept: true, canReopen: true, canWithdraw: false, ...over,
+  canMitigate: true, canAccept: true, canReopen: true, canWithdraw: false, mayConfirm: false, ...over,
 } as FindingPageData);
 const page = (d: FindingPageData, request: Parameters<typeof FindingPageView>[0]['request'] = { kind: 'none' }) =>
   renderToStaticMarkup(<FindingPageView data={d} request={request} />);

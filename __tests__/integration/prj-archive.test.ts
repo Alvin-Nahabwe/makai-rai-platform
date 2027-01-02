@@ -5,9 +5,10 @@ import { PENDING_ROUTES, RETRY_KEYED_WRITES, UNKEYED_WRITES } from '@/lib/authz/
 import { archiveProject, archiveProjectIn, projectHasRecords, unarchiveProject } from '@/lib/data/projects';
 import { saveDecision } from '@/lib/data/decisions';
 import { requestDigest } from '@/lib/data/idempotency';
-import type { SaveDecisionRequest } from '@/types/api';
+import type { SaveDecisionBody } from '@/types/api';
 import { withOrg } from '@/lib/data/tenant';
 import { assertProjectWritable } from '@/lib/data/projectGuard';
+import { runningContent } from '@/lib/content/loader';
 import { resetDb, testDb } from '../helpers/db';
 import { useFixtureContent } from '../helpers/content';
 import {
@@ -124,6 +125,9 @@ describe('archive and unarchive (routes 21 and 22)', () => {
   });
 });
 
+/** What a project's form says, and what it has said: both go with the project. */
+const PART_OF_PROJECT = ['project_metadata', 'project_facts'];
+
 describe('delete only when empty (route 24 DELETE)', () => {
   it('NFR-INT-02: a replay of delete answers 200 again with { success: true }, not 404; the same id for another project answers 409 request_id_reused and deletes nothing', async () => {
     const gone = await addProject(fx); const kept = await addProject(fx);
@@ -213,6 +217,14 @@ describe('delete only when empty (route 24 DELETE)', () => {
         return testDb.$executeRaw`INSERT INTO finding_lines (id, "orgId", "projectId", stage, "areaFindingId", "questionId", "decisionVersionId")
           VALUES (${randomUUID()}, ${fx.org.id}, ${id}, 'pre-processing', ${areaFindingId}, 'Q-PP-01', ${dv.id})`;
       },
+      // A decision needs a finding, and a notice a decision: here too it is the catalogue check that pins the table.
+      item_decisions: async (id) => {
+        const finding = await addFinding(fx, id, { stage: 'pre-processing', source: 'team' });
+        return testDb.$executeRaw`INSERT INTO item_decisions (id, "orgId", "projectId", stage, "findingId", kind, bearer, "lastDay", "endsAt", "enteredById", "enteredByRole", "requestId", "requestDigest")
+          VALUES (${randomUUID()}, ${fx.org.id}, ${id}, 'pre-processing', ${finding.id}, 'accepted', 'project', '2027-06-30', '2027-06-30T21:00:00Z', ${fx.members.owner.userId}, 'owner', ${randomUUID()}::uuid, 'd')`;
+      },
+      end_notice_log: (id) => testDb.$executeRaw`INSERT INTO end_notice_log (id, "orgId", "projectId", "lastDay", "userId", attempt, outcome)
+        VALUES (${randomUUID()}, ${fx.org.id}, ${id}, '2027-06-30', ${fx.members.owner.userId}, 1, 'claimed')`,
       stage_reviews: (id) => addStageReview(fx, id, { stage: 'pre-processing' }),
       issued_documents: async (id) => {
         const review = await addStageReview(fx, id, { stage: 'pre-processing' });
@@ -225,7 +237,7 @@ describe('delete only when empty (route 24 DELETE)', () => {
         return testDb.assessment.create({ data: { orgId: fx.org.id, projectId: id, userId: fx.members.owner.userId, frameworkVersionId: fv.id, engineState: {} } });
       },
     };
-    expect(tables.filter((t) => t !== 'project_metadata' && !(t in ROW))).toEqual([]);
+    expect(tables.filter((t) => !PART_OF_PROJECT.includes(t) && !(t in ROW))).toEqual([]);
     for (const t of Object.keys(ROW)) {
       const q = await addProject(fx);
       await ROW[t](q.id);
@@ -236,7 +248,7 @@ describe('delete only when empty (route 24 DELETE)', () => {
     expect((await del(fx, 'owner', empty.id)).status).toBe(200);
   });
 
-  it('FR-PRJ-03: TABLES_WITH_RECORDS names exactly the tables that reference projects, project_metadata aside', async () => {
+  it('FR-PRJ-03: TABLES_WITH_RECORDS names exactly the tables that reference projects, its form and the facts of its form aside', async () => {
     // The ROW loop above cannot tell a table missing from the list when its row also writes a listed table (a
     // finding_lines row needs a finding and a decision version), so the list itself is compared with the catalogue. It is
     // read from the source, as __tests__/lint/no-frozen-table-reads.test.ts reads it, because the module does not export it.
@@ -246,7 +258,7 @@ describe('delete only when empty (route 24 DELETE)', () => {
     const listed = [...list![1].matchAll(/'([a-z_]+)'/g)].map((m) => m[1]).sort();
     const referencing = (await testDb.$queryRawUnsafe<{ t: string }[]>(
       `SELECT DISTINCT conrelid::regclass::text AS t FROM pg_constraint WHERE contype = 'f' AND confrelid = 'projects'::regclass ORDER BY 1`))
-      .map((x) => x.t).filter((t) => t !== 'project_metadata').sort();
+      .map((x) => x.t).filter((t) => !PART_OF_PROJECT.includes(t)).sort();
     expect(listed).toEqual(referencing);
     expect(listed).toContain('finding_lines');
   });
@@ -279,8 +291,8 @@ describe('the write lists', () => {
 });
 
 describe('the archived gate through DEC-a (Review Focus 4)', () => {
-  const saveBody = (over: Partial<SaveDecisionRequest> = {}): SaveDecisionRequest => ({
-    requestId: randomUUID(), stage: 'pre-processing', questionId: 'Q-PP-01', baseVersionNumber: null, status: 'done', scopeAnswer: null,
+  const saveBody = (over: Partial<SaveDecisionBody> = {}): SaveDecisionBody => ({
+    requestId: randomUUID(), stage: 'pre-processing', questionId: 'Q-PP-01', baseVersionNumber: null, contentSemver: runningContent().semver, status: 'done', scopeAnswer: null,
     optionsInPlace: [], reasonCode: null, reason: 'Fixture reason', decidedBy: { kind: 'member', userId: fx.members.assessor.userId },
     declaredDate: '2026-10-12', evidenceIds: [], ...over,
   });

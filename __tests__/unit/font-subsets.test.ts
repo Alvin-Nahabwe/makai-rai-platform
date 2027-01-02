@@ -338,8 +338,8 @@ function gitFiles(...patterns: string[]): string[] {
 /** The public pages (S-01 to S-04, S-06, S-28), S-05, the root layout and their imports, and every legal text. */
 function publicCopyFiles(): string[] {
   const pages = gitFiles('app/(public)/**/page.tsx');
-  // S-01 to S-04, S-06 and S-28 (with /terms and /privacy, which redirect); a glob that finds fewer proves less.
-  expect(pages.length, 'public pages found').toBeGreaterThanOrEqual(8);
+  // S-01 to S-04, S-06 (two pages) and S-28; a glob that finds fewer proves less.
+  expect(pages.length, 'public pages found').toBeGreaterThanOrEqual(7);
   // The not-found and error pages render for anyone, signed in or not, in the same layout.
   const roots = [...pages, ...gitFiles('app/(public)/**/layout.tsx'), 'app/layout.tsx', 'app/not-found.tsx', 'app/error.tsx', 'app/global-error.tsx', 'app/(gate)/acceptances/page.tsx', 'app/help/page.tsx', 'app/help/layout.tsx'];
   return [...importClosure(roots), ...gitFiles('data/legal/**/*.md')];
@@ -365,7 +365,7 @@ function charactersIn(files: string[]): Map<number, string> {
 const LIB_NOT_COPY: Record<string, string> = {
   'lib/claims/pattern.ts': 'U+2010-2011,U+2015,U+2019', // the product-claims regexes and their test strings
   'lib/data/tenant.ts': 'U+2019', // the text of an Error thrown to a developer, never rendered
-  'lib/evidence/format.ts': 'U+202A-202E,U+2066-2069', // BIDI_CONTROLS, the regex that strips them
+  'lib/text/bidi.ts': 'U+202A-202E,U+2066-2069', // BIDI_CONTROLS, the regex that strips them (re-exported by lib/evidence/format.ts)
   'lib/legal/registry.ts': 'U+FEFF', // the check that a legal text does not start with a byte order mark
 };
 
@@ -506,7 +506,7 @@ describe('NFR-PERF-02: the preloaded font files hold printable ASCII and the pag
       }
     }
     expect(uncovered).toEqual([]);
-  });
+  }, 20_000); // reads every copy and content file
 
   /**
    * S-04 shows the inviter's name in Overpass. One latin-ext letter in it (Luganda's U+014B, say) fetched the
@@ -597,13 +597,15 @@ describe('NFR-PERF-02: the preloaded font files hold printable ASCII and the pag
     // To fix a failure here: rewrite the copy, or move the character into CORE in scripts/fonts/subset.sh and the four
     // core and rest ranges in app/layout.tsx, run the script, and re-pin the files in __tests__/unit/local-fonts.test.ts.
     expect(needRest, 'copy characters only the rest file holds (see the comment above this line)').toEqual([]);
-  });
+  }, 20_000); // reads every copy and content file
 
   it('(harness) a rest-range character added to the copy of a LIB_NOT_COPY file is reported; its excused code points are not', () => {
-    const f = 'lib/evidence/format.ts';
+    const f = 'lib/text/bidi.ts';
     const real = readFileSync(f, 'utf8');
     expect(restOnlyCopy([[f, real]])).toEqual([]);
     expect(restOnlyCopy([[f, `${real}\nexport const label = 'Office document \u00e9';\n`]])).toEqual([`U+00E9 ${f}`]);
+    // The module that re-exports the regex is excused nothing: a control typed into it is reported.
+    expect(restOnlyCopy([['lib/evidence/format.ts', "const name = 'Ev\\u202Eil';"]])).toEqual(['U+202E lib/evidence/format.ts']);
     // The same character outside the file's excused code points is reported for every other excluded file too.
     expect(restOnlyCopy([['lib/data/tenant.ts', "throw new Error('can\u2019t \u00a9');"]])).toEqual(['U+00A9 lib/data/tenant.ts']);
   });

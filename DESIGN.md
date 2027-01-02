@@ -227,7 +227,7 @@ Status is a shape and its words, in ink, never a colour code (spec 7.2). The kin
 | `partly` | A ring with its right half filled | Partly |
 | `not_yet` | A ring with a short stroke from its centre to the top (owner, 27 November 2026: never a plain ring, which reads as an unchosen radio) | Not yet |
 | `not_applicable` | A ring with a slash | Not applicable |
-| `does_not_apply` | A dashed ring with a slash | Does not apply (from your answer to the personal data question) |
+| `does_not_apply` | A dashed ring with a slash | Does not apply (your team answered No to the personal data question) |
 | `scope_answered` | A filled square | Answer: Yes, No or Not sure ("Answered" where no answer is at hand, `lib/ui/copy.ts`) |
 | `no_decision` | A small dot | No decision |
 
@@ -253,7 +253,7 @@ On the question page the decision card passes its own shape (`<SavedShape>`, exp
 
 ## Components
 
-Kit components live in `components/ui/`, grouped by file (for example `Button.tsx` holds `<Button>` and `<ButtonLink>`, `TextInput.tsx` holds `<FieldLabel>`, `<FieldHint>` and `<FieldError>`, `Definition.tsx` holds `<Term>`). Most have a sibling stylesheet; `<Banner>`, `<ListLink>`, `<ShowMoreLink>`, `<DownloadLink>` and `<LocalTime>` have none. Shared style bundles sit beside them: `buttonStyles.ts`, `formStyles.ts`, `selectStyles.ts`, `textAreaStyles.ts`, `dateFieldStyles.ts`, `pageHeaderStyles.ts` and `recordStyles.ts`, which holds the sheets of the seven record controls (answer cards, date, select and text area fields, saved and status marks, in-place confirm) as one file. The question page has one of its own outside the kit, `components/question/workspaceStyles.ts`: `recordStyles.ts` first, because the page's rules override the kit's, then the page's eighteen sheets. A component whose sheet is in a bundle imports the bundle, never the sheet. Classes are prefixed `ui-` (decision B1). The shell's classes are prefixed `shell-`. The inventory lists each component's props type; where the name is "inline", the props are written in the signature.
+Kit components live in `components/ui/`, grouped by file (for example `Button.tsx` holds `<Button>` and `<ButtonLink>`, `TextInput.tsx` holds `<FieldLabel>`, `<FieldHint>` and `<FieldError>`, `Definition.tsx` holds `<Term>`). Most have a sibling stylesheet; `<Banner>`, `<ListLink>`, `<ShowMoreLink>`, `<DownloadLink>` and `<LocalTime>` have none. Shared style bundles sit beside them: `buttonStyles.ts`, `formStyles.ts`, `selectStyles.ts`, `textAreaStyles.ts`, `dateFieldStyles.ts`, `pageHeaderStyles.ts` and `recordStyles.ts`, which holds the sheets of the seven record controls (answer cards, date, select and text area fields, saved and status marks, in-place confirm) as one file. The question page has one of its own outside the kit, `components/question/workspaceStyles.ts`: `recordStyles.ts` first, because the page's rules override the kit's, then the page's nineteen sheets. A component whose sheet is in a bundle imports the bundle, never the sheet. Classes are prefixed `ui-` (decision B1). The shell's classes are prefixed `shell-`. The inventory lists each component's props type; where the name is "inline", the props are written in the signature.
 
 States the kit draws (from the sheets named): hover and active change colours only, over `--duration-state`; focus is the global 3 px ring; disabled uses a dashed `--color-border-control` border on `--color-tint`; busy keeps the label and shows a spinner; an error adds the `triangle-alert` icon, the word "Error:" for assistive technology and `aria-invalid`.
 
@@ -284,6 +284,14 @@ States the kit draws (from the sheets named): hover and active change colours on
 | `<FieldHint>` | inline | A field's hint, above its control. |
 | `<FieldError>` | inline | A field's error message. |
 | `<ErrorSummary>` | `ErrorSummaryProps` | The errors of a form, each linking to its field; focus moves to its title after a failed submit. |
+
+**The parts of an answer.** The fields (`components/decision/AnswerPartFields.tsx`) stand under the reason, below a 1 px rule, and only for the answers "Yes" and "Partly". They are built from `<RadioCards>` and `<TextArea>`; every part is optional, which one line at the top says once. A choice can be cleared by a text button of 44 px under its cards. The groups that were compared are rows (`components/decision/GroupRows.tsx`): three text boxes side by side from 769 px, under each other below that, with a 1 px rule above each row, and text buttons to remove a row and to add one. Under a row with fewer than 10 cases a sentence says what a document prints; it does not stop the save. A part that the question no longer asks for is shown as text that can be copied, not as a disabled field.
+
+Where an answer is read back, each part has its short label in semibold above its words: in the reader's card (`.answer-rows`) and in the history (`components/decision/DecisionHistoryList.css`), where every label is semibold because a version has ten or more pairs. An empty part reads "Not recorded". Texts that were erased together are one row. The ticks of a list and the main reason of a "Not yet" or "Not applicable" stand before the parts, in the same rows. What the version of an answer does not explain is a row that reads "Cannot be shown here"; it is never left out.
+
+**Two versions in conflict.** The view (`components/decision/ConflictView.tsx`) marks each row that is not the same on both sides twice: a 3 px rule at its edge in `--color-border-control`, to find it by, and the word "Different" in a box, so that nothing rests on the rule or on colour. Rows that are the same keep the rule's room, so all texts stand under each other. A choice, a tick and evidence are compared by what they are and not by their words, and a text by what a person sees. While the view loads, one line that says so has the focus; if it cannot be loaded, the message links to the history in a new tab, because this page may be the only place that holds the person's text.
+
+**Notes on what changed since the answer.** The question page has one block for them (`data-since`): another question, another good practice, new parts, each with its own line. The advice, that the answer stands and how to clear the note, is said once, by the first of them.
 
 ### Structure and navigation
 

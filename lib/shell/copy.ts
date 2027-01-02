@@ -60,7 +60,7 @@ export const GATE_COPY = Object.freeze({
     changePassword: 'Change your password',
     signInAgain: 'Sign in again',
     signIn: 'Sign in',
-    accept: 'Accept the terms',
+    accept: 'Accept legal texts',
     chooseOrganisation: 'Choose an organisation',
     home: SHELL_COPY.items.home,
   }),

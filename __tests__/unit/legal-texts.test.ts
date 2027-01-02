@@ -100,21 +100,19 @@ const v2 = (kind: 'terms' | 'privacy' | 'cross-border-consent'): string => {
 };
 
 describe('FR-ACC-02: version 2 of the three accepted texts', () => {
-  it('FR-ACC-02: version 2 of each accepted kind is required and published on 12 November 2026; terms and consent are still current', () => {
+  it('FR-ACC-02: version 2 of each accepted kind is required and published on 12 November 2026; the consent is still current', () => {
     for (const kind of ACCEPTED_KINDS) {
       const found = legalTextVersion(kind, '2');
       expect(found?.publishedOn, kind).toBe('2026-11-12');
       expect(found?.acceptance, kind).toBe('required');
     }
-    expect(currentLegalText('terms').version).toBe('2');
     expect(currentLegalText('cross-border-consent').version).toBe('2');
   });
 
-  it('D-431: privacy version 3 is current, required, published on 4 December 2026, and says the platform counts its own use', () => {
+  it('D-431: privacy version 3 is required, published on 4 December 2026, and says the platform counts its own use', () => {
     const found = legalTextVersion('privacy', '3');
     expect(found?.publishedOn).toBe('2026-12-04');
     expect(found?.acceptance).toBe('required');
-    expect(currentLegalText('privacy').version).toBe('3');
     const text = found?.text ?? '';
     expect(text).toContain('The platform has no advertising and no tracking service, sends nothing to any analytics company, and does not send your data to any AI service. MAK-AI counts how the platform is used from its own records (section 5).');
     expect(text).not.toContain('no analytics and no tracking service');
@@ -178,6 +176,53 @@ describe('FR-ACC-02: version 2 of the three accepted texts', () => {
   });
 });
 
+describe('FR-ACC-02: version 3 of the terms and version 4 of the privacy notice', () => {
+  const lines = (kind: 'terms' | 'privacy', v: string) => legalTextVersion(kind, v)?.text.split('\n') ?? [];
+  const changed = (kind: 'terms' | 'privacy', from: string, to: string) => {
+    const [a, b] = [lines(kind, from), lines(kind, to)];
+    return { removed: a.filter((l) => !b.includes(l)), added: b.filter((l) => !a.includes(l)) };
+  };
+
+  it('FR-ACC-02: both are current and required, and keep every heading of the version before', () => {
+    for (const [kind, before, now] of [['terms', '2', '3'], ['privacy', '3', '4']] as const) {
+      expect(currentLegalText(kind), kind).toMatchObject({ version: now, acceptance: 'required' });
+      const headings = (v: string) => lines(kind, v).filter((l) => l.startsWith('## '));
+      expect(headings(now), kind).toEqual(headings(before));
+    }
+  });
+
+  it('FR-ACC-02: the terms change five lines and nothing else', () => {
+    const { removed, added } = changed('terms', '2', '3');
+    expect([removed.length, added.length]).toEqual([5, 5]);
+    expect(added[0]).toBe('- put into the platform any dataset, or any data about a single patient, research participant or other person your AI system is about. Describe your data. Do not upload it. You may type or attach results for groups of people where the platform asks for them, such as an error rate and the number of cases behind it. If a group has fewer than 10 people or cases, merge it with another group, or write "fewer than 10" and leave out its result.');
+  });
+
+  it('FR-ACC-02: the privacy notice changes the lines of the draft and nothing else', () => {
+    const { removed, added } = changed('privacy', '3', '4');
+    expect(removed.map((l) => l.slice(0, 40))).toEqual([
+      '- An old research-consent setting, which', "Your organisation's records show the nam", 'The records also hold whatever your team', 'The documents the platform generates pri',
+      'Do not put datasets, or data about patie', 'For each organisation: its name, its mem', '- a notice to the owners and admins of e', 'No email holds the text of any record.',
+      '- The MAK-AI administrator creates organ', '- The people at MAK-AI who run the serve', '- a list of the records in your current ', 'To correct something in your team\'s reco',
+      'Turn them off on the My account page.', '- Remote access to the server needs a ke']);
+    // One line for each that went except the first, which has none in its place, and ten new ones: four on results by group and notices, one on the new mail, one on the last project, two on what stays, two on erasing.
+    expect(added).toHaveLength(removed.length + 9);
+  });
+
+  it('FR-ACC-02: the current texts speak to a first-time reader: nothing in them is about an older account, an older organisation or the version before', () => {
+    for (const kind of ACCEPTED_KINDS) {
+      const text = currentLegalText(kind).text;
+      expect(text.length, kind).toBeGreaterThan(200);
+      expect(text.match(/\bolder (account|organisation)s?\b|before this version|since version \d|research-consent|no longer (uses|promises)/gi), kind).toBeNull();
+    }
+  });
+
+  it('NFR-PRIV-02 FR-ACC-02: the terms and the notice say the same about results by group, and neither still forbids them', () => {
+    for (const kind of ['terms', 'privacy'] as const) expect(currentLegalText(kind).text, kind).not.toContain('data about patients, research participants or other people');
+    expect(currentLegalText('terms').text).toContain('fewer than 10 people or cases');
+    expect(currentLegalText('privacy').text).toContain('The platform asks teams not to give results for groups of fewer than 10. It does not stop them.');
+  });
+});
+
 describe('FR-PUB-01 FR-ACC-02: the texts a person is asked to accept now (current versions)', () => {
   it('FR-ACC-02: the consent labels read exactly as approved', () => {
     // The map pin: every other test takes the sentences from ACCEPT_LABEL, so this is the one place that says what a person
@@ -185,7 +230,7 @@ describe('FR-PUB-01 FR-ACC-02: the texts a person is asked to accept now (curren
     expect(ACCEPT_LABEL).toEqual({
       terms: 'I accept the terms of service.',
       privacy: 'I have read the privacy notice.',
-      'cross-border-consent': 'I agree that my data is stored in Finland and handled by Cloudflare, around the world, and Resend, in the United States, as the consent to storage abroad describes.',
+      'cross-border-consent': 'I agree that my personal data, including my account and my team\'s records, is stored in Finland and handled by Cloudflare, around the world, and Resend, in the United States, as the consent to storage abroad describes.',
     });
   });
 

@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
 import { CloseByDecisionButton } from '@/components/findings/CloseByDecisionButton';
 import { ListLink } from '@/components/ui/ListLink';
+import { REPORT_CARD_COPY } from '@/lib/findings/report/copy';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import type { FindingListItem, FindingsPageData } from '@/lib/findings/pageData';
 
@@ -15,7 +16,7 @@ export function FindingItem({ d, f }: { d: FindingsPageData; f: FindingListItem 
   const earlier = d.usesAreas && f.kind === 'earlier';
   const teamArea = d.usesAreas && f.kind === 'team' && f.area !== null && f.area.name !== null ? f.area.name : null;
   // Under area content team findings leave the stage's subgroups, so the row says what the
-  // subgroup heading said: overdue, or no mitigation yet ("Overdue" is the one red word).
+  // subgroup heading said: overdue, or no open mitigation ("Overdue" is the one red word).
   const teamDetail = d.usesAreas && f.kind === 'team' && f.state === 'open'
     ? (f.overdueMitigations > 0 ? 'overdue' : f.hasNoMitigation ? 'none' : null) : null;
   // An earlier finding reads as the line it stands for: its gap sentence, not its question repeated back.
@@ -34,6 +35,7 @@ export function FindingItem({ d, f }: { d: FindingsPageData; f: FindingListItem 
       {earlier && f.coverage === 'none_covered' ? <p className="finding-line__note">{FINDINGS_COPY.areas.noControlCovers}</p> : null}
       <p className="finding-row__meta">
         {f.sourceLabel}{FINDINGS_COPY.separator}<bdi className="status-label">{f.stateLabel}</bdi>
+        {f.fromOutside === true ? <>{FINDINGS_COPY.separator}{REPORT_CARD_COPY.onRow}</> : null}
         {teamDetail === 'overdue' ? <>{FINDINGS_COPY.separator}<span className="finding-overdue">{FINDINGS_COPY.labels.overdue}</span></> : null}
         {teamDetail === 'none' ? <>{FINDINGS_COPY.separator}{FINDINGS_COPY.areas.teamNoMitigation}</> : null}
       </p>

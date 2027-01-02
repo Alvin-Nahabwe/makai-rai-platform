@@ -152,6 +152,10 @@ functions they own; their grants are the "Function-owner grants" table below.
 | `reminder_log` | SELECT, INSERT |
 | `tombstones` | SELECT |
 | `request_receipts` | SELECT, INSERT |
+| `item_decisions` | SELECT, INSERT |
+| `action_confirmations` | SELECT, INSERT |
+| `project_facts` | SELECT, INSERT |
+| `end_notice_log` | SELECT, INSERT |
 
 ### Column grants
 
@@ -173,8 +177,8 @@ SELECT on `evidence_blobs` (the WHERE of `erase_evidence_bytes`), on `issued_doc
 (which documents printed the erased field) and on `consent_records` (the WHERE of
 `makrai_clear_consent_ip_addresses`); `makrai_definer` SELECT on `password_reset_tokens`
 `userId`, `usedAt`, `voidedAt` (`admin_set_account_active` voids the open tokens). And, since C4
-item 2 (WIO-1), `makrai_operator_fn` SELECT and UPDATE (`requestDigest`) on the eleven
-retry-keyed tables: an erasure replaces the request digest of the erased row's request with
+item 2 (WIO-1), `makrai_operator_fn` SELECT and UPDATE (`requestDigest`) on the
+retry-keyed tables, eleven then and thirteen since `20261230100000_findings_by_type`: an erasure replaces the request digest of the erased row's request with
 `'erased'`, the one value the refusal trigger admits there. And, since EXP's C4 fix round
 (migration `20261105000000_exp_personal_platform_rows`), `makrai_definer` SELECT on
 `platform_events` and `organisation_events`: the reads of `personal_platform_rows`, which returns
@@ -210,9 +214,13 @@ keep the receipt themselves (below).
 | `makrai_operator_fn` | `accepted_risks` | `reason` | UPDATE |
 | `makrai_operator_fn` | `accepted_risks` | `reasonSalt` | UPDATE |
 | `makrai_operator_fn` | `accepted_risks` | `requestDigest` | UPDATE |
+| `makrai_operator_fn` | `action_confirmations` | * | SELECT |
+| `makrai_operator_fn` | `action_confirmations` | `requestDigest` | UPDATE |
 | `makrai_operator_fn` | `consent_records` | * | SELECT |
 | `makrai_operator_fn` | `consent_records` | `ipAddress` | UPDATE |
 | `makrai_operator_fn` | `decision_versions` | * | SELECT |
+| `makrai_operator_fn` | `decision_versions` | `partTexts` | UPDATE |
+| `makrai_operator_fn` | `decision_versions` | `partTextsSalt` | UPDATE |
 | `makrai_operator_fn` | `decision_versions` | `reason` | UPDATE |
 | `makrai_operator_fn` | `decision_versions` | `reasonSalt` | UPDATE |
 | `makrai_operator_fn` | `decision_versions` | `requestDigest` | UPDATE |
@@ -236,6 +244,10 @@ keep the receipt themselves (below).
 | `makrai_operator_fn` | `findings` | * | SELECT |
 | `makrai_operator_fn` | `findings` | `description` | UPDATE |
 | `makrai_operator_fn` | `findings` | `descriptionSalt` | UPDATE |
+| `makrai_operator_fn` | `findings` | `reportedBy` | UPDATE |
+| `makrai_operator_fn` | `findings` | `reportedBySalt` | UPDATE |
+| `makrai_operator_fn` | `findings` | `reportedHow` | UPDATE |
+| `makrai_operator_fn` | `findings` | `reportedHowSalt` | UPDATE |
 | `makrai_operator_fn` | `findings` | `requestDigest` | UPDATE |
 | `makrai_operator_fn` | `findings` | `title` | UPDATE |
 | `makrai_operator_fn` | `findings` | `titleSalt` | UPDATE |
@@ -245,6 +257,10 @@ keep the receipt themselves (below).
 | `makrai_operator_fn` | `issued_documents` | `plainText` | UPDATE |
 | `makrai_operator_fn` | `issued_documents` | `requestDigest` | UPDATE |
 | `makrai_operator_fn` | `issued_documents` | `typedFields` | UPDATE |
+| `makrai_operator_fn` | `item_decisions` | * | SELECT |
+| `makrai_operator_fn` | `item_decisions` | `requestDigest` | UPDATE |
+| `makrai_operator_fn` | `item_decisions` | `texts` | UPDATE |
+| `makrai_operator_fn` | `item_decisions` | `textsSalt` | UPDATE |
 | `makrai_operator_fn` | `mitigation_versions` | * | SELECT |
 | `makrai_operator_fn` | `mitigation_versions` | `cancelReason` | UPDATE |
 | `makrai_operator_fn` | `mitigation_versions` | `cancelReasonSalt` | UPDATE |
@@ -252,6 +268,8 @@ keep the receipt themselves (below).
 | `makrai_operator_fn` | `mitigation_versions` | `changeNoteSalt` | UPDATE |
 | `makrai_operator_fn` | `mitigation_versions` | `closureNote` | UPDATE |
 | `makrai_operator_fn` | `mitigation_versions` | `closureNoteSalt` | UPDATE |
+| `makrai_operator_fn` | `mitigation_versions` | `heldBy` | UPDATE |
+| `makrai_operator_fn` | `mitigation_versions` | `heldBySalt` | UPDATE |
 | `makrai_operator_fn` | `mitigation_versions` | `requestDigest` | UPDATE |
 | `makrai_operator_fn` | `mitigation_versions` | `what` | UPDATE |
 | `makrai_operator_fn` | `mitigation_versions` | `whatSalt` | UPDATE |

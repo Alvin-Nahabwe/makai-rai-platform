@@ -236,7 +236,7 @@ describe('S-25 and S-24 words no other case pins (copy review 7, answer Q6)', ()
     expect(lineOf('pending')).toBe('q6@fixture.test · Pending · link expires 3 Nov 2026');
     for (const state of ['accepted', 'expired', 'revoked'] as const) {
       expect(lineOf(state), state).not.toContain('link expires');
-      expect(lineOf(state), state).toMatch(/^q6@fixture\.test · (Accepted|Expired|Cancelled)$/);
+      expect(lineOf(state), state).toMatch(/^q6@fixture\.test · (Accepted|Expired|Cancelled or replaced)$/);
     }
   });
 });
@@ -367,7 +367,7 @@ describe('S-24, creating and recovering an organisation', () => {
   });
 
   it('UX-23 (answer Q21): on the create screen the email-failed sentence names the link when the link is shown, and the button when it is not', () => {
-    const NO_LINK = 'The invitation email could not be sent. Select Send the email again and show the link.';
+    const NO_LINK = 'The invitation email may not have been sent. Select Send the email again and show the link.';
     expect(COPY_LINK_COPY.emailFailedNoLink).toBe(NO_LINK);
     expect(COPY_LINK_COPY.emailFailedNoLink).toContain(`Select ${COPY_LINK_COPY.resend}.`);   // the button's own words
     // Created, link shown / no link shown.
@@ -403,10 +403,10 @@ describe('S-24, creating and recovering an organisation', () => {
     if (created.kind !== 'created') throw new Error('expected created');
     const refusedWith = (out: Parameters<typeof resentResult>[1]) => resentResult(created.response, out).status;
     const R = ADMIN_FORMS_COPY.create.resendRefusals;
-    expect(refusedWith({ kind: 'not_saved', reason: 'network' })).toBe('The connection was lost, so we do not know if this worked. Open the organisation to check before you try again.');
+    expect(refusedWith({ kind: 'not_saved', reason: 'network' })).toBe('We did not get a clear reply, so we do not know if this worked. Open the organisation to check before you try again.');
     expect(refusedWith({ kind: 'not_saved', reason: 'network' })).toBe(R.lostReply);
     expect(refusedWith({ kind: 'rejected', status: 500, body: { error: 'x', code: 'internal' } })).toBe('Not done. The server had a problem. Open the organisation and try again.');
-    expect(refusedWith({ kind: 'rejected', status: 409, body: { error: 'x', code: 'invitation_not_pending' } })).toBe('That invitation was already accepted, cancelled or expired. Open the organisation to see its state.');
+    expect(refusedWith({ kind: 'rejected', status: 409, body: { error: 'x', code: 'invitation_not_pending' } })).toBe('That invitation is no longer open. It was accepted, cancelled or replaced by a newer one, or it has expired. Open the organisation to see its state.');
     expect(refusedWith({ kind: 'rejected', status: 404, body: { error: 'x', code: 'not_found' } })).toBe('That invitation no longer exists. Open the organisation.');
     expect(refusedWith({ kind: 'rejected', status: 409, body: { error: 'x', code: 'something_else' } })).toBe('Not done. Open the organisation and try again.');
     // Each names the link that is on the screen, by its own words.
@@ -423,9 +423,9 @@ describe('S-24, creating and recovering an organisation', () => {
 
   it('UX-23 (answer Q22): the organisation page keeps its refusals of an owner invitation write, which say "Reload the page"', async () => {
     const { invitationRefusal } = await import('@/components/admin/CreateOrganisationForm');
-    expect(invitationRefusal({ kind: 'not_saved', reason: 'network' })).toBe('The connection was lost, so we do not know if this worked. Reload the page to check before you try again.');
+    expect(invitationRefusal({ kind: 'not_saved', reason: 'network' })).toBe('We did not get a clear reply, so we do not know if this worked. Reload the page to check before you try again.');
     expect(invitationRefusal({ kind: 'rejected', status: 500, body: { error: 'x', code: 'internal' } })).toBe('Not done. The server had a problem. Reload the page and try again.');
-    expect(invitationRefusal({ kind: 'rejected', status: 409, body: { error: 'x', code: 'invitation_not_pending' } })).toBe('That invitation was already accepted, cancelled or expired. Reload the page to see its state.');
+    expect(invitationRefusal({ kind: 'rejected', status: 409, body: { error: 'x', code: 'invitation_not_pending' } })).toBe('That invitation is no longer open. It was accepted, cancelled or replaced by a newer one, or it has expired. Reload the page to see its state.');
     expect(invitationRefusal({ kind: 'rejected', status: 404, body: { error: 'x', code: 'not_found' } })).toBe('That invitation no longer exists. Reload the page.');
     expect(invitationRefusal({ kind: 'rejected', status: 409, body: { error: 'x', code: 'something_else' } })).toBe('Not done. Reload the page and try again.');
   });
@@ -494,9 +494,9 @@ describe('S-24, creating and recovering an organisation', () => {
     for (const text of [ADMIN_FORMS_COPY.invitation.resend, ADMIN_FORMS_COPY.invitation.resendHint, ADMIN_FORMS_COPY.invitation.cancelTrigger, 'Pending']) expect(pending).toContain(text);
     expect(statusText(pending)).toBe('');   // the box's region is mounted before any result
     const accepted = renderBox({ hasActiveOwner: true, invitations: [{ ...inv, state: 'accepted', linkShown: true, createdFromShownLink: true }] });
-    expect(accepted).toContain('account created from a copied link');
+    expect(accepted).toContain('account created after the inviter asked to see the invitation link');
     expect(accepted).toContain('Accepted');
-    expect(renderBox({ hasActiveOwner: true, invitations: [{ ...inv, state: 'accepted', createdFromShownLink: false }] })).not.toContain('copied link');
+    expect(renderBox({ hasActiveOwner: true, invitations: [{ ...inv, state: 'accepted', createdFromShownLink: false }] })).not.toContain('asked to see the invitation link');
   });
 
   it('UX-23: every S-24 link box is keyed by its invitation and leaves the email-failure sentence to the screen (MEM CR-1, R-6)', () => {

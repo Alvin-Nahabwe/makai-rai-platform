@@ -4,7 +4,7 @@ import { testDb } from '../__tests__/helpers/db';
 import { buildOrg, type FixtureAccount } from '../__tests__/helpers/recordFixture';
 import { currentLegalText } from '../lib/legal/registry';
 import { ACCEPT_LABEL } from '../components/legal/AcceptancesForm';
-import { LEGAL_CHANGE_SUMMARIES, LEGAL_COPY } from '../lib/legal/copy';
+import { LEGAL_CHANGE_SUMMARIES, LEGAL_COPY, LEGAL_VERSIONS_WITHOUT_SUMMARY } from '../lib/legal/copy';
 import { LEGAL_KIND_NAMES } from '../lib/legal/kinds';
 import { ACCEPTED_KINDS } from '../types/legal';
 import { expectNoSeriousA11yViolations } from './helpers/a11y';
@@ -44,7 +44,7 @@ test.afterAll(async () => {
 });
 
 test.describe('S-05 tells a version-1 account what changed', () => {
-  test('9.8: a version-1 account sees the three changed texts with their summaries before their boxes, accepts, and reaches Home', async ({ browser }) => {
+  test('9.8: a version-1 account sees the three changed texts, a summary before the box where the version has one, accepts, and reaches Home', async ({ browser }) => {
     const fx = await buildOrg({ label: 'whatchanged', acceptances: 'version-1' });
     const page = await signedIn(browser, fx.members.assessor);
     await expect(page).toHaveURL(/\/acceptances$/);
@@ -53,13 +53,15 @@ test.describe('S-05 tells a version-1 account what changed', () => {
       const { version } = currentLegalText(kind);
       const title = page.getByRole('heading', { level: 2, name: LEGAL_COPY.changes.title(LEGAL_KIND_NAMES[kind], '1', version) });
       await expect(title).toBeVisible();
+      // A text with a version published while the platform had no users shows no summary of any version.
+      if (LEGAL_VERSIONS_WITHOUT_SUMMARY[kind].length > 0) continue;
       const summary = page.getByText(LEGAL_CHANGE_SUMMARIES[kind][version], { exact: true });
       await expect(summary).toBeVisible();
       // The summary comes before its box.
       const [s, b] = await Promise.all([summary.boundingBox(), page.getByLabel(ACCEPT_LABEL[kind], { exact: true }).boundingBox()]);
       expect(s!.y).toBeLessThan(b!.y);
     }
-    await expect(page.getByRole('heading', { level: 3, name: LEGAL_COPY.changes.whatChanged })).toHaveCount(3);
+    await expect(page.getByRole('heading', { level: 3, name: LEGAL_COPY.changes.whatChanged })).toHaveCount(ACCEPTED_KINDS.filter((k) => LEGAL_VERSIONS_WITHOUT_SUMMARY[k].length === 0).length);
     await expectNoSeriousA11yViolations(page, 'S-05 with what changed');
     await page.setViewportSize({ width: 320, height: 640 });
     await expectNoHorizontalScroll(page);

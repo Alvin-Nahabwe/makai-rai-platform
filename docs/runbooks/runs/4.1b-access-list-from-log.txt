@@ -1,8 +1,8 @@
-Command block: 61c70f23bb40a21a
+Command block: 577a4bb2b0c0b50b
 Runbook: docs/runbooks/backup-restore.md
-Run on: 2026-12-26 (UTC)
-Where: rehearsal stack, a private /srv with a made-up .env
-Input: the old database gone; made-up people of one organisation, whose access was taken away in version 0.14.0 of the application after an encrypted backup. The containers have no way out, and a stand-in named docker sent the runbook's container name to one of them. A stand-in named journalctl printed that application container's own output since the time asked for
+Run on: 2026-12-29 (UTC)
+Where: build machine
+Input: made-up accounts in a test database, set up as __tests__/integration/runbook-access-after-restore.test.ts does, in a run made for this record. /srv/makrai was a folder of its own, whose owner is shown as operator, and a stand-in named docker sent the container name of the runbook to the test database. A stand-in named journalctl printed the lines that the application had logged
 Exit: 0
 Command:
 test -s /srv/makrai/access-before-restore.csv || ( umask 077; set -o pipefail; journalctl CONTAINER_TAG=makrai/docker-nextjs-1 --since "$SINCE" -o cat | python3 -I -c '
@@ -30,6 +30,8 @@ for line in sys.stdin:
         rows["member_gone", d["orgId"], e["userId"]] = ""
     elif did == ("ORG_MEMBER_ACTION", "role_change"):
         rows["member_role", d["orgId"], d["targetUserId"]] = d["role"]
+    elif (e["event"], d.get("result")) == ("AUTH_PASSWORD_CHANGED", "success") or (e["event"], d.get("sessionsRevoked")) == ("PASSWORD_RESET_COMPLETED", True):
+        rows["password", "", e["userId"]] = ""
 if not read:
     sys.exit("no line of the application in the log")
 rows["from_log", "", ""] = ""
@@ -40,6 +42,6 @@ out.writerows([*k, v] for k, v in sorted(rows.items()))
 ' > /srv/makrai/access.new && mv /srv/makrai/access.new /srv/makrai/access-before-restore.csv )
 ls -l /srv/makrai/access-before-restore.csv && wc -l /srv/makrai/access-before-restore.csv
 Output:
-41 log lines read, the first of 2026-12-26T06:48:30.059Z
--rw------- 1 root root 408 Dec 26 09:50 /srv/makrai/access-before-restore.csv
-7 /srv/makrai/access-before-restore.csv
+13 log lines read, the first of 2026-12-29T15:00:23.041Z
+-rw------- 1 operator operator 731 Dec 29 18:00 /srv/makrai/access-before-restore.csv
+12 /srv/makrai/access-before-restore.csv

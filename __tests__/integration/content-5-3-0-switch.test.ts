@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { OrgRole } from '@prisma/client';
 import type { Identity } from '@/lib/auth/identity';
 import type { SaveDecisionRequest } from '@/types/api';
@@ -12,6 +12,7 @@ import { isReworded } from '@/lib/question/reworded';
 import { loadHistoryPage } from '@/app/(authenticated)/orgs/[slug]/projects/[id]/stages/[stage]/questions/[questionId]/history/page';
 import type { Stage } from '@/types/record';
 import { resetDb, testDb } from '../helpers/db';
+import { publishOnly } from '../helpers/publishedContent';
 import { addDecision, addProject, buildOrg, ctxFor, type OrgFixture } from '../helpers/recordFixture';
 
 /**
@@ -19,10 +20,14 @@ import { addDecision, addProject, buildOrg, ctxFor, type OrgFixture } from '../h
  * 5.2.1 in production (`fv_5_2_1`) keeps its 5.2.1 label, raises no "good practice changed" marker (5.3.0 lists 5.2.1 in
  * `practiceSameAs`), keeps 5.2.1's words in its history, and the page names the question's primary area for the consequence
  * sentence; and a Partly save under 5.3.0 opens an area finding on the question's primary area, with no shortfall finding
- * (5.3.0 uses area findings, 5.2.1 does not). It reads the real content bundle (data/content), not the fixture one,
- * because the switch under test is the real `running` in data/content/index.json.
+ * (5.3.0 uses area findings, 5.2.1 does not). It reads the real content bundle (data/content), not the fixture one.
  */
 vi.unmock('@/lib/content/root');
+// 5.3.0 runs here whatever the repository runs, so what its own release promised stays tested.
+vi.mock('@/lib/content/loader', async (original) => {
+  const real = await original<typeof import('@/lib/content/loader')>();
+  return { ...real, runningContent: () => real.loadContent('5.3.0') };
+});
 
 // One question per stage. The labels are the signed 5.2.1 Done words, which 5.3.0 keeps.
 const CASES: ReadonlyArray<{ stage: Stage; questionId: string; label: string }> = [
@@ -30,6 +35,10 @@ const CASES: ReadonlyArray<{ stage: Stage; questionId: string; label: string }> 
   { stage: 'in-processing', questionId: 'Q-IP-01', label: 'Yes, we wrote down the choice' },
   { stage: 'post-processing', questionId: 'Q-PO-01', label: 'Yes, we check on a set schedule' },
 ];
+
+let restore: () => Promise<void>;
+beforeAll(async () => { restore = await publishOnly('5.3.0'); });
+afterAll(() => restore());
 
 let fx: OrgFixture;
 let project: { id: string };

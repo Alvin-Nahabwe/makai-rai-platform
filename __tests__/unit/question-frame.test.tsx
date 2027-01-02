@@ -1,13 +1,17 @@
 import { readFileSync } from 'node:fs';
+import type { ReactNode } from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { QuestionPanelData } from '@/lib/question/panel';
 import type { LoadedQuestion } from '@/types/content';
 import type { DecisionVersionView } from '@/types/api';
-import { questionsInStage, runningContent } from '@/lib/content/loader';
+import { loadContent, questionsInStage, runningContent } from '@/lib/content/loader';
 import { QUESTION_COPY } from '@/lib/question/copy';
+import { panelQuestion } from '@/lib/question/panelQuestion';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import { stageFixture } from '../helpers/stageFixture';
+import { setRunningFixture } from '../setup/content';
+import { switchedOff } from '@/lib/question/switchedOff';
 
 /**
  * The question page's frame: the top strip (breadcrumb and the stage's tally, shown from 1160px), the position strip
@@ -26,9 +30,16 @@ vi.mock('@/components/suggestions/SuggestedControls', async (original) => ({
   ...(await original<typeof import('@/components/suggestions/SuggestedControls')>()),
   SuggestedControls: () => <p data-suggested-controls>the list</p>,
 }));
+// The kept answer reads this browser's storage after mount, so static markup shows its place and what it is given.
+vi.mock('@/components/decision/KeptDraft', () => ({ KeptDraft: ({ failed, unreadable, ...p }: Record<'failed' | 'unreadable', ReactNode>) => <div data-kept-draft={JSON.stringify(p)}>{failed}{unreadable}</div> }));
 vi.mock('@/lib/auth/identity', () => ({ requireIdentity: vi.fn() }));
 vi.mock('@/lib/auth/context', () => ({ requireOrgContextFor: vi.fn() }));
 vi.mock('@/lib/question/panel', () => ({ loadQuestionPanel: vi.fn() }));
+// The real rule, unless a case says once that the question is switched off.
+vi.mock('@/lib/question/switchedOff', async (original) => {
+  const actual = await original<typeof import('@/lib/question/switchedOff')>();
+  return { ...actual, switchedOff: vi.fn(actual.switchedOff) };
+});
 
 import { FocusOnArrival } from '@/components/decision/FocusOnArrival';
 
@@ -214,7 +225,7 @@ describe('the top strip (R4), shown from 1160px', () => {
     const answered = between(html, 'data-mark-kind="scope_answered"', '</li>');
     expect(answered).toContain('<span data-term="personal-data-question-scope-question">personal data question</span> answered');
     expect(answered).toContain(`aria-label="${esc(QUESTION_COPY.frame.whatIsTerm('the personal data question'))}"`);
-    expect(answered).toMatch(/<span class="ui-definition" id="term-tip-personal-data-question-scope-question-def" data-definition="personal-data-question-scope-question">If you answer No, the questions about consent and anonymisation do not apply\.<\/span>/);
+    expect(answered).toMatch(/<span class="ui-definition" id="term-tip-personal-data-question-scope-question-def" data-definition="personal-data-question-scope-question">If you answer No, the questions about consent and anonymisation do not apply, unless the project form says Yes\.<\/span>/);
     expect(html).not.toMatch(/scope question/i);
     expect(between(html, 'data-mark-kind="no_decision"', '</li>')).not.toContain('ui-term-tip');
   });
@@ -313,7 +324,7 @@ describe('fix round 3', () => {
 });
 
 describe('the guidance aside', () => {
-  it('What good looks like, Why this is asked, the risk areas under it as linked labels (name, then code in small type), then Ways teams address this as one folded details with the list inside', async () => {
+  it('What good looks like, Why this is asked, the risk areas under it as linked labels (name, then code in small type), then Suggested controls as one folded details with the list inside', async () => {
     const html = await render();
     const aside = between(html, '<aside', '</aside>');
     const at = (s: string) => aside.indexOf(s);
@@ -326,7 +337,7 @@ describe('the guidance aside', () => {
     expect(aside).not.toContain('Principle:');
     const details = between(aside, '<details class="question-content__ways"', '</details>');
     expect(details).not.toMatch(/<details[^>]*\bopen\b/);
-    expect(details).toMatch(/<summary class="question-content__ways-summary"><svg class="ui-icon"[\s\S]*?<\/svg>Ways teams address this \(\d+\)<\/summary>/);
+    expect(details).toMatch(/<summary class="question-content__ways-summary"><svg class="ui-icon"[\s\S]*?<\/svg>Suggested controls \(\d+\)<\/summary>/);
     expect(details).toContain('the list');
     // No second copy of the list, and no section of its own outside the aside.
     expect(html.split('the list')).toHaveLength(2);
@@ -339,7 +350,7 @@ describe('the guidance aside', () => {
     const aside = between(html, '<aside', '</aside>');
     expect(aside).not.toContain('Risk areas');
     expect(aside).not.toContain('<details');
-    expect(html).not.toContain('Ways teams address this');
+    expect(html).not.toContain('Suggested controls');
   });
 
   it('coordinator\'s ruling on review S1a-4: the writer\'s finding link is in the decision card\'s foot, after the form; none in the guidance column and no separate Findings section for a writer', async () => {
@@ -359,15 +370,55 @@ describe('the frame states', () => {
   const q13 = (gateAnswer: QuestionPanelData['gateAnswer']): QuestionPanelData =>
     ({ ...PANEL, question: Q13, runningQuestion: Q13, gateAnswer, current: null, historyCount: 0, seals: [] });
 
-  it('S3 R1: with the gate at No, a question with the condition says it does not apply, under the code line and before the decision card; the form is still there', async () => {
-    const html = await render(q13('no'));
+  it.each(['Q-PP-13', 'Q-PP-14'])('S3 R1: with the gate at No, %s says it does not apply, under the code line, and has no form and no suggested controls: only the way on', async (id) => {
+    const at = (gate: 'yes' | 'no') => ({ ...q13(gate), question: running.questions.get(id)!, runningQuestion: running.questions.get(id)! });
+    const html = await render(at('no'));
     expect(html.split(sentence)).toHaveLength(2);
     // The switched-off mark beside the sentence, in ink and semibold (no orange, no red).
-    expect(html).toMatch(new RegExp(`<p class="question-frame__code">Q-PP-13 · [^<]*</p><p data-does-not-apply="true" class="question-frame__does-not-apply"><svg class="ui-mark__shape"[^>]*>[\\s\\S]*?</svg>${sentence}</p>`));
+    expect(html).toMatch(new RegExp(`<p class="question-frame__code">${id} · [^<]*</p><p data-does-not-apply="true" class="question-frame__does-not-apply"><svg class="ui-mark__shape"[^>]*>[\\s\\S]*?</svg>${sentence}</p>`));
     const css = readFileSync('components/question/workspace.css', 'utf8');
     expect(css).toMatch(/\.question-frame__does-not-apply \{[^}]*color: var\(--color-ink\);[^}]*font-weight: var\(--font-weight-semibold\);/);
-    expect(html.indexOf('data-does-not-apply')).toBeLessThan(html.indexOf('data-region="answer-form"'));
-    expect(html).toMatch(/<form\b/);
+    for (const gone of ['<form', 'data-region="answer-form"', 'data-region="current-decision"', 'data-suggested-controls', 'Suggested controls']) expect(html, gone).not.toContain(gone);
+    expect(html.indexOf('data-does-not-apply')).toBeLessThan(html.indexOf('data-region="way-on"'));
+    const open = await render(at('yes'));
+    for (const back of ['<form', 'data-suggested-controls']) expect(open, back).toContain(back);
+    expect(open).not.toContain('data-region="way-on"');
+  });
+
+  it('with the gate at No, a stored answer is read in its card with its history, its finding and its withdrawal, and nothing says "If you save"', async () => {
+    const html = await render({ ...q13('no'), current: { ...CURRENT, questionId: 'Q-PP-13', evidence: [], reasonErased: null, decidedBy: { kind: 'outside_role', role: 'supervisor' } } as unknown as DecisionVersionView,
+      historyCount: 2, seals: [SEAL], viewer: { ...PANEL.viewer, role: 'owner' } });
+    expect(inOrder(['data-does-not-apply', 'data-region="current-decision"', `${STAGE_HREF}/questions/Q-PP-13/history`, 'class="decision-card__more"', 'finding link', 'data-region="way-on"'].map((s) => html.indexOf(s)))).toBe(true);
+    expect(html).toContain('Withdraw this decision');
+    for (const gone of ['<form', 'data-region="answer-form"', 'data-suggested-controls', 'data-region="seal-note"']) expect(html, gone).not.toContain(gone);
+  });
+
+  it('with the gate at No, a reader gets the reading view and no suggested controls', async () => {
+    const html = await render({ ...q13('no'), canWrite: false, canRaiseFinding: false, viewer: { ...PANEL.viewer, role: 'viewer' } });
+    expect(html).toContain('data-does-not-apply');
+    expect(html.match(/data-region="current-decision"/g)).toHaveLength(1);
+    for (const gone of ['data-suggested-controls', 'data-region="way-on"', 'Withdraw this decision']) expect(html, gone).not.toContain(gone);
+  });
+
+  it('with the gate at No, the answer this browser may still hold comes under the sentence, for a writer and a reader; at Yes there is none', async () => {
+    const stored = { ...CURRENT, evidence: [{ id: 'e1', kind: 'file', fileName: 'a.pdf', uploadedAt: '2026-11-10T08:30:00.000Z', byteSize: 1, erased: null }], reasonErased: null } as unknown as DecisionVersionView;
+    const given = (html: string) => JSON.parse(html.match(/data-kept-draft="([^"]*)"/)![1].replaceAll('&quot;', '"').replaceAll('&#x27;', "'").replaceAll('&amp;', '&'));
+    const writer = await render({ ...q13('no'), current: stored });
+    expect(inOrder(['data-does-not-apply', 'data-kept-draft', 'data-region="current-decision"'].map((s) => writer.indexOf(s)))).toBe(true);
+    expect(given(writer)).toEqual({
+      draftKey: { userId: 'u1', orgId: 'o1', projectId: 'p1', target: { kind: 'question', questionId: 'Q-PP-13' } }, canSave: true, currentVersionNumber: 2, currentEvidenceIds: ['e1'],
+      labels: { status: { done: 'Done', partly: 'Partly', not_yet: 'Not yet', not_applicable: 'Not applicable' }, statusOf: { '0.0.1-fixture': { done: 'Done', partly: 'Partly', not_yet: 'Not yet', not_applicable: 'Not applicable', ...Q13.answerLabels } }, reasonCode: expect.objectContaining({ ny_planned_later: 'Planned for a later point in the project' }), person: { u1: 'Amina N.' } },
+    });
+    expect(writer).toContain('<p>This browser holds an unsaved answer to this question, but this page is not showing it. Reload the page to try again.</p>');
+    // The words of My account: it lists each unsaved change, and its one button deletes them all.
+    expect(writer).toContain('<p>This browser holds an unsaved answer to this question, but this page cannot read it. My account lists it. There you can delete all your unsaved changes in this browser.</p>');
+    const reader = await render({ ...q13('no'), members: [...PANEL.members, { userId: 'u2', name: 'Joseph K.' }], canWrite: false, canRaiseFinding: false, viewer: { ...PANEL.viewer, role: 'viewer' } });
+    // A reader's page held no list of members before, and gains none: only the person's own name.
+    expect(given(reader).labels.person).toEqual({ u1: 'Amina N.' });
+    expect(given(reader).canSave).toBe(false);
+    // A withdrawn decision's evidence is not in a new draft (draftFromCurrent), so the draft did not remove it.
+    expect(given(await render({ ...q13('no'), current: { ...stored, status: 'withdrawn' } })).currentEvidenceIds).toEqual([]);
+    expect(await render(q13('yes'))).not.toContain('data-kept-draft');
   });
 
   it('S3 R1: the sentence is absent for a question without the condition, for an unanswered gate, and for Yes', async () => {
@@ -412,12 +463,94 @@ describe('the frame states', () => {
   });
 });
 
+describe('the question as the page is given it, without the texts that no part of the page shows', () => {
+  it('still names its risk areas, each with a link to its card', async () => {
+    const loaded = runningContent().questions.get('Q-PP-01')!;
+    const q = panelQuestion(loaded);
+    const html = await render({ ...PANEL, question: q, runningQuestion: q, current: null, historyCount: 0, seals: [], openFinding: null });
+    expect(loaded.gaps).toEqual(['PP-01']);
+    expect(html).toContain('href="/explore/framework#area-card-PP-01"');
+  });
+});
+
 describe('print (plan 1C Task 4, spec 7.5)', () => {
   it('@media print hides the strips, the route column and the form controls; keeps the question, the decision text and the guidance', () => {
     const css = readFileSync('components/question/workspace.css', 'utf8');
     const print = css.slice(css.indexOf('@media print'));
-    for (const s of ['.question-top', '.position-strip', '.question-workspace__route', '.decision-slot__controls', '.decision-slot .question-foot', '.question-content__ways-summary']) expect(print).toContain(s);
+    for (const s of ['.question-top', '.position-strip', '.question-workspace__route', '.answer-parts__waiting', '.decision-slot .question-foot', '.question-content__ways-summary']) expect(print).toContain(s);
     expect(print).toMatch(/display: none/);
     expect(print).toMatch(/\.question-content__ways > :not\(summary\) \{[^}]*display: block/);
+  });
+  it('says on paper only, under a saved "Yes" or "Partly" of a question with boxes, that they can be missing there', async () => {
+    const said = async (questionId: string, status: string | null) => {
+      setRunningFixture('0.0.8-fixture');
+      try {
+        const q = runningContent().questions.get(questionId)!;
+        const current = status === null ? null : ({ ...CURRENT, questionId, evidence: [], status } as unknown as DecisionVersionView);
+        return (await render({ ...PANEL, question: q, runningQuestion: q, current, historyCount: 1, seals: [], openFinding: null, contentSemver: '0.0.8-fixture' })).split(esc(QUESTION_COPY.boxesOnPaper)).length - 1;
+      } finally { setRunningFixture('0.0.1-fixture'); }
+    };
+    const withBoxes = 'Q-PP-09', without = [...loadContent('0.0.8-fixture').questions.values()].find((q) => q.type !== 'gate' && q.answerParts === undefined)!.id;
+    expect([await said(withBoxes, 'done'), await said(withBoxes, 'partly'), await said(withBoxes, 'not_yet'), await said(withBoxes, null), await said(without, 'done')]).toEqual([1, 1, 0, 0, 0]);
+    const css = readFileSync('components/question/workspace.css', 'utf8');
+    const [screen, print] = [css.slice(0, css.indexOf('@media print')), css.slice(css.indexOf('@media print'))];
+    expect(screen).toMatch(/\.question-workspace__on-paper \{\s*display: none;/);
+    expect(print).toMatch(/\.question-workspace__on-paper \{\s*display: block;/);
+  });
+});
+
+describe('a question no control covers', () => {
+  /** The page of `questionId` on 0.0.3-fixture, the fixture bundle that flags a question (Q-PP-02); no answer unless `over` gives one. */
+  const renderOn = async (questionId: string, over: Partial<QuestionPanelData> = {}): Promise<string> => {
+    setRunningFixture('0.0.3-fixture');
+    try {
+      const q = runningContent().questions.get(questionId)!;
+      return await render({ ...PANEL, question: q, runningQuestion: q, current: null, historyCount: 0, seals: [], openFinding: null, contentSemver: '0.0.3-fixture', ...over }, stageFixture(over.openFinding ? { openFindings: { [questionId]: 1 } } : {}));
+    } finally {
+      setRunningFixture('0.0.1-fixture');
+    }
+  };
+  const sentences = (html: string): number => html.split(FINDINGS_COPY.areas.noControlCovers).length - 1;
+
+  it('its page says so once, where the folded list would stand, and lists nothing', async () => {
+    const html = await renderOn('Q-PP-02');
+    expect(sentences(html)).toBe(1);
+    expect(between(html, '<aside', '</aside>')).toContain(FINDINGS_COPY.areas.noControlCovers);
+    expect(html).not.toContain('Suggested controls');
+    expect(html).not.toContain('data-suggested-controls');
+  });
+
+  it('no answer brings the list back: every status, either version answered against, writer, reader or archived project, with or without an open finding, personal data answered No', async () => {
+    const viewers = [{ canWrite: true, projectArchived: false }, { canWrite: false, projectArchived: false }, { canWrite: false, projectArchived: true }];
+    for (const status of ['done', 'partly', 'not_yet', 'not_applicable', 'withdrawn'] as const) {
+      for (const semver of ['0.0.1-fixture', '0.0.3-fixture']) {
+        for (const viewer of viewers) {
+          for (const openFinding of [null, { findingId: 'f1' }]) {
+            for (const gateAnswer of [null, 'no'] as const) {
+              const current = { ...CURRENT, questionId: 'Q-PP-02', status, content: { ...CURRENT.content, semver }, evidence: [], reasonErased: null, withdrawalCode: null } as DecisionVersionView;
+              const html = await renderOn('Q-PP-02', { current, historyCount: 2, ...viewer, openFinding, gateAnswer });
+              const at = `${status}, answered on ${semver}, ${JSON.stringify(viewer)}, open finding ${openFinding !== null}, gate ${gateAnswer}`;
+              expect(sentences(html), at).toBe(1);
+              expect(html, at).not.toContain('Suggested controls');
+            }
+          }
+        }
+      }
+    }
+  });
+
+  it('the page of a question a control covers keeps the list and has no sentence', async () => {
+    const html = await renderOn('Q-PP-01');
+    expect(sentences(html)).toBe(0);
+    expect(html).toContain('Suggested controls (');
+    expect(html).toContain('data-suggested-controls');
+  });
+
+  it('switched off by the personal data answer, it shows neither the list nor the sentence', async () => {
+    vi.mocked(switchedOff).mockReturnValueOnce(true);
+    const html = await renderOn('Q-PP-02');
+    expect(html).toContain('data-does-not-apply');
+    expect(sentences(html)).toBe(0);
+    expect(html).not.toContain('Suggested controls');
   });
 });

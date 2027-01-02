@@ -11,7 +11,8 @@ import type { StagePlanRows } from './manifest';
  *
  * - decisions and findings: of the project and stage;
  * - finding events, mitigation versions, accepted risks and mitigation evidence links: of those findings;
- * - finding lines: of those findings (an area finding's lines);
+ * - finding lines: of those findings (an area finding's lines, and the open items);
+ * - item decisions: of the project and stage; project facts: of the project; confirmations: of those mitigation versions;
  * - decision evidence links: of those decision versions;
  * - evidence: every item those links name (the manifest lists evidence only through them);
  * - stage reviews: of the project; framework versions: every row (the reference lane);
@@ -28,7 +29,9 @@ export const STAGE_SOURCE_SQL: Readonly<Record<Exclude<SealSourceTable, 'seals'>
   decision_evidence: `SELECT row_to_json(t) AS r FROM decision_evidence t WHERE t."orgId" = $1 AND t."versionId" IN (${OF_STAGE_DECISIONS})`,
   evidence: `SELECT row_to_json(t) AS r FROM evidence t WHERE t."orgId" = $1 AND t."id" IN (`
     + `SELECT d."evidenceId" FROM decision_evidence d WHERE d."orgId" = $1 AND d."versionId" IN (${OF_STAGE_DECISIONS}) UNION `
-    + `SELECT e."evidenceId" FROM mitigation_evidence e WHERE e."orgId" = $1 AND e."versionId" IN (${OF_STAGE_MITIGATIONS}))`,
+    + `SELECT e."evidenceId" FROM mitigation_evidence e WHERE e."orgId" = $1 AND e."versionId" IN (${OF_STAGE_MITIGATIONS}) UNION `
+    + `SELECT i."evidenceId" FROM item_decisions i WHERE i."orgId" = $1 AND i."projectId" = $2 AND i."stage" = $3 AND i."evidenceId" IS NOT NULL UNION `
+    + `SELECT c."evidenceId" FROM action_confirmations c WHERE c."orgId" = $1 AND c."versionId" IN (${OF_STAGE_MITIGATIONS}) AND c."evidenceId" IS NOT NULL)`,
   stage_reviews: `SELECT row_to_json(t) AS r FROM stage_reviews t WHERE t."orgId" = $1 AND t."projectId" = $2`,
   framework_versions: `SELECT row_to_json(t) AS r FROM framework_versions t`,
   findings: `SELECT row_to_json(t) AS r FROM findings t WHERE t."orgId" = $1 AND t."projectId" = $2 AND t."stage" = $3`,
@@ -37,10 +40,13 @@ export const STAGE_SOURCE_SQL: Readonly<Record<Exclude<SealSourceTable, 'seals'>
   mitigation_evidence: `SELECT row_to_json(t) AS r FROM mitigation_evidence t WHERE t."orgId" = $1 AND t."versionId" IN (${OF_STAGE_MITIGATIONS})`,
   accepted_risks: `SELECT row_to_json(t) AS r FROM accepted_risks t WHERE t."orgId" = $1 AND t."findingId" IN (${OF_STAGE_FINDINGS})`,
   finding_lines: `SELECT row_to_json(t) AS r FROM finding_lines t WHERE t."orgId" = $1 AND t."areaFindingId" IN (${OF_STAGE_FINDINGS})`,
+  item_decisions: `SELECT row_to_json(t) AS r FROM item_decisions t WHERE t."orgId" = $1 AND t."projectId" = $2 AND t."stage" = $3`,
+  project_facts: `SELECT row_to_json(t) AS r FROM project_facts t WHERE t."orgId" = $1 AND t."projectId" = $2`,
+  action_confirmations: `SELECT row_to_json(t) AS r FROM action_confirmations t WHERE t."orgId" = $1 AND t."versionId" IN (${OF_STAGE_MITIGATIONS})`,
 });
 
 const DECISION_TABLES = ['decision_versions', 'decision_evidence', 'evidence', 'stage_reviews', 'framework_versions'] as const;
-const FINDING_TABLES = ['findings', 'finding_events', 'mitigation_versions', 'mitigation_evidence', 'accepted_risks', 'finding_lines'] as const;
+const FINDING_TABLES = ['findings', 'finding_events', 'mitigation_versions', 'mitigation_evidence', 'accepted_risks', 'finding_lines', 'item_decisions', 'project_facts', 'action_confirmations'] as const;
 
 /** The highest `$n` a statement names: it is passed exactly that many parameters, since PostgreSQL refuses an unused one it cannot type. */
 const parameterCount = (sql: string) => Math.max(0, ...[...sql.matchAll(/\$(\d+)/g)].map((m) => Number(m[1])));
@@ -69,7 +75,7 @@ export async function readStageDecisionRows(tx: TenantTx, projectId: string, sta
   return readTables(tx, DECISION_TABLES, await currentOrg(tx), projectId, stage);
 }
 
-/** The finding side of a stage: its findings, their events, mitigation versions and links, accepted risks and lines. */
+/** The finding side of a stage: its findings, their events, mitigation versions and links, accepted risks, lines and items, the decisions on them, the project's facts, and who confirmed an action. */
 export async function readStageFindingRows(tx: TenantTx, projectId: string, stage: Stage): Promise<Partial<SealSourceRows>> {
   return readTables(tx, FINDING_TABLES, await currentOrg(tx), projectId, stage);
 }
@@ -82,22 +88,27 @@ const agg = (columns: readonly string[], from: string) =>
  * The rows `stagePlan` reads, and no other column: what "changed since seal" plans the stage's ids from now (FR-REV-05).
  * The same rows as `STAGE_SOURCE_SQL` names, with only the columns `stagePlan` and `stageIdsNow` read
  * (ids, `stage`, `questionId`, `versionNumber`, `status`, `scopeAnswer`, `findingId`, `mitigationId`, `findingSeq`, the
- * link columns and a line's `areaFindingId` and `decisionVersionId`), so no free text, no timestamp and no digest is read, sent or parsed. One statement: each table is
+ * link columns, a line's `areaFindingId`, `decisionVersionId`, `type` and `kind`, what a decision names, a fact's name and number and
+ * the content versions' names), so no free text, no timestamp and no digest is read, sent or parsed. One statement: each table is
  * one `json_agg` value, parsed once, not row by row (NFR-PERF-04). Its type holds only the tables the plan
  * reads, so nothing that reads evidence, reviews or seals (the seal builder, the seal check, documents) can be given
  * these rows: those read `readStageRows`.
  */
 const PLAN_SQL = `SELECT
-  ${agg(['id', 'stage', 'questionId', 'versionNumber', 'status', 'scopeAnswer'], `decision_versions t WHERE t."orgId" = $1 AND t."projectId" = $2 AND t."stage" = $3`)} AS "decision_versions",
+  ${agg(['id', 'stage', 'questionId', 'versionNumber', 'status', 'scopeAnswer', 'contentVersionId'], `decision_versions t WHERE t."orgId" = $1 AND t."projectId" = $2 AND t."stage" = $3`)} AS "decision_versions",
   ${agg(['versionId', 'evidenceId'], `decision_evidence t WHERE t."orgId" = $1 AND t."versionId" IN (${OF_STAGE_DECISIONS})`)} AS "decision_evidence",
-  ${agg(['id', 'stage'], `findings t WHERE t."orgId" = $1 AND t."projectId" = $2 AND t."stage" = $3`)} AS "findings",
+  ${agg(['id', 'stage', 'source', 'decisionVersionId'], `findings t WHERE t."orgId" = $1 AND t."projectId" = $2 AND t."stage" = $3`)} AS "findings",
   ${agg(['id', 'findingId'], `finding_events t WHERE t."orgId" = $1 AND t."findingId" IN (${OF_STAGE_FINDINGS})`)} AS "finding_events",
   ${agg(['id', 'findingId', 'mitigationId', 'versionNumber'], `mitigation_versions t WHERE t."orgId" = $1 AND t."findingId" IN (${OF_STAGE_FINDINGS})`)} AS "mitigation_versions",
   ${agg(['versionId', 'evidenceId'], `mitigation_evidence t WHERE t."orgId" = $1 AND t."versionId" IN (${OF_STAGE_MITIGATIONS})`)} AS "mitigation_evidence",
   ${agg(['id', 'findingId', 'findingSeq'], `accepted_risks t WHERE t."orgId" = $1 AND t."findingId" IN (${OF_STAGE_FINDINGS})`)} AS "accepted_risks",
-  ${agg(['id', 'areaFindingId', 'questionId', 'decisionVersionId'], `finding_lines t WHERE t."orgId" = $1 AND t."areaFindingId" IN (${OF_STAGE_FINDINGS})`)} AS "finding_lines"`;
+  ${agg(['id', 'stage', 'areaFindingId', 'questionId', 'decisionVersionId', 'type', 'kind'], `finding_lines t WHERE t."orgId" = $1 AND t."areaFindingId" IN (${OF_STAGE_FINDINGS})`)} AS "finding_lines",
+  ${agg(['id', 'stage', 'questionId', 'kind', 'answerVersionId', 'evidenceId'], `item_decisions t WHERE t."orgId" = $1 AND t."projectId" = $2 AND t."stage" = $3`)} AS "item_decisions",
+  ${agg(['id', 'fact', 'number', 'value'], `project_facts t WHERE t."orgId" = $1 AND t."projectId" = $2`)} AS "project_facts",
+  ${agg(['id', 'versionId', 'evidenceId'], `action_confirmations t WHERE t."orgId" = $1 AND t."versionId" IN (${OF_STAGE_MITIGATIONS})`)} AS "action_confirmations",
+  ${agg(['id', 'semver'], 'framework_versions t')} AS "framework_versions"`;
 
-const PLAN_TABLES = ['decision_versions', 'decision_evidence', 'findings', 'finding_events', 'mitigation_versions', 'mitigation_evidence', 'accepted_risks', 'finding_lines'] as const;
+const PLAN_TABLES = ['decision_versions', 'decision_evidence', 'findings', 'finding_events', 'mitigation_versions', 'mitigation_evidence', 'accepted_risks', 'finding_lines', 'item_decisions', 'project_facts', 'action_confirmations', 'framework_versions'] as const;
 
 export async function readStagePlanRows(tx: TenantTx, projectId: string, stage: Stage): Promise<StagePlanRows> {
   const [rows] = await tx.$queryRawUnsafe<Record<string, unknown>[]>(PLAN_SQL, await currentOrg(tx), projectId, stage);

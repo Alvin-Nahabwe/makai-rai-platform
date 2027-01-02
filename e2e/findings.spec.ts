@@ -168,11 +168,11 @@ test('UX-17 FR-FND-05: the admin accepts a risk and the sentence follows the cho
   const page = await as(browser, 'admin');
   await page.goto(s15.open);
   await page.getByLabel(AR.acceptedBy).selectOption({ label: AR.outsideWho('Ethics committee') });
-  await expect(page.getByText(AR.willShow('Ethics committee'))).toBeVisible();
+  await expect(page.getByText(`${AR.willShowStart}Ethics committee${AR.willShowEnd}`)).toBeVisible();
   await page.getByLabel(AR.reason).fill('Minutes of 30 Oct 2026, item 4.');
   await page.getByRole('button', { name: AR.submit }).click();
   // The header names the role alone, exactly as the form's sentence said it would.
-  await expect(page.getByText(new RegExp(`^${literal(FINDINGS_COPY.finding.acceptedHeaderStart)}Ethics committee\\) on `))).toBeVisible();
+  await expect(page.getByText(new RegExp(`^${literal(FINDINGS_COPY.finding.acceptedHeaderStart)}Ethics committee\\), last recorded on `))).toBeVisible();
 });
 
 test('FR-FND-07 (screen): reopening a closed finding with a reason shows Reopened.', async ({ browser }) => {
@@ -330,7 +330,7 @@ test('B1 (ruling L5-4): after a successful send focus goes to something that sta
   await owner.getByLabel(AR.acceptedBy).selectOption({ label: AR.outsideWho('Ethics committee') });
   await owner.getByLabel(AR.reason).fill('Minutes of 30 Oct 2026, item 4.');
   await owner.getByRole('button', { name: AR.submit }).click();
-  await expect(status(owner)).toHaveText(AR.saved('Ethics committee'));
+  await expect(status(owner)).toHaveText(`${AR.savedStart}Ethics committee${AR.savedEnd}`);
   await expect(status(owner)).toBeFocused();
 });
 
@@ -516,7 +516,7 @@ test('B1 B2: a Retry that fails again is announced again with no "Saving..." und
   await page.getByRole('button', { name: MF.save }).click();
   const alert = page.locator('main [role="alert"].finding-alert');
   await expect(alert).toContainText(FINDINGS_COPY.failures.connectionLost(FINDINGS_COPY.failures.keptInBrowser));
-  // Mark the failure's text node, then Retry: while it is held no stale "Not saved" line sits above "Saving...".
+  // Mark the failure's text node, then Retry: while it is held no stale failure line sits above "Saving...".
   await alert.evaluate((el) => { (el.firstChild as Node & { __old?: boolean }).__old = true; });
   const retry = page.getByRole('button', { name: MF.retry, exact: true });
   await retry.focus(); await page.keyboard.press('Enter');

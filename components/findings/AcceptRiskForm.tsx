@@ -5,32 +5,34 @@ import { useEffect, useId, useRef, useState, type ReactElement, type ReactNode }
 import { DateBoxes, ErrorSummary, FailureText, Field, StatusLine, useFindingWrite } from '@/components/findings/FindingActions';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
+import { reportClientError } from '@/lib/client/reportClientError';
 import { FINDINGS_COPY } from '@/lib/findings/copy';
 import {
   acceptedWho, acceptRiskFormErrors, characterCount, charCount, dueDateOf, KEPT_IN_FORM, TEXT_MAX,
 } from '@/lib/findings/formRules';
-import { OUTSIDE_ROLE_LABELS } from '@/lib/findings/labels';
+import { accepterClause, OUTSIDE_ROLE_LABELS } from '@/lib/findings/labels';
 import { OUTSIDE_ROLES, type Decider, type FieldError, type OutsideRole } from '@/types/record';
-import type { UserRef } from '@/types/api';
+import type { AcceptedRiskView } from '@/types/api';
+import type { FindingPageData } from '@/lib/findings/pageData';
 import './Findings.css';
 
 const AR = FINDINGS_COPY.acceptRisk;
 
 export type AcceptRiskFormProps = {
-  orgSlug: string; projectId: string; findingId: string; members: UserRef[]; viewer: { userId: string; name: string };
+  orgSlug: string; projectId: string; findingId: string; members: FindingPageData['members']; viewer: { userId: string; name: string };
   mode: 'accept' | 'keep_accepted';
   /** Where the saved line goes, when the parent keeps it (it survives the form being remounted by the refresh). */
   onAccepted?: (text: ReactNode) => void;
 };
 
-/** UX-17: the label the finding will show, said above the button, with the accepter inside <bdi>; nothing while nothing is chosen. */
-export function AcceptedSentence({ choice, names }: { choice: Decider | null; names: ReadonlyMap<string, string> }): ReactElement | null {
-  return choice === null ? null : <>{AR.willShowStart}<bdi>{acceptedWho(choice, names)}</bdi>{AR.willShowEnd}</>;
+/** UX-17: the label the finding will show, said above the button, with the accepter inside <bdi> and `clause` (`accepterClause`) after it; nothing while nothing is chosen. */
+export function AcceptedSentence({ choice, names, clause }: { choice: Decider | null; names: ReadonlyMap<string, string>; clause?: string }): ReactElement | null {
+  return choice === null ? null : <>{AR.willShowStart}<bdi>{acceptedWho(choice, names)}</bdi>{clause}{AR.willShowEnd}</>;
 }
 
-/** 7.4.2 S-15 row's saved line: "Closed by an accepted risk (<who>)." with the accepter inside <bdi>. */
-export function AcceptedSaved({ choice, names }: { choice: Decider; names: ReadonlyMap<string, string> }): ReactElement {
-  return <>{AR.savedStart}<bdi>{acceptedWho(choice, names)}</bdi>{AR.savedEnd}</>;
+/** 7.4.2 S-15 row's saved line: "Closed by an accepted risk (<who>)." with the accepter inside <bdi> and `clause` after it. */
+export function AcceptedSaved({ choice, names, clause }: { choice: Decider; names: ReadonlyMap<string, string>; clause?: string }): ReactElement {
+  return <>{AR.savedStart}<bdi>{acceptedWho(choice, names)}</bdi>{clause}{AR.savedEnd}</>;
 }
 
 const encode = (d: Decider): string => (d.kind === 'member' ? `member:${d.userId}` : `outside:${d.role}`);
@@ -39,6 +41,18 @@ const decode = (v: string): Decider | null => {
   const role = v.slice(8);
   return v.startsWith('outside:') && (OUTSIDE_ROLES as readonly string[]).includes(role) ? { kind: 'outside_role', role: role as OutsideRole } : null;
 };
+
+/**
+ * What the saved sentence says after the name, from the reply's own fields. The write hook calls any JSON with a success status
+ * "saved" and does not read it, so a reply with no accepter of the kind sent, about another member or outside role, or with no role field, throws here.
+ */
+function storedClause(body: Partial<AcceptedRiskView> | null | undefined, sent: Decider): string {
+  const by = body?.acceptedBy;
+  if (by?.kind !== sent.kind || body?.accepterRole === undefined) throw new Error('accepted risk: the reply lacks an accepter of the kind sent or the stored role');
+  if (by.kind === 'member' && sent.kind === 'member' && by.user.userId !== sent.userId) throw new Error('accepted risk: the reply is about another member');
+  if (by.kind === 'outside_role' && sent.kind === 'outside_role' && by.role !== sent.role) throw new Error('accepted risk: the reply is about another outside role');
+  return accepterClause(sent.kind, body.accepterRole);
+}
 
 /**
  * "Accept the risk" (W-6; FR-FND-05, UX-17): who accepted it and why, with an optional date to look at it again, and the
@@ -57,6 +71,11 @@ export function AcceptRiskForm(p: AcceptRiskFormProps): ReactElement {
   const [errors, setErrors] = useState<FieldError[]>([]);
   const [attempt, setAttempt] = useState(0);
   const [done, setDone] = useState<ReactNode>('');
+  const [notShown, setNotShown] = useState(false);
+  // Set once the acceptance is stored and never cleared: a further press would store another one. The refresh replaces this form.
+  // The ref stops a press made before React redraws; the state keeps the button busy.
+  const stored = useRef(false);
+  const [isStored, setIsStored] = useState(false);
   const [open, setOpen] = useState(p.mode === 'accept');
   const keep = p.mode === 'keep_accepted';
   const trigger = useRef<HTMLButtonElement>(null);
@@ -70,21 +89,36 @@ export function AcceptRiskForm(p: AcceptRiskFormProps): ReactElement {
   const w = useFindingWrite(`/api/v1/orgs/${encodeURIComponent(p.orgSlug)}/projects/${encodeURIComponent(p.projectId)}/findings/${encodeURIComponent(p.findingId)}/accepted-risks`, KEPT_IN_FORM, p.mode === 'keep_accepted' ? AR.submitKeep : AR.submit);
   const names = new Map([[p.viewer.userId, p.viewer.name], ...p.members.map((m) => [m.userId, m.name] as const)]);
   const decider = decode(choice);
+  // Nothing is stored yet, so the sentence above the button gives the role the chosen member holds now.
+  const roleNow = decider?.kind === 'member' ? p.members.find((m) => m.userId === decider.userId)?.role : undefined;
   const err = (f: string) => errors.find((e) => e.field === f)?.message ?? w.failure?.fields.find((e) => e.field === f)?.message ?? null;
   const all = [...errors, ...(w.failure?.fields ?? [])];
   const edit = (fn: () => void) => { fn(); setErrors([]); };
 
   const submit = async () => {
+    if (stored.current) return;
     const problems = acceptRiskFormErrors({ acceptedBy: decider, reason, lookAgain: again, note, requireNote: keep });
     setErrors(problems); setAttempt((n) => n + 1);
     if (problems.length > 0 || decider === null) return;
-    const sent = await w.send({
-      mode: p.mode, acceptedBy: decider, reason: reason.trim(), lookAgainOn: dueDateOf(again), lookAgainNote: charCount(note) > 0 ? note.trim() : null,
-    });
-    if (sent === null) return;
-    const saved = <AcceptedSaved choice={decider} names={names} />;
-    if (p.onAccepted) p.onAccepted(saved); else setDone(saved);
-    router.refresh();
+    setNotShown(false);
+    try {
+      const sent = await w.send<AcceptedRiskView>({
+        mode: p.mode, acceptedBy: decider, reason: reason.trim(), lookAgainOn: dueDateOf(again), lookAgainNote: charCount(note) > 0 ? note.trim() : null,
+      });
+      if (sent === null) return;
+      stored.current = true; setIsStored(true);
+      router.refresh();   // first: the page must show what is stored, whatever the reply held
+      // The role the server stored, which can differ from the one previewed.
+      const saved = <AcceptedSaved choice={decider} names={names} clause={storedClause(sent.body, decider)} />;
+      if (p.onAccepted) p.onAccepted(saved); else setDone(saved);
+    } catch (error) {
+      // Stored, but the reply cannot be read: the refresh replaces this form, so the parent keeps the outcome where there is one.
+      // A send that threw leaves the form in place, and its own line says to look.
+      if (stored.current && p.onAccepted) p.onAccepted(FINDINGS_COPY.mitigationForm.replyNotShown('')); else setNotShown(true);
+      // Reported, not rethrown: the caller is a floating promise. The error watch is told, since this fault no longer reaches it unhandled.
+      console.error('AcceptRiskForm: the reply to an acceptance could not be shown', error);
+      reportClientError({ kind: 'error', error });
+    }
   };
 
   const reasonError = err('reason');
@@ -111,12 +145,13 @@ export function AcceptRiskForm(p: AcceptRiskFormProps): ReactElement {
       ) : null}
       <DateBoxes id={`${id}-lookAgainOn`} boxId={(part) => `${id}-${part}`} legend={AR.dateLegend} value={again}
         onChange={(part, v) => edit(() => setAgain({ ...again, [part]: v }))} error={err('lookAgainOn')} errorId={`${id}-date-error`} />
-      <p><AcceptedSentence choice={decider} names={names} /></p>
+      <p><AcceptedSentence choice={decider} names={names} clause={roleNow === undefined ? undefined : accepterClause('member', roleNow)} /></p>
       <div className="finding-actions">
-        <Button variant="primary" type="submit" busy={w.phase !== 'idle'}>{keep ? AR.submitKeep : AR.submit}</Button>
-        <Button variant="secondary" onClick={() => { if (keep) { setOpen(false); requestAnimationFrame(() => trigger.current?.focus()); } setChoice(''); setReason(''); setNote(''); setAgain({ day: '', month: '', year: '' }); setErrors([]); w.clearFailure(); }}>{AR.cancel}</Button>
+        <Button variant="primary" type="submit" busy={w.phase !== 'idle' || isStored}>{keep ? AR.submitKeep : AR.submit}</Button>
+        <Button variant="secondary" onClick={() => { if (keep) { setOpen(false); requestAnimationFrame(() => trigger.current?.focus()); } setChoice(''); setReason(''); setNote(''); setAgain({ day: '', month: '', year: '' }); setErrors([]); setNotShown(false); w.clearFailure(); }}>{AR.cancel}</Button>
       </div>
       {w.failure !== null && w.failure.fields.length === 0 ? <p role="alert" className="finding-alert"><FailureText text={w.failure.text} name={w.failure.nameInText} /></p> : null}
+      {notShown ? <p role="alert" className="finding-alert">{FINDINGS_COPY.mitigationForm.replyNotShown(KEPT_IN_FORM)}</p> : null}
       <StatusLine>{w.phase === 'saving' ? AR.saving : w.phase === 'slow' ? AR.slow : done}</StatusLine>
     </form>
   );

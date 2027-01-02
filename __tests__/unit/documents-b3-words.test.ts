@@ -78,13 +78,13 @@ describe('B3 rows A1, A2: erased text and files, at the organisation\'s request 
   });
   it('A2: an erased file reads "<name>: file erased on <date> at the organisation\'s request." and keeps the fingerprint sentence', () => {
     expect(fileErasedLine('protocol.pdf', '2026-11-04'))
-      .toBe("protocol.pdf: file erased on 4 Nov 2026 at the organisation's request. Its fingerprint is kept, so seals that include it still check.");
+      .toBe("protocol.pdf: file erased on 4 Nov 2026 at the organisation's request. Its fingerprint is kept, so seals that include it can still be checked.");
   });
 });
 
 describe('B3 rows A3, A4: a lost reply says what did not happen, why, and what to do (CONSOLIDATED rule 3; section 8 rows 1 and 7)', () => {
   it('A3: an Issue with no reply, or a 5xx, gives the rewritten line; Retry replays the same request id, so "It will not issue twice" stays', () => {
-    expect(MSG_ISSUE_NO_REPLY).toBe('Not issued yet. We did not get a reply, so the document may already be issued. Select Retry. It will not issue twice.');
+    expect(MSG_ISSUE_NO_REPLY).toBe('We could not confirm that the document was issued. It may already be issued. Select Retry. It will not issue twice.');
     const issuing = { phase: 'issuing' as const, typed: {}, message: null, retry: false };
     expect(generateReducer(issuing, { kind: 'outcome', outcome: { kind: 'not_saved', reason: 'network' } }).message).toBe(MSG_ISSUE_NO_REPLY);
     expect(generateReducer(issuing, { kind: 'outcome', outcome: { kind: 'rejected', status: 503, body: { error: 'x', code: 'document_issue_busy' } } }).message).toBe(MSG_ISSUE_NO_REPLY);
@@ -99,7 +99,7 @@ describe('B3 rows A3, A4: a lost reply says what did not happen, why, and what t
     }
   });
   it('A4: a withdrawal with no reply gives the same pattern', () => {
-    expect(DOCUMENTS_COPY.actions.withdrawLost).toBe('Not withdrawn yet. We did not get a reply, so the document may already be withdrawn. Select Retry. It will not withdraw twice.');
+    expect(DOCUMENTS_COPY.actions.withdrawLost).toBe('We could not confirm the withdrawal. The document may already be withdrawn. Select Retry. It will not withdraw twice.');
   });
 });
 
@@ -148,8 +148,8 @@ describe('B3 row C12 and D18: words before codes; a source line that says its le
 
 describe('B3 rows F3 and E13: the integrity and body messages of lib/data/documents.ts', () => {
   it('F3: the PDF route\'s failure gives LD-12\'s words with the reference shown beside them; a document not made says why', () => {
-    expect(MSG_DOCUMENT_CHECK_FAILED).toBe('This document failed its safety check, so it was not opened. Write to MAK-AI and give the reference shown with this message.');
-    expect(MSG_OTHER_SEAL_CHECK_FAILED).toBe('This document was not made because a seal of another stage no longer matches the record.');
+    expect(MSG_DOCUMENT_CHECK_FAILED).toBe('This document no longer matches its fingerprint, so it was not opened. Write to MAK-AI and give the reference shown with this message.');
+    expect(MSG_OTHER_SEAL_CHECK_FAILED).toBe('This document was not made because a seal of another stage failed its check against the record.');
   });
   it('E13: a body that is not a JSON object is refused with the sweep\'s sentence', () => {
     const refused = (body: unknown): string => {
@@ -168,19 +168,19 @@ describe('B3 row A5: the README of downloaded records (C 401, C 402, C 408; G-d3
     expect(README_TEXT).toContain("This ZIP file holds your organisation's records, or one project's, as they stood when they were downloaded.");
   });
   it('C 401: export.json in plain words, the format id kept, no repository path; C 402: the evidence folder; documents still held', () => {
-    expect(README_TEXT).toContain('- export.json: every record in this ZIP file, in the format makrai.team-export/3.');
+    expect(README_TEXT).toContain('- export.json: every record in this ZIP file, in the format makrai.team-export/4.');
     expect(README_TEXT).toContain('every decision version, evidence item, finding, area finding line (findingLines), mitigation version,');
     expect(README_TEXT).not.toContain('docs/formats');
-    expect(README_TEXT).toContain('Some characters are removed from the names, and long names are shortened. The original name is in export.json under fileName.');
+    expect(README_TEXT).toContain('Some characters are removed from the names, and long names are shortened. If a file name was erased, or no character of it can be kept, the word "file" stands in its place. The original name is in export.json under fileName, unless it was erased.');
     expect(README_TEXT).toContain('- documents/: the PDF of every issued document still held, named with its document id and .pdf.');
   });
   it('C 408: erased items without "operator", "controller" or "tombstone"; links name the ZIP file, not "the archive"', () => {
     expect(README_TEXT).toContain("Where MAK-AI erased a file or text at your organisation's request, the item stays in export.json with the erased value empty. A separate entry records when and why it was erased.");
-    expect(README_TEXT).not.toMatch(/operator|controller|tombstone|archive/i);
+    expect(README_TEXT).not.toMatch(/operator|controller|tombstone|archive(?!d)/i);
     expect(README_TEXT).toContain('no file for it is in the ZIP file');
   });
-  it('I-2 (v0.10.0 security review, D-425 row): an empty reason is explained as "none given" as well as erased, since a reason is optional', () => {
-    expect(README_TEXT).toContain("A decision's reason is also empty when none was given, because a reason is optional. Only an erased reason has that separate entry.");
+  it('I-2 (v0.10.0 security review, D-425 row): an empty reason is explained as "none given" as well as erased, since a reason is optional except for not applicable', () => {
+    expect(README_TEXT).toContain("A decision's reason is also empty when none was given. A reason is optional for every answer except not applicable (status not_applicable), and a not applicable answer saved before a reason was required may have none. Only an erased reason has that separate entry.");
   });
   it('Task 6 Step B (design §7.2): the README says what answerLabel holds and when it is empty, under export.json', () => {
     const exportLine = lines.find((l) => l.startsWith('- export.json:'))!;

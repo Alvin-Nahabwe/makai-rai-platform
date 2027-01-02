@@ -37,18 +37,13 @@ export const PROJECT_COPY = Object.freeze({
     /** Where an open item sits: page 1's one wording (lib/documents/copy.ts), shared with the PDF. */
     placeOf: WORKING_REPORT_PAGE.placeOf,
   }),
-  /** S-10's one primary action: after a save of the person's in this project, and before one. */
-  continue: 'Continue recording',
+  /** S-10's one primary action before a save of the person's in this project. */
   start: 'Start recording',
-  /**
-   * S-10 as three lines of stops. The interface never says "stop" or
-   * "line": the last stop's label is "Next question".
-   */
-  nextLabel: 'Next question',
-  noDecisionYet: (n: number) => (n === 1 ? '1 question has no decision yet.' : `${n} questions have no decision yet.`),
-  allDecided: 'Every question in this stage has a decision.',
+  /** S-10 as three lines of stops. The interface never says "stop" or "line". */
+  noDecisionYet: (n: number) => (n === 1 ? '1 question has no decision.' : `${n} questions have no decision.`),
+  allDecided: 'Every question in this stage that applies has a decision.',
   beforeSealing: 'Before sealing, look at:',
-  nothingLeftOpen: 'Nothing is left open in this stage.',
+  nothingLeftOpen: 'In this stage, every question that applies has a decision, each of those decisions marked Done has evidence attached, and no mitigation is overdue.',
   doneNoEvidence: (n: number) => (n === 1 ? '1 decision marked Done with no evidence attached' : `${n} decisions marked Done with no evidence attached`),
   overdueMitigations: (n: number) => (n === 1 ? '1 overdue mitigation' : `${n} overdue mitigations`),
   /** A review's one line, after its date: how many decisions and findings changed since the seal. */
@@ -72,8 +67,6 @@ export const PROJECT_COPY = Object.freeze({
   otherOpenMitigations: (n: number) => (n === 1 ? '1 other open mitigation' : `${n} other open mitigations`),
   /** The red part of an overdue mitigation's plate (red only on "Overdue" and the date). */
   wasDue: (day: string) => `was due ${day}`,
-  /** The name of a stage's row of marks, one per question. */
-  routeLabel: (stageName: string) => `Questions in ${stageName}`,
   /**
    * The accessible name of the (i) beside a status word in a tally, at its first use on the page: 'What does "Done" mean?'
    * (the same words as the question page's, lib/question/copy.ts).
@@ -86,7 +79,7 @@ export const PROJECT_COPY = Object.freeze({
     heading: 'Projects',
     newProject: 'New project',
     /** The table's caption, which also names its region: what the list holds and its fixed order (no sorting). */
-    caption: 'Active projects first, then archived ones',
+    caption: 'Projects, with any archived ones last',
     columns: Object.freeze({ project: 'Project', actions: 'Actions' }),
     /** A plate's line of state: the word, and for an archived project the archive icon before it. */
     active: 'Active',
@@ -107,6 +100,18 @@ export const PROJECT_COPY = Object.freeze({
     /** For a person who cannot unarchive, once, when an archived project is listed. */
     whoCanUnarchive: 'Owners and Admins can unarchive a project.',
   }),
+  /**
+   * Step 0 R7: the marker for a project form and a personal data question that contradict each other. It names the other
+   * statement by that statement's own words and says neither is wrong: the question page names the form's question, the
+   * project page the assessment question.
+   */
+  personalDataDiffers: Object.freeze({
+    differ: 'Two answers about personal data differ. Check both.',
+    otherIsForm: (formQuestion: string) => `The other is the project form's answer to "${formQuestion}"`,
+    seeProjectPage: 'See the project page',
+    otherIsQuestion: (question: string) => `This page shows the project form's answer. The other is the answer to the question "${question}"`,
+    seeQuestion: 'See the question',
+  }),
   /** The words of a project's descriptive line (S-08, S-10, S-32). */
   descriptive: Object.freeze({
     other: 'Other',
@@ -115,11 +120,11 @@ export const PROJECT_COPY = Object.freeze({
   }),
   /** S-10's header, jump links and the share line. */
   overview: Object.freeze({
-    anyOrder: 'You can work on the stages in any order.',
+    anyOrder: 'The stages can be done in any order.',
     downloadRecords: 'Download records',
     jumpTo: 'Jump to a stage',
     /** Said at the top of the project page and on Home (wording to be checked with the content approver). */
-    whatYouGet: 'Answer the questions that apply. At any point you can open a working report: next steps by risk area, plus draft data card, model card and mitigation plan. About 5 minutes a question.',
+    whatYouGet: "Your team answers the questions that apply. At any point you can open a project's working report: next steps by risk area, a draft data card and a draft model card, and a draft mitigation plan for each stage with answers.",
     /** The project page's one primary action. */
     openReport: 'Open the working report',
     /** "N of M questions recorded", the words beside each stage's bar and the bar's accessible name and value text. */
@@ -127,8 +132,8 @@ export const PROJECT_COPY = Object.freeze({
     /** The link to the stage's first question with no decision; "View" for a role that cannot record (the same target, read only). */
     nextQuestion: (n: number, canRecord: boolean): string => `Next: Question ${n} · ${canRecord ? 'Continue' : 'View'}`,
     /** A stage the project's development stage leaves out. It stays openable. */
-    doesNotApply: "Doesn't apply to this project yet",
-    shareLine: 'To share your record outside the team, seal a stage review and create a document from it.',
+    doesNotApply: 'By its development status, this project has not reached this stage yet.',
+    shareLine: 'For a fixed copy to share outside the team, an Owner, Admin or Reviewer seals a stage review and creates a document from it.',
   }),
   /** Every page of an archived project (no link, the banner's props stay as they are). */
   archivedBanner: `${ARCHIVED_BANNER.before}${ARCHIVED_BANNER.link}${ARCHIVED_BANNER.after}`,
@@ -152,13 +157,15 @@ export const PROJECT_COPY = Object.freeze({
     documents: 'documents',
     /** The first line of "Still open in this stage". */
     noDecisionQuestions: (n: number) => (n === 1 ? '1 question with no decision' : `${n} questions with no decision`),
-    /** Plain text after the linked open-findings count. */
-    withoutMitigation: (k: number) => ` (${k} of them with no mitigation yet)`,
+    /** Plain text after the linked open-findings count. `named`: a number of questions stands between, so "them" would mean those. */
+    withoutMitigation: (k: number, named = false) => ` (${k} ${!named ? 'of them' : k === 1 ? 'finding' : 'findings'} with no open mitigation)`,
+    /** Plain text after a linked count of open findings: how many questions they are about. */
+    aboutQuestions: (n: number) => (n === 1 ? ', about 1 question' : `, about ${n} questions`),
     stillOpen: 'Still open in this stage',
     nothingOpen: 'Nothing is open in this stage.',
     /** The tally's heading; the tally's own words are the kit's (tallyWords, lib/ui/copy.ts). */
     recorded: 'Recorded so far',
-    issued: (risks: string, documents: string) => `${risks}, ${documents} issued`,
+    issued: (risks: string, documents: string) => `${documents} issued, ${risks}`,
     /** The link to the stage page; three on the page share these words, so each is described by its stage's heading. */
     allQuestions: 'All questions in this stage',
   }),
@@ -181,7 +188,11 @@ export const PROJECT_COPY = Object.freeze({
     wasDue: (day: string) => `: was due ${day}`,
     due: (day: string) => `Due ${day}`,
     cannotAct: (name: string) => `${name} can no longer work on this.`,
-    reassign: 'Assign it to someone else.',
+    reassign: 'It needs to be assigned to someone else.',
+    /** Work that goes on although its finding is over. */
+    nothingOpen: 'Nothing is open in its finding any more. Mark the mitigation as done, or cancel it.',
+    moved: 'What this was planned for has moved to a newer finding.',
+    movedLink: 'Open the newer finding',
     /** The link to the mitigation's finding. */
     view: 'View the finding',
   }),

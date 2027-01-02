@@ -58,7 +58,7 @@ test('UX-29 UX-42 FR-DEC-08: the withdrawal confirmation names the version and t
   const trigger = page.getByRole('button', { name: 'Withdraw this decision' });
   await trigger.focus(); await page.keyboard.press('Enter');
   await expect(page.getByText(WITHDRAW_COPY.objectName(2, 'Q-PP-01'))).toBeVisible();
-  await expect(page.getByText('The question returns to "no decision". Every version stays in the history.')).toBeVisible();
+  await expect(page.getByText('The question will have no current decision. Every version stays in the history. Open findings stay open.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Withdraw decision' })).toBeVisible();
   expect(await page.evaluate(() => document.activeElement?.closest('[data-inline-confirm]') !== null)).toBe(true);
   await page.getByRole('button', { name: 'Cancel' }).press('Enter');

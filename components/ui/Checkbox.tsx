@@ -16,6 +16,7 @@ export type CheckboxProps = {
   error?: string;
   /** Marks the box invalid without an error of its own: CheckboxGroup sets it on every box while the group has an error. */
   invalid?: boolean;
+  disabled?: boolean;
 };
 
 /**
@@ -23,14 +24,14 @@ export type CheckboxProps = {
  * `appearance: none` in currentColor, so forced colours keep it, in a row 44 px high. The tick is a control state, not a
  * status mark.
  */
-export function Checkbox({ id, name, label, hint, checked, defaultChecked, onChange, value, error, invalid = false }: CheckboxProps): ReactElement {
+export function Checkbox({ id, name, label, hint, checked, defaultChecked, onChange, value, error, invalid = false, disabled = false }: CheckboxProps): ReactElement {
   const hintId = given(hint) ? `${id}-hint` : undefined;
   const errorId = `${id}-error`;
   return (
     <div className="ui-checkbox">
       <input
         type="checkbox" className="ui-checkbox__input" id={id} name={name} value={value} checked={checked}
-        defaultChecked={defaultChecked} onChange={onChange}
+        defaultChecked={defaultChecked} onChange={onChange} disabled={disabled}
         aria-invalid={invalid || given(error)} aria-describedby={describedBy(hintId, given(error) && errorId)}
       />
       <label className="ui-checkbox__label" htmlFor={id}>{label}</label>

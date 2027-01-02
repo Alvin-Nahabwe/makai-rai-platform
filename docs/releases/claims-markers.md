@@ -8,6 +8,6 @@ Line numbers are as of the last generation: regenerate before a release candidat
 
 | Marker | Reason | Allow-list id |
 |---|---|---|
-| app/(public)/about/page.tsx:125 | about-model-scores | FR-RM-01 |
-| app/(public)/about/page.tsx:160 | not-an-approval-service | AL-3 |
+| app/(public)/about/page.tsx:59 | about-model-scores | FR-RM-01 |
+| app/(public)/about/page.tsx:96 | not-an-approval-service | AL-3 |
 | components/documents/GenerateDocumentForm.tsx:106 | AL-1 document statement | AL-1 |

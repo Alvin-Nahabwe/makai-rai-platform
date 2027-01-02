@@ -104,6 +104,8 @@ const redirect = (location: string, extra: [string, string][] = []): FakeRes => 
   body: '',
 });
 
+const RUNNING_SEMVER = '9.9.9';
+
 /** A stand-in for NextAuth plus the two decision routes, as pure request -> response logic. */
 function makeFake(options: FakeOptions = {}) {
   const origin = options.origin ?? 'https://synthetic.example.test';
@@ -146,7 +148,7 @@ function makeFake(options: FakeOptions = {}) {
       case 'readback':
         if (req.path !== DECISION_PATH) return json(404, { error: 'Not found' });
         if (!hasSession(req)) return unauthorized();
-        return json(200, { current: stored.current });
+        return json(200, { current: stored.current, contentSemver: RUNNING_SEMVER });
       case 'save':
       case 'replay': {
         if (req.path !== SAVE_PATH) return json(404, { error: 'Not found' });
@@ -155,6 +157,8 @@ function makeFake(options: FakeOptions = {}) {
         const body = JSON.parse(req.body) as Rec;
         const seen = byRequestId.get(body.requestId);
         if (seen) return json(200, seen);
+        // The app refuses an answer to another content version, and one that names none.
+        if (body.contentSemver !== RUNNING_SEMVER) return json(422, { error: 'validation', field: 'contentSemver' });
         const cur = stored.current;
         if (!cur || body.baseVersionNumber !== cur.versionNumber) return json(409, { error: 'base_version_moved', current: cur, echoed: BODY_MARKER });
         if (body.reason === cur.reason) return json(422, { error: 'validation', field: 'form' });
@@ -231,13 +235,41 @@ describe('runJourney', () => {
     expect(posts).toHaveLength(2);
     const [save, replay] = posts;
     expect(save).toMatchObject({
-      baseVersionNumber: 3, questionId: QUESTION_ID, stage: STAGE, status: 'partly', scopeAnswer: 'yes',
+      baseVersionNumber: 3, contentSemver: RUNNING_SEMVER, questionId: QUESTION_ID, stage: STAGE, status: 'partly', scopeAnswer: 'yes',
       optionsInPlace: ['o1', 'o2'], reasonCode: 'na_x', declaredDate: '2026-10-01',
       decidedBy: { kind: 'member', userId: 'u-synth' }, evidenceIds: ['ev-1', 'ev-2'],
     });
     expect(save.requestId).toMatch(/^[0-9a-f-]{36}$/);
     expect(replay).toEqual(save);
     expect(fake.stored.current?.versionNumber).toBe(4);
+  });
+
+  it.each([
+    ['the boxes of the answer', { codes: { result: 'none' }, texts: { threshold: 'A gap of 5 points' } }, { codes: { result: 'none' }, texts: { threshold: 'A gap of 5 points' } }],
+    ['an empty set, for an answer that holds none', null, { codes: {}, texts: {} }],
+  ])('FR-OPS-01 FR-DEC-01: the save sends back %s, so a question that has boxes takes it', async (_what, parts, sent) => {
+    const fake = makeFake({ current: { ...structuredClone(CURRENT_V3), parts } });
+    expect(await runJourney(journeyArgs(fake.fetchImpl))).toEqual({ ok: true, steps: OK_STEPS });
+    expect(JSON.parse(fake.log.find((r) => r.method === 'POST' && r.path === SAVE_PATH)!.body).parts).toEqual(sent);
+  });
+
+  it('FR-OPS-01: a waiver is not saved again, because its save needs the boxes of the waiver', async () => {
+    const fake = makeFake({ current: { ...structuredClone(CURRENT_V3), status: 'not_yet', waived: true } });
+    expect(await runJourney(journeyArgs(fake.fetchImpl))).toMatchObject({ ok: false, reason: 'not_saveable' });
+    expect(fake.log.filter((r) => r.path === SAVE_PATH)).toEqual([]);
+  });
+
+  it('FR-OPS-01: against a release whose read names no boxes, the save names none', async () => {
+    const fake = makeFake();
+    await runJourney(journeyArgs(fake.fetchImpl));
+    expect(JSON.parse(fake.log.find((r) => r.method === 'POST' && r.path === SAVE_PATH)!.body)).not.toHaveProperty('parts');
+  });
+
+  it('against a release whose read does not give the content version, the save names none', async () => {
+    const fake = makeFake({ override: { read: () => json(200, { current: CURRENT_V3 }), save: () => json(500, {}) } });
+    await runJourney(journeyArgs(fake.fetchImpl));
+    const save = fake.log.find((r) => r.method === 'POST' && r.path === SAVE_PATH);
+    expect(JSON.parse(save!.body)).not.toHaveProperty('contentSemver');
   });
 
   it('FR-OPS-01: each run changes one field, so a save is never identical to the current version (REACH-1)', async () => {

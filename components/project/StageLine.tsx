@@ -7,10 +7,12 @@ import { ItemPlate } from '@/components/ui/ItemPlate';
 import { RouteTally, type DefinedTallyKind } from '@/components/ui/RouteRow';
 import { Definition, Term } from '@/components/ui/Definition';
 import { TermTip } from '@/components/ui/TermTip';
+import { DUE_COPY } from '@/lib/question/confirm/copy';
+import { AboutQuestions, OverNote } from '@/components/followup/CountNotes';
 import { STATUS_WORD } from '@/components/followup/StageFollowUp';
 import { DeviceDateTime } from '@/components/review/DeviceTime';
 import { plural } from '@/components/project/StageColumn';
-import { hasOpenWork, sealDamaged, type FirstUses } from '@/components/project/firstUse';
+import { hasOpenWork, nothingLeftBeforeSealing, sealDamaged, type FirstUses } from '@/components/project/firstUse';
 import { compareFollowUp } from '@/lib/followup/rules';
 import { formatDay } from '@/lib/format/dates';
 import { PROJECT_COPY } from '@/lib/project/copy';
@@ -33,7 +35,7 @@ const STAGE_TERM: Readonly<Record<Stage, DefinedEntry>> = { 'pre-processing': TE
 
 /** The status words a tally may define, with the term whose name the (i) button says. */
 const STATUS_TERM: Readonly<Record<DefinedTallyKind, DefinedEntry>> = {
-  done: TERM_DONE, partly: TERM_PARTLY, not_yet: TERM_NOT_YET, not_applicable: TERM_NOT_APPLICABLE, does_not_apply: TERM_DOES_NOT_APPLY,
+  done: TERM_DONE, partly: TERM_PARTLY, not_yet: TERM_NOT_YET, not_applicable: TERM_NOT_APPLICABLE, does_not_apply: TERM_DOES_NOT_APPLY, no_use: TERM_DOES_NOT_APPLY,
 };
 
 /** `children` marked as the first use of `term` when `first`, else as they are. */
@@ -47,12 +49,14 @@ export type StageLineProps = {
   stage: Stage; base: string; counts: StageCounts; route: StageRoute;
   followUp: { items: FollowUpItem[]; cannotAct: FollowUpItem[] }; reviews: readonly StageReviewView[];
   canOpenReview: boolean; uses: FirstUses;
-  /** Whether the project's development stage leaves this stage in. False reads "Doesn't apply to this project yet"; the stage stays openable. */
+  /** Whether the project's development stage leaves this stage in. False reads "By its development status, this project has not reached this stage yet."; the stage stays openable. */
   applies: boolean;
   /** Whether the person may record here: the next link reads "Continue", else "View" (same target, read only). */
   canRecord: boolean;
   /** The question Home names as the next step (loadContinueTarget), when it is in this stage; the next link points at it instead of the first open question. */
   continueId?: string | null;
+  /** The stage's unanswered questions that are due. A stage that the project has not reached lists them; another says how many. */
+  due?: readonly string[];
 };
 
 /**
@@ -80,7 +84,7 @@ export function StageLine(p: StageLineProps): ReactElement {
       <div className="stage-line__stop stage-line__stop--recorded">
         <h3>{C.recorded}</h3>
         {/* What is recorded, as the tally in words with the kit's mark beside each count; no row of marks per question. The
-            no-decision questions are still open, so the tally leaves them out ("No decisions recorded yet", FR-PRJ-02);
+            no-decision questions are still open, so the tally leaves them out ("No question has a decision", FR-PRJ-02);
             Still open counts them and links to them. */}
         <div className="ui-route-row">
           <RouteTally tally={{ ...p.route.tally, no_decision: undefined }} define={tallyDefinitions(p.uses, p.stage)} />
@@ -135,7 +139,8 @@ function StillOpen(p: StageLineProps): ReactElement {
             // The findings page filtered to this stage lists every open finding the count holds.
             <li>
               {used(findingFirst, TERM_FINDING, <ListLink href={`${p.base}/findings?stage=${p.stage}`}>{plural(c.openFindings, C.openFinding, C.openFindings)}</ListLink>)}
-              {c.openFindingsWithoutMitigation > 0 ? used(m === 'bracket', TERM_MITIGATION, C.withoutMitigation(c.openFindingsWithoutMitigation)) : null}
+              <AboutQuestions counts={c} />
+              {c.openFindingsWithoutMitigation > 0 ? used(m === 'bracket', TERM_MITIGATION, C.withoutMitigation(c.openFindingsWithoutMitigation, (c.openQuestions ?? 0) > 0)) : null}
               {defined(findingFirst, TERM_FINDING)}
               {defined(m === 'bracket', TERM_MITIGATION)}
             </li>
@@ -184,6 +189,7 @@ function Plates({ items, base }: { items: readonly FollowUpItem[]; base: string 
                   {i.overdue ? <span className="followup-overdue">{P.wasDue(formatDay(i.dueDate))}</span> : <span>{F.due(formatDay(i.dueDate))}</span>}
                 </span>
                 {i.ownerCanAct ? null : <span className="stage-line__plate-note">{F.cannotAct(i.owner.name)}{' '}{F.reassign}</span>}
+                {i.stands === undefined ? null : <span className="stage-line__plate-note"><OverNote item={i} base={base} /></span>}
               </>
             )}
           />
@@ -214,7 +220,7 @@ function Reviews(p: StageLineProps): ReactElement {
               {r.preparedForErased !== null ? <p className="review-list__meta">{REVIEW_COPY.review.facts.preparedFor}: {REVIEW_COPY.mounted.noteErased(formatDay(r.preparedForErased.erasedOn))}</p>
                 // The note is team-typed: only it sits in <bdi>, so right-to-left text cannot reorder the line.
                 : r.preparedFor !== null ? <p className="review-list__meta">{REVIEW_COPY.review.facts.preparedFor}: <bdi>{r.preparedFor}</bdi></p> : null}
-              {r.latestSeal === null ? <BeforeSealing counts={p.counts} base={p.base} stage={p.stage} /> : null}
+              {r.latestSeal === null ? <BeforeSealing counts={p.counts} base={p.base} stage={p.stage} first={p.uses.nothingLeft?.reviewId === r.id ? p.uses.nothingLeft : undefined} /> : null}
             </li>
           ))}
         </ul>
@@ -251,13 +257,23 @@ function ReviewState({ review: r, base, uses }: { review: StageReviewView; base:
 }
 
 /** For a review not sealed yet, what is still open in its stage, each above zero and each a link; or that nothing is. */
-function BeforeSealing({ counts: c, base, stage }: { counts: StageCounts; base: string; stage: Stage }): ReactElement {
+function BeforeSealing({ counts: c, base, stage, first }: { counts: StageCounts; base: string; stage: Stage; first: FirstUses['nothingLeft'] }): ReactElement {
   const stageHref = stagePath(base, stage);
   const items: Array<{ key: string; href: string; words: string }> = [];
   if (c.noDecision > 0) items.push({ key: 'no-decision', href: `${stageHref}?show=no_decision`, words: C.noDecisionQuestions(c.noDecision) });
   if (c.doneWithoutEvidence > 0) items.push({ key: 'no-evidence', href: `${stageHref}?show=done_without_evidence`, words: P.doneNoEvidence(c.doneWithoutEvidence) });
   if (c.overdueMitigations > 0) items.push({ key: 'overdue', href: `${base}/findings?stage=${stage}`, words: P.overdueMitigations(c.overdueMitigations) });
-  if (items.length === 0) return <p className="review-list__before">{P.nothingLeftOpen}</p>;
+  if (nothingLeftBeforeSealing(c)) {
+    const done = first?.done === true;
+    const mitigation = first?.mitigation === true;
+    return (
+      <p className="review-list__before">
+        {used(mitigation, TERM_MITIGATION, used(done, TERM_DONE, P.nothingLeftOpen))}
+        {defined(done, TERM_DONE)}
+        {defined(mitigation, TERM_MITIGATION)}
+      </p>
+    );
+  }
   return (
     <p className="review-list__before">
       {P.beforeSealing}
@@ -285,6 +301,7 @@ function Progress(p: StageLineProps): ReactElement | null {
   return (
     <>
       {p.applies ? null : <p className="stage-line__not-applicable">{P.overview.doesNotApply}</p>}
+      <DueAhead {...p} />
       {hidden ? null : (
         <div className="stage-line__progress" data-stage-bar="">
           <p className="stage-line__progress-words" id={wordsId}>{name}</p>
@@ -302,11 +319,24 @@ function Progress(p: StageLineProps): ReactElement | null {
   );
 }
 
+/** In a stage that the project has not reached: its questions that should have an answer already, each a link. */
+function DueAhead({ applies, due = [], route }: StageLineProps): ReactElement | null {
+  const questions = applies ? [] : route.noDecision.filter((q) => due.includes(q.id));
+  if (questions.length === 0) return null;
+  return (
+    <div className="stage-line__due">
+      <p>{DUE_COPY.ahead(questions.length)}</p>
+      <ul role="list">{questions.map((q) => <li key={q.id}><ListLink href={q.href}>{q.text}</ListLink></li>)}</ul>
+    </div>
+  );
+}
+
 /** The last stop of every line: how many questions have no decision (or that none is left), then "All questions in this stage". */
 function LastStop(p: StageLineProps & { headingId: string }): ReactElement {
+  const due = p.applies ? p.due?.length ?? 0 : 0;
   return (
     <div className="stage-line__stop stage-line__stop--last">
-      <p className="stage-line__next">{p.counts.noDecision > 0 ? P.noDecisionYet(p.counts.noDecision) : P.allDecided}</p>
+      <p className="stage-line__next">{p.counts.noDecision > 0 ? P.noDecisionYet(p.counts.noDecision) : P.allDecided}{due > 0 ? DUE_COPY.ofThem(due, p.counts.noDecision) : null}</p>
       <p>
         <ListLink href={stagePath(p.base, p.stage)} aria-describedby={p.headingId}>{C.allQuestions}</ListLink>
       </p>

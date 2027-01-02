@@ -88,7 +88,7 @@ async function fixtureAccount(a: { email: string; name: string; admin?: boolean;
   return { userId: user.id, email: a.email, name: a.name, password: FIXTURE_ACCOUNT_PASSWORD };
 }
 
-/** One organisation, a member of each of the five roles (FR-AUTHZ-01), and by default its agreement record (FR-ORG-05). */
+/** One organisation, a member of each of the five roles (FR-AUTHZ-01), and by default its agreement record, a kind that no screen makes any more. */
 export async function buildOrg(opts: BuildOrgOptions = {}): Promise<OrgFixture> {
   const label = opts.label ?? randomUUID().slice(0, 6);
   const run = runId();
@@ -160,6 +160,8 @@ export interface FixtureDecision {
   evidenceIds?: string[]; withdrawalCode?: string | null;
   /** The stored reason; omitted is generated text, null is a decision saved with no reason (answer cost). */
   reason?: string | null;
+  /** The choices of the answer's parts; omitted stores none, as an answer from before its question had parts. */
+  partCodes?: Record<string, string>;
 }
 
 /** 'YYYY', 'YYYY-MM' or 'YYYY-MM-DD' as the stored date and its precision (W-3 note 7). */
@@ -182,6 +184,7 @@ export async function addDecision(fx: OrgFixture, projectId: string, d: FixtureD
     decidedByUserId: d.decidedBy?.kind === 'member' ? d.decidedBy.userId : null,
     decidedByRole: d.decidedBy?.kind === 'outside_role' ? d.decidedBy.role : null,
     ...(d.declaredDate ? declared(d.declaredDate) : {}),
+    ...(d.partCodes !== undefined && { partCodes: d.partCodes }),
     withdrawalCode: d.withdrawalCode ?? null, enteredById: entering.userId, enteredByRole: entering.role, ...request(),
   } });
   if (d.evidenceIds?.length) {
@@ -206,7 +209,8 @@ async function nextFindingSeq(orgId: string, findingId: string): Promise<number>
   const [{ n }] = await testDb.$queryRaw<{ n: number }[]>`SELECT (coalesce(max(s), 0) + 1)::int AS n FROM (
     SELECT "findingSeq" s FROM finding_events WHERE "orgId" = ${orgId} AND "findingId" = ${findingId}
     UNION ALL SELECT "findingSeq" FROM mitigation_versions WHERE "orgId" = ${orgId} AND "findingId" = ${findingId}
-    UNION ALL SELECT "findingSeq" FROM accepted_risks WHERE "orgId" = ${orgId} AND "findingId" = ${findingId}) x`;
+    UNION ALL SELECT "findingSeq" FROM accepted_risks WHERE "orgId" = ${orgId} AND "findingId" = ${findingId}
+    UNION ALL SELECT "findingSeq" FROM item_decisions WHERE "orgId" = ${orgId} AND "findingId" = ${findingId}) x`;
   return n;
 }
 
@@ -240,7 +244,7 @@ export async function addFindingEvent(fx: OrgFixture, findingId: string, e: { ki
 
 export async function addMitigationVersion(fx: OrgFixture, findingId: string,
   m: { mitigationId?: string; status: MitigationStatus; kind?: MitigationKind; owner: OrgRole; dueDate: CalendarDate; by?: OrgRole; evidenceIds?: string[];
-    followsControl?: string | null }):
+    followsControl?: string | null; heldBy?: string; askedOn?: CalendarDate }):
   Promise<{ id: string; mitigationId: string; versionNumber: number; findingSeq: number }> {
   const mitigationId = m.mitigationId ?? randomUUID();
   const versionNumber = (await testDb.mitigationVersion.count({ where: { orgId: fx.org.id, mitigationId } })) + 1;
@@ -252,6 +256,7 @@ export async function addMitigationVersion(fx: OrgFixture, findingId: string,
     what: fx.text('what', n), ownerUserId: fx.members[m.owner].userId, dueDate: new Date(`${m.dueDate}T00:00:00Z`), status: m.status,
     kind: m.kind ?? 'action', followsControl: m.followsControl ?? null, closureNote: m.status === 'done' ? fx.text('closureNote', n) : null,
     cancelReason: m.status === 'cancelled' ? fx.text('cancelReason', n) : null,
+    heldBy: m.heldBy ?? null, askedOn: m.askedOn === undefined ? null : new Date(`${m.askedOn}T00:00:00Z`),
     enteredById: entering.userId, enteredByRole: entering.role, findingSeq, ...request(),
   } });
   if (m.evidenceIds?.length) {

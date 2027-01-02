@@ -9,11 +9,13 @@ import { idempotentWrite } from '@/lib/data/idempotency';
 import { assertProjectWritable } from '@/lib/data/projectGuard';
 import { isSerializationFailure, uniqueViolationIndex } from '@/lib/data/pgErrors';
 import { userRefs } from '@/lib/data/views';
+import { currentDecisionRows } from '@/lib/data/decisions';
 import { resolveRunningContentVersion } from '@/lib/data/framework';
+import { assertStageHeldWhole } from '@/lib/data/lostParts';
 import { loadContent } from '@/lib/content/loader';
 import { logSecurityEvent } from '@/lib/security-logger';
 import { canonicalManifestBytes, fingerprintHex } from '@/lib/integrity/canonical.mjs';
-import { FORMAT_V2, SEAL_SOURCE_SQL, checkSealRows, manifestFromRows, manifestIds, trustedManifest, type SealSourceRows, type TombstoneRow } from '@/lib/integrity/sealCheck.mjs';
+import { SEAL_SOURCE_SQL, checkSealRows, manifestFromRows, manifestIds, trustedManifest, type SealSourceRows, type TombstoneRow } from '@/lib/integrity/sealCheck.mjs';
 import { readStageRows, stagePlan } from '@/lib/seal/manifest';
 import { currentOrg } from '@/lib/seal/reads';
 import { stageReviewName } from '@/lib/seal/reviewName';
@@ -21,8 +23,6 @@ import type { Stage } from '@/types/record';
 
 /** Seal builder, seal check and seal lists (FR-REV-03, 04, 06). */
 
-/** New seals are `makrai.seal/2`; a stored `/1` seal still verifies (`checkSealRows`). */
-const FORMAT = FORMAT_V2;
 /** The unique index on (orgId, stageReviewId, sealNumber): a concurrent seal of the same review took the number (SRS 5.3 item 3). */
 const SEAL_NUMBER_INDEX = 'seals_orgId_stageReviewId_sealNumber_key';
 
@@ -65,6 +65,7 @@ async function writeSeal(tx: TenantTx, ctx: OrgContext, actor: Actor, a: { proje
 
   const [{ at }] = await tx.$queryRaw<{ at: Date }[]>`SELECT date_trunc('milliseconds', transaction_timestamp()) AS at`;
   const running = await resolveRunningContentVersion(tx);
+  await assertStageHeldWhole(tx, await currentDecisionRows(tx, a.projectId, stage), running, a.projectId);
   const rows = await readStageRows(tx, a.projectId, stage);
   // Tombstones of the same snapshot: a field erased before sealing is sealed with its tombstone digest.
   const tombstones = (await tx.$queryRawUnsafe<{ r: TombstoneRow }[]>(SEAL_SOURCE_SQL.tombstones, ctx.orgId)).map((x) => x.r);
@@ -80,7 +81,8 @@ async function writeSeal(tx: TenantTx, ctx: OrgContext, actor: Actor, a: { proje
   const bytes = canonicalManifestBytes(manifestFromRows({ ...rows, seals: [header] }, { sealId, ...plan }, tombstones));
   const created = await tx.seal.create({
     data: {
-      id: sealId, orgId: ctx.orgId, stageReviewId: review.id, sealNumber: n, format: FORMAT, contentVersionId: running.contentVersionId,
+      // The plan's: a new seal is `/2`, or `/3` under content that asks for parts; a stored seal of any earlier format still verifies.
+      id: sealId, orgId: ctx.orgId, stageReviewId: review.id, sealNumber: n, format: plan.format, contentVersionId: running.contentVersionId,
       manifest: Uint8Array.from(bytes), fingerprint: fingerprintHex(bytes), sealedById: actor.userId, sealedByRole: actor.role,
       requestId: a.requestId, requestDigest: digest,
     },
@@ -126,7 +128,7 @@ export async function sealStageReview(
 
 /**
  * The kinds `SEAL_CHECK_FAILED` carries (NFR-OBS-01, ids only): a `SealCheckResult` kind other than `valid`, or
- * `unreadable` for a check that could not finish; the documents page also writes `summary_failed` and `bytes_mismatch`. Its emissions: `checkSeal` for every result that is not valid and for
+ * `unreadable` for a check that could not finish; the documents page also writes `bytes_mismatch`. Its emissions: `checkSeal` for every result that is not valid and for
  * a check that throws; `sealsIncludingRows` once per process for each seal it leaves out.
  */
 type SealCheckFailedKind = Exclude<SealCheckResult['kind'], 'valid'> | 'unreadable';

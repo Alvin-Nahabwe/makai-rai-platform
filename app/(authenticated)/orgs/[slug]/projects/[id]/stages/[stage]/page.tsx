@@ -11,9 +11,11 @@ import { ArchivedBanner } from '@/components/project/ArchivedBanner';
 import { StageSealBanner } from '@/components/review/StageSealBanner';
 import { SealStep } from '@/components/review/SealStep';
 import { sealStepTexts } from '@/lib/review/sealStep';
-import { StageQuestionList } from '@/components/decision/StageQuestionList';
+import { StageQuestionListWithSaveAll } from '@/components/decision/StageQuestionListWithSaveAll';
 import { StageMeaning, stageTerm } from '@/components/question/StageMeaning';
 import { StageTally } from '@/components/question/StageTally';
+import { AboutQuestions, CountingNote } from '@/components/followup/CountNotes';
+import { MustHaveList } from '@/components/question/MustHaveList';
 import { routeTermTips } from '@/components/question/termTips';
 import { Breadcrumb } from '@/components/ui/Breadcrumb';
 import { Icon } from '@/components/ui/Icon';
@@ -21,12 +23,15 @@ import { Term } from '@/components/ui/Definition';
 import { ShowMoreLink } from '@/components/ui/ShowMoreLink';
 import { QUESTION_COPY } from '@/lib/question/copy';
 import { STAGE_LIST_COPY } from '@/lib/question/list/copy';
+import { DUE_COPY } from '@/lib/question/confirm/copy';
+import { STAGE_END_COPY } from '@/lib/question/end/copy';
 import { ListLink } from '@/components/ui/ListLink';
 import { PROJECT_COPY } from '@/lib/project/copy';
 import { STAGES, type Stage } from '@/types/record';
 import { orNotFound } from '@/lib/auth/titleGate';
 import { pageTitle } from '@/lib/ui/title';
 import { stageEndHref } from '@/lib/question/stageEndHref';
+import { TERM_STAGE_REVIEW } from '@/lib/vocabulary/terms';
 import RememberProject from '@/components/layout/RememberProject';
 import '@/components/question/workspaceStyles';
 
@@ -99,6 +104,15 @@ export function StageWorkspace({ data, show, shown }: { data: StagePageData; sho
   const page = pageOf(data.rows, shown, LIST_PAGE_SIZE);
   const { openFindings, overdueMitigations } = data.followUp;
   const F = PROJECT_COPY.followUpCounts;
+  const { mustHaves, alsoDue } = data;
+  // The page's words ahead of the must-have list and the rows, in reading order: a term they use is not first used below them.
+  const ahead = [
+    STAGE_TITLE[data.stage], QUESTION_COPY.stage.topics(moduleGroups(data.rows).map((g) => g.moduleTitle)), ...sealStepTexts(data.sealStep),
+    STAGE_LIST_COPY.count(data.rows.length), ...tallyParts(tallyOfRows(data.rows, data.marks)).map((t) => t.words),
+    ...(openFindings > 0 ? [F.openFindings] : []), ...(overdueMitigations > 0 ? [F.overdueMitigations] : []),
+    ...(data.nothingRecorded ? [QUESTION_COPY.stage.nothingRecorded] : []),
+    ...(data.review !== null ? [QUESTION_COPY.stage.reviewName(data.review.name)] : []),
+  ];
   return (
     <div className="page-content stage-route">
       <ArchivedBanner archived={data.projectArchived} />
@@ -108,7 +122,7 @@ export function StageWorkspace({ data, show, shown }: { data: StagePageData; sho
       <StageMeaning stage={data.stage} />
       <p className="stage-route__topics">{QUESTION_COPY.stage.topics(moduleGroups(data.rows).map((g) => g.moduleTitle))}</p>
       {/* The seal step for the viewer's role, under the heading (lib/review/sealStep.ts decides what it shows). */}
-      <SealStep orgSlug={data.orgSlug} projectId={data.projectId} stage={data.stage} state={data.sealStep} />
+      <SealStep orgSlug={data.orgSlug} projectId={data.projectId} stage={data.stage} state={data.sealStep} reviewTerm={TERM_STAGE_REVIEW} />
       {/* The whole stage's tally in words, each kind beside its mark (every question, not the page the list shows). */}
       <StageTally rows={data.rows} marks={data.marks} />
       {/* The stage's end screen, reachable again from here. */}
@@ -116,7 +130,7 @@ export function StageWorkspace({ data, show, shown }: { data: StagePageData; sho
       {/* The follow-up counts as links, each only above zero: the findings list and the stage's follow-up. */}
       {openFindings > 0 || overdueMitigations > 0 ? (
         <p className="stage-route__followup">
-          {openFindings > 0 ? <ListLink href={`${base}/findings`}>{`${openFindings} ${openFindings === 1 ? F.openFinding : F.openFindings}`}</ListLink> : null}
+          {openFindings > 0 ? <span><ListLink href={`${base}/findings`}>{`${openFindings} ${openFindings === 1 ? F.openFinding : F.openFindings}`}</ListLink><AboutQuestions counts={data.followUp} /></span> : null}
           {/* The gap shows the two apart; in text (copied, or read without styles) they are a list, as they were before. */}
           {openFindings > 0 && overdueMitigations > 0 ? <span className="visually-hidden">, </span> : null}
           {overdueMitigations > 0 ? (
@@ -138,23 +152,22 @@ export function StageWorkspace({ data, show, shown }: { data: StagePageData; sho
           <StageSealBanner changed={data.changed} reviewHref={`${base}/reviews/${data.review.id}`} />
         </div>
       ) : null}
-      <StageQuestionList
-        orgSlug={data.orgSlug} orgId={data.orgId} projectId={data.projectId} stage={data.stage} viewerId={data.viewerId}
+      {/* The must-have questions with no decision, ahead of the questions; nothing when there are none. */}
+      <MustHaveList base={base} stage={data.stage} questions={mustHaves} heading={alsoDue === undefined ? STAGE_END_COPY.mustHaves : DUE_COPY.mustHaves} level={2} before={ahead}
+        others={alsoDue} othersLabel={DUE_COPY.others(alsoDue?.length ?? 0, mustHaves.length > 0)} />
+      <StageQuestionListWithSaveAll
+        orgSlug={data.orgSlug} orgId={data.orgId} projectId={data.projectId} stage={data.stage} viewerId={data.viewerId} contentSemver={data.contentSemver}
         rows={page.items} show={show} counts={counts} filters={filters}
         total={data.rows.length} sealNumber={sealNumber} marks={data.marks} scopeAnswer={data.scopeAnswer}
         termTips={routeTermTips([
-          // The page's words ahead of the rows, in reading order: a term they use is not first used in a row.
-          STAGE_TITLE[data.stage], QUESTION_COPY.stage.topics(moduleGroups(data.rows).map((g) => g.moduleTitle)), ...sealStepTexts(data.sealStep),
-          STAGE_LIST_COPY.count(data.rows.length), ...tallyParts(tallyOfRows(data.rows, data.marks)).map((t) => t.words),
-          ...(openFindings > 0 ? [F.openFindings] : []), ...(overdueMitigations > 0 ? [F.overdueMitigations] : []),
-          ...(data.nothingRecorded ? [QUESTION_COPY.stage.nothingRecorded] : []),
-          ...(data.review !== null ? [QUESTION_COPY.stage.reviewName(data.review.name)] : []),
+          ...ahead, ...mustHaves.map((q) => q.text),
           ...filters.map((f) => f.label),
           // Then each topic's name and count line, and its rows.
           ...moduleGroups(page.items).flatMap((g) => [g.moduleTitle, STAGE_LIST_COPY.summary(g.rows.length, g.noDecision), ...g.rows]),
         ], data.marks, data.scopeAnswer)}
       />
       {page.hasMore ? <ShowMoreLink href={`?show=${show}&shown=${page.nextShown}`} label={QUESTION_COPY.stage.showMore} /> : null}
+      <CountingNote counts={[data.followUp]} />
     </div>
   );
 }
