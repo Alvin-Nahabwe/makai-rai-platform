@@ -3269,16 +3269,18 @@ and its log was not read. The application ran with `next start`, and Chrome did 
 the release, nginx, a host, a start from v0.14.0's records, the blocks of the other sections, and the pings to the watchdog: where a
 count of `2` is named below, the rehearsal had no address to ping and printed `1`.
 
-Run everything as root in one session, after the block at the top of section 8. Keep away from 00:00 to 02:30 UTC, and from
-:05 to :25 past the hour between steps 4 and 6. Then set this once:
+Run everything as root. Keep away from 00:00 to 02:30 UTC, and from :05 to :25 past the hour between steps 4 and 6. **In every new
+session, so also before steps 10 and 11 and before the way back, run the block at the top of section 8 and then this one:**
 
 ```bash
 OP=$(stat -c %U /srv/makrai/app)
 DB=$(sed -n 's/^POSTGRES_DB=//p' /srv/makrai/app/.env)
-[ "$DB" = makrai ] && [ -n "$PGU" ] && [ -n "$OP" ] && echo ready
+[ "$DB" = makrai ] && [ -n "$PGU" ] && [ -n "$OP" ] && [ -n "$C" ] && type unset_env >/dev/null && echo ready
 ```
 
-Not run on the host. It prints `ready`. If it prints nothing, stop: the names below would be wrong.
+Not run on the host. It prints `ready`. If it prints anything else, stop: the names below would be wrong. A later block that prints
+`exec: -T: invalid option` or `stop: command not found` was run in a session without these names. It has changed no database: run the two
+blocks, and then that block again.
 
 **Step 1.** 8.2, with its block for a release that adds a migration. Write down PREV. BACKUP comes from step 4, because people can
 still save until then.
@@ -3437,7 +3439,7 @@ Without its state the reconcile starts 26 hours back, as on its first night. If 
 before the change, its entry is in the old database, and the next report counts it in `consoleLoginsWithoutEntry` and
 `hashMismatches`. The nightly search for addresses in the logs now looks for the addresses of the new accounts only.
 
-**Step 10.** The next morning, after 03:00 UTC:
+**Step 10.** The next morning, after 03:00 UTC, in a session with the two blocks that set the names:
 
 ```bash
 tail -n 1 /srv/makrai/restore-test.log

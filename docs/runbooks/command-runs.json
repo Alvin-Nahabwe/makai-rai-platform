@@ -333,9 +333,9 @@
       "status": "not-run",
       "reason": "deployment.md 9.12, which migration failed and what it left: not run on the host. On the build machine the block ran against two throwaway databases, with a script in place of docker compose, after 20261230100000_findings_by_type and after 20261230110000_first_project_facts had been made to fail. It printed the name, 5.3.0 and the two versions of the test content, and 0 and then 1."
     },
-    "30f039b9e0971347": {
+    "244eefbd117b5d8b": {
       "status": "not-run",
-      "reason": "deployment.md 9.12a, the names: not run on the host. On the build machine, on 2027-01-02, the block ran with other folders in place of the host's and stand-ins for Compose, crontab and sudo: it printed ready."
+      "reason": "deployment.md 9.12a, the names: not run on the host. On the build machine, on 2027-01-02, the block ran with other folders in place of the host's and stand-ins for Compose, crontab and sudo: it printed ready. In a shell without the names of section 8 it did not."
     },
     "6332e0b0042efb8f": {
       "status": "not-run",
