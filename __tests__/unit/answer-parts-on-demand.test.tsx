@@ -94,6 +94,27 @@ describe('the boxes of an answer, loaded when they are needed', () => {
       expect(stop).toHaveBeenCalled();
     });
 
+    it('are fetched when the person first scrolls the page that holds them, wherever they stand, and not when something beside them scrolls', async () => {
+      const load = vi.fn(async () => ({ AnswerBoxes }));
+      render(<><nav /><main><M.AnswerPartsOnDemand {...props} load={load} /></main></>);
+      // `scroll` does not bubble from an element, as in the browser.
+      const scroll = (at: Element | Document) => act(() => { at.dispatchEvent(new Event('scroll')); });
+      scroll(document.querySelector('nav')!);
+      await wait(0);
+      expect(load).not.toHaveBeenCalled();
+      scroll(document.querySelector('main')!);
+      await wait(0);
+      expect(shown()).toBeTruthy();
+      expect(load).toHaveBeenCalledTimes(1);
+      cleanup();
+      vi.resetModules();
+      M = await import('@/components/decision/AnswerPartsOnDemand');
+      render(<M.AnswerPartsOnDemand {...props} load={load} />);
+      scroll(document);
+      await wait(0);
+      expect(load).toHaveBeenCalledTimes(2);
+    });
+
     it('are fetched at once when a save was refused because of one of them', async () => {
       const load = vi.fn(async () => ({ AnswerBoxes }));
       const { rerender } = render(<M.AnswerPartsOnDemand {...props} load={load} />);
@@ -106,8 +127,11 @@ describe('the boxes of an answer, loaded when they are needed', () => {
 
     it('stop waiting when the person leaves the answer', async () => {
       const load = vi.fn(async () => ({ AnswerBoxes }));
+      const off = vi.spyOn(document, 'removeEventListener');
       render(<M.AnswerPartsOnDemand {...props} load={load} />).unmount();
       expect(stop).toHaveBeenCalled();
+      expect(off).toHaveBeenCalledWith('scroll', expect.any(Function), true);
+      off.mockRestore();
       expect(load).not.toHaveBeenCalled();
     });
   });

@@ -36,7 +36,7 @@ export const boxErrors = (d: DecisionDraft, data: QuestionPanelData, now: Date):
 
 /**
  * The boxes that an answer brings with it: its parts, or, where `decisions` is given, those about a decision (AnswerBoxes.tsx). Their code is fetched when one of these is chosen, or, on a page that opens
- * with such an answer and where nobody has pressed anything, when the person comes near them, because the page is close to its limits. The form beside them goes on working, and what the boxes hold is the form's: when the code fails or does not come
+ * with such an answer and where nobody has pressed anything, when the person first scrolls or comes near them, because the page is close to its limits. The form beside them goes on working, and what the boxes hold is the form's: when the code fails or does not come
  * in time the person reads so, can try again, or saves without them. Then the boxes do not appear by themselves later, under the
  * person's hands.
  */
@@ -52,7 +52,11 @@ export function AnswerPartsOnDemand({ load, onState, ...p }: AnswerBoxesProps & 
     if (state !== 'far') return;
     const watch = new IntersectionObserver((seen) => { if (seen.some((x) => x.isIntersecting)) setState('loading'); }, { rootMargin: NEAR });
     watch.observe(box.current!);
-    return () => watch.disconnect();
+    // The margin counts from the window. Where the page scrolls inside a box (app shell, from 1024 px) that box cuts it off, and the boxes
+    // would be fetched only once they are on the screen, so the first scroll of whatever holds them fetches them too.
+    const moved = (e: Event) => { if ((e.target as Node).contains(box.current)) setState('loading'); };
+    document.addEventListener('scroll', moved, true);
+    return () => { watch.disconnect(); document.removeEventListener('scroll', moved, true); };
   }, [state]);
   useEffect(() => {
     if (state !== 'loading') return;

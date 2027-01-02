@@ -85,6 +85,29 @@ test('the parts show under "Yes" and "Partly", keep what was typed under another
   await expect(box(page, THRESHOLD)).toHaveValue('A gap of 5 percentage points');
 });
 
+test('the boxes of a saved answer are fetched at the first scroll, before they are on the screen', async ({ page, baseURL }) => {
+  const project = await openQuestion(page, 'assessor', 'Q-PP-16', baseURL!);
+  await pick(page, 'Partly').check();
+  await pick(page, CONCERN).check();
+  await fillValid(page, { status: null });
+  await saveButton(page).click();
+  await expectMovedOn(page, 'Q-PP-16');
+  // The next page opens for a person who has not pressed anything: Playwright's own checks of a page would count as a press.
+  await page.addInitScript(() => { Object.defineProperty(navigator, 'userActivation', { value: { hasBeenActive: false } }); });
+  await backToQuestion(page, project, 'Q-PP-16');
+  const waiting = page.locator('.answer-parts__waiting');
+  await expect(waiting).toHaveCount(1);
+  await expect(waiting).not.toBeInViewport();
+  // A file fetched in this moment would have come by now.
+  await page.waitForLoadState('networkidle');
+  await expect(waiting, 'not fetched while nobody scrolls').toHaveCount(1);
+  await page.mouse.move(640, 400);
+  await page.mouse.wheel(0, 20);
+  await expect(parts(page).getByRole('group', { name: RESULT })).toHaveCount(1);
+  await expect(parts(page).first(), 'there before the person is').not.toBeInViewport();
+  await expect(pick(page, CONCERN)).toBeChecked();
+});
+
 test('a reload brings the typed parts back from this browser', async ({ page, baseURL }) => {
   await openQuestion(page, 'assessor', 'Q-IP-04', baseURL!);
   await pick(page, 'Done').check();
